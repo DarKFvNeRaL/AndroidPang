@@ -64,7 +64,7 @@ try {
   });
   // Isolate one target per arrow, then count the survivors of each generation.
   await p.evaluate(()=>{
-    loadStage();setMode('playing');balls=[newBall(player.x,120,3,-1,4)];
+    loadStage();dropPlan.clear();setMode('playing');balls=[newBall(player.x,120,3,-1,4)];
     let hits=0;
     for(let tier=3;tier>=0;tier--){
       const parents=balls.slice();
@@ -129,18 +129,43 @@ try {
       };
     }),
   );
+  // Roll across the full split tree: both boosts and a spare are possible,
+  // not guaranteed, and more likely late. No pop number has two items.
+  await p.evaluate(()=>{
+    const starters=[{k:3}];
+    for(const level of [0,9]){
+      if(planDrops(level,starters,()=>.999).size)throw Error('boost guaranteed');
+      const full=planDrops(level,starters,()=>0);
+      if([...full.values()].join()!=='arrows,shield,shield'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
+    }
+    if(planDrops(0,starters,()=>.8).size!==0||planDrops(9,starters,()=>.8).size!==2)throw Error('difficulty odds');
+  });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');const counts=[],paces=[];
     for(let i=0;i<10;i++){
       if(stage!==i||mode!=='playing')throw Error('stage progression');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
-      if(!balls.some(b=>b.k===3)||balls.filter(b=>b.dropsUpgrade).length!==1||pickup||twinArrows)throw Error('stage setup / upgrade reset');
+      if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows)throw Error('stage setup / upgrade reset');
       if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');
-      invul=10;pop(balls.findIndex(b=>b.dropsUpgrade));
-      if(!pickup||twinArrows||balls.some(b=>b.dropsUpgrade)||!upgradeIcon.naturalWidth)throw Error('unique icon drop');
-      player.x=pickup.x;for(let n=0;n<360&&!twinArrows;n++)step(1/120);
-      if(!twinArrows||pickup)throw Error('falling icon collection');
+      // Deterministic integration scenario, independent of the natural rolls.
+      dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
+      invul=10;pop(0);pop(0);pop(0);
+      if(pickups.map(p=>p.kind).join()!=='arrows,shield,shield'||!auraIcon.naturalWidth||!upgradeIcon.naturalWidth)throw Error('separate drops');
+      for(const p of pickups)p.x=player.x;
+      for(let n=0;n<360&&!(twinArrows&&shield);n++)step(1/120);
+      if(!twinArrows||!shield||pickups.length!==1)throw Error('collection / spare shield');
+      draw();const spare=pickups[0];spare.x=30;player.x=W*.5;invul=0;
+      const hp=lives;
+      const touch=()=>{balls=[newBall(player.x,ground-17,1,0,0)];step(1/120);};
+      touch();draw();if(shield||!breakLeft||lives!==hp||invul!==1)throw Error('shield did not absorb one touch');
+      setMode('paused');step(.3);if(invul!==1||breakLeft!==breakTime)throw Error('paused shield timer');setMode('playing');
+      for(let n=0;n<119;n++)touch();
+      if(lives!==hp||breakLeft)throw Error('shield break / grace interval');
+      touch();touch();if(lives!==hp-1)throw Error('damage not restored after one second');
+      lives=hp;player.x=30;spare.y=ground-pickupRadius;step(1/120);
+      if(!shield||pickups.length)throw Error('second shield not collectible');
+      dropPlan.clear();
       const tap=()=>{pressed('fire','test');unpress('fire','test');};
       player.x=W*.3;balls=[newBall(32,80,0,0,0)];tap();step(1/120);
       if(shots.length!==1)throw Error('one press must fire exactly one arrow');
