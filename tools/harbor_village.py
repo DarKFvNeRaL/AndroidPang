@@ -1,7 +1,7 @@
 """Offline 2.5D relight of a painted waterfront. Coordinates in the source
 painting are relative to row 65. Nothing in here runs on the handset."""
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 
 def unit(v):
@@ -22,7 +22,63 @@ PANES = [(121,135),(128,135),(119,175),(127,176),(136,177),(193,146),
          (164,270),(181,268),(163,218),(171,219),(181,220)]
 
 
-def harbor_village(frame, base, cx, cy, color, dark):
+def grazing_glints(paint, albedo, u, v, screen_x, cx, cy, dark, facing):
+    """Finish low-light keys in local painting coordinates on either shore.
+
+    Use fixed normal families (old uneven glazing, rounded clay tile ridges,
+    fluted copper dome). Their reflected camera rays sample the celestial
+    disc; mirroring the right town reverses its local horizontal normals.
+    """
+    light = unit(np.stack([(cx-screen_x)*1.75, np.full_like(u,(.54-cy)*1.85),
+                           np.full_like(u,-.84)], axis=-1))
+    tint = np.array([.77,.87,1.]) if dark else np.array([1.,.88,.53])
+    def reflect(nx, ny, roughness):
+        nx,ny=np.broadcast_arrays(nx+np.zeros_like(u),ny)
+        nz=np.sqrt(np.maximum(.015,1-nx*nx-ny*ny))
+        n=unit(np.stack([facing*nx,ny,nz],axis=-1))
+        ray=2*n[...,2,None]*n;ray[...,2]-=1
+        theta=np.arccos(np.clip(np.sum(ray*light,axis=-1),-1,1))
+        return np.exp(-.5*(np.maximum(theta-.043,0)/roughness)**2)
+
+    # Subtle broad copper return plus a sharper curved shoulder and ribs.
+    dx=(u-205)/20; dy=(137-v)/18; rr=np.hypot(dx,dy)
+    dome=ease((1-rr)*10)*ease(dy*10)
+    highlight=dome*(.18+.80*reflect(dx,dy,.32))*(.80+.20*np.cos(dx*21)**2)
+    # Long but broken specular strokes follow actual painted tile rows.
+    for x0,x1,y0,y1,depth in [(42,80,179,179,12),(6,33,110,115,6),
+            (110,145,150,158,6),(206,222,168,155,4),(227,254,205,206,7),
+            (277,307,185,191,5),(129,158,222,222,8),(147,180,202,204,6)]:
+        t=(u-x0)/(x1-x0); d=v-(y0+(y1-y0)*t)
+        mask=ease(6*t)*ease(6*(1-t))*ease(d+1)*ease(depth-d)
+        tile=.5+.5*np.cos(2*np.pi*(u*.21-d*.18)); crest=tile**3
+        hit=reflect(.76+.085*tile,.29+.36*(d/depth),.34)
+        highlight=np.maximum(highlight,mask*(.10+.52*hit)*(.24+.76*crest))
+    # Fixed pane orientations: only sun-facing panes return a bright core.
+    # A soft shoulder stays in the same window, rather than lighting the wall.
+    for i,(x,y) in enumerate(PANES+[(36,74),(78,101),(88,105),(28,151),(34,151),(55,203),(67,202)]):
+        dx=(u-x)/2.55; dy=(v-y)/4.05
+        mask=ease((1-abs(dx))*4)*ease((1-abs(dy))*4)*ease((.64-albedo.mean(axis=-1))*7)
+        # Evaluate the reflected ray only around this pane.
+        area=mask>0
+        if not area.any(): continue
+        ax=.49+.061*(i%8); ay=.18+.095*(i%7)
+        n=unit(np.array([facing*ax,ay,np.sqrt(max(.015,1-ax*ax-ay*ay))]))
+        ray=2*n[2]*n-[0,0,1]
+        angle=np.arccos(np.clip(light[area]@ray,-1,1)); hit=np.exp(-.5*(np.maximum(0,angle-.043)/.34)**2)
+        core=.42+.58*np.exp(-((dx[area]+.2)/.55)**2-(dy[area]/.9)**2)
+        highlight[area]=np.maximum(highlight[area],mask[area]*(.08+.92*hit)*core)
+    if not dark:
+        # The reflected solar disc is brighter than the surrounding painted
+        # sky. Roll off its core and diffuse a little gold into adjacent pixels.
+        sheen=1-np.power(1-np.clip(highlight,0,1),2.2)
+        hot=np.uint8(255*ease((sheen-.40)/.48))
+        bloom=Image.fromarray(hot).filter(ImageFilter.GaussianBlur(2.1))
+        paint+=.38*np.asarray(bloom)[...,None]/255*np.array([1.,.57,.16])
+        highlight=sheen
+    paint+=highlight[...,None]*(tint-paint)
+
+
+def harbor_village(frame, base, cx, cy, color, dark, low_light):
     h,w = frame.shape[:2]
     # Localized plate on the far headland, reusing the painted architecture.
     # Paint the settlement only, not another copy of the background sky.
@@ -70,6 +126,11 @@ def harbor_village(frame, base, cx, cy, color, dark):
     sky=ease(ray[...,1]); grain=.67+.33*ease(albedo.mean(axis=-1)/.75)
     strength=receiver*grain*(.09*sky+.90*disc)
     tint=(np.asarray(color)*(.97 if dark else 1.0));paint+=strength[...,None]*(tint-paint)
+    if low_light:
+        grazing_glints(paint,albedo,u,v,xx/w,cx,cy,dark,-1)
+        # Only relight the source bank AFTER sampling it for the far bank.
+        v0,u0=np.mgrid[0:310,0:350].astype(float)
+        grazing_glints(frame[65:375,:350],base[65:375,:350],u0,v0,u0/w,cx,cy,dark,1)
     out=frame[top:445,left:];out[:]=out+(paint-out)*mask[...,None]
     # Reflected rays from a rippled water plane intersect a vertical facade
     # card at the local bank. Flat-water limit is the mirror image about bank.
