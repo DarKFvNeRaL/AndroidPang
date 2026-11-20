@@ -259,6 +259,10 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Ten or more live minimum-tier balls bypass both the dog’s early-stage restriction and its random visit wait. Otherwise the original visit and 30-second rescue rules apply. Green-aura balls pulse twice during the final second, using the active-play timer; spheres never disappear or lose their family colors.
 - Built HTML, ZIP and signed Harbor test APK. Extracted offline Chromium suite passed including nine vs ten tiny balls in every level, warning timing, stage counts and 150 layout checks. Compared all packaged assets and verified v2/v3 signing. No physical Android playtest; next feedback: whether the late stages are too crowded.
 
+### 2026-11-20 · Reserved black thumb strip and compact HUD
+- Used the marked screenshot to separate fingers from the game. The canvas and harbor now end above a solid black strip (8vh clamped to 52–78 CSS px plus bottom safe area). Left half steers/climbs at full speed, right half taps to fire, with simultaneous pointer capture and a small stick. Gameplay touches no longer start on the canvas. Compact 34px HUD keeps scores, hearts, optional FPS and both buttons. Title still fills the cabinet; size the arena before first-stage placement.
+- Updated guide, README and tests. Extracted Chromium suite passed including non-overlap and ignored canvas taps. Landscape mobile touch emulation (844×390) confirmed two-contact steer/shot and pause reset; visually inspected 52px strip. Checked portrait (390×844) and Full HD fullscreen (1920×1002 field + 78px strip). HTML/ZIP/APK contents compared; v2/v3 signing verified. Physical phone ergonomics and notch insets still need hands-on feedback.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

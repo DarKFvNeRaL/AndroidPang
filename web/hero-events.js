@@ -65,7 +65,7 @@ function drawCrying(){
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
-function beginStage(){loadStage();countTime=0;countEnd=3;quickTransition=false;setMode('countdown');$('headline').textContent='3';sfx('start');}
+function beginStage(){const fromTitle=mode==='ready';setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;quickTransition=false;$('headline').textContent='3';sfx('start');}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
