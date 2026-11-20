@@ -16,3 +16,5 @@ apksigner verify --verbose build/Pop-Panic.apk
 ```
 
 An in-place update to the original installation requires its original signing key. No signing keys are stored here.
+
+For offline browser play, download `Pop-Panic.html` and open the saved file in a browser. Regenerate it with `python3 tools/standalone.py` after editing `web/`.
