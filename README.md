@@ -22,7 +22,7 @@ The main menu has a gold Start button like Resume. Quit game, below Options, ask
 
 The 64-frame, 25 fps animated title mascot is available as `Pop-Panic-title-hero.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for low graphics and reduced motion. The inked hero wears the same tether launcher as the gameplay model instead of a side pouch. The sculpted-look portrait casts a soft shadow on the badge; its rounded gold rim reflects two studio lights. These effects are baked, not rendered on the phone. Rebuild from `art/title-hero/sculpt.png` with `tools/title_mascot.py` (Pillow, NumPy and Node.js).
 
-The hero’s photo-based dog sits to his right on the title screen, tilting his head and wagging his tail. `Pop-Panic-title-dog.gif` is the 640×640 transparent, 25 fps loop. `tools/title_dog.py` bakes it and the menu WebP/still from `art/harbor-dog/title-sculpt.png`.
+The title screen places the hero on the left and his photo-based dog on the right, facing him, tilting his head and wagging his tail. `Pop-Panic-title-dog.gif` is the 640×640 transparent, 25 fps loop. `tools/title_dog.py` bakes it and the menu WebP/still from `art/harbor-dog/title-sculpt.png`.
 
 ## Art and preview
 
