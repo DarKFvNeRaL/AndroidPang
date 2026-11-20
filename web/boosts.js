@@ -8,22 +8,22 @@ function planDrops(level, starters, random=Math.random){
  function place(kind){
    const [index]=slots.splice(Math.floor(random()*slots.length),1);plan.set(index,kind);
  }
- if(random()<.75+.20*difficulty)place('arrows');
- if(random()<.48+.42*difficulty){
+ if(random()<.375+.10*difficulty)place('arrows');
+ if(random()<.24+.21*difficulty){
    place('shield');
    if(random()<.08+.36*difficulty)place('shield');
  }
  // Independent roll: do not replace a shield or weapon drop.
- if(random()<.60)place('speed');
- if(random()<.15)place('green');
- if(random()<.30)place('clock');
+ if(random()<.30)place('speed');
+ if(random()<.075)place('green');
+ if(random()<.15)place('clock');
  return plan;
 }
 // Each eligible item rolls once per destruction (not 28% / pool size).
 // Only gulls carry hearts. Ball-pop slots above are deliberately independent.
 const sourceLoot={
  brick:{arrows:.11,shield:.11,speed:.11,clock:.11,green:.05},
- gull:{life:.01}
+ gull:{life:.005}
 };
 function dropSourceLoot(source,x,y,random=Math.random){
  const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);

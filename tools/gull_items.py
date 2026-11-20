@@ -46,11 +46,29 @@ def item(i):
             a=t*5.5*np.pi+.7;r=.48*(1-t)**.78;thick=.29*(1-t)**.42+.038*(1-t)
             x=r*np.cos(a)-.14*t**8;y=.46-.94*t-.23*t**7;z=r*.67*np.sin(a)
             if thick>.003:oval(x,y,z,thick,thick*.83,thick,[166+17*t,96+11*t,54+4*t],spec=.09)
-    mask=depth>-2;dzdy,dzdx=np.gradient(depth,2/N);normal=np.stack((-dzdx,-dzdy,np.ones_like(X)),axis=2);normal/=np.linalg.norm(normal,axis=2)[:,:,None]
+    mask=depth>-2
+    # Broad pigment variation survives the small on-screen footprint; fine
+    # material relief perturbs the surface normal instead of painting noise.
+    grain=np.sin(17*X+9*Y)*np.cos(21*Y-5*depth)+.42*np.sin(35*X-27*Y+4*np.sin(9*Y))
+    if i==0:
+        cells=np.maximum(0,np.cos(62*lon+2*np.sin(19*lat))*np.cos(54*lat))**4
+        skin=mask&(dye[:,:,1]<195)&(dye[:,:,0]>180);depth[skin]-=.014*cells[skin];dye[skin]+=grain[skin,None]*[3,10,4]
+    elif i==1:
+        flesh=mask&(dye[:,:,1]<100);dye[flesh]+=grain[flesh,None]*[14,5,5];depth[flesh]+=.004*grain[flesh]
+    elif i==2:
+        arc=.03+.40*np.sin(np.pi*(X+.85)/1.53)-.69*((X+.85)/1.53)**3
+        rib=np.cos((Y-arc)*45+.5*np.sin(X*7));depth[mask]+=.009*rib[mask];dye[mask]+=rib[mask,None]*[3,6,9];dye[mask]-=np.maximum(0,grain[mask,None]-.55)*[18,27,14]
+    else:
+        depth[mask]+=.012*grain[mask];dye[mask]+=grain[mask,None]*[11,8,5]
+    dzdy,dzdx=np.gradient(depth,2/N);normal=np.stack((-dzdx,-dzdy,np.ones_like(X)),axis=2);normal/=np.linalg.norm(normal,axis=2)[:,:,None]
     light=np.array([-.44,-.62,.65]);light/=np.linalg.norm(light);half=light+[0,0,1];half/=np.linalg.norm(half)
     lam=np.maximum(0,normal@light);spec=np.maximum(0,normal@half)**np.maximum(1,gloss);rim=(1-normal[:,:,2])**3
     occlusion=np.clip(np.roll(depth,(5,4),(0,1))-depth-.09,0,.7)
     color=dye*(.58+.49*lam-.38*occlusion)[:,:,None]+spec[:,:,None]*shine[:,:,None]*255+rim[:,:,None]*[10,14,19]
+    # Warm harbor key, cool sky fill on the shadow rim, softer broad lobe
+    # under the tight waxy highlights. Dry clumps stay comparatively matte.
+    broad=np.maximum(0,normal@half)**8
+    color+=broad[:,:,None]*[22,17,11]*(.37 if i==3 else 1)+rim[:,:,None]*(1-lam[:,:,None])*[11,18,27]
     color+=rng.normal(0,2.5 if i in (0,3) else 1.25,X.shape)[:,:,None]
     rgba=np.dstack([color.clip(0,255),255*mask]).astype('uint8');return Image.fromarray(rgba).resize((128,128),Image.Resampling.LANCZOS)
 if __name__=='__main__':

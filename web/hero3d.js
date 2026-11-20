@@ -156,7 +156,16 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     }
   }
 }
-return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0){
+// UV-space splatter: the smudge follows both cheeks through every turn.
+const dirtyFace=heroPaint[0].slice();
+for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+ const ell=(a,b,w,h)=>1-((x-a)/w)**2-((y-b)/h)**2;
+ const blob=Math.max(ell(78,62,38,15),ell(93,70,15,21),ell(99,83,5,21),ell(63,73,8,13),ell(45,50,9,6),ell(32,70,6,5),ell(82,36,8,6),ell(52,87,4,4));
+ const edge=blob+.12*Math.sin(x*.30+y*.11)+.08*Math.cos(y*.43-x*.22);if(edge<=0)continue;
+ const ink=Math.min(1,edge*7)*.96,shine=13*Math.max(0,1-Math.abs(edge-.22)*7)+4*Math.sin(x*.31+y*.43);
+ const px=3*(128*y+x);for(let k=0;k<3;k++)dirtyFace[px+k]=dirtyFace[px+k]*(1-ink)+([103,60,33][k]+shine)*ink;
+}
+return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false){
   setHeroResolution(s);
   const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=action===1?Math.PI:action===2?.33:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   for(let i=0;i<2;i++){
@@ -224,7 +233,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     if(smooth && nz*facing<=0)continue;
     const shade=.68+.35*Math.max(0,Math.sign(nz)*(-.4*nx+.75*ny+.52*nz)/(Math.hypot(nx,ny,nz)||1));
-    for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light,tex);
+    for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light,jammed&&tex===heroPaint[0]?dirtyFace:tex);
   }
   const d=Math.max(1,Math.round(scale*.27));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
@@ -315,7 +324,7 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   const action=active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
   if(action){turn=kick=0;phase=lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
-  const key=[stage,action,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action);
+  const jammed=shotLock>0;const key=[stage,action,jammed,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args),(turn===0||turn===1)&&key);}

@@ -63,3 +63,7 @@ function drawBallShadow(b){
   const height=Math.max(0,ground-b.r-b.y), f=Math.min(1,height/ground);
   drawGroundShade(b.x-height*.20,ground+1+f*4,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);
 }
+
+// Contact shadows tighten and darken as falling pickups meet the quay.
+function drawItemShadow(p,r){const h=Math.max(0,ground-p.y-r),near=Math.max(0,1-h/85);if(!near)return;
+ drawGroundShade(p.x-h*.12,ground+1,r*(.84+.14*near),r*(.30-.11*near),near*.62);}

@@ -3,7 +3,7 @@
 // they must stay visible in low graphics (use one still wing pose there).
 let gulls=[],gullTime=0,nextGull=0,feathers=[],gullSlow=0;
 const firstGullTime=10,visitTime=8;
-function resetGulls(){snacks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
+function resetGulls(){snacks=[];snackBreaks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
 function advanceGulls(dt){
  gullTime+=dt;
  const limit=Math.min(5,1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
@@ -57,8 +57,18 @@ const gullAtlas=document.getElementById('gull-atlas');
 function scatterGull(i){const [g]=gulls.splice(i,1);points(150);dropSourceLoot('gull',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('pop');
  if(!lowGraphics)for(let n=0;n<7;n++){const a=n*.898+Math.random()*.3;feathers.push({x:g.x,y:g.y,t:0,a,dx:Math.cos(a)*49+g.dx*.22,dy:Math.sin(a)*37-10});}
 }
+const gullShadowArt=document.getElementById('gull-shadow-art');
+function gullFrame(g){return lowGraphics||g.vy>45?6:Math.floor(g.phase*24/(2*Math.PI))%24;}
+function drawGullShadows(){if(!gullShadowArt.naturalWidth)return;
+ for(const g of gulls){const altitude=clamp((ground-g.y)/ground,0,1),lod=altitude*4,lo=Math.floor(lod),f=gullFrame(g);
+   ctx.save();ctx.translate(g.x-(ground-g.y)*.16,ground+1+3*altitude);ctx.scale(Math.sign(g.dx)||1,1);
+   const w=37+19*altitude,h=10+12*altitude;
+   for(let i=lo;i<=Math.min(4,lo+1);i++){const weight=1-Math.abs(lod-i);if(!weight)continue;
+     const n=96>>i,top=768*(1-1/2**i);ctx.globalAlpha=(.54-.24*altitude)*weight;
+     ctx.drawImage(gullShadowArt,(f%6)*n,top+Math.floor(f/6)*n,n,n,-w/2,-h/2,w,h);}
+   ctx.restore();}}
 function drawGulls(){for(const f of feathers){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+48*t*t);ctx.rotate(f.a+t*4);ctx.globalAlpha=1-t/.55;
  ctx.fillStyle='#f7f4df';ctx.strokeStyle='#677c90';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-4,0);ctx.quadraticCurveTo(0,-4,5,0);ctx.quadraticCurveTo(0,3,-4,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(3,0);ctx.stroke();ctx.restore();}
  for(const g of gulls){ctx.save();ctx.translate(g.x,g.y);if(g.scared&&g.panic<.65){ctx.font='bold 10px sans-serif';ctx.fillStyle='#ffe984';ctx.strokeStyle='#482f35';ctx.lineWidth=2;ctx.strokeText('!',4,-8);ctx.fillText('!',4,-8);}
- ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=lowGraphics||g.vy>45?6:Math.floor(g.phase*24/(2*Math.PI))%24;
+ ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=gullFrame(g);
  if(gullAtlas.naturalWidth)ctx.drawImage(gullAtlas,(f%6)*144,Math.floor(f/6)*144,144,144,-18,-18,36,36);ctx.restore();}}

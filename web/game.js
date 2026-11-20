@@ -72,7 +72,7 @@ const maxLives=5;
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
 function points(n){const before=score;score+=n;if(before<50000&&score>=50000)gainLife();if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
-const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=432;
+const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
@@ -167,6 +167,7 @@ function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[
 function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<.42);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);}
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);cryTime+=dt;if(cryTime>=cryDuration)finish('Out of lives.');return;}
+ if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');$('location').textContent='OVERTIME · SLOWED · BOOSTS OFF';}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
@@ -202,9 +203,10 @@ function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTra
  if(!lowGraphics)drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
+ drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);
  drawBricks();if(!lowGraphics)drawRubble();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
- for(const b of balls)drawBall(b);drawGulls();drawSnacks();drawDog();
+ for(const b of balls)drawBall(b);drawGulls();drawSnacks();if(!lowGraphics)drawSnackBreaks();drawDog();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
    ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
