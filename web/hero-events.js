@@ -30,6 +30,25 @@ function drawHeroEvent(){
  drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,shield,victory,hurt);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
 }
+// Anchor the lost life at the impact point, not at the moving player.
+const heartDuration=2;
+let heartTime=0,heartX=0,lifeGrace=false;
+const heartHalf=new Path2D('M0 -2 C-4 -9 -11 -5 -8 1 Q-6 5 0 9 L-1.4 4 L.8 1 L-1 -1 Z');
+const otherHalf=new Path2D('M0 -2 C4 -9 11 -5 8 1 Q6 5 0 9 L-1.4 4 L.8 1 L-1 -1 Z');
+function drawLostHeart(){if(!heartTime)return;
+ const age=heartDuration-heartTime,rise=Math.min(1,age/.86),split=Math.max(0,(age-.86)/1.14);
+ for(const side of [-1,1]){ctx.save();ctx.translate(heartX+side*split*12,ground-26-32*easeOut(rise)-12*split+20*split*split);ctx.rotate(side*split*.64);ctx.scale(.78,.78);
+ ctx.globalAlpha=Math.min(1,heartTime*2.4);ctx.fillStyle='#ff4560';ctx.strokeStyle='#702738';ctx.lineWidth=1.15;
+ const shape=side<0?heartHalf:otherHalf;ctx.fill(shape);ctx.stroke(shape);ctx.fillStyle='#ffd6bf';ctx.beginPath();ctx.ellipse(side*5,-3,1.8,.85,side*.4,0,7);ctx.fill();ctx.restore();}
+}
+function drawStatus(){
+ if(mode!=='playing'&&mode!=='paused')return;
+ if(lifeGrace&&invul>0){const a=lowGraphics?0:(2.15-invul)*4;
+ ctx.save();ctx.translate(player.x,ground-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
+ ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
+ for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
+ if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,ground-51,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,ground-50,18*gullSlow/2,1.5);ctx.restore();}
+}
 function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
  cheerTime+=dt;

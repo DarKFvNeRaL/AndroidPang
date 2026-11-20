@@ -81,7 +81,7 @@ try {
     if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
-    if(sizes.join()!=='4.845,17,26,43.7')throw Error('size tiers');
+    if(sizes.join()!=='4.60275,17,26,43.7')throw Error('size tiers');
     for(let k=0;k<4;k++){
       const b=newBall(50,ground-sizes[k]-.1,k,1,0,80);
       moveBall(b,1/240);
@@ -108,7 +108,7 @@ try {
         hits++;if(balls.includes(target))throw Error('parent survived');
         if(tier){
           const pair=balls.slice(-2);
-          if(pair.some(b=>b.k!==tier-1||b.r!==sizes[tier-1]||(b.k===0?b.c!==0:b.c<1||b.c>3))||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
+          if(pair.some(b=>b.rate!==target.rate*.97||b.stride!==target.stride||b.k!==tier-1||b.r!==sizes[tier-1]||(b.k===0?b.c!==0:b.c<1||b.c>3))||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
         }
         if(hits<15 && mode!=='playing')throw Error('premature clear');
         for(let i=0;i<20;i++)step(1/120);
@@ -196,19 +196,32 @@ try {
     step(1/120);draw();if(mode!=='knockout'||hurtSide!==-1||hitFlash!==hurtDuration)throw Error('missing directional final hit');
     for(let n=0;n<54;n++)step(1/120);
     if(mode!=='knockout')throw Error('hit pose cut short');
-    step(.02);if(mode!=='over')throw Error('missing game over after recoil');
+    step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='over')throw Error('missing game over after broken heart');
   });
   await p.evaluate(()=>{
     for(const hp of [1,2,3]){lives=hp;score=49950;points(500);points(80);
       if(lives!==hp+1||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
-    score=0;lives=3;loadStage();setMode('playing');
-    for(let i=0;i<1200;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
+    score=0;lives=3;stage=0;loadStage();setMode('playing');
+    for(let i=0;i<959;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
     let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>10)throw Error('gull cap');}
     if(!peak)throw Error('no gulls');
     const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
+    if(b.dx!==-198||b.dy!==-10)throw Error('gull changed trajectory angle or speed');
     const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');loadStage();if(gulls.length||gullTime)throw Error('gull reset');
   });
   await p.evaluate(()=>{
+    for(stage=0;stage<10;stage++){
+      loadStage();if(bricks.length!==3*(1+Math.floor(stage*.8)))throw Error('brick multiplier');
+      const before=JSON.stringify(bricks);buildBricks();if(JSON.stringify(bricks)!==before)throw Error('random brick layout');
+      if(Math.abs(nextGull-(8-6*stage/9))>1e-8)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
+      if(!gulls.length||Math.abs(gulls[0].dx)<76+5*stage)throw Error('gull speed floor');
+    }
+    stage=0;loadStage();setMode('playing');balls=[newBall(30,80,0,0,0)];
+    gulls=[{x:player.x,y:ground-20}];checkGullTouches();if(gullSlow!==2||lives!==3)throw Error('expected slow only');gulls=[];
+    for(const boots of [false,true]){speedBoots=boots;gullSlow=2;player.x=W/2;const x=player.x;held.right.add('test');step(.1);releaseAll();
+      if(Math.abs(player.x-x-(boots?11:8.8))>1e-6)throw Error('not half speed');}
+    setMode('paused');step(.5);if(gullSlow!==1.9)throw Error('pause consumed slow');setMode('playing');
+    for(let i=0;i<229;i++)step(1/120);if(gullSlow>0)throw Error('slow expired late');
     const render=makeHeroRenderer(heroPaint),args=[1,0,0,false,0,3,false,0,0];
     const normal=render(...args,false,[255,240,220]).body.slice(),boosted=render(...args,true,[255,240,220]).body;
     if(!normal.some((v,i)=>v!==boosted[i]))throw Error('boots did not change hero pose raster');
@@ -219,7 +232,7 @@ try {
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
-    if(bricks.length!==1||pickups.length!==1)throw Error('breakable brick loot');
+    if(bricks.length!==1||pickups.length!==1||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
     scatterGull(0);if(gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });

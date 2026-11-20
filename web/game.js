@@ -14,7 +14,7 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
-const sizes=[4.845,17,26,43.7], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[4.60275,17,26,43.7], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
@@ -43,7 +43,7 @@ function renderDue(now){
 function graphicsUI(){
  document.body.classList.toggle('low-graphics',lowGraphics);$('option-low').checked=lowGraphics;
  const tide=document.querySelector('.tide');
- if(lowGraphics){tide.removeAttribute('src');pops=[];bits=[];labels=[];}else tide.src=tide.dataset.src;
+ if(lowGraphics){tide.removeAttribute('src');pops=[];bits=[];labels=[];rubble=[];feathers=[];}else tide.src=tide.dataset.src;
  nextRender=0;
 }
 graphicsUI();
@@ -57,7 +57,7 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   $('location').textContent=`${two(stage+1)} / ${stages[stage].name.toUpperCase()} · ${harborHours[stage]}`;
 }
 function points(n){const before=score;score+=n;if(before<50000&&score>=50000)lives=Math.min(4,lives+1);if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
-function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c:k===0?0:k===3?4:1+Math.floor(Math.random()*3),r:sizes[k]}}
+function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:k===3?4:1+Math.floor(Math.random()*3),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=176, playerBoostSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
@@ -83,7 +83,7 @@ function updatePickup(dt){
    if(!lowGraphics)labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:duplicate?'+500':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));buildBricks();dropPlan=planDrops(stage,balls);popCount=0;
+function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
  pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
@@ -110,7 +110,7 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;
- dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+ dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 function fire(){
  // A shot retains its slot until its own rope finishes retracting.
@@ -128,10 +128,11 @@ function pop(i){const b=balls[i];if(!lowGraphics)pops.push({x:b.x,y:b.y,r:b.r,k:
  if(b.k===0)return;
  const child=b.k-1,r=sizes[child];
  for(const dir of [-1,1]){
-   balls.push(newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,-bounce[child]*.63));
+   balls.push(newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,-bounce[child]*.63,b.rate*.97,b.stride));
  }
 }
 function moveBall(b,dt){
+ dt*=b.rate; // Slow the whole trajectory without flattening its rebound.
  b.dy+=gravity*dt;b.y+=b.dy*dt;b.x+=b.dx*dt;
  if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r);}
  if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k];}
@@ -139,15 +140,16 @@ function moveBall(b,dt){
 }
 function finish(reason){finalMessage=reason;setMode('over');sfx('hurt');}
 function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;pops=pops.filter(p=>p.age<.42);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}bits=bits.filter(p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}labels=labels.filter(p=>p.t>0);
- if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);if(!hitFlash)finish('Out of lives.');return;}
+ if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);}
+ if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);if(!heartTime)finish('Out of lives.');return;}
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
- const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*dt,15,W-15);
+ const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(gullSlow>0?.5:1)*dt,15,W-15);
  player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
- advanceGulls(dt);for(const b of balls){moveBall(b,stages[stage].pace*dt);bounceOnBricks(b);}deflectBalls();
+ gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);for(const b of balls){moveBall(b,stages[stage].pace*dt);bounceOnBricks(b);}deflectBalls();
  for (const r of reels) r.age+=dt;
  reels=reels.filter(r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
@@ -158,25 +160,26 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
   }
  }
  if(!balls.length){points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');sfx('clear');return}
+ checkGullTouches();
  const impact=!invul&&balls.find(b=>{const x=clamp(b.x,player.x-9,player.x+9),y=clamp(b.y,ground-heroHeight+5,ground-2);return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2});
  if(impact){
    if(shield){
-     shield=false;invul=1;breakLeft=breakTime;breakX=player.x;
+     shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;
      sfx('pop');return;
    }
-   lives--;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
+   lives--;heartX=player.x;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
    if(!lives){setMode('knockout');return}invul=2.15;}
 }
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  if(!lowGraphics)drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
- drawBricks();for(const r of reels)drawReel(r);
+ drawBricks();if(!lowGraphics)drawRubble();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
  for(const b of balls)drawBall(b);drawGulls();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
-   const d=pickupRadius,x=p.x-d/2,y=p.y-d/2;
+   const d=pickupRadius*.95,x=p.x-d/2,y=p.y-d/2;
    ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
    const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
    ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
@@ -186,14 +189,15 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
    // Essential state stays legible without cycling animation frames.
    if(shield&&auraIcon.naturalWidth)ctx.drawImage(auraIcon,player.x-18,ground-54,36,55);
    if(lives>0||mode==='knockout')drawPlayer(player.x,player.face,false,0,0,0,shield,mode==='clear'?1:0,0);
-   return;
+   drawStatus();return;
  }
  if(shield)drawShieldLayer(player,false);
  if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
  if(lives>0||mode==='knockout')drawHeroEvent();
  if(shield)drawShieldLayer(player,true);
+ drawStatus();drawLostHeart();
  for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
- ctx.font='bold 7.5px monospace';ctx.textAlign='center';ctx.lineWidth=1.5;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
+ ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }
 let last=performance.now();function loop(now){const elapsed=Math.max((now-last)/1000,0);last=now;advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}

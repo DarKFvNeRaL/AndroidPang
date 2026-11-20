@@ -1,15 +1,34 @@
 'use strict';
-let bricks=[];
-function brickWidth(b){return Math.min(b.large?100:25,W*(b.large?.24:.10));}
+let bricks=[],rubble=[];
+// Authored layouts, top row first. # = breakable, = = reinforced. Each cell
+// owns one horizontal lane even when the playfield rotates into portrait.
+const brickMaps=[
+ '......... / ....=.... / .#.....#. / .........',
+ '#.....#.. / ......... / ......... / ......#..',
+ '......... / #..#....# / .......=# / .......#.',
+ '.####.... / #...=...= / ........# / ..#......',
+ '...#..=## / ..#.###.# / .....#... / #=.......',
+ '..#..=#.# / .....=#.. / ..#....## / .#=#.#.##',
+ '.=#....=. / ...#.##.. / .##.##=.. / ###.#....',
+ '=.#.#.#.# / ..=..=#.. / ..##....# / ######..#',
+ '..##.#... / ..#..##.. / .=.#=#.=# / #######=#',
+ '=#=#.##.. / ..##.##.. / =#..#..=# / #=#######',
+];
+function brickWidth(b){return Math.min(b.large?100:25,W*(b.large?.106:.047));}
 function buildBricks(){
- const count=1+Math.floor(stage*.8),cells=[];bricks=[];
- for(let row=0;row<3;row++)for(let col=0;col<4;col++)cells.push({u:(col+.43+.14*Math.random())/4,y:64+row*70+Math.random()*18});
- for(let i=0;i<count;i++){
-   const large=i%4===2;
-   const open=cells.filter(q=>balls.every(b=>Math.abs(b.x-q.u*W)>brickWidth({large})/2+b.r+3||Math.abs(b.y-q.y)>b.r+5));
-   if(!open.length)break;
-   const q=open[Math.floor(Math.random()*open.length)];cells.splice(cells.indexOf(q),1);bricks.push({...q,large});
- }
+ bricks=[];rubble=[];
+ brickMaps[stage].split(' / ').forEach((row,r)=>Array.from(row).forEach((tile,c)=>{
+   if(tile!=='.')bricks.push({u:(c+.5)/row.length,y:[46,112,181,250][r],large:tile==='='});
+ }));
+}
+// Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
+// find the closest safe starting point rather than deleting a brick.
+function clearSpawn(b){
+ const open=(x,y)=>bricks.every(p=>Math.hypot(Math.max(0,Math.abs(x-p.u*W)-brickWidth(p)/2),Math.max(0,Math.abs(y-p.y)-3))>=b.r+1);
+ if(open(b.x,b.y))return;
+ let best=Infinity,point=null;for(let y=b.r+1;y<=ground-b.r-heroHeight;y+=6)for(let x=b.r;x<=W-b.r;x+=6){
+   const d=(x-b.x)**2+(y-b.y)**2;if(d<best&&open(x,y)){point={x,y};best=d;}
+ }if(point)Object.assign(b,point);
 }
 function bounceOnBricks(b){
  for(const p of bricks){
@@ -20,7 +39,12 @@ function bounceOnBricks(b){
  }
 }
 function hitBrick(i){const p=bricks[i];if(p.large)return;
- bricks.splice(i,1);burst(p.u*W,p.y,'#cf8661',8);sfx('pop');
+ bricks.splice(i,1);if(!lowGraphics){
+   // Shatter the actual brick face into two courses of tumbling masonry.
+   const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
+     rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
+   burst(p.u*W,p.y,'#dfb692',5);
+ }sfx('pop');
  if(Math.random()<.28)dropBoost(['shield','arrows','speed'][Math.floor(Math.random()*3)],p.u*W,p.y);
 }
 const masonry=[false,true].map(large=>{
@@ -33,6 +57,9 @@ const masonry=[false,true].map(large=>{
  return c;
 });
 function drawBricks(){for(const p of bricks){const w=brickWidth(p);ctx.drawImage(masonry[+p.large],p.u*W-w/2,p.y-3,w,7);}}
+function advanceRubble(dt){for(const f of rubble)f.t+=dt;rubble=rubble.filter(f=>f.t<.55);}
+function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
+ ctx.drawImage(masonry[0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
 // A tether extends up from the floor. Resolve its lowest obstruction first so
 // it cannot destroy a bird or bubble through an indestructible platform.
 function arrowContact(s){let best=null,bottom=-Infinity;
