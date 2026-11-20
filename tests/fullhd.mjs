@@ -140,11 +140,25 @@ try {
     }
     if(planDrops(0,starters,()=>.8).size!==0||planDrops(9,starters,()=>.8).size!==2)throw Error('difficulty odds');
   });
+  await p.evaluate(()=>{
+    loadStage();setMode('playing');balls=[newBall(40,80,0,0,0)];player.x=40;
+    held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
+    if(Math.abs(player.x-260)>.001)throw Error('expected 220 world units in one second');
+    shield=true;setTwinArrows(true);
+    pickups=['shield','arrows'].map(kind=>({kind,x:player.x,y:50,dy:0,groundTime:0}));
+    while(pickups[0].y<ground-pickupRadius)step(1/120);
+    if(pickups.some(p=>p.groundTime!==0))throw Error('air time counted');
+    setMode('paused');step(1);setMode('playing');
+    for(let i=0;i<599;i++)step(1/120);
+    if(pickups.length!==2)throw Error('early expiry / collected owned boost');
+    step(1/120);if(pickups.length)throw Error('all grounded boosts must expire after five seconds');
+  });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');const counts=[],paces=[];
     for(let i=0;i<10;i++){
       if(stage!==i||mode!=='playing')throw Error('stage progression');
+      if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
       if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows)throw Error('stage setup / upgrade reset');
       if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');

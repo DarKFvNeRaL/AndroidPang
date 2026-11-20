@@ -46,7 +46,8 @@ function sphere(color) {
 // Project the painted harbor sun onto a convex surface. The half-vector
 // between the sun and camera slides across the glass as the object moves.
 function sunNormal(x,y) {
-  const dx=(.75*W-x)/W, dy=(.385*H-y)/H, len=Math.hypot(dx,dy,.32);
+  const [lx,ly]=stages[stage].light;
+  const dx=lx-x/W, dy=ly-y/H, len=Math.hypot(dx,dy,.32);
   const scale=1/Math.sqrt(2*len*(len+.32));
   return [dx*scale,dy*scale];
 }

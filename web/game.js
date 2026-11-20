@@ -3,16 +3,16 @@ const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext
 // [horizontal fraction, starting height, size tier, direction, palette].
 // Counts rise in pairs; the intervening stage adds hits and speed.
 const stages=[
- {name:'Sunset Harbor',sky:'#ffe5b3',tint:'none',pace:.56,balls:[[.23,140,3,1,0]]},
- {name:'Coral Steps',sky:'#ffe6c9',tint:'hue-rotate(10deg)',pace:.64,balls:[[.77,115,3,-1,4]]},
- {name:'Rosewater Bay',sky:'#ffd3dc',tint:'hue-rotate(25deg) saturate(1.14)',pace:.69,balls:[[.22,135,3,1,0],[.80,86,1,-1,1]]},
- {name:'Violet Quay',sky:'#e8ceff',tint:'hue-rotate(55deg) brightness(.86)',pace:.735,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
- {name:'Jade Coast',sky:'#ccffdb',tint:'hue-rotate(285deg) saturate(.83)',pace:.78,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
- {name:'Glasswater Cove',sky:'#dcfff6',tint:'hue-rotate(310deg) brightness(.93)',pace:.815,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
- {name:'Ember Pier',sky:'#ffc39b',tint:'sepia(.22) hue-rotate(336deg) saturate(1.4) brightness(.84)',pace:.85,balls:[[.12,104,3,1,0],[.36,182,1,-1,3],[.64,71,2,1,4],[.87,154,3,-1,1]]},
- {name:'Amber Strait',sky:'#ffdab0',tint:'sepia(.26) saturate(1.25)',pace:.885,balls:[[.12,151,3,1,3],[.36,77,2,-1,0],[.65,171,3,-1,1],[.88,99,2,-1,2]]},
- {name:'Moonrise Inlet',sky:'#d7ddff',tint:'hue-rotate(32deg) brightness(.77)',pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
- {name:'Midnight Marina',sky:'#bfcfff',tint:'hue-rotate(45deg) saturate(1.12) brightness(.64)',pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
+ {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:.56,balls:[[.23,140,3,1,0]]},
+ {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:.64,balls:[[.77,115,3,-1,4]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:.69,balls:[[.22,135,3,1,0],[.80,86,1,-1,1]]},
+ {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:.735,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
+ {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:.78,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:.815,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
+ {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:.85,balls:[[.12,104,3,1,0],[.36,182,1,-1,3],[.64,71,2,1,4],[.87,154,3,-1,1]]},
+ {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:.885,balls:[[.12,151,3,1,3],[.36,77,2,-1,0],[.65,171,3,-1,1],[.88,99,2,-1,2]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
+ {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
 const sizes=[8,17,26,38], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -36,6 +36,8 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
 }
 function points(n){score+=n;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
 function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c,r:sizes[k]}}
+// Horizontal world units per second: 220 base, 275 former pace reserved for a future boost.
+const playerBaseSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
 const auraIcon=$('aura-icon'), breakTime=.38;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false;
@@ -46,18 +48,19 @@ function setTwinArrows(active){
 }
 function updatePickup(dt){
  for(let i=pickups.length-1;i>=0;i--){
-   const p=pickups[i];p.dy+=360*dt;p.y=Math.min(ground-pickupRadius,p.y+p.dy*dt);
+   const p=pickups[i],grounded=p.y>=ground-pickupRadius;p.dy+=360*dt;p.y=Math.min(ground-pickupRadius,p.y+p.dy*dt);
    if(p.y===ground-pickupRadius)p.dy=0;
+   if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>9+pickupRadius || p.y+pickupRadius<ground-heroHeight)continue;
    if(p.kind==='shield'){
-     if(shield)continue; // Spare stays collectible; never stack hit points.
+     if(shield)continue; // No stacking; the ground timer still runs.
      shield=true;
-   }else setTwinArrows(true);
+   }else{if(twinArrows)continue;setTwinArrows(true);}
    pickups.splice(i,1);sfx('start');
    labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:p.kind==='shield'?'SHIELD':'TWIN ARROWS'});
  }
 }
-function loadStage(){const config=stages[stage];$('scenery').style.filter=config.tint;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
+function loadStage(){const config=stages[stage];$('scenery').dataset.clock=stage+1;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
  pickups=[];shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing')return;
@@ -96,7 +99,7 @@ function fire(){
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function pop(i){const b=balls[i];burst(b.x,b.y,colors[b.c],13+b.k*4);const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
  const kind=dropPlan.get(++popCount);
- if(kind)pickups.push({kind,x:clamp(b.x,pickupRadius,W-pickupRadius),y:b.y,dy:0});
+ if(kind)pickups.push({kind,x:clamp(b.x,pickupRadius,W-pickupRadius),y:Math.min(b.y,ground-pickupRadius),dy:0,groundTime:0});
  balls.splice(i,1);
  if(b.k===0)return;
  const child=b.k-1,r=sizes[child];
@@ -108,7 +111,7 @@ function finish(reason){finalMessage=reason;setMode('over');sfx('hurt');}
 function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}bits=bits.filter(p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}labels=labels.filter(p=>p.t>0);
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
- const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*275*dt,15,W-15);
+ const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*playerBaseSpeed*dt,15,W-15);
  player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
@@ -147,9 +150,10 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  for(const b of balls)drawBall(b);
  for(const p of pickups){
    const d=pickupRadius*2,x=p.x-pickupRadius,y=p.y-pickupRadius;
+   ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
    const icon=p.kind==='shield'?auraIcon:upgradeIcon;
    ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
-   if(icon.naturalWidth)ctx.drawImage(icon,x,y,d,d);
+   if(icon.naturalWidth)ctx.drawImage(icon,x,y,d,d);ctx.restore();
  }
  if(shield)drawShieldLayer(player,false);
  if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);

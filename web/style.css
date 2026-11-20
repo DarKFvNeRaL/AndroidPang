@@ -33,3 +33,18 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 .sea-flag{position:absolute;left:14.28%;top:21.4%;width:1.875%;height:3.333%;overflow:visible}
 .sea-flag .cloth{transform-origin:1px 3px;animation:wind 1.8s ease-in-out infinite alternate}
 @keyframes wind{0%{transform:skewY(-11deg) scaleX(.9)}45%{transform:skewY(7deg) scaleX(1)}100%{transform:skewY(-4deg) scaleX(.95)}}
+
+/* Baked light keys preserve the painted harbor without a full-frame filter. */
+.coastal-art{position:absolute;inset:0;background-size:100% 100%}
+.harbor-view .tide{opacity:.12;mix-blend-mode:soft-light}
+.scenery:is([data-clock="8"],[data-clock="9"],[data-clock="10"]) .tide{display:none}
+.scenery[data-clock="1"] .coastal-art{background-image:url(assets/harbor-01.webp)}
+.scenery[data-clock="2"] .coastal-art{background-image:url(assets/harbor-02.webp)}
+.scenery[data-clock="3"] .coastal-art{background-image:url(assets/harbor-03.webp)}
+.scenery[data-clock="4"] .coastal-art{background-image:url(assets/harbor-04.webp)}
+.scenery[data-clock="5"] .coastal-art{background-image:url(assets/harbor-05.webp)}
+.scenery[data-clock="6"] .coastal-art{background-image:url(assets/harbor-06.webp)}
+.scenery[data-clock="7"] .coastal-art{background-image:url(assets/harbor-07.webp)}
+.scenery[data-clock="8"] .coastal-art{background-image:url(assets/harbor-08.webp)}
+.scenery[data-clock="9"] .coastal-art{background-image:url(assets/harbor-09.webp)}
+.scenery[data-clock="10"] .coastal-art{background-image:url(assets/harbor-10.webp)}
