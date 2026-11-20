@@ -17,8 +17,20 @@ try {
   await p.goto(
     pathToFileURL(resolve(process.argv[2] || "Pop-Panic.html")).href,
   );
+  for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
+  assert.equal(await p.evaluate(()=>heroSampleHeight),0);
+  await p.click('#options');await p.check('#option-low');await p.uncheck('#option-sound');
+  await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-sound'),false);
+  await p.click('#options-done');await p.click('#primary');
+  await p.evaluate(()=>{
+    const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width>1280||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
+    for(const hz of [60,90,120]){
+      nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
+      if(frames!==90)throw Error('45 FPS scheduler at '+hz+' Hz: '+frames);
+    }nextRender=0;
+  });
+  await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.click('#options-done');await p.click('#primary');
   await p.click("#fullscreen");
-  await p.click("#primary");
   await p.keyboard.down("ArrowLeft");
   await p.waitForTimeout(200);
   await p.keyboard.down("Space");
@@ -103,7 +115,7 @@ try {
   assert.ok(await p.evaluate(()=>shipX(bayTime))-before>2, 'sailboat must visibly cross the bay');
   await p.waitForFunction(() => player.turn === 0, null, { timeout: 15000 });
   console.log(
-    await p.evaluate(async () => {
+    await p.evaluate(async (samples) => {
       loadStage(); setMode("playing"); player.x=W*.70;
       shield=true;time = 90;
       balls = Array.from({ length: 24 }, (_, i) =>
@@ -118,7 +130,7 @@ try {
       await new Promise((r) => setTimeout(r, 800));
       const deltas = [];
       let last = await new Promise(requestAnimationFrame);
-      while (deltas.length < 600) {
+      while (deltas.length < samples) {
         // Exercise moving joints, turning and projectile rendering, not an idle hero.
         held.left.clear();held.right.clear();
         held[Math.floor(deltas.length/30)%2?'left':'right'].add('bench');
@@ -139,7 +151,7 @@ try {
         over25: deltas.filter((v) => v > 25).length,
         balls: balls.length,
       };
-    }),
+    },Number(process.env.BENCH_FRAMES||600)),
   );
   // Roll across the full split tree: both boosts and a spare are possible,
   // not guaranteed, and more likely late. No pop number has two items.
@@ -250,6 +262,7 @@ try {
   // WebViews that prohibit blob workers still render the same textured mesh.
   const fallback=await browser.newPage();await fallback.addInitScript(()=>{window.Worker=undefined});
   await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
+  await fallback.click('#primary');
   await fallback.waitForFunction(()=>heroSampleHeight>0 && !!syncRenderer);
   await fallback.close();
 } finally {
