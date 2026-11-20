@@ -47,7 +47,7 @@ function drawStatus(){
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
- if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,player.feet-51,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,player.feet-50,18*gullSlow/2,1.5);ctx.restore();}
+ if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,player.feet-62,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,player.feet-61,18*gullSlow/2,1.5);ctx.restore();}
 }
 const cryDuration=2.65;
 let cryTime=0,countTime=0,countEnd=3,quickTransition=false;
@@ -56,7 +56,7 @@ function drawCrying(){
  const sob=t<.6||lowGraphics?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
  ctx.save();ctx.translate(x,player.feet);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-player.feet);
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- if(front>.94){ctx.translate(x,player.feet-35);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
+ if(front>.94){ctx.translate(x,player.feet-42);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,-.4);ctx.quadraticCurveTo(side*2,-2,side*.8,-.4);ctx.stroke();
      for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;ctx.fillStyle=i%2?'#c5fcff':'#62d3ff';ctx.beginPath();ctx.ellipse(side*(3+q*8),.5-4*Math.sin(Math.PI*q)+q*q*13,1.05,.7+q,side*q,0,Math.PI*2);ctx.fill();}}
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}

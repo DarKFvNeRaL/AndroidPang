@@ -33,8 +33,10 @@ function sunSpot() {
 }
 function drawBall(b) {
   // Lighting and reflection were baked at the original 160px sampling size.
+  ctx.globalAlpha=.86;
   if(ballArt.naturalWidth)ctx.drawImage(ballTile(b.c),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
   else{ctx.fillStyle=colors[b.c];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
+  ctx.globalAlpha=1;
   if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
   const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
   ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);

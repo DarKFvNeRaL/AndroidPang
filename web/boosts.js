@@ -23,14 +23,14 @@ const groundGlow=surface(96,24);
 {
  const g=groundGlow.getContext('2d');g.scale(48,12);
  const light=g.createRadialGradient(1,1,0,1,1,1);
- light.addColorStop(0,'#ffed9bc2');light.addColorStop(.46,'#ffc34368');light.addColorStop(1,'#ffaf2400');g.fillStyle=light;g.fillRect(0,0,2,2);
+ light.addColorStop(0,'#9bedffc2');light.addColorStop(.46,'#438aff68');light.addColorStop(1,'#245aff00');g.fillStyle=light;g.fillRect(0,0,2,2);
 }
 function drawShieldLayer(actor,front){
  if(!auraIcon.naturalWidth)return;
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
  const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
  const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
- ctx.save();ctx.translate(actor.x,actor.feet+1);
+ ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(1.2,1.2);
  if(!front)ctx.drawImage(groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
  if(!front){ctx.globalAlpha=.82;ctx.drawImage(auraIcon,-w/2,-h,w,h);}
@@ -44,7 +44,7 @@ let breakY=0;
 function drawShieldBreak(x,p){
  if(!auraIcon.naturalWidth)return;
  const crack=Math.min(1,p/.22),fly=Math.max(0,(p-.16)/.84),ease=1-(1-fly)**2;
- ctx.save();ctx.translate(x,breakY-26);ctx.scale(1,1.43);
+ ctx.save();ctx.translate(x,breakY-31);ctx.scale(1.2,1.72);
  // The unchanged aura fractures along radial seams, then separates into
  // eight lit pieces. Leave a bright leading edge as each shard spins away.
  for(let i=0;i<8;i++){
@@ -52,23 +52,23 @@ function drawShieldBreak(x,p){
    ctx.save();ctx.translate(Math.cos(m)*ease*19,Math.sin(m)*ease*19+fly*fly*7);
    ctx.rotate((i%2?1:-1)*fly*.38);ctx.globalAlpha=(1-fly)**1.2;
    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,29,a,b);ctx.closePath();ctx.clip();
-   ctx.drawImage(auraIcon,-18,-20,36,40);ctx.strokeStyle='#fff4b1';ctx.lineWidth=1.15*(1-fly);
+   ctx.drawImage(auraIcon,-18,-20,36,40);ctx.strokeStyle='#c4f6ff';ctx.lineWidth=1.15*(1-fly);
    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a+.10)*8*crack,Math.sin(a+.10)*8*crack);ctx.lineTo(Math.cos(a)*18*crack,Math.sin(a)*18*crack);ctx.stroke();ctx.restore();
  }
- ctx.globalAlpha=.8*(1-p);ctx.strokeStyle='#ffdf77';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.arc(0,0,14+24*p,0,2*Math.PI);ctx.stroke();ctx.restore();
+ ctx.globalAlpha=.8*(1-p);ctx.strokeStyle='#66caff';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.arc(0,0,14+24*p,0,2*Math.PI);ctx.stroke();ctx.restore();
 }
 // Cache the bevels and inlaid original item art, not just a flat icon square.
 const crates=new Map();
 function drawCrate(p){
  const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
- let c=crates.get(p.kind);if(!c&&icon.naturalWidth){
+ let c=crates.get(p.kind);if(!c&&(p.kind==='life'||icon.naturalWidth)){
    c=surface(96,96);const g=c.getContext('2d');
-   const ink={shield:'#ffd958',speed:'#ff755b',arrows:'#8de7fa'}[p.kind];
+   const ink='#d3b784';
    function panel(path,...colors){const grad=g.createLinearGradient(10,5,73,88);colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));g.fillStyle=grad;g.fill(new Path2D(path));}
    panel('M4 20L26 5 93 10 74 26Z','#fff2be',ink,'#a97441');panel('M74 26L93 10 93 75 74 92Z','#8f9ba2','#34485d','#233042');
    panel('M4 20L74 26 74 92 4 84Z',ink,'#958978','#422f36');
-   g.save();g.transform(1,.09,0,1,7,22);g.fillStyle='#203347';g.fillRect(5,4,53,52);g.drawImage(icon,7,6,49,48);
+   g.save();g.transform(1,.09,0,1,7,22);g.fillStyle='#203347';g.fillRect(5,4,53,52);if(p.kind==='life'){g.save();g.translate(7,6);g.scale(2,2);g.fillStyle='#ff526d';g.fill(new Path2D(document.querySelector('#i-heart path').getAttribute('d')));g.restore();}else g.drawImage(icon,7,6,49,48);
    for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();crates.set(p.kind,c);
  }
- if(c){const d=pickupRadius*.95*1.15*.85;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
+ if(c){const d=pickupRadius*.95*1.15*.85*.60;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
 }

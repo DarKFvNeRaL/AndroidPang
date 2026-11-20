@@ -14,8 +14,10 @@ function advanceGulls(dt){
  }
  for(const g of gulls){
    g.steer-=dt;if(g.steer<=0){const dive=Math.random()<.32;
+     if(g.age>.4&&g.age<5.5&&Math.random()<.38)g.dx*=-1;
+     g.dx=Math.sign(g.dx)*(76+stage*5+Math.random()*(24+stage*2));g.swell=4+Math.random()*15;g.frequency=1+Math.random()*3;
      g.target=dive?ground-14:H*(.15+Math.random()*.59);g.steer=dive?2.4+Math.random():.9+Math.random()*1.6;}
-   g.phase+=dt*(g.vy>24?5:11);g.vy+=(clamp((g.target-g.y)*1.4,-88,115)+7*Math.cos(g.phase)-g.vy)*Math.min(1,dt*2.4);
+   g.phase+=dt*(g.vy>24?5:11);g.vy+=(clamp((g.target-g.y)*1.4,-88,115)+g.swell*Math.cos(g.age*g.frequency+g.phase*.2)-g.vy)*Math.min(1,dt*2.4);
    g.age+=dt;g.y+=g.vy*dt;
    if(g.age<6){g.x+=g.dx*dt;if(g.x<=0||g.x>=W){g.x=clamp(g.x,0,W);g.dx=g.x===0?Math.abs(g.dx):-Math.abs(g.dx);}}
    else{ // Bank toward the nearer edge, arriving offscreen at eight seconds.
@@ -45,7 +47,7 @@ function checkGullTouches(){for(const g of gulls){
  g.onHero=contact;
 }}
 const gullAtlas=document.getElementById('gull-atlas');
-function scatterGull(i){const [g]=gulls.splice(i,1);points(150);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('pop');
+function scatterGull(i){const [g]=gulls.splice(i,1);points(150);if(Math.random()<.01)dropBoost('life',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('pop');
  if(!lowGraphics)for(let n=0;n<7;n++){const a=n*.898+Math.random()*.3;feathers.push({x:g.x,y:g.y,t:0,a,dx:Math.cos(a)*49+g.dx*.22,dy:Math.sin(a)*37-10});}
 }
 function drawGulls(){for(const f of feathers){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+48*t*t);ctx.rotate(f.a+t*4);ctx.globalAlpha=1-t/.55;

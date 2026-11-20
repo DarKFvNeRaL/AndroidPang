@@ -2,7 +2,7 @@
 // Orthographic software mesh renderer. Vertices are in game units (Y up, Z
 // towards the viewer). Joint transforms are evaluated before lighting and depth
 // testing. No GPU/context requirement in the WebView or the offline export.
-const heroHeight=45;
+const heroHeight=54;
 function makeHeroRenderer(heroPaint){
 const heroModel=(()=>{
   const bones=[], polys=[], palette=new Map();
@@ -213,7 +213,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   const d=Math.max(1,Math.round(scale*.27));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
-    const o=4*n;rgba[o]=energized?205:36;rgba[o+1]=energized?137:32;rgba[o+2]=energized?48:55;rgba[o+3]=255;
+    const o=4*n;rgba[o]=energized?65:36;rgba[o+1]=energized?175:32;rgba[o+2]=energized?255:55;rgba[o+3]=255;
   }
   // Resolve 3x3 coverage in premultiplied color. Native-resolution uploads
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
@@ -232,7 +232,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       if(Number.isFinite(z)){
         const span=Math.round(scale*.85),edge=Math.min(depthBuffer[center-span]??-Infinity,depthBuffer[center+span]??-Infinity,depthBuffer[center+bw*span]??-Infinity);
         const rim=Math.min(1,Math.max(0,(z-edge)/4));
-        out[n]+=7+63*rim;out[n+1]+=3+41*rim;out[n+2]+=4*rim;
+        out[n]+=4*rim;out[n+1]+=3+41*rim;out[n+2]+=7+63*rim;
       }
     }
     out[n+3]=silhouette[n+3]=count*255/9;
@@ -294,8 +294,8 @@ if(typeof Worker!=='undefined'){
 }
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(busy)return;
-  const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
-  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
+  const s=3*Math.min(4,Math.max(1,Math.ceil(1.2*canvas.height/H)));
+  const args=[facing,Math.round(turn*48)/48,moving?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
@@ -305,8 +305,8 @@ function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victor
   requestPose(facing,turn,phase,moving,kick,energized,victory,flinch);
   if(!heroSampleHeight)return;
   ctx.save();ctx.translate(x,player.feet);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
-  ctx.drawImage(shadowSource,-19,-48,38,50);ctx.restore();
+  ctx.drawImage(shadowSource,-22.8,-57.6,45.6,60);ctx.restore();
   drawGroundShade(x,player.feet,10,2.7,.59);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
-  ctx.drawImage(bodySource,x-19,player.feet-48,38,50);ctx.restore();
+  ctx.drawImage(bodySource,x-22.8,player.feet-57.6,45.6,60);ctx.restore();
 }

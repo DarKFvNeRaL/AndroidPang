@@ -1,6 +1,6 @@
 """Rebuild the animation from the supplied character sheet JPEG (optional art tool).
 Usage: python tools/hero_atlas.py reference.jpeg  # Pillow, NumPy, SciPy
-Cells: two rows (front and rear); idle then eight cyclic strides per row.
+Cells: two rows (front and rear); idle then sixteen cyclic strides per row.
 """
 import sys
 from pathlib import Path
@@ -41,12 +41,12 @@ def mount(src,w,split,upper,lower,left):
 # Normalize body height (the raised staff extends above the rear silhouette).
 front=mount(front,100,552,109,69,18)
 back=mount(back,127,332,134,69,12)
-y,x=np.indices((CH,CW));atlas=Image.new('RGBA',(9*CW,2*CH))
+y,x=np.indices((CH,CW));atlas=Image.new('RGBA',(17*CW,2*CH))
 for row,(a,split,hip,exclude) in enumerate([(front,75,139,42),(back,76,140,0)]):
     leg_area=(y>=hip)&(x>exclude)
     layers=[(~leg_area),leg_area&(x<split),leg_area&(x>=split)]
-    for idx in range(9):
-        phase=(idx-1)*np.pi/4; moving=idx>0
+    for idx in range(17):
+        phase=(idx-1)*np.pi/8; moving=idx>0
         frame=Image.new('RGBA',(CW,CH));bob=1.8*np.sin(phase)**2 if moving else 0
         # Render far leg, near leg, then torso. Nonlinear shin sweep bends
         # the knee independently of the thigh instead of translating a boot.
