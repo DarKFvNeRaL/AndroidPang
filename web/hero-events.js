@@ -1,5 +1,5 @@
 'use strict';
-const cheerDuration=1.15, cheerHold=2, hurtDuration=.46;
+const cheerDuration=1.15, cheerHold=1, hurtDuration=.46;
 const easeOut=t=>1-(1-t)**3;
 // Local, directional ink-and-light impact. The collision circle never moves;
 // only the visible pose recoils. No full-screen flash or vanishing sprite.
@@ -49,29 +49,44 @@ function drawStatus(){
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
  if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,ground-51,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,ground-50,18*gullSlow/2,1.5);ctx.restore();}
 }
+const cryDuration=2.65;
+let cryTime=0,countTime=0,countEnd=3,quickTransition=false;
+function drawCrying(){
+ const t=lowGraphics?1.4:cryTime,front=easeOut(Math.min(1,t/.65));
+ const sob=t<.6||lowGraphics?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
+ ctx.save();ctx.translate(x,ground);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-ground);
+ drawPlayer(x,player.face,false,0,0,0,false,-front,0);
+ if(front>.94){ctx.translate(x,ground-35);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
+   for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,-.4);ctx.quadraticCurveTo(side*2,-2,side*.8,-.4);ctx.stroke();
+     for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;ctx.fillStyle=i%2?'#c5fcff':'#62d3ff';ctx.beginPath();ctx.ellipse(side*(3+q*8),.5-4*Math.sin(Math.PI*q)+q*q*13,1.05,.7+q,side*q,0,Math.PI*2);ctx.fill();}}
+   ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+}
+function beginStage(){loadStage();countTime=0;countEnd=3;quickTransition=false;setMode('countdown');$('headline').textContent='3';sfx('start');}
+function advanceCountdown(dt){
+ if(mode!=='countdown'||document.hidden)return;
+ countTime+=dt;const left=countEnd-countTime;
+ if(left<=1e-9){setMode('playing');return;}
+ const n=String(Math.ceil(left));if($('headline').textContent!==n)$('headline').textContent=n;
+}
 function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
- cheerTime+=dt;
- if(cheerTime+1e-9<cheerDuration+cheerHold)return;
- finishCheer();
+ cheerTime+=dt;if(cheerTime+1e-9<cheerDuration+(quickTransition?0:cheerHold))return;
+ if(stage===stages.length-1)setMode('won');else{stage++;beginStage();}
 }
-function finishCheer(){
- if(mode!=='clear')return;
- if(stage===stages.length-1)setMode('won');
- else{stage++;loadStage();setMode('playing');sfx('start');}
-}
-
-// Consume the advancing input so it cannot also shoot, pause, or replay.
+// Input requests the earliest safe boundary, never skips a gesture or leaks a
+// shot/click into the countdown, following stage or victory menu.
+const transitionMode=()=>mode==='clear'||mode==='countdown';
+function requestAdvance(){if(mode==='clear'){quickTransition=true;advanceCheer(0);}else{countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 let swallowClearClick=false;
 window.addEventListener('pointerdown',e=>{
- swallowClearClick=mode==='clear';if(!swallowClearClick)return;
- e.preventDefault();e.stopImmediatePropagation();finishCheer();
+ swallowClearClick=transitionMode();if(!swallowClearClick)return;
+ e.preventDefault();e.stopImmediatePropagation();requestAdvance();
 },true);
 window.addEventListener('click',e=>{
- if(!swallowClearClick&&mode!=='clear')return;
- swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();finishCheer();
+ if(swallowClearClick){swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
+ if(transitionMode()){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
 },true);
 window.addEventListener('keydown',e=>{
- swallowClearClick=false;if(mode!=='clear'||e.repeat)return;
- e.preventDefault();e.stopImmediatePropagation();finishCheer();
+ if(!transitionMode())return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)requestAdvance();
 },true);

@@ -56,3 +56,18 @@ function drawShieldBreak(x,p){
  }
  ctx.globalAlpha=.8*(1-p);ctx.strokeStyle='#ffdf77';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.arc(0,0,14+24*p,0,2*Math.PI);ctx.stroke();ctx.restore();
 }
+// Cache the bevels and inlaid original item art, not just a flat icon square.
+const crates=new Map();
+function drawCrate(p){
+ const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
+ let c=crates.get(p.kind);if(!c&&icon.naturalWidth){
+   c=surface(96,96);const g=c.getContext('2d');
+   const ink={shield:'#ffd958',speed:'#ff755b',arrows:'#8de7fa'}[p.kind];
+   function panel(path,...colors){const grad=g.createLinearGradient(10,5,73,88);colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));g.fillStyle=grad;g.fill(new Path2D(path));}
+   panel('M4 20L26 5 93 10 74 26Z','#fff2be',ink,'#a97441');panel('M74 26L93 10 93 75 74 92Z','#8f9ba2','#34485d','#233042');
+   panel('M4 20L74 26 74 92 4 84Z',ink,'#958978','#422f36');
+   g.save();g.transform(1,.09,0,1,7,22);g.fillStyle='#203347';g.fillRect(5,4,53,52);g.drawImage(icon,7,6,49,48);
+   for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();crates.set(p.kind,c);
+ }
+ if(c){const d=pickupRadius*.95*1.15;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
+}

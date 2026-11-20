@@ -1,25 +1,19 @@
 'use strict';
 let bricks=[],rubble=[];
-// Authored layouts, top row first. # = breakable, = = reinforced. Each cell
-// owns one horizontal lane even when the playfield rotates into portrait.
-const brickMaps=[
- '......... / ....=.... / .#.....#. / .........',
- '#.....#.. / ......... / ......... / ......#..',
- '......... / #..#....# / .......=# / .......#.',
- '.####.... / #...=...= / ........# / ..#......',
- '...#..=## / ..#.###.# / .....#... / #=.......',
- '..#..=#.# / .....=#.. / ..#....## / .#=#.#.##',
- '.=#....=. / ...#.##.. / .##.##=.. / ###.#....',
- '=.#.#.#.# / ..=..=#.. / ..##....# / ######..#',
- '..##.#... / ..#..##.. / .=.#=#.=# / #######=#',
- '=#=#.##.. / ..##.##.. / =#..#..=# / #=#######',
-];
-function brickWidth(b){return Math.min(b.large?100:25,W*(b.large?.106:.047));}
+// Six pieces per motif. The first is reinforced; its five companions break.
+const motifs={
+ peak:[[0,-1],[-.5,0],[.5,0],[-1,1],[0,1],[1,1]],
+ cup:[[0,1],[-.5,0],[.5,0],[-1,-1],[0,-1],[1,-1]],
+ kite:[[0,-1],[-1,0],[0,0],[1,0],[-.45,1],[.45,1]],
+ bow:[[0,0],[-1,-1],[-1,1],[1,-1],[1,1],[0,1]]
+};
+const brickMaps=[['peak'],['cup'],['peak kite'],['cup peak cup'],['peak cup','bow kite'],['peak bow cup','kite peak'],['cup kite cup','peak bow'],['peak cup peak','kite bow kite'],['bow peak cup bow','kite cup kite'],['peak cup cup peak','kite bow bow kite']];
+function brickWidth(b){return Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
 function buildBricks(){
- bricks=[];rubble=[];
- brickMaps[stage].split(' / ').forEach((row,r)=>Array.from(row).forEach((tile,c)=>{
-   if(tile!=='.')bricks.push({u:(c+.5)/row.length,y:[46,112,181,250][r],large:tile==='='});
- }));
+ bricks=[];rubble=[];const rows=brickMaps[stage];
+ rows.forEach((row,r)=>{const names=row.split(' '),columns=names.length;
+   names.forEach((name,c)=>{motifs[name].forEach(([x,y],i)=>bricks.push({u:(c+.5+x*.29)/columns,y:(rows.length===1?136:84+r*119)+y*30,large:i===0,columns}));});
+ });
 }
 // Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
 // find the closest safe starting point rather than deleting a brick.

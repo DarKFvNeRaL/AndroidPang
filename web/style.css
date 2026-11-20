@@ -78,3 +78,9 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 
 .option-actions{display:flex;align-items:center;justify-content:space-between;margin-top:12px}.option-actions #options-done{margin:0}.field[data-mode="clear"] .overlay{padding-top:clamp(68px,10vh,92px)}
 @media(max-height:440px){body[data-mode="ready"] h1{font-size:clamp(46px,13vh,78px)}.dialog-inner{padding:14px 20px}.option-row{padding:9px 0}}
+.field[data-mode="countdown"] .overlay{background:radial-gradient(ellipse 30% 44% at center,#121b37af,transparent);backdrop-filter:none}
+.field[data-mode="countdown"] :is(#primary,#start-hint){display:none}
+.field[data-mode="countdown"] h1{font:900 clamp(80px,19vmin,180px)/1 Barlow,sans-serif;color:#fff7c8;text-shadow:0 3px #a66731,0 0 22px #ffb845}
+.field[data-mode="over"] .overlay-content{box-sizing:border-box;width:72vw;height:69vh;display:flex;flex-flow:column;justify-content:center;align-items:center;border-radius:2vmin;border:2px solid #ffaccb;background:linear-gradient(150deg,#130e29ef,#122039ef);box-shadow:0 0 2px 2px #e84785,inset 0 0 18px #c8377438,0 0 22px #fd47836e}
+.field[data-mode="over"] h1,.field[data-mode="over"] h1 em{font:900 min(11vw,20vh)/1 Barlow,Impact,sans-serif;letter-spacing:-.04em;color:#fff1fc;text-shadow:0 0 2px white,0 0 5px #ff4997,0 0 14px #ff2385,0 0 30px #e72380}
+.field[data-mode="over"] h1 em{color:#daffff;text-shadow:0 0 2px white,0 0 5px cyan,0 0 16px #07bbd9}

@@ -87,10 +87,10 @@ function loadStage(){resetGulls();const config=stages[stage];$('scenery').datase
  pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
- const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name} · Tap or press any key`:'All ten stages complete','NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
+ const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','Tap or press a key for a one-second start','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name} · Tap to advance after the salute`:'All ten stages complete','NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('start-hint').innerHTML=`PRESS <b>ENTER</b> TO ${copy[4]}`;
 }
-function activity(){if($('help-modal').open||$('options-modal').open)return;if(mode==='paused'){setMode('playing');return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;loadStage();setMode('playing');sfx('start');}}
+function activity(){if($('help-modal').open||$('options-modal').open)return;if(mode==='paused'){setMode('playing');return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;beginStage();}}
 function togglePause(){if($('help-modal').open||$('options-modal').open)return;if(mode==='playing')setMode('paused');else if(mode==='paused')setMode('playing');}
 $('primary').onclick=activity;$('pause').onclick=togglePause;
 $('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(mode==='playing')setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
@@ -141,7 +141,7 @@ function moveBall(b,dt){
 function finish(reason){finalMessage=reason;setMode('over');sfx('hurt');}
 function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;pops=pops.filter(p=>p.age<.42);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}bits=bits.filter(p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}labels=labels.filter(p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);}
- if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);if(!heartTime)finish('Out of lives.');return;}
+ if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);cryTime+=dt;if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
  const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(gullSlow>0?.5:1)*dt,15,W-15);
@@ -159,7 +159,7 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
    if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit)hitBrick(hit.i);
   }
  }
- if(!balls.length){points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');sfx('clear');return}
+ if(!balls.length){points(Math.ceil(time)*10);quickTransition=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');sfx('clear');return}
  checkGullTouches();
  const impact=!invul&&balls.find(b=>{const x=clamp(b.x,player.x-9,player.x+9),y=clamp(b.y,ground-heroHeight+5,ground-2);return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2});
  if(impact){
@@ -168,7 +168,7 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
      sfx('pop');return;
    }
    lives--;heartX=player.x;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
-   if(!lives){setMode('knockout');return}invul=2.15;}
+   if(!lives){cryTime=0;setMode('knockout');return}invul=2.15;}
 }
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  if(!lowGraphics)drawHarborLife();
@@ -179,28 +179,25 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  for(const b of balls)drawBall(b);drawGulls();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
-   const d=pickupRadius*.95,x=p.x-d/2,y=p.y-d/2;
    ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
-   const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
-   ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
-   if(icon.naturalWidth)ctx.drawImage(icon,x,y,d,d);ctx.restore();
+   drawCrate(p);ctx.restore();
  }
  if(lowGraphics){
    // Essential state stays legible without cycling animation frames.
    if(shield&&auraIcon.naturalWidth)ctx.drawImage(auraIcon,player.x-18,ground-54,36,55);
-   if(lives>0||mode==='knockout')drawPlayer(player.x,player.face,false,0,0,0,shield,mode==='clear'?1:0,0);
+   if(mode==='knockout')drawCrying();else if(lives>0)drawPlayer(player.x,player.face,false,0,0,0,shield,mode==='clear'?1:0,0);
    drawStatus();return;
  }
  if(shield)drawShieldLayer(player,false);
  if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
- if(lives>0||mode==='knockout')drawHeroEvent();
+ if(mode==='knockout')drawCrying();else if(lives>0)drawHeroEvent();
  if(shield)drawShieldLayer(player,true);
  drawStatus();drawLostHeart();
  for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }
-let last=performance.now();function loop(now){const elapsed=Math.max((now-last)/1000,0);last=now;advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+let last=performance.now();function loop(now){const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now))draw();

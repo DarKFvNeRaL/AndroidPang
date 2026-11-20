@@ -23,6 +23,9 @@ try {
   await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-sound'),false);
   await p.click('#options-done');await p.click('#primary');
   await p.evaluate(()=>{
+    if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
+    window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
+    if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==1080||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
@@ -196,7 +199,7 @@ try {
     step(1/120);draw();if(mode!=='knockout'||hurtSide!==-1||hitFlash!==hurtDuration)throw Error('missing directional final hit');
     for(let n=0;n<54;n++)step(1/120);
     if(mode!=='knockout')throw Error('hit pose cut short');
-    step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='over')throw Error('missing game over after broken heart');
+    step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='knockout')throw Error('cry cut short');draw();step(.66);if(mode!=='over')throw Error('missing game over after broken heart');
   });
   await p.evaluate(()=>{
     for(const hp of [1,2,3]){lives=hp;score=49950;points(500);points(80);
@@ -211,7 +214,7 @@ try {
   });
   await p.evaluate(()=>{
     for(stage=0;stage<10;stage++){
-      loadStage();if(bricks.length!==3*(1+Math.floor(stage*.8)))throw Error('brick multiplier');
+      loadStage();if(bricks.length!==6*(1+Math.floor(stage*.8)))throw Error('brick multiplier');
       const before=JSON.stringify(bricks);buildBricks();if(JSON.stringify(bricks)!==before)throw Error('random brick layout');
       if(Math.abs(nextGull-(8-6*stage/9))>1e-8)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
       if(!gulls.length||Math.abs(gulls[0].dx)<76+5*stage)throw Error('gull speed floor');
@@ -234,7 +237,7 @@ try {
     const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
     if(bricks.length!==1||pickups.length!==1||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
-    scatterGull(0);if(gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
+    const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
@@ -281,12 +284,14 @@ try {
       if(i===1||i===2){
         if(i===1)window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
         else window.dispatchEvent(new PointerEvent('pointerdown'));
-        if(stage!==i+1||shots.length||mode!=='playing')throw Error('input skip or input leak');continue;
+        advanceCheer(cheerDuration-.01);if(mode!=='clear'||stage!==i)throw Error('input interrupted salute');
+        advanceCheer(.011);if(stage!==i+1||mode!=='countdown'||shots.length)throw Error('queued advance');
+      }else{
+        advanceCheer(cheerDuration);draw();if(mode!=='clear'||getComputedStyle($('overlay')).backdropFilter!=='none')throw Error('unexpected clear scrim or skip');
+        advanceCheer(.99);if(stage!==i||mode!=='clear')throw Error('short victory hold');advanceCheer(.011);
+        if(i===9){if(mode!=='won')throw Error('missing final win');activity();}
       }
-      advanceCheer(cheerDuration);draw();
-      if(mode!=='clear'||getComputedStyle($('overlay')).backdropFilter!=='none')throw Error('unexpected clear scrim or skip');
-      advanceCheer(1.99);if(stage!==i||mode!=='clear')throw Error('short victory hold');
-      advanceCheer(.011);if(i===9){if(mode!=='won')throw Error('missing final win');activity();}
+      advanceCountdown(2.99);if(mode!=='countdown'||shots.length)throw Error('short stage intro');advanceCountdown(.011);
     }
     if(stage!==0||balls.length!==1)throw Error('restart did not reset campaign');
     return {counts,paces,fastest:198*paces[9]};

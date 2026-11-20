@@ -64,7 +64,9 @@ const heroModel=(()=>{
     solid(ankle,'#fff7e8',0,1,0,[[0,2.2,2.4],[1.15,2.35,2.5]],12);
     face(ankle,'#fff4df',[[-2.35,-.95,3.75],[-1.9,-.15,2.6],[1.95,-.15,2.6],[2.35,-.95,3.75]]);
     gem(ankle,'#ffc642',side*2.52,-.4,1.5,.53,.98,1.18);
-    for(const f of polys.slice(boostStart))f.shoe='boost';
+    // Broader toe box, tall cuffs and flared white speed fins.
+    for(const k of [0,1])face(ankle,'#fff9d8',[[side*2.2,.3,1],[side*2.65,1.9,-1],[side*2.8,3.6-k,-4-k],[side*2.5,.4,-2]]);
+    for(const f of polys.slice(boostStart)){f.shoe='boost';f.vertices=f.vertices.map(([x,y,z])=>[x*1.27,(y+3.1)*1.32-3.1,z*1.38]);}
     face(hip,'#374d66',[[side*1.4,-2,2.3],[side*2.4,-2.2,1.6],[side*2.15,-5.4,1.5],[side*1.4,-5.1,2.2]]);
     const shoulder=bone(body,side*5.5,28,.1),elbow=bone(shoulder,side*.7,-4.8,0),hand=bone(elbow,0,-4.3,0);arms.push([shoulder,elbow,hand]);
     solid(shoulder,red,0,0,0,[[-5.3,2,2.2],[-1,2.6,2.6],[.8,1.9,2]]);
@@ -88,6 +90,10 @@ const heroModel=(()=>{
   solid(grip,'#adbfc6',0,8.6,0,[[0,.95,.95],[2.2,.95,.95]]);
   solid(grip,'#384b59',0,10.4,0,[[0,1.6,1.6],[1.45,1.6,1.6]],8);
   solid(grip,gold,0,11.7,0,[[0,1.55,1.55],[.55,1.55,1.55]],8);
+  // Cosmetic blued-steel muzzle sleeve, with turned silver highlight bands.
+  solid(grip,'#435667',0,12,0,[[0,1.3,1.3],[.6,1.9,1.9],[4.35,1.9,1.9],[4.75,1.55,1.55]],16);
+  for(const y of [12.8,14.1,15.4])solid(grip,'#223547',0,y,0,[[0,1.94,1.94],[.34,1.94,1.94]],16);
+  solid(grip,'#19242e',0,16.76,0,[[0,1.03,1.03],[.07,1.03,1.03]],12);
   block('#233749',1.7,-5.7,0,1.1,2.7,1.55);
   solid(grip,'#243646',-.55,.1,-1.7,[[-1.1,1.7,.88],[.95,1.7,.88]]);
   for(const y of [-.55,.35])gem(grip,'#d69a77',-.75,y,-2.3,.9,.28,.22);
@@ -152,10 +158,10 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
 }
 return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=(.36+(2.40-.36)*t+(moving?.07*wave:0))*(1-victory);
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
-    ang[hip]=-.73*s;ang[knee]=.87*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
+    ang[hip]=-.69*s;ang[knee]=.16+.74*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
     ang[shoulder]=.52*s*(1-t)-(i===0?2.16:.25)*t;ang[elbow]=-.42-(i===0?.64:.2)*t;
   }
   ang[m.head]=-.25*flinch+.065*victory;
@@ -164,19 +170,20 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   const joints=[];
   for(const b of m.bones){const j=joints[b.parent],i=joints.length;
     const a=(j?j.a:0)+ang[i];joints.push({a,c:Math.cos(a),s:Math.sin(a),x:(j?j.x:0)+b.x,
-      y:j?j.y+b.y*j.c-b.z*j.s:(moving?.85*Math.abs(wave):0),z:j?j.z+b.y*j.s+b.z*j.c:0});}
+      y:j?j.y+b.y*j.c-b.z*j.s:(moving?.8*wave*wave:0),z:j?j.z+b.y*j.s+b.z*j.c:0});}
   // Aim targets in model space. Blend from the normal swing to a two-handed
   // brace. Orient and stretch each sleeve between its actual joint endpoints.
-  const mix=(a,b)=>a+t*(b-a);
   for(let i=0;i<2;i++){
     const [sh,el,wr]=m.arms[i].map(n=>joints[n]);
-    const aimEl=i?[3.0,23.8,5.2]:[-9.6,27.3,1.7];
-    const aimWr=i?[-5.45,26.9,5.65]:[-8.25,32.1,4.8];
-    for(const [node,target] of [[el,aimEl],[wr,aimWr]]){
-      node.x=mix(node.x,target[0]);node.y=mix(node.y,target[1]-kick*1.4);node.z=mix(node.z,target[2]);}
+    // Both wrists share the carry frame, including bob and recoil. The off
+    // hand sits on the shroud rather than swinging free between shots.
+    const angle=.98*(1-t)+.10*t, sn=Math.sin(angle),cs=Math.cos(angle);
+    const bob=moving?.68*wave*wave:0, grip=[-5.8-1.6*t,24.5+4*t+bob-kick+Math.min(0,victory)*4,4.4];
+    const wrist=i?[grip[0]+1.65,grip[1]+4.4*cs,grip[2]+4.4*sn]:grip;
+    const elbow=i?[3.9,22.8+bob,4.1]:[-8.9,23.3+bob,1.7];
+    [wr.x,wr.y,wr.z]=wrist;[el.x,el.y,el.z]=elbow;
     const pose=(node,target,f)=>{node.x+=(target[0]-node.x)*f;node.y+=(target[1]-node.y)*f;node.z+=(target[2]-node.z)*f;};
-    pose(el,i?[8,24,3]:[-8,24,4],flinch);pose(wr,i?[5,30,6]:[-5,30,6],flinch);
-    if(i&&victory){const lift=Math.max(0,(victory-.2)/.8);
+    if(i&&victory>0){const lift=Math.max(0,(victory-.2)/.8);
       pose(el,[11,26,2],lift);pose(wr,[12,34,4],lift);
       wr.c+=(1-wr.c)*lift;wr.s*=1-lift;
     }
@@ -184,7 +191,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       node.lean=(node.x-end.x)/length;node.c=(node.y-end.y)/length;node.s=(node.z-end.z)/length;
     }
   }
-  const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;
+  const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;const pitch=.98*(1-t)+.10*t;gun.c=Math.cos(pitch);gun.s=Math.sin(pitch);
   const cy=Math.cos(yaw),sy=Math.sin(yaw);
   let minX=bw,maxX=0;
   for(let i=0;i<meshPoints.length;i++){
