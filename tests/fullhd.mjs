@@ -211,7 +211,7 @@ try {
     step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='knockout')throw Error('cry cut short');draw();step(.66);if(mode!=='over')throw Error('missing game over after broken heart');
   });
   await p.evaluate(()=>{
-    for(const hp of [1,2,3,4,5]){lives=hp;score=49950;points(500);points(80);
+    for(const hp of [1,2,3,4,5]){lives=hp;score=29998;points(1);if(lives!==hp)throw Error('early threshold life');points(1);points(20000);
       if(lives!==Math.min(5,hp+1)||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
     score=0;lives=3;stage=0;loadStage();setMode('playing');
     for(let i=0;i<1199;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
@@ -296,7 +296,7 @@ try {
     const rng=Math.random;
     try{
       const common='arrows,shield,speed,clock',all=common+',green';
-      for(const [source,roll,expected] of [['brick',.11,''],['brick',.1099,common],['brick',.05,common],['brick',.0499,all],['gull',.08,''],['gull',.0799,''],['gull',.01,''],['gull',.005,''],['gull',.0049,'life']]){
+      for(const [source,roll,expected] of [['brick',.11,''],['brick',.1099,common],['brick',.05,common],['brick',.0499,all],['gull',.08,''],['gull',.0799,''],['gull',.01,''],['gull',.0099,'life']]){
         pickups=[];Math.random=()=>roll;
         if(source==='gull'){gulls=[{x:0,y:120,dx:1}];scatterGull(0);}else{bricks=[{u:0,y:120,large:false}];hitBrick(0);}
         if(pickups.map(p=>p.kind).join()!==expected||new Set(pickups.map(p=>p.x)).size!==pickups.length)throw Error('bad loot at '+source+' '+roll);

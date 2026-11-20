@@ -23,7 +23,7 @@ function planDrops(level, starters, random=Math.random){
 // Only gulls carry hearts. Ball-pop slots above are deliberately independent.
 const sourceLoot={
  brick:{arrows:.11,shield:.11,speed:.11,clock:.11,green:.05},
- gull:{life:.005}
+ gull:{life:.01}
 };
 function dropSourceLoot(source,x,y,random=Math.random){
  const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);

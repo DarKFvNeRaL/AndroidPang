@@ -250,6 +250,10 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Added tightening ground contact shadows for boxes, hearts, fruit and poop. Generated 24 wing-pose shadows at five baked resolutions (96/48/24/12/6px); draw blends adjacent levels with altitude, with a progressively wider, fainter footprint. Low graphics uses a fixed wing pose. No dynamic blur filters.
 - Inspected regenerated snack art. Extracted offline regression passed including adjusted rates/flight, jammed vs clean hero raster, shadow source resolution interpolation, shot fragments/expiry and 150 map checks. Final 1080p/24-ball stress ~59.0 FPS. Rebuilt HTML, ZIP and test APK, byte-compared contents, verified v2/v3 signing. No physical phone test; check face readability and shadow contrast on-device.
 
+### 2026-11-20 · Extra-life tuning
+- Restored the heart chance to 1% per shot gull or individual bark-scared gull. Moved the single score-based extra life from 50,000 to 30,000 points; both sources still respect the five-life cap. No other drop rates changed. Updated the player guide and README.
+- Extracted offline Chromium suite passed, including the 1% roll boundary, two scared gull rolls, no early reward at 29,999, exact threshold at 30,000 and no second award at 50,000. Rebuilt HTML/ZIP and Harbor test APK, verified packaged contents and APK v2/v3 signatures. No physical Android test.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

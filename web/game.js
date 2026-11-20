@@ -68,10 +68,10 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
     $('location').textContent=`${two(stage+1)} / ${stages[stage].name.toUpperCase()} · ${harborHours[stage]}`;shownHUD.stage=stage;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
-const maxLives=5;
+const maxLives=5,extraLifeScore=30000;
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
-function points(n){const before=score;score+=n;if(before<50000&&score>=50000)gainLife();if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
+function points(n){const before=score;score+=n;if(before<extraLifeScore&&score>=extraLifeScore)gainLife();if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
 const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
