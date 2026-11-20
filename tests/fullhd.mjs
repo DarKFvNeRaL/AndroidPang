@@ -47,6 +47,7 @@ try {
   });
   await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.uncheck('#option-fps');await p.click('#options-done');await p.click('#primary');
   assert.equal(await p.locator('#fps-counter').isVisible(),false);
+  await p.waitForFunction(()=>!resumeHold);
   await p.click("#fullscreen");
   await p.keyboard.down("ArrowLeft");
   await p.waitForTimeout(200);
@@ -336,6 +337,7 @@ try {
     send('pointerdown',1,210,200);
     for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
+      if(!stick.hidden){const r=stick.getBoundingClientRect(),strip=area.getBoundingClientRect();if(r.top<strip.top||r.bottom>strip.bottom)throw Error('stick escaped thumb strip');}
       if(analog.x!==dir||analog.y!==0||Math.abs(player.x-before-dir*playerBaseSpeed*.01)>1e-7)throw Error('drag distance changed walking speed');
     }
     const right=area.getBoundingClientRect().right-50;
@@ -419,7 +421,24 @@ try {
       advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||score-before!==250)throw Error('first wave');
       advanceBomb(1);advanceBomb(1);advanceBomb(1);if(bombIn||!balls.includes(tiny)||balls.length!==11||balls.some(b=>b.k))throw Error('tiny survivors');
     }finally{sfx=play;}
-    const a=new OfflineAudioContext(1,48000,48000);for(const name of ['yeah','alright','reload','blast','fart']){pickupCue(a,name);const wave=cueBank.get(name).getChannelData(0);if(!wave.some(n=>Math.abs(n)>.02)||wave.some(n=>!Number.isFinite(n)||Math.abs(n)>1))throw Error('invalid cue '+name);}
+    const a=new OfflineAudioContext(1,48000,48000);for(const name of Object.keys(sampleBank)){const wave=sampleBuffer(a,name).getChannelData(0);if(!wave.some(n=>Math.abs(n)>.02)||wave.some(n=>!Number.isFinite(n)||Math.abs(n)>1))throw Error('invalid cue '+name);}
+  });
+  await p.evaluate(()=>{
+    stage=2;loadStage();setMode('playing');const heard=[],play=sfx;sfx=k=>heard.push(k);
+    try{
+      const first={x:player.x,y:ground-20},other={...first};gulls=[first,other];checkGullTouches();
+      if(heard.join()!=='hurt'||!first.hitHero||other.hitHero)throw Error('simultaneous hero gull hit');
+      first.x=0;gullTime=9.999;checkGullTouches();first.x=player.x;gullTime=10;gulls=[first];checkGullTouches();
+      if(heard.length!==1)throw Error('hero cooldown or repeat hit');gulls.push(other);checkGullTouches();if(heard.length!==2||!other.hitHero)throw Error('other gull after ten seconds');
+      gulls=[];togglePause();activity();const t=time,at=balls[0].x,bay=bayTime,gt=gullTime;fire();step(.999);step(.001);
+      if(time!==t||gullTime!==gt||bayTime!==bay||balls[0].x!==at||shots.length||resumeHold)throw Error('resume freeze');step(.01);fire();if(time===t||shots.length!==1||heard.at(-1)!=='shot')throw Error('resume release');
+      snacks=[{kind:1,x:player.x,y:ground-10}];collectSnacks();if(heard.at(-1)!=='crunch')throw Error('fruit sound');
+      dropBoost('clock',player.x,ground-18);updatePickup(0);if(heard.at(-1)!=='clock')throw Error('clock pickup sound');heard.length=0;clockLeft=1.01;step(.02);if(heard.join()!=='clock')throw Error('clock tick');
+      lives=1;shield=false;invul=0;shots=[];bricks=[];balls=[newBall(player.x,ground-16,1,0,0)];heard.length=0;step(.001);step(.421);step(.1);if(mode!=='knockout'||heard.join()!=='hurt,gameover')throw Error('crying voice timing: '+mode+' '+heard);
+    }finally{sfx=play;}
+    const draws=[],paint=ctx.drawImage;try{ctx.drawImage=c=>draws.push(c.width);
+      for(const f of [0,.125,.5,.875,1])drawBallShadow({x:50,y:ground-10-ground*f,r:10});
+    }finally{ctx.drawImage=paint;}if(draws.join()!=='96,96,48,24,12,6,6')throw Error('shadow resolution blend');
   });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];

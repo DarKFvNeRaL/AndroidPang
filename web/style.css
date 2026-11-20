@@ -83,7 +83,7 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 .field[data-mode="countdown"] h1{font:900 clamp(80px,19vmin,180px)/1 Barlow,sans-serif;color:#fff7c8;text-shadow:0 3px #a66731,0 0 22px #ffb845}
 .field[data-mode="over"] :is(#eyebrow,.location){display:none}
 .field[data-mode="over"] .overlay-content{box-sizing:border-box;width:72vw;height:69vh;display:flex;flex-flow:column;justify-content:center;align-items:center;border-radius:2vmin;border:2px solid #ffaccb;background:linear-gradient(150deg,#130e29ef,#122039ef);box-shadow:0 0 2px 2px #e84785,inset 0 0 18px #c8377438,0 0 22px #fd47836e}
-.field[data-mode="over"] #headline{width:94%;height:min(23vh,15vw);margin:.06em 0;background:url(assets/neon-game-over.webp) center/contain no-repeat;color:transparent;text-shadow:none;overflow:hidden;font-size:0}
+.field[data-mode="over"] #headline{width:94%;height:min(23vh,15vw);margin:.06em 0;color:transparent;text-shadow:none;overflow:hidden;font-size:0}
 .field[data-mode="over"] #headline em{color:transparent;text-shadow:none}
 .field[data-mode="countdown"] #message{display:none}
 
@@ -114,12 +114,28 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 
 .field[data-mode="over"] .return-menu{display:block;min-height:32px;margin-top:8px;font-size:.85rem}
 
-#stick{z-index:6}
-/* Local bloom and a slow phosphor sheen masked to the beveled neon lettering. */
-.field[data-mode="over"] #headline{position:relative;filter:drop-shadow(-2px 0 6px #ff459556) drop-shadow(2px 0 5px #59e9ff58)}
+/* Role feedback has a fixed home in the thumb strip, not under the touch. */
+#touch-strip .zone-hint{display:flex;align-items:center;justify-content:center;gap:10px;height:100%}
+.stick-base,.fire-symbol{position:relative;box-sizing:border-box;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #597078;background:#141c21;color:#ccdcdf;font:700 17px/1 sans-serif}
+.stick-base::before{content:'';border-radius:50%;width:14px;height:14px;background:#566971}
+#touch-strip #stick{inset:0;width:100%;height:100%;transform:none;border:0;background:transparent}
+#stick b{position:absolute;inset:8px;border-radius:50%;background:#c3e1e8;box-shadow:0 1px 4px #060f19}
+.fire-held .fire-symbol{background:#504023;border-color:#ffdf89;color:#fff4cc}
+.field[data-mode="over"]{--sign:url(assets/neon-game-over.webp)}
+.field[data-mode="paused"]{--sign:url(assets/neon-game-paused.webp)}
+.field[data-mode="clear"]{--sign:url(assets/neon-stage-clear.webp)}
+.field[data-mode="paused"] #headline{width:min(74vw,700px);height:min(19vh,18vw);margin:0 auto}
+.field[data-mode="clear"] #headline{width:clamp(160px,24vw,300px);height:clamp(42px,6.6vw,79px);margin:0 auto}
+.field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline{position:relative;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
+.field:is([data-mode="paused"],[data-mode="clear"]) #headline em{color:transparent;text-shadow:none}
 @media(prefers-reduced-motion:no-preference){
- body:not(.low-graphics) .field[data-mode="over"] #headline{animation:neon-current 3.4s ease-in-out infinite alternate}
- body:not(.low-graphics) .field[data-mode="over"] #headline::after{content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fff9 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:url(assets/neon-game-over.webp) center/contain no-repeat;mask:url(assets/neon-game-over.webp) center/contain no-repeat;animation:neon-sheen 5s ease-in-out infinite}
+ body:not(.low-graphics) .field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline{animation:neon-current 1.8s ease-in-out infinite}
+ body:not(.low-graphics) .field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline::after{content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fffb 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:neon-sheen 2.8s ease-in-out infinite}
 }
-@keyframes neon-current{to{filter:brightness(1.19) drop-shadow(-3px 0 10px #ff3596a6) drop-shadow(3px 0 8px #30dbff82)}}
-@keyframes neon-sheen{0%,22%{background-position:100% 0}75%,100%{background-position:0 0}}
+@keyframes neon-current{50%{filter:brightness(1.16) drop-shadow(3px 6px 3px #100d1bcc) drop-shadow(-2px 0 9px #ff69b0ac) drop-shadow(3px 0 8px #64e9ff92)}}
+@keyframes neon-sheen{0%,16%{background-position:100% 0}80%,100%{background-position:0 0}}
+/* Skylight and ambient contact shade span the backdrop without tinting HUD text. */
+.scene-shade{background:radial-gradient(ellipse 45% 68% at var(--key-x,32%) var(--key-y,22%),var(--key-color,#ffe5b330),transparent 85%),linear-gradient(0deg,#10112645,transparent 17%,transparent 84%,#2436501a)}
+
+.harbor-view #water-light{position:absolute;inset:54.4% auto auto 0;width:100%;height:29.8%;opacity:.18;pointer-events:none;transform:translateZ(0)}
+.low-graphics #water-light{display:none}

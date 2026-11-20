@@ -62,9 +62,14 @@ pg.fillStyle=fade;pg.fillRect(0,0,96,96);
 function drawGroundShade(x,y,rx,ry,opacity){
   ctx.save();ctx.globalAlpha=opacity;ctx.drawImage(penumbra,x-rx,y-ry,2*rx,2*ry);ctx.restore();
 }
+// Like the gulls, blend neighboring resolution levels rather than swapping
+// abruptly at height thresholds. Build these five little kernels only once.
+const ballShadeMips=[penumbra];
+for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(ballShadeMips[ballShadeMips.length-1],0,0,n,n);ballShadeMips.push(tile);}
 function drawBallShadow(b){
-  const height=Math.max(0,ground-b.r-b.y), f=Math.min(1,height/ground);
-  drawGroundShade(b.x-height*.20,ground+1+f*4,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);
+ const h=Math.max(0,ground-b.r-b.y),f=Math.min(1,h/ground),lod=f*4,lo=Math.floor(lod);
+ const x=b.x+(b.x/W-stages[stage].light[0])*h*.28,y=ground+1+f*4,rx=b.r*(.9+.65*f),ry=b.r*(.14+.13*f);
+ ctx.save();for(let i=lo;i<=Math.min(lo+1,4);i++){const w=1-Math.abs(lod-i);if(!w)continue;ctx.globalAlpha=(.68-.41*f)*w;ctx.drawImage(ballShadeMips[i],x-rx,y-ry,2*rx,2*ry);}ctx.restore();
 }
 
 // Contact shadows tighten and darken as falling pickups meet the quay.

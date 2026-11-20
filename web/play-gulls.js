@@ -2,8 +2,9 @@
 // These foreground gulls affect physics. Unlike the distant scenery birds,
 // they must stay visible in low graphics (use one still wing pose there).
 let gulls=[],gullTime=0,nextGull=0,feathers=[],gullSlow=0;
+let nextHeroGullTouch=0;
 const firstGullTime=10,visitTime=8;
-function resetGulls(){snacks=[];snackBreaks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
+function resetGulls(){nextHeroGullTouch=0;snacks=[];snackBreaks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
 function advanceGulls(dt){
  gullTime+=dt;
  const limit=Math.min(5,1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
@@ -47,11 +48,10 @@ function deflectBalls(){
 function checkGullTouches(){for(const g of gulls){
  if(g.scared)continue;
  const contact=Math.abs(g.x-player.x)<18&&g.y+3.75>=player.feet-heroHeight+4&&g.y-3.75<=player.feet;
- if(contact&&!g.onHero)gullSlow=2;
- g.onHero=contact;
+ if(contact&&!g.hitHero&&gullTime>=nextHeroGullTouch){g.hitHero=true;nextHeroGullTouch=gullTime+10;gullSlow=2;sfx('hurt');}
 }}
 const gullAtlas=document.getElementById('gull-atlas');
-function scatterGull(i){const [g]=gulls.splice(i,1);points(150);dropSourceLoot('gull',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('pop');
+function scatterGull(i){const [g]=gulls.splice(i,1);points(150);dropSourceLoot('gull',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('gull');
  if(!lowGraphics)for(let n=0;n<7;n++){const a=n*.898+Math.random()*.3;feathers.push({x:g.x,y:g.y,t:0,a,dx:Math.cos(a)*49+g.dx*.22,dy:Math.sin(a)*37-10});}
 }
 const gullShadowArt=document.getElementById('gull-shadow-art');

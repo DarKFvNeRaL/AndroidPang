@@ -29,5 +29,6 @@ if __name__ == '__main__':
         for path in sorted(WEB.rglob('*')):
             if path.is_file():
                 name = 'assets/' + path.relative_to(WEB).as_posix()
-                add(out, name, path.read_bytes(), ZIP_DEFLATED)
+                # Android's media loader can seek directly within uncompressed assets.
+                add(out, name, path.read_bytes(), ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
     print(OUT)

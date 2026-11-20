@@ -20,9 +20,23 @@ const surf=surface(480,18), sg=surf.getContext('2d');sg.strokeStyle='#d3fff5';sg
 for(let x=0,i=0;x<480;i++){
   const w=13+9*Math.sin(i*1.6),y=9+2*Math.sin(i*3);sg.beginPath();sg.moveTo(x,y);sg.quadraticCurveTo(x+w*.46,y-4,x+w,y-1);sg.stroke();x+=w+12+6*Math.cos(i);
 }
+// The baked ray lookup follows the same panoramic crop as the painted sky.
+const reflectionArt=document.getElementById('water-reflections');
+const lightLayer=document.getElementById('water-light').getContext('2d');
+let lastReflection=-1;
+function waterLight(t){
+ if(!reflectionArt.naturalWidth)return;
+ // Composite a tiny layer at 15 Hz; the browser scales it with the backdrop,
+ // instead of blending two translucent Full HD water bands every game frame.
+ const phase=Math.floor(t*15)%24,id=stage*24+phase;if(id===lastReflection)return;lastReflection=id;
+ const f=Math.floor(phase/3),u=(phase%3)/3;
+ lightLayer.clearRect(0,0,320,68);
+ lightLayer.globalAlpha=1-u;lightLayer.drawImage(reflectionArt,f*320,stage*68,320,68,0,0,320,68);
+ if(u){lightLayer.globalAlpha=u;lightLayer.drawImage(reflectionArt,((f+1)%8)*320,stage*68,320,68,0,0,320,68);}
+}
 function drawHarborLife(){
   const t=bayTime, x=shipX(t),water=.675*H;
-  ctx.save();
+  ctx.save();waterLight(t);
   // Animate the reflection below the current sun or moon. Map the cropped
   // panorama into field coordinates on narrow screens, just like the art.
   const lx=stages[stage].light[0], lightX=W*(narrowHarbor.matches?lx*1.54-.27:lx);
@@ -38,7 +52,10 @@ function drawHarborLife(){
     const y=H*(.73+i*.032)+p*3;
     for(let at=-170+22*p+i*27;at<W;at+=240)ctx.drawImage(surf,at,y,240,9);
   }
-  ctx.globalAlpha=1-stage*.045;ctx.translate(x,water);ctx.scale(.73,.73);
+  // Reflect the moving sail silhouette, with a phase offset per wave band.
+  ctx.save();ctx.translate(x,water+1);ctx.scale(.73,-.32);
+  for(let i=0;i<5;i++){ctx.globalAlpha=.23-.029*i;ctx.drawImage(yacht,0,110-i*18,192,18,-31+Math.sin(t*3+i)*1.8,-(i+1)*5,64,5);}
+  ctx.restore();ctx.globalAlpha=1-stage*.045;ctx.translate(x,water);ctx.scale(.73,.73);
   ctx.strokeStyle='#d7fff1';ctx.lineWidth=1.3;ctx.beginPath();const trail=4*Math.sin(4*t);
   ctx.moveTo(-39+trail,3);ctx.quadraticCurveTo(-26,6,-15,2);ctx.moveTo(-31,6);ctx.lineTo(-19+trail,6);ctx.stroke();
   ctx.translate(0,1.7*Math.sin(2.4*t));ctx.rotate(.055*Math.sin(2.4*t+.8));ctx.drawImage(yacht,-31,-40,64,48);
