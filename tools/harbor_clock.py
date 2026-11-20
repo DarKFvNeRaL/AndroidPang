@@ -25,9 +25,19 @@ clear=mix(plate,np.array([.65,.85,.98])*(.60+.46*luma[...,None]),.72*feather((x-
 rng=np.random.default_rng(2026);stars=[(rng.uniform(.12,.96),rng.uniform(.012,.28),rng.uniform(.65,1.35)) for _ in range(84)]
 # sun or moon, normalized x/y, warm sky blend, night blend
 keys=[('sun',.32,.22,.02,0),('sun',.39,.15,.02,0),('sun',.47,.10,0,0),('sun',.55,.09,.08,0),('sun',.61,.18,.32,0),('sun',.67,.30,.67,0),('sun',.75,.415,1,0),('moon',.80,.32,.95,.67),('moon',.72,.20,.7,.87),('moon',.64,.115,.4,1)]
+# Distinct atmospheric grades: horizon and upper sky shift independently.
+# Preserve painted cloud and terrain values rather than tinting the UI.
+grades=[((1.03,.99,.82),(1.15,1.04,.88)),((.86,1.04,1.08),(1.06,1.06,.99)),
+ ((.74,.99,1.13),(.95,1.08,1.10)),((.72,.90,1.15),(1.05,1.05,1.08)),
+ ((.86,.86,1.05),(1.20,.98,.77)),((1.05,.77,.88),(1.29,.85,.58)),
+ ((.95,.63,.91),(1.25,.65,.58)),((.70,.63,1.12),(1.17,.70,.97)),
+ ((.64,.80,1.20),(.86,.78,1.09)),((.73,.88,1.08),(.80,.91,1.04))]
 for i,(body,cx,cy,warm,dark) in enumerate(keys,1):
     moon=body=='moon';color=np.array([.76,.86,1.] if moon else [1.,.96-.12*warm,.81-.32*warm]);r=(.035 if moon else .038)
     frame=mix(mix(clear,plate,warm)* (1.09-.13*warm),night,dark)
+    zenith,horizon=grades[i-1]
+    grade=mix(np.array(zenith),np.array(horizon),feather(y/.54))
+    frame*=mix(np.ones(3),grade,1-.52*feather((y-.53)/.20))
     if moon:
         for sx,sy,size in stars:
             px,py=int(sx*w),int(sy*h);frame[py,px]=mix(frame[py,px],np.ones(3),size*.53*dark)

@@ -171,6 +171,13 @@ try {
     if(pickups.length!==3)throw Error('early expiry / collected owned boost');
     step(1/120);if(pickups.length)throw Error('all grounded boosts must expire after five seconds');
   });
+  await p.evaluate(()=>{
+    loadStage();lives=1;setMode('playing');balls=[newBall(player.x-3,ground-16,1,0,0)];
+    step(1/120);draw();if(mode!=='knockout'||hurtSide!==-1||hitFlash!==hurtDuration)throw Error('missing directional final hit');
+    for(let n=0;n<54;n++)step(1/120);
+    if(mode!=='knockout')throw Error('hit pose cut short');
+    step(.02);if(mode!=='over')throw Error('missing game over after recoil');
+  });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];
@@ -210,8 +217,11 @@ try {
       if(shots.length!==2||shots[0]!==second||reels.length)throw Error('reuse one free slot before other arrow disappears');
 
       balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
-      if(mode!==(i===9?'won':'clear'))throw Error('incorrect stage end');
-      activity();
+      if(mode!=='clear')throw Error('missing celebration');
+      activity();advanceCheer(cheerDuration);draw();
+      if(mode!=='clear'||getComputedStyle($('overlay')).backdropFilter!=='none')throw Error('unexpected clear scrim or skip');
+      advanceCheer(1.99);if(stage!==i||mode!=='clear')throw Error('short victory hold');
+      advanceCheer(.011);if(i===9){if(mode!=='won')throw Error('missing final win');activity();}
     }
     if(stage!==0||balls.length!==1)throw Error('restart did not reset campaign');
     return {counts,paces,fastest:198*paces[9]};

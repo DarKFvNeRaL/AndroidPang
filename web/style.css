@@ -48,3 +48,11 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 .scenery[data-clock="8"] .coastal-art{background-image:url(assets/harbor-08.webp)}
 .scenery[data-clock="9"] .coastal-art{background-image:url(assets/harbor-09.webp)}
 .scenery[data-clock="10"] .coastal-art{background-image:url(assets/harbor-10.webp)}
+
+/* Keep the farewell in the playfield, not behind the pause/game-over scrim. */
+.field[data-mode="clear"] .overlay{background:none;backdrop-filter:none;place-items:start center;pointer-events:none;padding-top:clamp(12px,4vh,32px)}
+.field[data-mode="clear"] h1{font-size:clamp(23px,3.4vw,42px);margin:0;text-shadow:0 2px 4px #182039}
+.field[data-mode="clear"] h1 em{text-shadow:0 2px 4px #38253b}
+.field[data-mode="clear"] .overlay-content{background:#14263dd9;border:1px solid #ffe29b70;padding:9px 18px 7px;border-radius:7px}
+.field[data-mode="clear"] .overlay p{font-size:12px;margin:6px 0 0}
+.field[data-mode="clear"] :is(#eyebrow,#primary,#start-hint){display:none}

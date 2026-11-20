@@ -6,7 +6,7 @@ A ten-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the origi
 
 Every stage starts with at least one largest-size ball. The campaign opens with one slow big ball and adds a starting ball every two stages. Midnight Marina opens with five large balls and grants 135 seconds to pop them. Balls rebound immediately on floor contact, and popped bubbles shed curved, reflective fragments. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family.
 
-The harbor progresses in ten lighting steps from bright morning sun to a high moon at night. The player runs at **176 world units/second**. Catch the red speed boots to run at **220 world units/second** until the next stage. Boots do not stack.
+The harbor progresses through ten lighting keys, from warm morning light through blue noon and coral sunset to a high moon at midnight. On clearing a stage, the hero turns toward you and raises a peace sign. The next stage starts automatically two seconds after the pose finishes. The player runs at **176 world units/second**. Catch the red speed boots to run at **220 world units/second** until the next stage. Boots do not stack.
 
 ## Art and preview
 

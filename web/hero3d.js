@@ -82,6 +82,12 @@ const heroModel=(()=>{
   block('#233749',1.7,-5.7,0,1.1,2.7,1.55);
   solid(grip,'#243646',-.55,.1,-1.7,[[-1.1,1.7,.88],[.95,1.7,.88]]);
   for(const y of [-.55,.35])gem(grip,'#d69a77',-.75,y,-2.3,.9,.28,.22);
+  // Two extended fingertips on the free glove. Pose-only geometry; the
+  // normal running and firing meshes retain their original closed hands.
+  const fingerStart=polys.length;
+  for(const side of [-1,1])solid(arms[1][2],skin,side*.70,.7,.8,
+    [[0,.72,.75],[1.9,.67,.65,side*.8],[3.9,.55,.55,side*1.62],[4.3,.30,.36,side*1.69]],8);
+  for(const f of polys.slice(fingerStart))f.peace=true;
   return {bones,polys,legs,arms,head,grip};
 })();
 
@@ -90,7 +96,7 @@ const heroModel=(()=>{
 // Index shared vertices once. A tiny depth buffer handles overlapping hands,
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
 const meshPoints=[], pointIds=new Map(),texUV=[];
-const facets=heroModel.polys.map(f=>({color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
+const facets=heroModel.polys.map(f=>({peace:f.peace,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
   const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(127,Math.max(0,n*127))):[0,0]));}return pointIds.get(key);
 })}));
 // Average the adjacent side normals once in bind space. Keep hard caps,
@@ -135,14 +141,16 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     }
   }
 }
-return function renderHero(facing,t,p,moving,kick,s,energized,light){
+return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,light){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=.36+(2.40-.36)*t+(moving?.07*wave:0);
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=(.36+(2.40-.36)*t+(moving?.07*wave:0))*(1-victory);
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.73*s;ang[knee]=.87*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
     ang[shoulder]=.52*s*(1-t)-(i===0?2.16:.25)*t;ang[elbow]=-.42-(i===0?.64:.2)*t;
   }
+  ang[m.head]=-.25*flinch+.065*victory;
+  ang[m.legs[0][1]]+=.65*flinch;ang[m.legs[1][0]]-=.45*flinch;
   ang[m.grip]=-ang[m.arms[0][0]]-ang[m.arms[0][1]];
   const joints=[];
   for(const b of m.bones){const j=joints[b.parent],i=joints.length;
@@ -157,6 +165,12 @@ return function renderHero(facing,t,p,moving,kick,s,energized,light){
     const aimWr=i?[-5.45,26.9,5.65]:[-8.25,32.1,4.8];
     for(const [node,target] of [[el,aimEl],[wr,aimWr]]){
       node.x=mix(node.x,target[0]);node.y=mix(node.y,target[1]-kick*1.4);node.z=mix(node.z,target[2]);}
+    const pose=(node,target,f)=>{node.x+=(target[0]-node.x)*f;node.y+=(target[1]-node.y)*f;node.z+=(target[2]-node.z)*f;};
+    pose(el,i?[8,24,3]:[-8,24,4],flinch);pose(wr,i?[5,30,6]:[-5,30,6],flinch);
+    if(i&&victory){const lift=Math.max(0,(victory-.2)/.8);
+      pose(el,[11,26,2],lift);pose(wr,[12,34,4],lift);
+      wr.c+=(1-wr.c)*lift;wr.s*=1-lift;
+    }
     for(const [node,end,length] of [[sh,el,4.8],[el,wr,4.3]]){
       node.lean=(node.x-end.x)/length;node.c=(node.y-end.y)/length;node.s=(node.z-end.z)/length;
     }
@@ -172,7 +186,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,light){
     diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
-  for(const {ids,color,smooth,tex} of facets){const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
+  for(const {ids,color,smooth,tex,peace} of facets){if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
     const ux=(v[b]-v[a])/scale,uy=(v[a+1]-v[b+1])/scale,uz=v[b+2]-v[a+2];
     const vx=(v[c]-v[a])/scale,vy=(v[a+1]-v[c+1])/scale,vz=v[c+2]-v[a+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
@@ -255,17 +269,17 @@ if(typeof Worker!=='undefined'){
     };heroWorker.postMessage({paint:heroPaint});
   }catch{heroWorker=null;}finally{if(url)URL.revokeObjectURL(url);}
 }
-function requestPose(facing,turn,phase,moving,kick,energized){
+function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
-  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s,energized];
+  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8];
   const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args));}
 }
-function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false){
-  requestPose(facing,turn,phase,moving,kick,energized);
+function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0){
+  requestPose(facing,turn,phase,moving,kick,energized,victory,flinch);
   if(!heroSampleHeight)return;
   ctx.save();ctx.translate(x,ground);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
   ctx.drawImage(shadowSource,-19,-48,38,50);ctx.restore();
