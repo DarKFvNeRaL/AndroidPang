@@ -216,6 +216,11 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - `sourceLoot` in `web/boosts.js` rolls independently per kind on **destroyed** small bricks or gulls. Bricks: 28% each for arrows/blue shield/boots/clock, 15% green, never a heart. Gulls: 8% each for all five boosts plus a separate gull-only 1% life. Multiple winning crates are spaced on-screen. No changes to ball-pop slots or 50k score reward; overtime still forbids boost drops.
 - Inspected the enlarged sprite and rebuilt offline HTML/ZIP + Harbor test APK. Extracted Chromium suite passed, including exact loot threshold boundaries, multi-box spacing at the edge, overtime heart collection, persistent dog and 150 layout checks. 24-ball stress run 59.17 FPS at 1920×1080; this is not a hardware measurement. Verified v2/v3 signing and compared packaged web files byte-for-byte. Next feedback: likeness in motion and whether multi-box drops crowd later stages.
 
+### 2026-11-20 · Dog likeness from the new close-up and standing reference
+- Updated `tools/dog_atlas.py` from both new photos: a broader three-quarter head, longer tapered muzzle and larger dark nose, dark-rimmed eyes, raised ears with asymmetrical folded tips, sable back, lighter chest/chin and slimmer ankles with individual toe tips. Four tightly cropped material swatches (brow, eye, nose and back fur) under `art/harbor-dog/` supply the markings; all shading, bite and turn follow the same continuous 3D model. No full reference photos are shipped.
+- Visual-only change. Kept the 32 running/16 biting poses, frame cadence, atlas layout, draw size and dog rules unchanged. No changes to loot or gameplay. Updated review GIF, standalone HTML, browser ZIP and Harbor test APK.
+- Checked run and bite samples facing both directions against light/dark backdrops and validated all frames against the crop bounds. Extracted offline Chromium suite passed (24-ball stress ~59.7 FPS at 1080p); compared packaged web files and verified APK v2/v3 signatures. No physical-device test. Ask whether the brow stripe and ears now read like this dog at game size.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.
