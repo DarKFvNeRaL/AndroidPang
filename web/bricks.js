@@ -33,17 +33,19 @@ function useStairs(down=false){
    for(const side of [-1,1]){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
- if(best){player.climb=best;player.deck=null;player.dy=0;}
+ if(best){player.climb=best;player.highFall=false;player.deck=null;player.dy=0;}
 }
 function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
  if(vertical&&!player.climb)useStairs(vertical>0);
  if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;return;}
    const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
-   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+Math.abs(vertical)*12*dt)%8;player.moving=true;
+   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
+ if(player.deck)player.highFall=ground-player.feet>=heroHeight;
  player.deck=null;if(player.feet<ground){player.dy+=650*dt;player.feet=Math.min(ground,player.feet+player.dy*dt);}else player.dy=0;
+ if(player.feet===ground)player.highFall=false;
 }
 // Project wedge-shaped bronze steps around a lit steel mast. Each step has a
 // top plane, a dark riser and a bright nosing; rear treads sit behind the post.

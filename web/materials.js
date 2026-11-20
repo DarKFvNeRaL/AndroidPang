@@ -31,11 +31,14 @@ function sunSpot() {
   halo.addColorStop(.48,'#ffe6ac66'); halo.addColorStop(1,'#fff0bd00');
   g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
 }
+// A display-only override: children still inherit the original palette.
+function visibleBallColor(b){return greenLeft>0?3:b.c;}
 function drawBall(b) {
+  const color=visibleBallColor(b);
   // Lighting and reflection were baked at the original 160px sampling size.
   ctx.globalAlpha=.86;
-  if(ballArt.naturalWidth)ctx.drawImage(ballTile(b.c),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
-  else{ctx.fillStyle=colors[b.c];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
+  if(ballArt.naturalWidth)ctx.drawImage(ballTile(color),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+  else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
   ctx.globalAlpha=1;
   if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
   const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
@@ -43,7 +46,7 @@ function drawBall(b) {
   // A little colored spill pools on the quay just before contact.
   const near = 1 - Math.min(1, Math.max(0,ground-b.y-b.r)/(2*b.r));
   if (near > 0) {
-    ctx.save(); ctx.globalAlpha = .28*near; ctx.fillStyle = colors[b.c];
+    ctx.save(); ctx.globalAlpha = .28*near; ctx.fillStyle = colors[color];
     ctx.beginPath(); ctx.ellipse(b.x, ground+1,b.r*(.25+.5*near),2*near,0,0,Math.PI*2); ctx.fill(); ctx.restore();
   }
 }

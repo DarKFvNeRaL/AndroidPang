@@ -23,9 +23,9 @@ def sample(im,u,v):
 
 def mirror(x):return 1-np.abs(x%2-1)
 
-def frame(i):
+def frame(i, sit=0., wag=0.):
     bite=i>=32;ph=i*pi/16;chomp=sin(pi*(i-32)/15) if bite else 0
-    gait=0.32 if bite else 1;bob=.45*cos(ph*2)*gait
+    gait=0.32 if bite else 1;bob=.45*cos(ph*2)*gait*(1-sit)
     # Smooth-union distance field: the knees, chest, neck and tail flow into
     # the body instead of reading as a stack of separate geometric primitives.
     ell=[];tubes=[]
@@ -36,11 +36,23 @@ def frame(i):
             a=ph+(0 if fore==1 else 2.7)+side*.72;stride=sin(a)*gait;lift=max(0,cos(a))*1.9*gait
             root=V(fore*4.9,.4+bob,side*1.65);knee=root+V(-fore*1.4+stride*1.1,-4.1,.36*side)
             ankle=V(fore*4.95+stride*3,-8.8+lift,side*2.08)
+            if sit:
+                # Haunches sink, hocks fold forward and forepaws brace.
+                def mix(a,b):return a+(b-a)*sit
+                root=mix(root,V(fore*4.35, -5.2 if fore<0 else .8,side*1.65))
+                knee=mix(knee,V(-2.2 if fore<0 else 4.6,-6.7 if fore<0 else -3.8,side*2.18))
+                ankle=mix(ankle,V(-3.2 if fore<0 else 5.15,-8.95,side*2.16))
             tube(root,knee,1.64,1.00);tube(knee,ankle,.96,.60);egg(ankle+V(.42,-.30,.02),(1.23,.56,.74))
             # Slightly separated toe tips instead of round boot-like paws.
             for toe in (-1,0,1):egg(ankle+V(1.09-.13*abs(toe),-.44,.34*toe),(.49,.33,.27))
-    egg((-.4,1.2+bob,0),(7.85,3.35,2.76));egg((3.6,.5+bob,0),(3.52,3.72,2.82))
+    if sit:
+        tube(V(-5.1,1+bob-6.7*sit,0),V(4,.98+bob+.36*sit,0),3.04,3.28)
+        egg((-4.95,1.04+bob-6.55*sit,0),(3.15,3.32,2.79))
+    else:egg((-.4,1.2+bob,0),(7.85,3.35,2.76))
+    egg((3.6,.5+bob,0),(3.52,3.72,2.82))
     tail=[V(-6.5,2.0+bob,0),V(-9.1,3+bob,1.1*sin(ph)),V(-11.45,4.7+bob,1.8*sin(ph)),V(-13.6,5.4+bob,2.5*sin(ph))]
+    for j,point in enumerate(tail):
+        t=j/3;point[1]-=sit*(6.9+5*t);point[0]+=sit*t*(2+1.5*(1-cos(wag)));point[2]+=sit*t*5.7*sin(wag)
     for j in range(3):tube(tail[j],tail[j+1],1.09-j*.29,.80-j*.29)
     dip=chomp*2.6;neck=V(5.8,5.6+bob-dip*.4,.1);tube(V(3.5,.6+bob,0),neck,2.77,2.06)
     # Forward, up and cheek axes rotate together about the top of the neck.
@@ -132,9 +144,13 @@ def frame(i):
 if __name__=='__main__':
     # Trim transparent margins to keep decoded memory under 16 MiB.
     w,h=288,276
-    atlas=Image.new('RGBA',(8*w,6*h))
-    for i in range(48):
-        im=frame(i);bounds=(28,30,28+w,30+h);l,t,r,b=im.getbbox()
-        assert l>=bounds[0] and t>=bounds[1] and r<=bounds[2] and b<=bounds[3],(i,im.getbbox())
-        atlas.paste(im.crop(bounds),(i%8*w,i//8*h))
-    atlas.save(ROOT/'web/assets/harbor-dog.webp',lossless=True)
+    def bake(name,count,cols,render):
+        atlas=Image.new('RGBA',(cols*w,((count+cols-1)//cols)*h))
+        for i in range(count):
+            im=render(i);bounds=(28,30,28+w,30+h);l,t,r,b=im.getbbox()
+            assert l>=bounds[0] and t>=bounds[1] and r<=bounds[2] and b<=bounds[3],(i,im.getbbox())
+            atlas.paste(im.crop(bounds),(i%cols*w,i//cols*h))
+        atlas.save(ROOT/'web/assets'/name,lossless=True)
+    import sys
+    if '--sit-only' not in sys.argv:bake('harbor-dog.webp',48,8,frame)
+    bake('dog-sit.webp',24,8,lambda i:frame(0,min(1,(i+1)/8),max(0,i-8)*pi/8))

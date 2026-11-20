@@ -156,12 +156,13 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     }
   }
 }
-return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light){
+return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=action===1?Math.PI:action===2?.33:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.69*s;ang[knee]=.16+.74*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
+    if(action===1){ang[hip]=-.55+.58*s;ang[knee]=.73-.45*s;ang[ankle]=-.23;}
     ang[shoulder]=.52*s*(1-t)-(i===0?2.16:.25)*t;ang[elbow]=-.42-(i===0?.64:.2)*t;
   }
   ang[m.head]=-.25*flinch+.065*victory;
@@ -183,6 +184,18 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     const elbow=i?[3.9,22.8+bob,4.1]:[-8.9,23.3+bob,1.7];
     [wr.x,wr.y,wr.z]=wrist;[el.x,el.y,el.z]=elbow;
     const pose=(node,target,f)=>{node.x+=(target[0]-node.x)*f;node.y+=(target[1]-node.y)*f;node.z+=(target[2]-node.z)*f;};
+    if(action){
+      const side=i?1:-1,reach=i?-wave:wave;
+      if(action===1){ // Opposite hand and knee meet the next rung.
+        pose(el,[side*9.0,28.5+2.6*reach,2.1],1);
+        pose(wr,[side*7.0,31.0+5.3*reach,4.6],1);
+      }else{ // Throw both arms out, then windmill from the shoulders.
+        const a=p*Math.PI/4+(i?1.5:0);
+        pose(el,[side*(8+2*Math.cos(a)),28+3.9*Math.sin(a),1.2],1);
+        pose(wr,[side*(11+2.8*Math.cos(a)),30+6.4*Math.sin(a+.4),2*Math.cos(a)],1);
+      }
+      wr.c=1;wr.s=0;
+    }
     if(i&&victory>0){const lift=Math.max(0,(victory-.2)/.8);
       pose(el,[11,26,2],lift);pose(wr,[12,34,4],lift);
       wr.c+=(1-wr.c)*lift;wr.s*=1-lift;
@@ -192,6 +205,9 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     }
   }
   const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;const pitch=.98*(1-t)+.10*t;gun.c=Math.cos(pitch);gun.s=Math.sin(pitch);
+  if(action){ // Sling the same launcher across the jacket's leather strap.
+    gun.x=-1.4;gun.y=22.2;gun.z=-5.15;gun.c=.93;gun.s=-.07;gun.lean=.39;
+  }
   const cy=Math.cos(yaw),sy=Math.sin(yaw);
   let minX=bw,maxX=0;
   for(let i=0;i<meshPoints.length;i++){
@@ -295,8 +311,11 @@ if(typeof Worker!=='undefined'){
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(1.2*canvas.height/H)));
-  const args=[facing,Math.round(turn*48)/48,moving?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
-  const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
+  const active=mode==='playing'||mode==='paused';
+  const action=active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.highFall?2:0;
+  if(action){turn=kick=0;phase=lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
+  const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
+  const key=[stage,action,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args),(turn===0||turn===1)&&key);}

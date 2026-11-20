@@ -22,14 +22,14 @@ function planDrops(level, starters, random=Math.random){
 // Each eligible item rolls once per destruction (not 28% / pool size).
 // Only gulls carry hearts. Ball-pop slots above are deliberately independent.
 const sourceLoot={
- brick:{arrows:.28,shield:.28,speed:.28,clock:.28,green:.15},
+ brick:{arrows:.11,shield:.11,speed:.11,clock:.11,green:.05},
  gull:{arrows:.08,shield:.08,speed:.08,clock:.08,green:.08,life:.01}
 };
 function dropSourceLoot(source,x,y,random=Math.random){
  const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);
  if(!kinds.length)return;
  // Keep simultaneous boxes legible, even if the source is against a wall.
- const gap=pickupRadius*1.55,span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
+ const gap=Math.min(pickupRadius*1.55,(W-2*pickupRadius)/Math.max(1,kinds.length-1)),span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
  kinds.forEach(([kind],i)=>dropBoost(kind,left+i*gap,y));
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
@@ -85,9 +85,9 @@ function drawCrate(p){
    c=surface(96,96);const g=c.getContext('2d');
    const ink='#d3b784';
    function panel(path,...colors){const grad=g.createLinearGradient(10,5,73,88);colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));g.fillStyle=grad;g.fill(new Path2D(path));}
-   panel('M4 20L26 5 93 10 74 26Z','#fff2be',ink,'#a97441');panel('M74 26L93 10 93 75 74 92Z','#8f9ba2','#34485d','#233042');
-   panel('M4 20L74 26 74 92 4 84Z',ink,'#958978','#422f36');
-   g.save();g.transform(1,.09,0,1,7,22);g.fillStyle='#203347';g.fillRect(5,4,53,52);if(p.kind==='life'){g.save();g.translate(7,6);g.scale(2,2);g.fillStyle='#ff526d';g.fill(new Path2D(document.querySelector('#i-heart path').getAttribute('d')));g.restore();}else g.drawImage(icon,7,6,49,48);
+   panel('M4 12L13 5 93 10 84 17Z','#fff2be',ink,'#a97441');panel('M84 17L93 10 93 85 84 92Z','#8f9ba2','#34485d','#233042');
+   panel('M4 12L84 17 84 92 4 85Z',ink,'#958978','#422f36');
+   g.save();g.transform(1.14,.075,0,1.12,8,14);g.fillStyle='#203347';g.fillRect(5,4,53,52);if(p.kind==='life'){g.save();g.translate(7,6);g.scale(2,2);g.fillStyle='#ff526d';g.fill(new Path2D(document.querySelector('#i-heart path').getAttribute('d')));g.restore();}else g.drawImage(icon,7,6,49,48);
    for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();crates.set(p.kind,c);
  }
  if(c){const d=pickupRadius*.95*1.15*.85*.60*1.30;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
