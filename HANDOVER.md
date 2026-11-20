@@ -200,6 +200,11 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - All box visuals +30% relative to previous build; reach unchanged. Independent 15% per-level green aura roll uses a distinct non-final ball-pop slot. Same visual style as blue in green, lasts 5 active-play seconds, absorbs repeated contacts without consuming the blue shield and prevents gull slowdown. Duplicate still pays +500. Does not persist across overtime/stages.
 - Browser suite on extracted ZIP passed including two-pointer taps, drag cancellation, proportional movement, opposite stair directions, green odds/expiry and blue coexistence, guaranteed dog with no tiny prey, overtime and all 150 reachability combinations. Also manually drove Chromium touch emulation (CDP): 0.8 stick excursion, second finger released one shot while stick stayed active, pause cleared it. Rebuilt and compared standalone and signed APK assets, verified v2/v3. Not hardware-playtested; check thumb travel and overtime difficulty on Android.
 
+### 2026-11-20 · Companion likeness from the supplied dog photos
+- Replaced the generic pointed-ear corgi with a leaner tan dog: longer articulated legs and muzzle, a darker crown, natural folded ears, small cream chest blaze and narrow red collar instead of the teal scarf. Face uses a masked crop of the supplied close-up, preserving the individual eyes, nose and markings. Only the isolated portrait and a small fur swatch are retained under `art/harbor-dog/`, not the original screenshots or their surroundings.
+- `tools/dog_atlas.py` bakes a smooth-union 3D body, shaded coat sampled in model space, posed legs, moving tail and bobbing/dipping photo-textured head. Local `web/assets/harbor-dog.webp` has 16 gait and 8 bite frames at 216px per cell. The preview GIF is for review, not shipped inside the game. No changes to in-game size, bite range, prey, spawn timing, rescue behavior or performance target.
+- Inspected enlarged artwork; extracted Chromium suite passed including new atlas dimensions, tiny-ball-only bites and guaranteed 30 s rescue. Rebuilt HTML, browser ZIP and signed APK; compared packaged assets and verified v2/v3 signatures. No device playtest; request user feedback on likeness at actual play size.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

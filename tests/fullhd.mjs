@@ -292,6 +292,7 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
+    if(pupAtlas.naturalWidth!==1296||pupAtlas.naturalHeight!==864)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(const [roll,count] of [[.0101,0],[.0099,1]]){Math.random=()=>roll;gulls=[{x:player.x,y:player.feet-12,dx:1}];scatterGull(0);if(pickups.length!==count)throw Error('gull life odds');}

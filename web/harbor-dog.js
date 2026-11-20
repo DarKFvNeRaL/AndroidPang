@@ -1,5 +1,5 @@
 'use strict';
-// A visiting harbor corgi. Visits are rolled against active time with prey,
+// The reference dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. It has no collision with hero, birds or loot.
 let pup=null,pupWait=0;
 function resetDog(){pup=null;pupWait=4+Math.random()*12;}
@@ -18,4 +18,4 @@ const pupAtlas=document.getElementById('pup-art');
 function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  const f=lowGraphics?0:pup.bite>0?16+Math.min(7,Math.floor((.35-pup.bite)*8/.35)):Math.floor(pup.t)%16;
  drawGroundShade(pup.x,ground,11,2,.55);ctx.save();ctx.translate(pup.x,ground);ctx.scale(pup.dir,1);
- ctx.drawImage(pupAtlas,f%6*144,(f/6|0)*144,144,144,-20,-30,40,40);ctx.restore();}
+ ctx.drawImage(pupAtlas,f%6*216,(f/6|0)*216,216,216,-20,-30,40,40);ctx.restore();}
