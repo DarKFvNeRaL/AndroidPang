@@ -68,7 +68,10 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
     $('location').textContent=`${two(stage+1)} / ${stages[stage].name.toUpperCase()} · ${harborHours[stage]}`;shownHUD.stage=stage;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
-function points(n){const before=score;score+=n;if(before<50000&&score>=50000)lives++;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
+const maxLives=5;
+function gainLife(){lives=Math.min(maxLives,lives+1);}
+function boostSeconds(){return 2+Math.floor(Math.random()*4);}
+function points(n){const before=score;score+=n;if(before<50000&&score>=50000)gainLife();if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
 const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=432;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
@@ -88,15 +91,16 @@ function updatePickup(dt){
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>9+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
    const duplicate=p.kind==='life'?false:p.kind==='clock'?clockLeft>0:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
+   const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
-   else if(p.kind==='life'){lives++;updateHUD(true);}
-   else if(p.kind==='clock')clockLeft=4;
-   else if(p.kind==='green'){greenLeft=5;gullSlow=0;}
+   else if(p.kind==='life'){gainLife();updateHUD(true);}
+   else if(p.kind==='clock')clockLeft=boostSeconds();
+   else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=0;}
    else if(p.kind==='shield')shield=true;
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
    pickups.splice(i,1);sfx('start');
-   if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'MAX LIVES':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
@@ -108,6 +112,7 @@ function setMode(next){mode=next;resetFPS();field.dataset.mode=next;document.bod
 }
 function activity(){if($('help-modal').open||$('options-modal').open)return;if(mode==='paused'){setMode('playing');return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;beginStage();}}
 function togglePause(){if($('help-modal').open||$('options-modal').open)return;if(mode==='playing')setMode('paused');else if(mode==='paused')setMode('playing');}
+$('main-menu').onclick=()=>{if(mode!=='over')return;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();};
 $('primary').onclick=activity;$('pause').onclick=togglePause;
 $('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(mode==='playing')setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
 $('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open')};

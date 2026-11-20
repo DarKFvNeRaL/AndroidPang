@@ -15,7 +15,7 @@ function buildBricks(){
  bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
  names.forEach((name,i)=>{const row=Math.floor(i/cols),lastSingle=row&&names.length%2===1;
    const center=cols===1||lastSingle?.5:(i%2?.72:.28),y=names.length>2?94+row*109:143;
-   motifs[name].forEach(([x,dy],j)=>bricks.push({u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,columns:cols}));
+   motifs[name].forEach(([x,dy],j)=>bricks.push({u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
  });
  planStairs();
 }
@@ -83,24 +83,27 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
  bricks.splice(i,1);points(50);if(!lowGraphics){labels.push({x:p.u*W,y:p.y,t:.65,text:'+50'});
    // Shatter the actual brick face into two courses of tumbling masonry.
    const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
-     rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
+     rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,wood:p.wood,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
    burst(p.u*W,p.y,'#dfb692',5);
  }sfx('pop');
  dropSourceLoot('brick',p.u*W,p.y);
 }
-const masonry=[false,true].map(large=>{
+// Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
+// never per draw; long decks keep their steel bands across all species.
+const woodShades=[['#f4ca8d','#c38e52','#815133'],['#edb474','#c07d3d','#7c4829'],['#d9a464','#9f6b3c','#694328'],['#ce8958','#a45b36','#683b28'],['#c47c56','#924a36','#5c3027'],['#aa7c58','#75513a','#483024']];
+const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
  const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;
- g.fillStyle='#412f36';g.fillRect(0,2,w,22);
- const grad=g.createLinearGradient(0,0,0,24);grad.addColorStop(0,large?'#99897c':'#ffe0a4');grad.addColorStop(.25,large?'#746768':'#d1925a');grad.addColorStop(.75,large?'#594e59':'#ae6043');grad.addColorStop(1,'#54414b');
- g.fillStyle=grad;g.fillRect(1,1,w-2,19);
- for(let row=0;row<2;row++)for(let x=row?-17:0;x<w;x+=34){g.fillStyle='#533c3c';g.fillRect(x,2+row*9,2,9);g.fillStyle='#ffe2b078';g.fillRect(x+2,2+row*9,30,1);}
+ g.fillStyle=dark;g.fillRect(0,1,w,23);const grad=g.createLinearGradient(0,1,0,22);
+ grad.addColorStop(0,light);grad.addColorStop(.27,mid);grad.addColorStop(.84,mid);grad.addColorStop(1,dark);g.fillStyle=grad;g.fillRect(1,1,w-2,20);
+ g.lineWidth=.85;for(let j=0;j<7;j++){g.beginPath();g.strokeStyle=j%2?'#fff0bd60':'#3c221e70';for(let x=1;x<w;x+=2){const y=2+j*2.8+Math.sin(x*.062+k+j)*1.15+Math.sin(x*.17+j)*.45;x===1?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
+ for(let x=18+k*3;x<w-8;x+=74){g.strokeStyle=dark;g.beginPath();g.ellipse(x,11,6,1.7,-.11,0,Math.PI*2);g.stroke();}
  if(large)for(const x of [5,w/2,w-11]){g.fillStyle='#394752';g.fillRect(x,1,7,21);g.fillStyle='#d1c9b8';g.fillRect(x+2,4,2,2);g.fillRect(x+2,15,2,2);}
  return c;
-});
-function drawBricks(){drawStairs();for(const p of bricks){const w=brickWidth(p);ctx.drawImage(masonry[+p.large],p.u*W-w/2,p.y-brickHalf,w,5.95);}}
+}));
+function drawBricks(){drawStairs();for(const p of bricks){const w=brickWidth(p);ctx.drawImage(masonry[p.wood??0][+p.large],p.u*W-w/2,p.y-brickHalf,w,5.95);}}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
- ctx.drawImage(masonry[0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
+ ctx.drawImage(masonry[f.wood??0][0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
 // A tether extends up from the floor. Resolve its lowest obstruction first so
 // it cannot destroy a bird or bubble through an indestructible platform.
 function arrowContact(s){let best=null,bottom=-Infinity;

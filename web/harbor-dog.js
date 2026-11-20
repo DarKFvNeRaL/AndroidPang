@@ -2,11 +2,11 @@
 // The reference dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. It has no collision with hero, birds or loot.
 let pup=null,pupWait=0;
-// One bark per visit, on the first encounter. Fleeing is not a kill or a loot roll.
+// One bark per visit, on the first encounter. Each scared gull rolls for a heart once, without awarding kill points.
 function barkAtGulls(){
  if(pup.barked)return;const nearby=gulls.filter(g=>!g.scared).sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
  if(!nearby.length)return;pup.barked=true;pup.bark=.6;sfx('bark');
- for(const g of nearby.slice(0,2)){g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
+ for(const g of nearby.slice(0,2)){dropSourceLoot('gull',g.x,g.y);g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
 }
 function resetDog(){pup=null;pupWait=4+Math.random()*12;}
 function advanceDog(dt){

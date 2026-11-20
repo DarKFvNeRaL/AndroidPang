@@ -15,7 +15,7 @@ sun=unit(V(-.36,.87,.53));half=unit(view+sun)
 # close-up, dorsal guard hairs from the standing photograph. Bilinear sampling
 # keeps the pigment fixed to the face through its turn and bite.
 def swatch(name):return np.asarray(Image.open(ART/(name+'.webp')).convert('RGB'),float)
-brow,eye,leather,sable=map(swatch,('brow','eye','nose','sable'))
+brow,eye,leather,sable,honey=map(swatch,('brow','illustrated-eye','nose','sable','honey-fur'))
 def sample(im,u,v):
     h,w=im.shape[:2];x=u.clip(0,1)*(w-1);y=v.clip(0,1)*(h-1);i=x.astype(int);j=y.astype(int)
     a=(x-i)[:,None];b=(y-j)[:,None]
@@ -57,7 +57,7 @@ def frame(i, sit=0., wag=0.):
     dip=chomp*2.6;neck=V(5.8,5.6+bob-dip*.4,.1);tube(V(3.5,.6+bob,0),neck,2.77,2.06)
     # Forward, up and cheek axes rotate together about the top of the neck.
     # The nose follows the skull during a bite; the lower jaw hinges separately.
-    yaw=.78+.06*sin(ph)*gait;pitch=-.25+.045*sin(ph)*gait-.40*chomp
+    yaw=.92+.06*sin(ph)*gait;pitch=-.25+.045*sin(ph)*gait-.40*chomp
     fwd=V(cos(pitch)*cos(yaw),sin(pitch),cos(pitch)*sin(yaw));side=V(-sin(yaw),0,cos(yaw));vert=np.cross(side,fwd)
     basis=np.array([fwd,vert,side]).T;origin=neck+V(.24,.37,.04);head_scale=1.16
     # (local centre, radii, material, smooth union radius). Ears are two
@@ -71,10 +71,10 @@ def frame(i, sit=0., wag=0.):
         # Semi-pricked ears with an outward-canted tip; the ear nearer the
         # viewer folds sooner, as in the standing reference.
         fold=.56 if sign>0 else .23
-        parts.extend([((-.88,2.87-fold*.4,sign*1.68),(.69,1.92-fold,.95),'ear',.37),
-                      ((-1.05,4.02-fold*.75,sign*(2.08+fold)),(.55,.49-fold*.3,.89),'tip',.18),
-                      ((2.64,.88,sign*1.53),(.79,.65,.47),'socket',.19),
-                      ((2.78,.91,sign*1.65),(.65,.53,.38),'eye',.025)])
+        parts.extend([((-.88,2.87-fold*.4,sign*1.68),(.75,1.44-fold,1.03),'ear',.37),
+                      ((-1.00,3.24-fold*.75,sign*(2.04+fold)),(.66,.55-fold*.3,.91),'tip',.18),
+                      ((2.64,.88,sign*1.53),(.90,.84,.47),'socket',.19),
+                      ((2.78,.91,sign*1.65),(.81,.74,.44),'eye',.025)])
     parts=[(np.array(c),np.array(r),mat,k) for c,r,mat,k in parts]
     def field(p,materials=False):
         d=np.full(len(p),60.);k=.78
@@ -112,6 +112,8 @@ def frame(i, sit=0., wag=0.):
     flank=sample(sable,mirror((Y*.31+Z*.18)),mirror(-X*.22+Y*.08));hair=(flank-flank.mean(axis=0))*.50
     saddle=np.clip((Y-.15)*.24-(X+.6)**2*.004,0,.93)
     coat=np.array([195,139,79])-saddle[:,None]*[52,46,30]+hair
+    painted=sample(honey,mirror(Y*.23+Z*.17),mirror(X*.13-Y*.12))
+    coat=coat*.50+painted*.50
     bib=np.clip((X-4.28)*.76,0,1)*np.clip(1-abs(Y-.42)/3.2,0,1)
     coat+=bib[:,None]*[42,56,65]; toes=(Y<-8.65)&(X>2.8);coat[toes]+=[25,28,27]
     loc=(q-origin)@basis/head_scale;fx,fy,fz=loc.T;labels=field(q,True)
@@ -132,12 +134,15 @@ def frame(i, sit=0., wag=0.):
     coat[ids_for('socket')]=[61,40,27];eyes=ids_for('eye');nose=ids_for('nose')
     # Project each real iris into its sculpted socket (eye plane is oblique to
     # the skull axis), not over the surrounding face. Keep native catchlights.
-    ex=((fx-2.78)*.73-(abs(fz)-1.65)*.68)/.64;ey=(fy-.91)/.54
-    coat[eyes]=sample(eye,(.51-.50*ex)[eyes],(.49-.49*ey)[eyes])*1.52
+    ex=((fx-2.78)*.73-(abs(fz)-1.65)*.68)/.78;ey=(fy-.91)/.74
+    coat[eyes]=sample(eye,(.50-.48*ex)[eyes],(.50-.47*ey)[eyes])*1.24
     catchlight=eyes*np.exp(-((ex-.12)/.17)**2-((ey-.32)/.17)**2);coat+=catchlight[:,None]*[160,155,143]
     coat[nose]=sample(leather,(.5-fz*.46)[nose],(.46-(fy+.46)*.70)[nose])*1.35+[12,10,9]
     nostril=nose*np.exp(-((abs(fz)-.57)/.22)**2-((fy+.48)/.13)**2)*np.clip(nl[:,0],0,1);coat*=1-.76*nostril[:,None]
     lam=np.maximum(0,n@sun);lit=coat*(.65+.43*lam)[:,None]+(n@half).clip(0,1)[:,None]**25*(5+30*(eyes|nose)[:,None])
+    # Soft cel-shaded contour echoes the reference's ink without tracing
+    # polygons or flattening the glossy eyes and nose.
+    rim=(1-np.clip(n@view,0,1))**5;lit*=1-.26*rim[:,None]
     img=np.zeros((N*N,4),np.uint8);img[ids,:3]=lit.clip(0,255);img[ids,3]=255;img=img.reshape(N,N,4)
     return Image.fromarray(img)
 
