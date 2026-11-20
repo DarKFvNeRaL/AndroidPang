@@ -93,7 +93,7 @@ try {
   console.log(
     await p.evaluate(async () => {
       loadStage(); setMode("playing"); player.x=W*.70;
-      time = 90;
+      shield=true;time = 90;
       balls = Array.from({ length: 24 }, (_, i) =>
         newBall(
           45 + ((i * 53) % (W*.33)),

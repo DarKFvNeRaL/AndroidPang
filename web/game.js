@@ -3,15 +3,15 @@ const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext
 // [horizontal fraction, starting height, size tier, direction, palette].
 // Counts rise in pairs; the intervening stage adds hits and speed.
 const stages=[
- {name:'Sunset Harbor',sky:'#ffe5b3',tint:'none',pace:.50,balls:[[.23,140,3,1,0]]},
- {name:'Coral Steps',sky:'#ffe6c9',tint:'hue-rotate(10deg)',pace:.60,balls:[[.77,115,3,-1,4]]},
- {name:'Rosewater Bay',sky:'#ffd3dc',tint:'hue-rotate(25deg) saturate(1.14)',pace:.65,balls:[[.22,135,3,1,0],[.80,86,1,-1,1]]},
- {name:'Violet Quay',sky:'#e8ceff',tint:'hue-rotate(55deg) brightness(.86)',pace:.70,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
- {name:'Jade Coast',sky:'#ccffdb',tint:'hue-rotate(285deg) saturate(.83)',pace:.75,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
- {name:'Glasswater Cove',sky:'#dcfff6',tint:'hue-rotate(310deg) brightness(.93)',pace:.79,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
- {name:'Ember Pier',sky:'#ffc39b',tint:'sepia(.22) hue-rotate(336deg) saturate(1.4) brightness(.84)',pace:.83,balls:[[.12,104,3,1,0],[.36,182,1,-1,3],[.64,71,2,1,4],[.87,154,3,-1,1]]},
- {name:'Amber Strait',sky:'#ffdab0',tint:'sepia(.26) saturate(1.25)',pace:.87,balls:[[.12,151,3,1,3],[.36,77,2,-1,0],[.65,171,3,-1,1],[.88,99,2,-1,2]]},
- {name:'Moonrise Inlet',sky:'#d7ddff',tint:'hue-rotate(32deg) brightness(.77)',pace:.91,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
+ {name:'Sunset Harbor',sky:'#ffe5b3',tint:'none',pace:.56,balls:[[.23,140,3,1,0]]},
+ {name:'Coral Steps',sky:'#ffe6c9',tint:'hue-rotate(10deg)',pace:.64,balls:[[.77,115,3,-1,4]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',tint:'hue-rotate(25deg) saturate(1.14)',pace:.69,balls:[[.22,135,3,1,0],[.80,86,1,-1,1]]},
+ {name:'Violet Quay',sky:'#e8ceff',tint:'hue-rotate(55deg) brightness(.86)',pace:.735,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
+ {name:'Jade Coast',sky:'#ccffdb',tint:'hue-rotate(285deg) saturate(.83)',pace:.78,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',tint:'hue-rotate(310deg) brightness(.93)',pace:.815,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
+ {name:'Ember Pier',sky:'#ffc39b',tint:'sepia(.22) hue-rotate(336deg) saturate(1.4) brightness(.84)',pace:.85,balls:[[.12,104,3,1,0],[.36,182,1,-1,3],[.64,71,2,1,4],[.87,154,3,-1,1]]},
+ {name:'Amber Strait',sky:'#ffdab0',tint:'sepia(.26) saturate(1.25)',pace:.885,balls:[[.12,151,3,1,3],[.36,77,2,-1,0],[.65,171,3,-1,1],[.88,99,2,-1,2]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',tint:'hue-rotate(32deg) brightness(.77)',pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',tint:'hue-rotate(45deg) saturate(1.12) brightness(.64)',pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
 const sizes=[8,17,26,38], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
@@ -151,9 +151,10 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
    ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
    if(icon.naturalWidth)ctx.drawImage(icon,x,y,d,d);
  }
- if(shield)drawShield(player.x);
- if(breakLeft>0)drawShield(breakX,1-breakLeft/breakTime);
- if(lives>0&&(!invul||Math.floor(invul*11)%2===0))drawPlayer(player.x,player.turn>0?player.shotFace:player.face,player.moving,player.turn,player.phase,player.kick);
+ if(shield)drawShieldLayer(player,false);
+ if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
+ if(lives>0&&(!invul||Math.floor(invul*11)%2===0))drawPlayer(player.x,player.turn>0?player.shotFace:player.face,player.moving,player.turn,player.phase,player.kick,shield);
+ if(shield)drawShieldLayer(player,true);
  for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
  ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
  if(hitFlash){ctx.fillStyle=`rgba(255,63,94,${hitFlash*.65})`;ctx.fillRect(0,0,W,H);}

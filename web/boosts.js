@@ -15,14 +15,34 @@ function planDrops(level, starters, random=Math.random){
  }
  return plan;
 }
-// Use the supplied lightning artwork with its black matte removed, so the
-// player and scenery remain visible through the middle of the aura.
-function drawShield(x, progress=null){
+// Rear flame and near fringe share a boot anchor and sway as one volume. The
+// near pass draws only the flame base so the face and both hands stay clear.
+const groundGlow=surface(96,24);
+{
+ const g=groundGlow.getContext('2d');g.scale(48,12);
+ const light=g.createRadialGradient(1,1,0,1,1,1);
+ light.addColorStop(0,'#ffed9bc2');light.addColorStop(.46,'#ffc34368');light.addColorStop(1,'#ffaf2400');g.fillStyle=light;g.fillRect(0,0,2,2);
+}
+function drawShieldLayer(actor,front){
  if(!auraIcon.naturalWidth)return;
- const breaking=progress!==null,p=progress||0;
- const w=breaking?49+44*p:49+1.8*Math.sin(tick*9),h=breaking?66+19*p:66+2*Math.sin(tick*7);
- ctx.save();ctx.globalAlpha=breaking?(1-p)**1.4:.93;
+ const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
+ const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
+ const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
+ ctx.save();ctx.translate(actor.x,ground+1);
+ if(!front)ctx.drawImage(groundGlow,-21,-4,42,8);
+ ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
+ if(!front){ctx.globalAlpha=.82;ctx.drawImage(auraIcon,-w/2,-h,w,h);}
+ else{
+   const ih=auraIcon.naturalHeight,frac=.14;
+   ctx.globalAlpha=.60;ctx.drawImage(auraIcon,0,ih*(1-frac),auraIcon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
+ }
+ ctx.restore();
+}
+function drawShieldBreak(x,p){
+ if(!auraIcon.naturalWidth)return;
+ const w=35+50*p,h=55+30*p;
+ ctx.save();ctx.globalAlpha=(1-p)**1.4;
  ctx.drawImage(auraIcon,x-w/2,ground+2-h,w,h);
- if(breaking){ctx.strokeStyle='#fff5a3';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.ellipse(x,ground-25,18+32*p,22+19*p,0,0,2*Math.PI);ctx.stroke();}
+ ctx.strokeStyle='#fff5a3';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.ellipse(x,ground-25,18+32*p,22+19*p,0,0,2*Math.PI);ctx.stroke();
  ctx.restore();
 }

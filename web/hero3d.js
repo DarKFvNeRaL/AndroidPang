@@ -135,7 +135,7 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     }
   }
 }
-return function renderHero(facing,t,p,moving,kick,s,light){
+return function renderHero(facing,t,p,moving,kick,s,energized,light){
   setHeroResolution(s);
   const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=.36+(2.40-.36)*t+(moving?.07*wave:0);
   for(let i=0;i<2;i++){
@@ -183,7 +183,7 @@ return function renderHero(facing,t,p,moving,kick,s,light){
   const d=Math.max(1,Math.round(scale*.27));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
-    const o=4*n;rgba[o]=36;rgba[o+1]=32;rgba[o+2]=55;rgba[o+3]=255;
+    const o=4*n;rgba[o]=energized?205:36;rgba[o+1]=energized?137:32;rgba[o+2]=energized?48:55;rgba[o+3]=255;
   }
   // Resolve 3x3 coverage in premultiplied color. Native-resolution uploads
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
@@ -195,6 +195,16 @@ return function renderHero(facing,t,p,moving,kick,s,light){
     for(let dy=0;dy<3;dy++){let k=((y+dy)*bw+x)*4;for(let dx=0;dx<3;dx++,k+=4)if(rgba[k+3]){
       count++;r+=rgba[k];g+=rgba[k+1];b+=rgba[k+2];}}
     if(count){out[n]=r/count;out[n+1]=g/count;out[n+2]=b/count;}
+    // Light the actual pose, including overlapping limbs and the launcher.
+    // Depth discontinuities facing the aura pick up warm reflected light.
+    if(energized&&count){
+      const center=(y+1)*bw+x+1,z=depthBuffer[center];
+      if(Number.isFinite(z)){
+        const span=Math.round(scale*.85),edge=Math.min(depthBuffer[center-span]??-Infinity,depthBuffer[center+span]??-Infinity,depthBuffer[center+bw*span]??-Infinity);
+        const rim=Math.min(1,Math.max(0,(z-edge)/4));
+        out[n]+=7+63*rim;out[n+1]+=3+41*rim;out[n+2]+=4*rim;
+      }
+    }
     out[n+3]=silhouette[n+3]=count*255/9;
     silhouette[n]=39;silhouette[n+1]=34;silhouette[n+2]=60;
   }
@@ -245,17 +255,17 @@ if(typeof Worker!=='undefined'){
     };heroWorker.postMessage({paint:heroPaint});
   }catch{heroWorker=null;}finally{if(url)URL.revokeObjectURL(url);}
 }
-function requestPose(facing,turn,phase,moving,kick){
+function requestPose(facing,turn,phase,moving,kick,energized){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
-  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s];
+  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s,energized];
   const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args));}
 }
-function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0){
-  requestPose(facing,turn,phase,moving,kick);
+function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false){
+  requestPose(facing,turn,phase,moving,kick,energized);
   if(!heroSampleHeight)return;
   ctx.save();ctx.translate(x,ground);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
   ctx.drawImage(shadowSource,-19,-48,38,50);ctx.restore();
