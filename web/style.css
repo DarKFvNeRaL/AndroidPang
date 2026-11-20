@@ -93,7 +93,22 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 
 @media(max-width:540px){.hud:has(#fps-counter:not([hidden])) .stat{padding-inline:4px;min-width:0}.hud #fps-counter{font-size:10px;padding:2px}}
 
-#cabinet .controls{inset:0;padding:0;border:0;pointer-events:none;background:none}#cabinet{touch-action:none}#stick{position:absolute;width:80px;height:80px;transform:translate(-50%,-50%);border-radius:50%;background:#19354a55;border:1.5px solid #eef8ffaa;box-shadow:inset 0 1px 6px #17263455}#stick i{position:absolute;left:26px;top:26px;width:26px;height:26px;border-radius:50%;border:1px solid #e7f7ffbc;background:#99c2d6aa}#cabinet .hud{pointer-events:none}#cabinet .hud button{pointer-events:auto}
+/* The thumb strip is outside the canvas: the harbor, floor, hero and scenery
+   resize together. Reserve its space during pauses/transitions (no camera jump). */
+#cabinet{touch-action:none;background:#000;--thumb-height:calc(clamp(52px,8vh,78px) + env(safe-area-inset-bottom,0px))}
+body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:auto}
+#cabinet .controls{inset:auto 0 0;height:var(--thumb-height);padding:0 0 env(safe-area-inset-bottom,0px);border:0;overflow:hidden;pointer-events:auto;background:#000;gap:0}
+#touch-strip .zone-hint{flex:1;text-align:center;color:#93939f;font:9px/1 Mono,monospace;letter-spacing:.17em;pointer-events:none}
+#touch-strip .zone-hint+.zone-hint{border-left:1px solid #393940}
+#stick{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:#191e25;border:1px solid #9db2bb;pointer-events:none}
+#stick i{position:absolute;left:12px;top:12px;width:18px;height:18px;border-radius:50%;background:#a5c1cb}
+#cabinet .hud{height:calc(34px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(6px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));pointer-events:none}
+#cabinet .stat{min-width:0;height:auto;flex-direction:row;gap:5px;align-items:baseline;justify-content:center;padding:0 10px}
+#cabinet .stat:first-child{padding-left:0}#cabinet .stat>span{font-size:8px}#cabinet .stat strong{font-size:15px}#cabinet .stat strong small,#cabinet .seconds{font-size:10px}
+#cabinet .life-stat{align-items:center}#cabinet #lives{height:auto;gap:3px}#cabinet #lives svg{width:13px;height:13px}
+#cabinet .hud-actions{gap:4px}#cabinet .hud button{width:34px;height:32px;pointer-events:auto}#cabinet .hud button svg{width:14px;height:14px}
+#cabinet #fps-counter{font-size:10px;padding:2px 4px}#cabinet .location{bottom:4px}
+@media(max-width:560px){#cabinet .stat{flex-direction:column;align-items:flex-start;gap:1px;padding-inline:5px}#cabinet .stat strong{font-size:14px}#cabinet .hud button{width:30px}#cabinet .life-stat{gap:2px}}
 
 .field[data-mode="playing"][data-twin="true"] .location::after{content:' ×2';color:#ffe198}
 

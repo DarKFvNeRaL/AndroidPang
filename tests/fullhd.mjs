@@ -28,7 +28,7 @@ try {
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
     if(ballArt.naturalWidth!==800||ballArt.naturalHeight!==1600||popArt.naturalWidth!==528||popArt.naturalHeight!==2640)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
-    const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==1080||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
+    const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
       if(frames!==120)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
@@ -64,7 +64,7 @@ try {
   );
   assert.deepEqual(
     await p.evaluate(() => [canvas.width, canvas.height]),
-    [1920, 1080],
+    [1920, 1002],
   );
   // The mesh raster must resolve at least three samples per display pixel
   // in HD (not merely scale up an old sprite).
@@ -322,8 +322,11 @@ try {
     }finally{Math.random=rng;stage=0;loadStage();}
   });
   await p.evaluate(()=>{
-    stage=1;loadStage();setMode('playing');const deck=stairDecks[0], area=$('cabinet');
-    const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,clientX:x,clientY:y,button:0}));
+    stage=1;loadStage();setMode('playing');const deck=stairDecks[0], area=$('touch-strip');
+    const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,clientX:x,clientY:area.getBoundingClientRect().top+area.clientHeight/2+y-200,button:0}));
+    const rect=area.getBoundingClientRect();if(Math.abs(field.getBoundingClientRect().bottom-rect.top)>1||rect.height<48)throw Error('strip overlaps arena');
+    for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:99,clientX:rect.right-20,clientY:rect.top-20,button:0}));
+    if(shots.length||analog.touches.size)throw Error('playfield touch claimed by strip');
     send('pointerdown',1,210,200);
     for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
@@ -334,8 +337,8 @@ try {
     send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length||analog.owner!==1)throw Error('right drag fired/stole stick');
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
-    player.x=edgeOf(deck,1);send('pointerdown',3,250,240);send('pointermove',3,252,232);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
-    send('pointercancel',3,250,180);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
+    player.x=edgeOf(deck,1);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
+    send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
     for(const [roll,expected] of [[.0749,true],[.075,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');

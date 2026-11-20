@@ -19,8 +19,8 @@ function bindAnalog(area){
    const vertical=Math.abs(dy)>Math.abs(dx)*1.2,engaged=r>=stickDeadZone&&leftSide(e.clientX);
    analog.x=engaged&&!vertical?Math.sign(dx):0;
    analog.y=engaged&&vertical?Math.sign(dy):0;
-   const box=area.getBoundingClientRect();stick.hidden=false;stick.style.left=(p.x-box.left)+'px';stick.style.top=(p.y-box.top)+'px';
-   stick.firstElementChild.style.transform=`translate(${analog.x*28}px,${analog.y*28}px)`;
+   const box=area.getBoundingClientRect();stick.hidden=false;stick.style.left=(p.x-box.left)+'px';stick.style.top=clamp(p.y-box.top,22,box.height-22)+'px';
+   stick.firstElementChild.style.transform=`translate(${analog.x*12}px,${analog.y*12}px)`;
  }
  area.addEventListener('pointermove',move);
  function end(e){const p=analog.touches.get(e.pointerId);if(!p)return;
