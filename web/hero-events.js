@@ -1,5 +1,5 @@
 'use strict';
-const cheerDuration=1.15, cheerHold=1, hurtDuration=.46;
+const cheerDuration=1.15, clearLock=5, hurtDuration=.46;
 const easeOut=t=>1-(1-t)**3;
 // Local, directional ink-and-light impact. The collision circle never moves;
 // only the visible pose recoils. No full-screen flash or vanishing sprite.
@@ -53,7 +53,7 @@ function drawStatus(){
  if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,player.feet-62,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,player.feet-61,18*gullSlow/2,1.5);ctx.restore();}
 }
 const cryDuration=2.65;
-let cryTime=0,countTime=0,countEnd=3,quickTransition=false;
+let cryTime=0,countTime=0,countEnd=3;
 function drawCrying(){
  const t=lowGraphics?1.4:cryTime,front=easeOut(Math.min(1,t/.65));
  const sob=t<.6||lowGraphics?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
@@ -65,7 +65,7 @@ function drawCrying(){
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
-function beginStage(){const fromTitle=mode==='ready';setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;quickTransition=false;$('headline').textContent='3';sfx('start');}
+function beginStage(){const fromTitle=mode==='ready';setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';sfx('start');}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
@@ -74,13 +74,13 @@ function advanceCountdown(dt){
 }
 function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
- cheerTime+=dt;if(cheerTime+1e-9<cheerDuration+(quickTransition?0:cheerHold))return;
+ cheerTime+=dt;if(cheerTime+1e-9<clearLock)return;
  if(stage===stages.length-1)setMode('won');else{stage++;beginStage();}
 }
 // Input requests the earliest safe boundary, never skips a gesture or leaks a
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown';
-function requestAdvance(){if(mode==='clear'){quickTransition=true;advanceCheer(0);}else{countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
+function requestAdvance(){if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 let swallowClearClick=false;
 window.addEventListener('pointerdown',e=>{
  swallowClearClick=transitionMode();if(!swallowClearClick)return;

@@ -1,6 +1,10 @@
 'use strict';
 // SFX share one compressor, and a bounded voice count prevents a pile-up of
 // almost simultaneous splits from overwhelming the next spoken line.
+// The cold bus settles before normal playback. At -6 dB / 6:1 its settled
+// Web Audio makeup gain is 1.4125x. Single mastered peaks stay below the
+// knee; only overlapping effects compress. Target .070 weighted RMS.
+const fxTrim=.070/(.105*1.4125);
 let mixer=null;
 const sampleCache=new Map(),voices=new Set(),lastCue=new Map();
 function sampleBuffer(ac,key){
@@ -12,16 +16,16 @@ function sampleBuffer(ac,key){
 function audioBus(){
  if(!window.AudioContext&&!window.webkitAudioContext)return null;
  if(!mixer){const ac=new (window.AudioContext||window.webkitAudioContext)(),comp=ac.createDynamicsCompressor(),gain=ac.createGain();
-   comp.threshold.value=-17;comp.knee.value=8;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.14;
-   comp.connect(gain);gain.gain.value=.84;gain.connect(ac.destination);mixer={ac,comp,gain};
+   comp.threshold.value=-6;comp.knee.value=0;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.14;
+   comp.connect(gain);gain.gain.value=busLevel('fx')*fxTrim;gain.connect(ac.destination);mixer={ac,comp,gain};
  }
  return mixer;
 }
 function playSample(key){
- if(!sound||document.hidden)return;
+ if(!busLevel('fx')||document.hidden)return;
  const bus=audioBus();if(!bus)return;const {ac,comp}=bus;if(ac.state==='suspended')ac.resume().catch(()=>{});
  if(!sampleBank[key])return;
- const now=ac.currentTime;if(key==='balloon'&&now-(lastCue.get(key)??-1)<.07)return;lastCue.set(key,now);
+ const now=ac.currentTime;if((key==='balloon'||key==='error')&&now-(lastCue.get(key)??-1)<(key==='error'?.16:.07))return;lastCue.set(key,now);
  if(voices.size>=6){const oldest=voices.values().next().value;oldest.stop();voices.delete(oldest);}
  const src=ac.createBufferSource();src.buffer=sampleBuffer(ac,key);src.connect(comp);voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect()};src.start();
 }
@@ -32,10 +36,17 @@ let trackKey=null;
 function syncMusic(){
  const key=mode==='ready'?'intro':mode==='clear'||mode==='won'?'clear':['countdown','playing','paused'].includes(mode)?'play':null;
  if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key!=='clear';}else{music.removeAttribute('src');music.load();}}
- if(!key||!sound||document.hidden||mode==='paused'){music.pause();return;}
- music.volume={intro:.17,play:.18,clear:.27}[key];if(music.paused&&!music.ended)music.play().catch(()=>{});
+ const level=busLevel('music'),hint=document.getElementById('menu-music');
+ if(!key||!level||document.hidden){music.pause();hint.hidden=true;return;}
+ // Same gated, presence-weighted RMS target as the FX bank after trim (.070).
+ music.volume={intro:.499,play:.529,clear:.780}[key]*level*(mode==='paused'?10**(-3/20):1);
+ if(key!=='intro')hint.hidden=true;
+ if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{
+   if(e.name==='NotAllowedError'&&trackKey==='intro'&&mode==='ready'&&busLevel('music')&&music.paused)hint.hidden=false;
+ });
 }
-function syncAudio(){if(mixer){mixer.gain.gain.value=sound?.84:0;if(!sound){for(const v of voices)v.stop();voices.clear();}}syncMusic();}
+function syncAudio(){if(mixer){mixer.gain.gain.value=busLevel('fx')*fxTrim;if(!busLevel('fx')){for(const v of voices)v.stop();voices.clear();}}syncMusic();}
+document.getElementById('menu-music').onclick=()=>syncMusic();
 function unlockSound(){if(!sound)return;const ac=audioBus()?.ac;if(ac?.state==='suspended')ac.resume().catch(()=>{});syncMusic();}
 for(const e of ['pointerup','keydown'])window.addEventListener(e,unlockSound,{capture:true});
 document.addEventListener('visibilitychange',syncMusic);

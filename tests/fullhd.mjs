@@ -432,7 +432,7 @@ try {
       if(heard.length!==1)throw Error('hero cooldown or repeat hit');gulls.push(other);checkGullTouches();if(heard.length!==2||!other.hitHero)throw Error('other gull after ten seconds');
       gulls=[];togglePause();activity();const t=time,at=balls[0].x,bay=bayTime,gt=gullTime;fire();step(.999);step(.001);
       if(time!==t||gullTime!==gt||bayTime!==bay||balls[0].x!==at||shots.length||resumeHold)throw Error('resume freeze');step(.01);fire();if(time===t||shots.length!==1||heard.at(-1)!=='shot')throw Error('resume release');
-      snacks=[{kind:1,x:player.x,y:ground-10}];collectSnacks();if(heard.at(-1)!=='crunch')throw Error('fruit sound');
+      snacks=[{kind:1,x:player.x,y:ground-10}];collectSnacks();if(heard.at(-1)!=='crunch')throw Error('fruit sound');shotLock=1;const tethers=shots.length;fire();if(heard.at(-1)!=='error'||shots.length!==tethers)throw Error('jam error feedback');shotLock=0;
       dropBoost('clock',player.x,ground-18);updatePickup(0);if(heard.at(-1)!=='clock')throw Error('clock pickup sound');heard.length=0;clockLeft=1.01;step(.02);if(heard.join()!=='clock')throw Error('clock tick');
       lives=1;shield=false;invul=0;shots=[];bricks=[];balls=[newBall(player.x,ground-16,1,0,0)];heard.length=0;step(.001);step(.421);step(.1);if(mode!=='knockout'||heard.join()!=='hurt,gameover')throw Error('crying voice timing: '+mode+' '+heard);
     }finally{sfx=play;}
@@ -481,16 +481,11 @@ try {
 
       balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
       if(mode!=='clear')throw Error('missing celebration');
-      if(i===1||i===2){
-        if(i===1)window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
-        else window.dispatchEvent(new PointerEvent('pointerdown'));
-        advanceCheer(cheerDuration-.01);if(mode!=='clear'||stage!==i)throw Error('input interrupted salute');
-        advanceCheer(.011);if(stage!==i+1||mode!=='countdown'||shots.length)throw Error('queued advance');
-      }else{
-        advanceCheer(cheerDuration);draw();if(mode!=='clear'||getComputedStyle($('overlay')).backdropFilter!=='none')throw Error('unexpected clear scrim or skip');
-        advanceCheer(.99);if(stage!==i||mode!=='clear')throw Error('short victory hold');advanceCheer(.011);
-        if(i===9){if(mode!=='won')throw Error('missing final win');activity();}
-      }
+      window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+      window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(4.999);
+      if(mode!=='clear'||stage!==i||shots.length)throw Error('five-second controls lock');
+      advanceCheer(.001);if(i===9){if(mode!=='won')throw Error('final victory');activity();}
+      else if(stage!==i+1||mode!=='countdown')throw Error('clear did not advance');
       advanceCountdown(2.99);if(mode!=='countdown'||shots.length)throw Error('short stage intro');advanceCountdown(.011);
     }
     if(stage!==0||balls.length!==1)throw Error('restart did not reset campaign');

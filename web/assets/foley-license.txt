@@ -16,3 +16,4 @@ CC0: https://creativecommons.org/publicdomain/zero/1.0/
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 Hero lines: generated with the voice selected for this game. Soundtrack: three user-supplied MP3s from AndroidPang main, 81f588a.
+Jammed trigger error: buzz_two.ogg, /tg/station via space-wizards/space-station-14 Resources/Audio/Effects/Cargo, CC BY-SA 3.0; loudness-matched adaptation under the same license. https://github.com/tgstation/tgstation/tree/d6f15fb717e7c047f8befefabb4b7735b3c39a84/sound

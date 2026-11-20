@@ -25,7 +25,8 @@ if __name__ == '__main__':
     with ZipFile(ROOT / 'Pop-Panic.apk') as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
-                add(out, item.filename, original.read(item), item.compress_type)
+                data=(ROOT/'android/menu-audio.dex').read_bytes() if item.filename=='classes.dex' else original.read(item)
+                add(out, item.filename, data, item.compress_type)
         for path in sorted(WEB.rglob('*')):
             if path.is_file():
                 name = 'assets/' + path.relative_to(WEB).as_posix()
