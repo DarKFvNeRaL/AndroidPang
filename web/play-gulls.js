@@ -36,15 +36,12 @@ function advanceGulls(dt){
 function deflectBalls(){
  for(const g of gulls){
    if(g.scared)continue;
-   const touching=g.spareContacts||new Set();touching.clear();
    for(const b of balls){
-     const x=b.x-g.x,y=b.y-g.y,r=b.r+9;
-     if(x*x+y*y>r*r)continue;touching.add(b);
-     if(g.contacts.has(b))continue;
-     b.dx=-b.dx; // Mirror heading; retain both component magnitudes and rise/fall.
-
+     if(g.contacts.has(b)||gullTime<(b.nextGullTouch||0))continue;
+     const x=b.x-g.x,y=b.y-g.y,r=b.r+9;if(x*x+y*y>r*r)continue;
+     g.contacts.add(b);b.nextGullTouch=gullTime+10;
+     b.dx=-b.dx; // Lifetime limit per pair; shared cooldown uses active stage time.
    }
-   g.spareContacts=g.contacts;g.contacts=touching;
  }
 }
 function checkGullTouches(){for(const g of gulls){

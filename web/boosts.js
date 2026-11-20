@@ -22,8 +22,8 @@ function planDrops(level, starters, random=Math.random){
 // Each eligible item rolls once per destruction (not 28% / pool size).
 // Only gulls carry hearts. Ball-pop slots above are deliberately independent.
 const sourceLoot={
- brick:{arrows:.11,shield:.11,speed:.11,clock:.11,green:.05},
- gull:{life:.01}
+ brick:{arrows:.11,shield:.11,speed:.11,clock:.11,bomb:.11,green:.05},
+ gull:{life:.01,bomb:.11}
 };
 function dropSourceLoot(source,x,y,random=Math.random){
  const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);
@@ -80,7 +80,7 @@ function drawShieldBreak(x,p){
 // Cache the bevels and inlaid original item art, not just a flat icon square.
 const crates=new Map();
 function drawCrate(p){
- const icon=p.kind==='clock'?$('clock-icon'):p.kind==='green'?greenIcon:p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
+ const icon=p.kind==='bomb'?$('bomb-icon'):p.kind==='clock'?$('clock-icon'):p.kind==='green'?greenIcon:p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
  let c=crates.get(p.kind);if(!c&&(p.kind==='life'||icon.naturalWidth)){
    c=surface(96,96);const g=c.getContext('2d');
    const ink='#d3b784';

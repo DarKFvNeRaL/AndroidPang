@@ -29,7 +29,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), num=x=>String(x).padStart(6,'0')
 const saved=(key,fallback)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}};
 const save=(key,v)=>{try{localStorage.setItem(key,String(v))}catch{}};
 let best=Number(saved('pop-panic-best',0))||0, sound=saved('pop-panic-sound','on')==='on', audio;
-function sfx(which){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});if(which==='balloon'||which==='wood'){impactSound(audio,which==='wood');return;}const now=audio.currentTime;const map={bark:[[205,80,.10,'sawtooth'],[190,68,.13,'sawtooth',.15]],shot:[[400,990,.08,'triangle']],pop:[[510,180,.12,'square'],[710,240,.09,'triangle']],hurt:[[170,57,.26,'sawtooth']],start:[[392,392,.10,'triangle'],[523,523,.10,'triangle',.08],[784,784,.16,'triangle',.16]],clear:[[523,523,.13,'triangle'],[659,659,.13,'triangle',.11],[784,784,.13,'triangle',.22],[1046,1046,.24,'triangle',.34]]};for(const [f,g,l,type,delay=0] of map[which]){const osc=audio.createOscillator(), vol=audio.createGain(), t=now+delay;osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(g,t+l);vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(.055,t+.009);vol.gain.exponentialRampToValueAtTime(.0001,t+l);osc.connect(vol);vol.connect(audio.destination);osc.start(t);osc.stop(t+l+.01)}}catch{}}
+function sfx(which){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});if(['yeah','alright','reload','fart','blast'].includes(which)){pickupCue(audio,which);return;}if(which==='balloon'||which==='wood'){impactSound(audio,which==='wood');return;}const now=audio.currentTime;const map={bark:[[205,80,.10,'sawtooth'],[190,68,.13,'sawtooth',.15]],shot:[[400,990,.08,'triangle']],pop:[[510,180,.12,'square'],[710,240,.09,'triangle']],hurt:[[170,57,.26,'sawtooth']],start:[[392,392,.10,'triangle'],[523,523,.10,'triangle',.08],[784,784,.16,'triangle',.16]],clear:[[523,523,.13,'triangle'],[659,659,.13,'triangle',.11],[784,784,.13,'triangle',.22],[1046,1046,.24,'triangle',.34]]};for(const [f,g,l,type,delay=0] of map[which]){const osc=audio.createOscillator(), vol=audio.createGain(), t=now+delay;osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(g,t+l);vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(.055,t+.009);vol.gain.exponentialRampToValueAtTime(.0001,t+l);osc.connect(vol);vol.connect(audio.destination);osc.start(t);osc.stop(t+l+.01)}}catch{}}
 function soundUI(){ $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
 let lowGraphics=saved('pop-panic-low','off')==='on';
@@ -66,7 +66,7 @@ const shownHUD={};
 function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime){$('timer').innerHTML=n+'<span class="seconds">s</span>';$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
   for(const [id,value] of [['score',score],['best',best]])if(shownHUD[id]!==value){$(id).textContent=num(value);shownHUD[id]=value;}
   if(shownHUD.stage!==stage){$('stage').innerHTML=two(stage+1)+'<small> / '+two(stages.length)+'</small>';
-    $('location').textContent=`${two(stage+1)} / ${stages[stage].name.toUpperCase()} · ${harborHours[stage]}`;shownHUD.stage=stage;}
+    $('location').textContent=harborHours[stage];shownHUD.stage=stage;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
 const maxLives=5,extraLifeScore=30000;
@@ -79,7 +79,7 @@ function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rat
 const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
 const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.54;
-let ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
+let bombIn=0,ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
 function setTwinArrows(active){
  twinArrows=active;field.dataset.twin=String(active);
@@ -91,25 +91,26 @@ function updatePickup(dt){
    if(p.y===ground-pickupRadius)p.dy=0;
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>9+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
-   const duplicate=p.kind==='life'?false:p.kind==='clock'?clockLeft>0:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
+   const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?clockLeft>0:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
    else if(p.kind==='life'){gainLife();updateHUD(true);}
+   else if(p.kind==='bomb')bombIn=balls.some(b=>b.k>0)?1:0;
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=0;}
    else if(p.kind==='shield')shield=true;
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
-   pickups.splice(i,1);sfx('start');
-   if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'MAX LIVES':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   pickups.splice(i,1);sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast'})[p.kind]||'start');
+   if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'MAX LIVES':p.kind==='bomb'?'BOMB':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
- shownHUD.stage=-1;pickups=[];ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
+ shownHUD.stage=-1;pickups=[];bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 function setMode(next){mode=next;resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
- const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name} · Tap to advance after the salute`:'All ten stages complete','NEXT STAGE','CONTINUE'],over:['','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
- $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('start-hint').innerHTML=`PRESS <b>ENTER</b> TO ${copy[4]}`;
+ const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name} · Tap to advance after the salute`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
+ $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];
 }
 function activity(){if($('help-modal').open||$('options-modal').open)return;if(mode==='paused'){setMode('playing');return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;beginStage();}}
 function togglePause(){if($('help-modal').open||$('options-modal').open)return;if(mode==='playing')setMode('paused');else if(mode==='paused')setMode('playing');}
@@ -145,15 +146,16 @@ function fire(){
 }
 function burst(x,y,c,n=12){if(lowGraphics)return;for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function dropBoost(kind,x,y){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0});}
-function pop(i){const b=balls[i];if(!lowGraphics)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');
+function pop(i,pulse=false){const b=balls[i];if(!lowGraphics)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!pulse){if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
  if(kind)dropBoost(kind,b.x,b.y);
  balls.splice(i,1);
- if(b.k===0)return;
+ if(b.k===0)return value;
  const child=b.k-1,r=sizes[child];
  for(const dir of [-1,1]){
    balls.push(newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,-bounce[child]*.63,b.rate*.97,b.stride));
  }
+ return value;
 }
 function moveBall(b,dt){
  dt*=b.rate; // Slow the whole trajectory without flattening its rebound.
@@ -163,6 +165,14 @@ function moveBall(b,dt){
  if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8;}
 }
 function finish(reason){finalMessage=reason;setMode('over');sfx('hurt');}
+// Work backwards over the original balls: children join the *next* wave.
+function advanceBomb(dt){
+ if(!bombIn)return;
+ if(!balls.some(b=>b.k>0)){bombIn=0;return;}
+ bombIn-=dt;if(bombIn>1e-9)return;
+ let award=0;for(let i=balls.length-1;i>=0;i--)if(balls[i].k>0)award+=pop(i,true);
+ points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+bombIn:0;
+}
 // Compact short-lived sprites in place; keep their ordering for blending.
 function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[i]))list[w++]=list[i];list.length=w;}
 function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<.42);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
@@ -170,10 +180,10 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);cryTime+=dt;if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
- time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');$('location').textContent='OVERTIME · SLOWED · BOOSTS OFF';}
+ time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
  const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);player.moving=!!n;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
- player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;moveOnStairs(dt);updatePickup(dt);
+ player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;moveOnStairs(dt);advanceBomb(dt);updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);

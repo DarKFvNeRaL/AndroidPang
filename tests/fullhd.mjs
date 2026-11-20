@@ -219,7 +219,11 @@ try {
     if(peak!==5)throw Error('five gulls never reached');
     const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
     if(b.dx!==-198||b.dy!==-10)throw Error('gull changed trajectory angle or speed');
-    const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');loadStage();if(gulls.length||gullTime)throw Error('gull reset');
+    const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');
+    const first=gulls[0],later={...first,contacts:new Set()};gulls.push(later);const until=b.nextGullTouch;
+    gullTime=until-.001;deflectBalls();if(b.dx!==dx)throw Error('another gull ignored cooldown');
+    first.x=W;deflectBalls();first.x=55;gulls=[first];gullTime=until;deflectBalls();if(b.dx!==dx)throw Error('same gull repeated a deflection');
+    gulls.push(later);deflectBalls();if(b.dx!==-dx)throw Error('second gull did not deflect after ten seconds');loadStage();if(gulls.length||gullTime)throw Error('gull reset');
   });
   await p.evaluate(()=>{
     for(stage=0;stage<10;stage++){
@@ -244,7 +248,7 @@ try {
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
-    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows,shield,speed,clock,green'||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
+    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows,shield,speed,clock,bomb,green'||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
@@ -295,8 +299,8 @@ try {
     if(pupAtlas.naturalWidth!==2304||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
-      const common='arrows,shield,speed,clock',all=common+',green';
-      for(const [source,roll,expected] of [['brick',.11,''],['brick',.1099,common],['brick',.05,common],['brick',.0499,all],['gull',.08,''],['gull',.0799,''],['gull',.01,''],['gull',.0099,'life']]){
+      const common='arrows,shield,speed,clock,bomb',all=common+',green';
+      for(const [source,roll,expected] of [['brick',.11,''],['brick',.1099,common],['brick',.05,common],['brick',.0499,all],['gull',.11,''],['gull',.1099,'bomb'],['gull',.01,'bomb'],['gull',.0099,'life,bomb']]){
         pickups=[];Math.random=()=>roll;
         if(source==='gull'){gulls=[{x:0,y:120,dx:1}];scatterGull(0);}else{bricks=[{u:0,y:120,large:false}];hitBrick(0);}
         if(pickups.map(p=>p.kind).join()!==expected||new Set(pickups.map(p=>p.x)).size!==pickups.length)throw Error('bad loot at '+source+' '+roll);
@@ -382,7 +386,7 @@ try {
     player.feet=ground-3;player.climb={deck:{y:100},side:1};held.left.add('drop');moveOnStairs(.01);releaseAll();if(!player.falling||player.climb)throw Error('low stair fall');
     moveOnStairs(.2);if(player.falling||player.feet!==ground)throw Error('fall landing');
     time=30;gulls=Array.from({length:3},(_,i)=>({x:player.x+i,y:ground-10,age:1,phase:0,dx:80,vy:0,contacts:new Set()}));const random=Math.random;try{Math.random=()=>0;advanceDog(.01);}finally{Math.random=random;}
-    if(pickups.length!==2||pickups.some(p=>p.kind!=='life'))throw Error('one heart roll per scared gull');pickups=[];
+    if(pickups.map(p=>p.kind).join()!=='life,bomb,life,bomb')throw Error('one heart roll per scared gull');pickups=[];
     if(!pup.barked||gulls.filter(g=>g.scared).length!==2)throw Error('arrival bark');gulls=gulls.filter(g=>g.scared);checkGullTouches();if(gullSlow)throw Error('panic slowed hero');
     nextGull=Infinity;for(let i=0;i<700;i++)advanceGulls(.01);if(gulls.length||pickups.length)throw Error('scared gull exit or free loot');
     const rng=Math.random;try{Math.random=()=>0;const g={x:player.x,y:H*.79,dropWait:0};tryGullDrop(g,.01);if(snacks.length!==1)throw Error('no lower flight drop');snacks=[];g.dropWait=0;g.y=H*.18;tryGullDrop(g,.01);if(snacks.length!==1||!snackArt.naturalWidth)throw Error('missing flight drop/art');}finally{Math.random=rng;}
@@ -397,11 +401,26 @@ try {
     for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-snackRadius,age:2,vy:0}];if(arrowContact({x:player.x,tip:0})?.kind==='snack')throw Error('shot grounded item');checkScore(kind===3?0:75,collectSnacks);}
     shots=[];reels=[];fire();if(shotLock!==2||shots.length)throw Error('not jammed');setMode('paused');step(1);if(shotLock!==2)throw Error('pause consumed jam');setMode('playing');moveSnacks(1.99);fire();if(shots.length)throw Error('short jam');moveSnacks(.011);fire();if(shots.length!==1)throw Error('jam failed to expire');
     snacks=[{kind:3,x:30,y:100,vy:0,age:0}];moveSnacks(4.99);if(!snacks.length)throw Error('early expiry');moveSnacks(.01);if(snacks.length)throw Error('late expiry');
-    setMode('over');if(getComputedStyle($('start-hint')).display!=='none'||getComputedStyle($('location').parentNode).display!=='none')throw Error('game-over annotations');const saved=best;$('main-menu').click();if(mode!=='ready'||best!==saved||stage!==0||lives!==3)throw Error('main menu return');
+    setMode('over');if($('start-hint')!==null||getComputedStyle($('location').parentNode).display!=='none')throw Error('game-over annotations');const saved=best;$('main-menu').click();if(mode!=='ready'||best!==saved||stage!==0||lives!==3)throw Error('main menu return');
     const old=Math.random;try{for(const k of [0,1,2,3]){Math.random=()=>(k+.25)/4;for(const kind of ['clock','green']){greenLeft=clockLeft=0;dropBoost(kind,player.x,ground-18);updatePickup(0);if((kind==='clock'?clockLeft:greenLeft)!==2+k)throw Error('timed boost roll');}}}finally{Math.random=old;}
     stage=9;loadStage();if(bricks.some(b=>!Number.isInteger(b.wood)||!masonry[b.wood]))throw Error('missing wood texture');
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
+  await p.evaluate(()=>{
+    stage=3;loadStage();setMode('paused');if($('location').textContent!=='MIDDAY'||$('start-hint'))throw Error('pause annotations');
+    setMode('playing');const tiny=newBall(20,120,0,1);balls=[newBall(40,120,3,1),tiny,newBall(70,130,1,-1)];dropPlan.clear();
+    const cues=[],play=sfx;try{sfx=name=>cues.push(name);
+      const catchBox=kind=>{dropBoost(kind,player.x,ground-18);updatePickup(0);};
+      for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
+      for(const y of [ground-snackRadius,ground-heroHeight/2]){snacks=[{x:player.x,y,kind:3}];collectSnacks();}
+      if(cues.join()!=='yeah,alright,reload,blast,fart,fart')throw Error('wrong pickup cues');
+      drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
+      advanceBomb(.75);setMode('paused');step(1);if(bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
+      advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||score-before!==250)throw Error('first wave');
+      advanceBomb(1);advanceBomb(1);advanceBomb(1);if(bombIn||!balls.includes(tiny)||balls.length!==11||balls.some(b=>b.k))throw Error('tiny survivors');
+    }finally{sfx=play;}
+    const a=new OfflineAudioContext(1,48000,48000);for(const name of ['yeah','alright','reload','blast','fart']){pickupCue(a,name);const wave=cueBank.get(name).getChannelData(0);if(!wave.some(n=>Math.abs(n)>.02)||wave.some(n=>!Number.isFinite(n)||Math.abs(n)>1))throw Error('invalid cue '+name);}
+  });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];
     for(let i=0;i<10;i++){
