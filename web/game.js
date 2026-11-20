@@ -98,13 +98,13 @@ $('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeo
 $('help-modal').onclick=e=>{if(e.target===$('help-modal'))$('close').click()};
 $('fullscreen').onclick=async()=>{const c=$('cabinet');if(document.fullscreenElement){await document.exitFullscreen();return}if(c.classList.contains('maximized')){c.classList.remove('maximized');return}try{if(!c.requestFullscreen)throw Error();await c.requestFullscreen()}catch{c.classList.add('maximized')}};
 $('climb').onclick=useStairs;
-const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'fire',ArrowUp:'fire',KeyW:'fire'};
+const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'fire',KeyW:'fire'};
 const pressed=(axis,id)=>{held[axis].add(id);$(axis).classList.add('pressed');if(axis==='fire')fire()};
 const unpress=(axis,id)=>{held[axis].delete(id);if(!held[axis].size)$(axis).classList.remove('pressed')};
 window.addEventListener('keydown',e=>{if($('help-modal').open||$('options-modal').open)return;
  if(e.code==='Escape'&&$('cabinet').classList.contains('maximized')){$('cabinet').classList.remove('maximized');return}
  if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();activity()}}else if(mode==='paused'||mode==='playing'){e.preventDefault();togglePause()}return;}
- if(e.code==='KeyE'&&mode==='playing'){e.preventDefault();if(!e.repeat)useStairs();return;}
+ if((e.code==='ArrowUp'||e.code==='KeyE')&&mode==='playing'){e.preventDefault();if(!e.repeat)useStairs();return;}
  const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
 window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});
 for(const axis of ['left','right','fire']){const b=$(axis);b.addEventListener('pointerdown',e=>{if(e.button!==0||mode!=='playing')return;e.preventDefault();b.setPointerCapture(e.pointerId);pressed(axis,e.pointerId)});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>unpress(axis,e.pointerId));b.addEventListener('click',e=>{if(e.detail===0&&mode==='playing'&&axis==='fire')fire()});b.addEventListener('contextmenu',e=>e.preventDefault());}

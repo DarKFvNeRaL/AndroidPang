@@ -243,7 +243,7 @@ try {
   await p.evaluate(()=>{
     for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,100))>1)throw Error('normal cadence at '+hz+': '+frames);}
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0],victim=bricks.find(b=>!b.large&&b.u===deck.u);balls=[];gulls=[];
-    for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);useStairs();for(let i=0;i<240;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-3)throw Error('inaccessible landing');}
+    for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');for(let i=0;i<240;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-3)throw Error('inaccessible landing');}
     player.x=deck.u*W-Math.min(9.8,brickWidth(deck)*.23);player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;
     if(bricks[arrowContact(shot).i]!==victim)throw Error('covered level 2 brick');
     player.x=30;for(let i=0;i<160;i++)moveOnStairs(1/120);if(player.feet!==ground)throw Error('cannot descend');

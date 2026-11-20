@@ -167,6 +167,10 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Re-ran the extracted browser ZIP from `c2ff2b7`. Strengthened the permanent regression to check 15 playfield widths × all 10 stages, from tall portrait to ultrawide. It now discovers usable platforms by invoking the climb and landing logic instead of assuming every planned staircase is reachable, then launches arrows from legal floor/platform positions and destroys breakables via their first actual brick contact. Moving enemies are excluded to isolate permanent layout obstructions.
 - All 150 layout/width combinations cleared every breakable; full browser suite passed with a shortened performance sample. No gameplay or artifact change needed; existing APK/ZIP remain current.
 
+### 2026-11-20 · Up arrow stair control
+- Removed the legacy Up-to-fire alias. During play, a fresh ↑ now uses the same stair action as E and the ⇅ touch control. Space/W still fire. Updated the keyboard guide, tooltip and README.
+- Rebuilt the HTML/ZIP and signed test APK (v2/v3 verification passed). Extracted Chromium suite passed, including dispatching ArrowUp at both ends of the stage-2 platform and asserting a climb starts without a shot. Android hardware keyboard not tested.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.
