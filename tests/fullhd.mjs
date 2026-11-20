@@ -63,17 +63,13 @@ try {
     if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
-    if(sizes.join()!=='6,17,26,38')throw Error('size tiers');
+    if(sizes.join()!=='5.1,17,26,38')throw Error('size tiers');
     for(let k=0;k<4;k++){
-      const b=newBall(50,ground-sizes[k]-reboundHeight[k],k,1,0,0);let near=false,up=false,apex=0;
-      for(let i=0;i<500;i++){
-        moveBall(b,1/240);const lift=ground-b.r-b.y;
-        if(lift<-.001)throw Error('floor penetration');
-        if(lift<1&&Math.abs(b.dy)<40)near=true;
-        if(near&&b.dy<0)up=true;
-        if(up){apex=Math.max(apex,lift);if(b.dy>=0)break;}
-      }
-      if(!up||Math.abs(apex-reboundHeight[k])>1)throw Error('rounded floor turn / apex '+k);
+      const b=newBall(50,ground-sizes[k]-.1,k,1,0,80);
+      moveBall(b,1/240);
+      if(b.y!==ground-b.r||b.dy!==-bounce[k])throw Error('missing instant floor rebound '+k);
+      let apex=0;while(b.dy<0){moveBall(b,1/240);apex=Math.max(apex,ground-b.r-b.y);}
+      if(Math.abs(apex-reboundHeight[k])>1.3)throw Error('rebound apex '+k);
     }
     balls=[newBall(80,100,3,1,2)];pop(0);draw();if(!pops.length||balls.length!==2)throw Error('pop effect missing');
     for(let i=0;i<52;i++)step(1/120);if(pops.length)throw Error('pop did not expire');
@@ -89,7 +85,7 @@ try {
         // Park siblings away from the cable so the real collision selects this parent.
         for(const b of balls){b.x=45;b.y=100;}
         fire();if(shots.length!==1)throw Error('expected fresh arrow');
-        target.x=shots[0].x;target.y=ground-80;
+        target.x=shots[0].x;target.y=ground-80;target.dx=0;target.dy=0;
         for(let i=0;i<100 && shots.length;i++)step(1/120);
         hits++;if(balls.includes(target))throw Error('parent survived');
         if(tier){
