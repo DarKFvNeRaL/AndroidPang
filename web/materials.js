@@ -1,7 +1,7 @@
 'use strict';
 // The same sky illuminates the clear-coated bubbles and the hero's gear.
 const harborSkies = ['#ffe5b3', '#ffd3dc', '#e8ceff', '#ccffdb', '#ffc39b', '#bfcfff'];
-const sphereCache = new Map(), heroCache = new Map();
+const sphereCache = new Map();
 function surface(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -68,39 +68,3 @@ function drawBall(b) {
   }
 }
 
-// Each row has an idle and eight rigged stride cells. The second row is
-// independently drawn from behind, not a flipped front-facing sprite.
-const heroArt=document.getElementById('hero-art');
-const heroHeight=45, cellW=148, cellH=204;
-let litStage=-1;
-function heroFrame(facing,pose,rear) {
-  if (!heroArt.complete || !heroArt.naturalWidth) return null;
-  if (litStage!==stage) {heroCache.clear();litStage=stage;}
-  const key=(facing>0?18:0)+(rear?9:0)+pose;
-  if (heroCache.has(key)) return heroCache.get(key);
-  const c=surface(cellW,cellH),g=c.getContext('2d');
-  if (rear ? facing<0 : facing>0) {g.translate(cellW,0);g.scale(-1,1);}
-  g.drawImage(heroArt,pose*cellW,rear?cellH:0,cellW,cellH,0,0,cellW,cellH);
-  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';
-  const sheen=g.createLinearGradient(0,145,cellW,45);
-  sheen.addColorStop(0,'#4052a32a');sheen.addColorStop(.52,'#ffffff00');sheen.addColorStop(1,harborSkies[stage]+'62');
-  g.fillStyle=sheen;g.fillRect(0,0,cellW,cellH);heroCache.set(key,c);return c;
-}
-function drawPlayer(x,facing,moving,turn=0,phase=0) {
-  const pose=moving?1+(Math.floor(phase)%8):0;
-  // Project depth as the shoulders rotate through profile. A slight lateral
-  // pivot and recoil keep the planted boots anchored during the transition.
-  const theta=turn*Math.PI, side=Math.sin(theta), width=cellW*.25*(1-.42*side);
-  ctx.fillStyle='#1b173b80';ctx.beginPath();ctx.ellipse(x,ground,12-2*side,2.5,0,0,Math.PI*2);ctx.fill();
-  const left=x-width/2+facing*side*.9, top=ground-(cellH-4)*.25+side*.7;
-  const mix=Math.max(0,Math.min(1,(turn-.4)*5));
-  const frame=heroFrame(facing,pose,mix===1);if (!frame) return;
-  ctx.drawImage(frame,left,top,width,cellH*.25);
-  if (mix>0 && mix<1) {
-    ctx.globalAlpha=mix;ctx.drawImage(heroFrame(facing,pose,true),left,top,width,cellH*.25);ctx.globalAlpha=1;
-  }
-  // Small view-dependent reflection on the metal grip; the rear arm is raised.
-  const [nx,ny]=sunNormal(x,top+14);
-  ctx.fillStyle=harborSkies[stage];ctx.beginPath();
-  ctx.ellipse(x+facing*(8-1.4*mix)*(1-.42*side)+nx*.3,top+18-12*mix+ny*.25,.55,.3,0,0,Math.PI*2);ctx.fill();
-}

@@ -61,4 +61,4 @@ for row,(a,split,hip,exclude) in enumerate([(front,75,139,42),(back,76,140,0)]):
             frame.alpha_composite(Image.fromarray(warped))
         outline=Image.new('RGBA',frame.size,'#211d36');outline.putalpha(frame.getchannel('A').filter(ImageFilter.MaxFilter(5)));outline.alpha_composite(frame)
         atlas.paste(outline,(idx*CW,row*CH))
-atlas.save(Path(__file__).resolve().parents[1]/'web/assets/harbor-hero.webp',lossless=True)
+atlas.save(Path(__file__).resolve().parents[1]/'art/harbor-hero-legacy.webp',lossless=True)

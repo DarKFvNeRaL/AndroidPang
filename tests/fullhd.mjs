@@ -34,11 +34,23 @@ try {
     })),
   );
   assert.deepEqual(
-    await p.evaluate(() => [canvas.width, canvas.height, player.turn]),
-    [1920, 1080, 1],
+    await p.evaluate(() => [canvas.width, canvas.height]),
+    [1920, 1080],
   );
   await p.keyboard.up("ArrowLeft");
   await p.keyboard.up("Space");
+  // Use deterministic substeps: body recovery must finish before an unhit
+  // shot reaches the ceiling. The cosmetic reel must never gate the next shot.
+  await p.evaluate(() => {
+    balls=[newBall(30,70,0,1,0)]; shots=[]; shotCd=0; fire();
+    for(let i=0;i<18;i++)step(1/120);
+    if(player.turn!==1)throw Error("incomplete rear turn");
+    for(let i=0;i<34;i++)step(1/120);
+    if(player.turn!==0 || shots.length!==1) throw Error('turn coupled to flight');
+    for(let i=0;i<36;i++)step(1/120);
+    if(shots.length || !reels.length) throw Error('missing reel');
+    fire();if(shots.length!==1)throw Error('reel blocked fire');
+  });
   await p.waitForTimeout(1200);
   assert.equal(await p.evaluate(() => player.turn), 0);
   console.log(
@@ -58,10 +70,15 @@ try {
       const deltas = [];
       let last = await new Promise(requestAnimationFrame);
       while (deltas.length < 240) {
+        // Exercise moving joints, turning and projectile rendering, not an idle hero.
+        held.left.clear();held.right.clear();
+        held[Math.floor(deltas.length/30)%2?'left':'right'].add('bench');
+        held.fire.add('bench');
         const now = await new Promise(requestAnimationFrame);
         deltas.push(now - last);
         last = now;
       }
+      releaseAll();
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
