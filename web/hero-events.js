@@ -7,7 +7,7 @@ function drawHurt(actor,remaining,side){
  const t=1-remaining/hurtDuration;
  if(t>=.82)return;
  const f=t/.82,r=5+13*easeOut(f);
- ctx.save();ctx.translate(actor.x+side*6,ground-25);ctx.scale(side,1);
+ ctx.save();ctx.translate(actor.x+side*6,player.feet-25);ctx.scale(side,1);
  ctx.globalAlpha=(1-f)**1.3;ctx.lineJoin='round';ctx.fillStyle='#fff1c2';ctx.strokeStyle='#a94839';ctx.lineWidth=1.2;
  ctx.beginPath();for(let i=0;i<16;i++){
    const a=i*Math.PI/8,rad=r*(i%2?.28:.80+.20*Math.cos(3*a));
@@ -23,40 +23,40 @@ function drawHeroEvent(){
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;
  const hurt=!clear&&hitFlash>0?Math.sin(Math.PI*Math.min(1,t*2.4))*.45+Math.sin(Math.PI*t)*.55:0;
  const face=player.turn>0?player.shotFace:player.face;
- ctx.save();ctx.translate(player.x,ground);
+ ctx.save();ctx.translate(player.x,player.feet);
  const scale=1+.55*victory;ctx.scale(scale,scale);ctx.translate(-hurtSide*hurt*3,-hurt*2);
- ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-ground);
+ ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
  drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,shield,victory,hurt);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
 }
 // Anchor the lost life at the impact point, not at the moving player.
 const heartDuration=2;
-let heartTime=0,heartX=0,lifeGrace=false;
+let heartTime=0,heartY=0,heartX=0,lifeGrace=false;
 const heartHalf=new Path2D('M0 -2 C-4 -9 -11 -5 -8 1 Q-6 5 0 9 L-1.4 4 L.8 1 L-1 -1 Z');
 const otherHalf=new Path2D('M0 -2 C4 -9 11 -5 8 1 Q6 5 0 9 L-1.4 4 L.8 1 L-1 -1 Z');
 function drawLostHeart(){if(!heartTime)return;
  const age=heartDuration-heartTime,rise=Math.min(1,age/.86),split=Math.max(0,(age-.86)/1.14);
- for(const side of [-1,1]){ctx.save();ctx.translate(heartX+side*split*12,ground-26-32*easeOut(rise)-12*split+20*split*split);ctx.rotate(side*split*.64);ctx.scale(.78,.78);
+ for(const side of [-1,1]){ctx.save();ctx.translate(heartX+side*split*12,heartY-26-32*easeOut(rise)-12*split+20*split*split);ctx.rotate(side*split*.64);ctx.scale(.78,.78);
  ctx.globalAlpha=Math.min(1,heartTime*2.4);ctx.fillStyle='#ff4560';ctx.strokeStyle='#702738';ctx.lineWidth=1.15;
  const shape=side<0?heartHalf:otherHalf;ctx.fill(shape);ctx.stroke(shape);ctx.fillStyle='#ffd6bf';ctx.beginPath();ctx.ellipse(side*5,-3,1.8,.85,side*.4,0,7);ctx.fill();ctx.restore();}
 }
 function drawStatus(){
  if(mode!=='playing'&&mode!=='paused')return;
  if(lifeGrace&&invul>0){const a=lowGraphics?0:(2.15-invul)*4;
- ctx.save();ctx.translate(player.x,ground-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
+ ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
- if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,ground-51,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,ground-50,18*gullSlow/2,1.5);ctx.restore();}
+ if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,player.feet-51,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,player.feet-50,18*gullSlow/2,1.5);ctx.restore();}
 }
 const cryDuration=2.65;
 let cryTime=0,countTime=0,countEnd=3,quickTransition=false;
 function drawCrying(){
  const t=lowGraphics?1.4:cryTime,front=easeOut(Math.min(1,t/.65));
  const sob=t<.6||lowGraphics?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
- ctx.save();ctx.translate(x,ground);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-ground);
+ ctx.save();ctx.translate(x,player.feet);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-player.feet);
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- if(front>.94){ctx.translate(x,ground-35);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
+ if(front>.94){ctx.translate(x,player.feet-35);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,-.4);ctx.quadraticCurveTo(side*2,-2,side*.8,-.4);ctx.stroke();
      for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;ctx.fillStyle=i%2?'#c5fcff':'#62d3ff';ctx.beginPath();ctx.ellipse(side*(3+q*8),.5-4*Math.sin(Math.PI*q)+q*q*13,1.05,.7+q,side*q,0,Math.PI*2);ctx.fill();}}
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}

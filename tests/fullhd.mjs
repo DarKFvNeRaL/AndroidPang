@@ -137,7 +137,7 @@ try {
         ),
       );
       await new Promise((r) => setTimeout(r, 800));
-      const deltas = [];
+      const deltas = [];let paints=0;const drawFrame=draw;draw=()=>{paints++;drawFrame();};
       let last = await new Promise(requestAnimationFrame);
       while (deltas.length < samples) {
         // Exercise moving joints, turning and projectile rendering, not an idle hero.
@@ -148,13 +148,14 @@ try {
         deltas.push(now - last);
         last = now;
       }
+      draw=drawFrame;
       if(mode!=='playing' || !player.moving)throw Error('inactive benchmark');
       releaseAll();
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
         renderer: heroWorker ? "worker" : "synchronous",
-        fps: deltas.length*1000 / sum,
+        fps: paints*1000 / sum, refreshHz:deltas.length*1000/sum,
         p95: deltas[Math.floor(deltas.length*.95)],
         worstMs: deltas[deltas.length-1],
         over25: deltas.filter((v) => v > 25).length,
@@ -205,8 +206,8 @@ try {
     for(const hp of [1,2,3]){lives=hp;score=49950;points(500);points(80);
       if(lives!==hp+1||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
     score=0;lives=3;stage=0;loadStage();setMode('playing');
-    for(let i=0;i<959;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
-    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>10)throw Error('gull cap');}
+    for(let i=0;i<1199;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
+    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>3)throw Error('gull cap');}
     if(!peak)throw Error('no gulls');
     const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
     if(b.dx!==-198||b.dy!==-10)throw Error('gull changed trajectory angle or speed');
@@ -216,7 +217,7 @@ try {
     for(stage=0;stage<10;stage++){
       loadStage();if(bricks.length!==6*(1+Math.floor(stage*.8)))throw Error('brick multiplier');
       const before=JSON.stringify(bricks);buildBricks();if(JSON.stringify(bricks)!==before)throw Error('random brick layout');
-      if(Math.abs(nextGull-(8-6*stage/9))>1e-8)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
+      if(nextGull!==10)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
       if(!gulls.length||Math.abs(gulls[0].dx)<76+5*stage)throw Error('gull speed floor');
     }
     stage=0;loadStage();setMode('playing');balls=[newBall(30,80,0,0,0)];
@@ -234,10 +235,35 @@ try {
     if(arrowContact(s).kind!=='brick'||arrowContact(s).i!==0)throw Error('large brick failed to obstruct');
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
-    const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
-    if(bricks.length!==1||pickups.length!==1||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
+    const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
+    if(score!==brickScore+50||bricks.length!==1||pickups.length!==1||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
+  });
+  await p.evaluate(()=>{
+    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,100))>1)throw Error('normal cadence at '+hz+': '+frames);}
+    stage=1;loadStage();setMode('playing');const deck=stairDecks[0],victim=bricks.find(b=>!b.large&&b.u===deck.u);balls=[];gulls=[];
+    for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);useStairs();for(let i=0;i<240;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-3)throw Error('inaccessible landing');}
+    player.x=deck.u*W-Math.min(9.8,brickWidth(deck)*.23);player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;
+    if(bricks[arrowContact(shot).i]!==victim)throw Error('covered level 2 brick');
+    player.x=30;for(let i=0;i<160;i++)moveOnStairs(1/120);if(player.feet!==ground)throw Error('cannot descend');
+    stage=9;loadStage();gullTime=9.999;advanceGulls(.002);const bird=gulls[0];for(let i=0;i<958;i++)advanceGulls(1/120);if(!gulls.includes(bird))throw Error('early exit');advanceGulls(.03);if(gulls.includes(bird))throw Error('late exit');
+  });
+  await p.evaluate(()=>{
+    const original=W;
+    for(const width of [186,714,1000])for(stage=0;stage<10;stage++){
+      W=width;loadStage();balls=[];gulls=[];
+      // From an actual legal standing position (including the muzzle offset),
+      // repeatedly shoot whichever breakable the real collision routine sees.
+      const stands=[{u:.5,y:ground+3,w:W},...stairDecks.map(p=>({...p,w:brickWidth(p)}))];
+      while(bricks.some(b=>!b.large)){
+        let found=false;
+        outer:for(const stand of stands)for(let x=Math.max(15,stand.u*W-stand.w/2);x<=Math.min(W-15,stand.u*W+stand.w/2);x+=1){for(const face of [-1,1]){
+          const hit=arrowContact({x:muzzleX(x,face,stand.large?stand:null),tip:0,base:stand.y-4});
+          if(hit&&!bricks[hit.i].large){bricks.splice(hit.i,1);found=true;break outer;}
+        }}if(!found)throw Error('unreachable breakable: '+width+' stage '+(stage+1));
+      }
+    }W=original;stage=0;loadStage();
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
@@ -275,7 +301,7 @@ try {
       if(shots.length!==2||first.x===shots[1].x||first.age<=shots[1].age)throw Error('independent second shot / capacity');
       balls.push(newBall(first.x,ground-30,0,0,0));step(1/120);tap();
       if(shots.length!==1||reels.length!==1)throw Error('retracting rope must occupy its slot');
-      const second=shots[0];for(let n=0;n<18;n++)step(1/120);
+      const second=shots[0];if(first.gold||!second.gold||reels[0].gold)throw Error('wrong twin cable finish');for(let n=0;n<18;n++)step(1/120);
       player.x=W*.5;tap();
       if(shots.length!==2||shots[0]!==second||reels.length)throw Error('reuse one free slot before other arrow disappears');
 

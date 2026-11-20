@@ -297,9 +297,9 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0){
   requestPose(facing,turn,phase,moving,kick,energized,victory,flinch);
   if(!heroSampleHeight)return;
-  ctx.save();ctx.translate(x,ground);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
+  ctx.save();ctx.translate(x,player.feet);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
   ctx.drawImage(shadowSource,-19,-48,38,50);ctx.restore();
-  drawGroundShade(x,ground,10,2.7,.59);
+  drawGroundShade(x,player.feet,10,2.7,.59);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
-  ctx.drawImage(bodySource,x-19,ground-48,38,50);ctx.restore();
+  ctx.drawImage(bodySource,x-19,player.feet-48,38,50);ctx.restore();
 }

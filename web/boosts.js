@@ -30,7 +30,7 @@ function drawShieldLayer(actor,front){
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
  const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
  const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
- ctx.save();ctx.translate(actor.x,ground+1);
+ ctx.save();ctx.translate(actor.x,actor.feet+1);
  if(!front)ctx.drawImage(groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
  if(!front){ctx.globalAlpha=.82;ctx.drawImage(auraIcon,-w/2,-h,w,h);}
@@ -40,10 +40,11 @@ function drawShieldLayer(actor,front){
  }
  ctx.restore();
 }
+let breakY=0;
 function drawShieldBreak(x,p){
  if(!auraIcon.naturalWidth)return;
  const crack=Math.min(1,p/.22),fly=Math.max(0,(p-.16)/.84),ease=1-(1-fly)**2;
- ctx.save();ctx.translate(x,ground-26);ctx.scale(1,1.43);
+ ctx.save();ctx.translate(x,breakY-26);ctx.scale(1,1.43);
  // The unchanged aura fractures along radial seams, then separates into
  // eight lit pieces. Leave a bright leading edge as each shard spins away.
  for(let i=0;i<8;i++){
@@ -69,5 +70,5 @@ function drawCrate(p){
    g.save();g.transform(1,.09,0,1,7,22);g.fillStyle='#203347';g.fillRect(5,4,53,52);g.drawImage(icon,7,6,49,48);
    for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();crates.set(p.kind,c);
  }
- if(c){const d=pickupRadius*.95*1.15;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
+ if(c){const d=pickupRadius*.95*1.15*.85;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
 }

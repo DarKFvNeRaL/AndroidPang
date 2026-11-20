@@ -27,6 +27,13 @@ const ropeStrip=surface(wireWidth,4*402+wirePeriod);
   }
   const rg=ropeStrip.getContext('2d');for(let y=0;y<ropeStrip.height;y+=wirePeriod)rg.drawImage(tile,0,y);
 }
+// Keep a second baked finish so gold and silver can deploy/reel independently.
+const goldStrip=surface(wireWidth,ropeStrip.height);
+{
+ const g=goldStrip.getContext('2d');g.drawImage(ropeStrip,0,0);const img=g.getImageData(0,0,wireWidth,ropeStrip.height);
+ for(let i=0;i<img.data.length;i+=4){const v=img.data[i+1];img.data[i]=Math.min(255,v*1.28+22);img.data[i+1]=v*.92+10;img.data[i+2]=v*.29;}
+ g.putImageData(img,0,0);
+}
 // The metal head turns about the shaft. Project its actual 3D facets in
 // depth order and light each normal. Bake one revolution outside the loop.
 const arrowFrames=Array.from({length:24},(_,i)=>{
@@ -45,13 +52,13 @@ const arrowFrames=Array.from({length:24},(_,i)=>{
     g.fillStyle=f.fill;g.beginPath();f.v.forEach(([x,y,z],n)=>n?g.lineTo(x,y-z*.13):g.moveTo(x,y-z*.13));g.closePath();g.fill();
   }return c;
 });
-function cable(x,top,age,alpha=1){
-  const length=ground-1-top;if(length<=0)return;
-  ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(ropeStrip,0,Math.floor(age*170)%wirePeriod,wireWidth,length*4,x-5,top,10,length);ctx.restore();
+function cable(x,top,age,alpha,base,gold){
+  const length=base-top;if(length<=0)return;
+  ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(gold?goldStrip:ropeStrip,0,Math.floor(age*170)%wirePeriod,wireWidth,length*4,x-5,top,10,length);ctx.restore();
 }
 function drawHarpoon(s){
   const age=lowGraphics?0:s.age;
-  cable(s.x,Math.max(0,s.tip+11),age);
+  cable(s.x,Math.max(0,s.tip+11),age,1,s.base,s.gold);
   if(s.tip>=-18)ctx.drawImage(arrowFrames[Math.floor(age*26)%24],s.x-7,s.tip-10,14,28);
 }
-function drawReel(r){if(lowGraphics){cable(r.x,r.top,0,.55);return;}const f=Math.min(1,r.age/reelTime);cable(r.x,r.top+(ground-1-r.top)*f*f,r.age,1-f);}
+function drawReel(r){if(lowGraphics){cable(r.x,r.top,0,.55,r.base,r.gold);return;}const f=Math.min(1,r.age/reelTime);cable(r.x,r.top+(r.base-r.top)*f*f,r.age,1-f,r.base,r.gold);}
