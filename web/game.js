@@ -3,9 +3,9 @@ const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext
 // [horizontal fraction, starting height, size tier, direction, palette].
 // Counts rise in pairs; the intervening stage adds hits and speed.
 const stages=[
- {name:'Sunset Harbor',sky:'#ffe5b3',tint:'none',pace:.50,balls:[[.23,140,1,1,0]]},
- {name:'Coral Steps',sky:'#ffe6c9',tint:'hue-rotate(10deg)',pace:.60,balls:[[.77,115,2,-1,4]]},
- {name:'Rosewater Bay',sky:'#ffd3dc',tint:'hue-rotate(25deg) saturate(1.14)',pace:.65,balls:[[.22,135,2,1,0],[.80,86,1,-1,1]]},
+ {name:'Sunset Harbor',sky:'#ffe5b3',tint:'none',pace:.50,balls:[[.23,140,3,1,0]]},
+ {name:'Coral Steps',sky:'#ffe6c9',tint:'hue-rotate(10deg)',pace:.60,balls:[[.77,115,3,-1,4]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',tint:'hue-rotate(25deg) saturate(1.14)',pace:.65,balls:[[.22,135,3,1,0],[.80,86,1,-1,1]]},
  {name:'Violet Quay',sky:'#e8ceff',tint:'hue-rotate(55deg) brightness(.86)',pace:.70,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
  {name:'Jade Coast',sky:'#ccffdb',tint:'hue-rotate(285deg) saturate(.83)',pace:.75,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
  {name:'Glasswater Cove',sky:'#dcfff6',tint:'hue-rotate(310deg) brightness(.93)',pace:.79,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
@@ -36,7 +36,25 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
 }
 function points(n){score+=n;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
 function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c,r:sizes[k]}}
-function loadStage(){const config=stages[stage];$('scenery').style.filter=config.tint;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
+const pickupRadius=12, upgradeIcon=$('upgrade-icon');
+let pickup=null, twinArrows=false;
+function setTwinArrows(active){
+ twinArrows=active;
+ $('fire').querySelector('b').textContent=active?'FIRE ×2':'FIRE';
+ $('fire').setAttribute('aria-label',active?'Fire twin arrows':'Fire harpoon');
+}
+function updatePickup(dt){
+ if(!pickup)return;
+ pickup.dy+=360*dt;
+ pickup.y=Math.min(ground-pickupRadius,pickup.y+pickup.dy*dt);
+ if(pickup.y===ground-pickupRadius)pickup.dy=0;
+ if(Math.abs(pickup.x-player.x)<=9+pickupRadius && pickup.y+pickupRadius>=ground-heroHeight){
+   pickup=null;setTwinArrows(true);sfx('start');
+   labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:'TWIN ARROWS'});
+ }
+}
+function loadStage(){const config=stages[stage];$('scenery').style.filter=config.tint;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));balls[Math.floor(Math.random()*balls.length)].dropsUpgrade=true;
+ pickup=null;setTwinArrows(false);shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing')return;
  const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',`Up next: ${stages[Math.min(stage+1,stages.length-1)].name}.`,'NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
@@ -62,11 +80,12 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;
- dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const s of [...shots,...reels])s.x*=W/oldW;}
+ dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);if(pickup)pickup.x=clamp(pickup.x*W/oldW,pickupRadius,W-pickupRadius);for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
-function fire(){if(mode!=='playing'||shots.length||reels.length)return;player.kick=1;player.shotHold=.23;player.shotFace=player.face;shots.push({x:player.x+player.face*9.8,tip:ground-heroHeight+4,age:0});sfx('shot');}
+function fire(){if(mode!=='playing'||shots.length||reels.length)return;player.kick=1;player.shotHold=.23;player.shotFace=player.face;for(const offset of (twinArrows?[-14,14]:[player.face*9.8]))shots.push({x:clamp(player.x+offset,2,W-2),tip:ground-heroHeight+4,age:0});sfx('shot');}
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function pop(i){const b=balls[i];burst(b.x,b.y,colors[b.c],13+b.k*4);const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
+ if(b.dropsUpgrade)pickup={x:clamp(b.x,pickupRadius,W-pickupRadius),y:b.y,dy:0};
  balls.splice(i,1);
  if(b.k===0)return;
  const child=b.k-1,r=sizes[child];
@@ -79,7 +98,7 @@ function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
  const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*275*dt,15,W-15);
- player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;
+ player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
@@ -110,6 +129,10 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
  for(const b of balls)drawBall(b);
+ if(pickup&&upgradeIcon.naturalWidth){
+   const d=pickupRadius*2,x=pickup.x-pickupRadius,y=pickup.y-pickupRadius;
+   ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.drawImage(upgradeIcon,x,y,d,d);
+ }
  if(lives>0&&(!invul||Math.floor(invul*11)%2===0))drawPlayer(player.x,player.turn>0?player.shotFace:player.face,player.moving,player.turn,player.phase,player.kick);
  for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
  ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;

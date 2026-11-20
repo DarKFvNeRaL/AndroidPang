@@ -4,7 +4,7 @@
 
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` copies the manifest, bytecode and resources from that APK and replaces its web assets. No native feature changes so far.
 
-**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, but fire simple tethered arrows on fresh presses only. Ask for feedback on dodge clearance and character readability before further tuning.
+**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, with one or (after pickup) two tethered arrows per fresh press. Every stage starts with at least one largest ball. Ask for feedback on dodge clearance and character readability before further tuning.
 
 ## Where to edit and what to ship
 
@@ -71,6 +71,11 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 ### 2026-11-20 · Corrected four-tier split rule
 - Supersedes the four-hits-total interpretation: one big → two medium → four small → eight tiny → zero; each arrow consumes exactly one target. Radii remain 38/26/17/8. Same-color children launch in opposite directions using their size-specific speed and bounce. No larger ball, new tier, timer change or change to the single-arrow/reel lock. Level 10 starts with five big balls, so clearing all descendants takes 75 hits.
 - Updated guide and mission. Rebuilt and compared offline HTML/ZIP and signed APK assets, verified APK v2/v3. Offline Chromium test now hits all 15 members of one family and checks offspring, tier counts and clear timing. Ten-stage flow and input checks passed. Full HD 24-ball stress sample averaged 59.8 FPS; no physical Android playtest. Ask for feedback on tiny-ball readability during a crowded finale.
+
+### 2026-11-20 · Twin-arrow pickup and big openers
+- Promoted one opener in each of stages 1–3 to radius 38; the other seven already met the requirement. Counts and pace ramp unchanged. Every stage load picks exactly one random opening ball, not a descendant. On its first hit it drops the supplied white/gold twin-arrow artwork (cropped to remove the white margin in `web/assets/twin-arrows.webp`). The icon falls and waits on the floor until touched. Pause freezes pickup motion; resizing keeps it in bounds.
+- Collecting shows FIRE ×2 and fires two parallel arrows per tap, each with independent hits and retraction; no further volley until both disappear. Lasts through damage and pauses; stage initialization clears both the effect and any uncollected pickup. No changes to ball splitting or speeds.
+- Rebuilt HTML, ZIP and signed APK. Compared packaged sources and verified v2/v3 signature. Extracted-HTML Chromium test exercised all ten openers, unique drops, collection, twin collision/lock, next-stage reset, victory/replay and the previous split-tree tests. 600-frame desktop 1080p sample: 60.00 FPS; not tested on physical Android. Check icon readability in portrait on-device.
 
 ## Next-build checklist
 

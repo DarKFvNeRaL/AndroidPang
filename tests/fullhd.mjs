@@ -135,8 +135,15 @@ try {
     for(let i=0;i<10;i++){
       if(stage!==i||mode!=='playing')throw Error('stage progression');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
+      if(!balls.some(b=>b.k===3)||balls.filter(b=>b.dropsUpgrade).length!==1||pickup||twinArrows)throw Error('stage setup / upgrade reset');
       if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');
-      balls=[newBall(player.x,ground-30,0,0,0)];shots=[];reels=[];fire();step(1/120);
+      invul=10;pop(balls.findIndex(b=>b.dropsUpgrade));
+      if(!pickup||twinArrows||balls.some(b=>b.dropsUpgrade)||!upgradeIcon.naturalWidth)throw Error('unique icon drop');
+      player.x=pickup.x;for(let n=0;n<360&&!twinArrows;n++)step(1/120);
+      if(!twinArrows||pickup)throw Error('falling icon collection');
+      fire();fire();if(shots.length!==2||shots[0].x===shots[1].x)throw Error('locked twin volley');
+
+      balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
       if(mode!==(i===9?'won':'clear'))throw Error('incorrect stage end');
       activity();
     }
