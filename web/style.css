@@ -90,3 +90,7 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 #fps-counter{flex:none;white-space:nowrap;padding:4px 7px;border-radius:4px;background:#132336ce;color:#e4f8dc;font:600 12px/1.15 monospace;font-variant-numeric:tabular-nums;pointer-events:none}
 
 @media(max-width:540px){.hud:has(#fps-counter:not([hidden])) .stat{padding-inline:4px;min-width:0}.hud #fps-counter{font-size:10px;padding:2px}}
+
+#cabinet .controls{inset:0;padding:0;border:0;pointer-events:none;background:none}#cabinet{touch-action:none}#stick{position:absolute;width:80px;height:80px;transform:translate(-50%,-50%);border-radius:50%;background:#19354a55;border:1.5px solid #eef8ffaa;box-shadow:inset 0 1px 6px #17263455}#stick i{position:absolute;left:26px;top:26px;width:26px;height:26px;border-radius:50%;border:1px solid #e7f7ffbc;background:#99c2d6aa}#cabinet .hud{pointer-events:none}#cabinet .hud button{pointer-events:auto}
+
+.field[data-mode="playing"][data-twin="true"] .location::after{content:' ×2';color:#ffe198}

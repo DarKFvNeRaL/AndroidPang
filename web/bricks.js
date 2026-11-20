@@ -23,22 +23,25 @@ function buildBricks(){
 // Their positions are derived from the fixed map, not from loot or randomness.
 function planStairs(){
  stairDecks=bricks.filter(p=>p.large&&bricks.some(q=>!q.large&&q.y<p.y&&Math.abs(q.u-p.u)*W<=(brickWidth(p)+brickWidth(q))/2+2));
- $('climb').hidden=!stairDecks.length;
+
 }
 function edgeOf(p,side){return clamp(p.u*W+side*brickWidth(p)/2,15,W-15);}
-function useStairs(){
+function useStairs(down=false){
  if(mode!=='playing'||player.climb)return;
  let best=null,distance=15;
- for(const deck of stairDecks){if(deck.y-brickHalf>=player.feet-1)continue;
+ for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
    for(const side of [-1,1]){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
- if(best){player.climb=best;player.dy=0;}else if(player.deck){player.deck=null;player.dy=45;}
+ if(best){player.climb=best;player.deck=null;player.dy=0;}
 }
 function moveOnStairs(dt){
- if(player.climb){if(!held.climb.size){player.moving=false;if(!held.left.size&&!held.right.size)return;player.climb=null;return;}
-   const {deck,side}=player.climb;player.x=edgeOf(deck,side);player.feet=Math.max(deck.y-brickHalf,player.feet-140*dt);player.phase=(player.phase+12*dt)%8;player.moving=true;
-   if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}return;}
+ const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
+ if(vertical&&!player.climb)useStairs(vertical>0);
+ if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;return;}
+   const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+Math.abs(vertical)*12*dt)%8;player.moving=true;
+   if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
  player.deck=null;if(player.feet<ground){player.dy+=650*dt;player.feet=Math.min(ground,player.feet+player.dy*dt);}else player.dy=0;
 }

@@ -178,19 +178,19 @@ try {
     for(const level of [0,9]){
       if(planDrops(level,starters,()=>.999).size)throw Error('boost guaranteed');
       const full=planDrops(level,starters,()=>0);
-      if([...full.values()].join()!=='arrows,shield,shield,speed'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
+      if([...full.values()].join()!=='arrows,shield,shield,speed,green'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
     }
     if(planDrops(0,starters,()=>.8).size!==0||planDrops(9,starters,()=>.8).size!==2)throw Error('difficulty odds');
   });
   await p.evaluate(()=>{
     loadStage();setMode('playing');balls=[newBall(40,80,0,0,0)];player.x=40;
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
-    if(Math.abs(player.x-216)>.001)throw Error('expected 176 unboosted');
+    if(Math.abs(player.x-163.2)>.001)throw Error('expected 123.2 unboosted');
     dropPlan=new Map([[1,'speed']]);balls=[newBall(player.x,ground-12,1,0,0)];pop(0);draw();
     if(!bootsIcon.naturalWidth||pickups.length!==1||pickups[0].kind!=='speed')throw Error('missing speed drop');
     step(1/120);if(!speedBoots||pickups.length)throw Error('boots not collected');
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
-    if(Math.abs(player.x-436)>.001)throw Error('expected 220 boosted');
+    if(Math.abs(player.x-317.2)>.001)throw Error('expected 154 boosted');
     balls=[newBall(30,80,0,0,0)]; // Isolate expiry: no ball may consume the active shield.
     shield=true;setTwinArrows(true);
     pickups=['shield','arrows','speed'].map(kind=>({kind,x:player.x,y:50,dy:0,groundTime:0}));
@@ -231,7 +231,7 @@ try {
     stage=0;loadStage();setMode('playing');balls=[newBall(30,80,0,0,0)];
     gulls=[{x:player.x,y:ground-20}];checkGullTouches();if(gullSlow!==2||lives!==3)throw Error('expected slow only');gulls=[];
     for(const boots of [false,true]){speedBoots=boots;gullSlow=2;player.x=W/2;const x=player.x;held.right.add('test');step(.1);releaseAll();
-      if(Math.abs(player.x-x-(boots?11:8.8))>1e-6)throw Error('not half speed');}
+      if(Math.abs(player.x-x-(boots?7.7:6.16))>1e-6)throw Error('not half speed');}
     setMode('paused');step(.5);if(gullSlow!==1.9)throw Error('pause consumed slow');setMode('playing');
     for(let i=0;i<229;i++)step(1/120);if(gullSlow>0)throw Error('slow expired late');
     const render=makeHeroRenderer(heroPaint),args=[1,0,0,false,0,3,false,0,0];
@@ -291,7 +291,7 @@ try {
     for(const face of [-1,1]){player.face=face;fire();if(shots.pop().x!==player.x)throw Error('off-center arrow');}
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
-    if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-176/120)>1e-6)throw Error('shot spacing changed on turn');
+    if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
     const rng=Math.random;
     try{
       for(const [roll,count] of [[.0101,0],[.0099,1]]){Math.random=()=>roll;gulls=[{x:player.x,y:player.feet-12,dx:1}];scatterGull(0);if(pickups.length!==count)throw Error('gull life odds');}
@@ -300,6 +300,24 @@ try {
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||pup||score!==before+250)throw Error('dog ate wrong ball or score');
     }finally{Math.random=rng;stage=0;loadStage();}
+  });
+  await p.evaluate(()=>{
+    stage=1;loadStage();setMode('playing');const deck=stairDecks[0], area=$('cabinet');
+    const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,clientX:x,clientY:y,button:0}));
+    for(const id of [1,2]){send('pointerdown',id,210,200);if(id===1){send('pointermove',id,236,200);if(!(analog.x>0&&analog.x<1))throw Error('no proportional movement');}else send('pointerup',id,210,200);}
+    if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
+    player.x=edgeOf(deck,1);send('pointerdown',3,250,240);send('pointermove',3,250,180);moveOnStairs(.25);const height=player.feet;
+    send('pointercancel',3,250,180);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
+    send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
+    held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
+    for(const [roll,expected] of [[.1499,true],[.15,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
+    balls=[newBall(player.x,ground-10,0,0,0)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();if(greenLeft!==5||!shield)throw Error('green must protect blue shield');
+    setMode('paused');step(1);if(greenLeft!==5)throw Error('paused green timer');setMode('playing');
+    balls=[newBall(30,80,2,0,0)];for(let n=0;n<601;n++)step(1/120);if(greenLeft>0)throw Error('green did not expire');
+    time=30.001;resetDog();step(.01);if(!pup||balls[0].k!==2)throw Error('no rescue without tiny prey');
+    time=.001;shield=speedBoots=true;greenLeft=4;setTwinArrows(true);dropBoost('green',player.x,ground-12);held.right.add('test');const x=player.x;step(.01);releaseAll();
+    if(mode!=='playing'||!overtime||time!==0||shield||speedBoots||greenLeft||twinArrows||pickups.length||Math.abs(player.x-x-.308)>1e-6)throw Error('overtime boost or speed leak');
+    dropBoost('speed',10,10);if(pickups.length)throw Error('overtime drop');loadStage();if(overtime||greenLeft||pup)throw Error('stage reset');
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{

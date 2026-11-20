@@ -15,6 +15,7 @@ function planDrops(level, starters, random=Math.random){
  }
  // Independent roll: do not replace a shield or weapon drop.
  if(random()<.60)place('speed');
+ if(random()<.15)place('green');
  return plan;
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
@@ -25,18 +26,23 @@ const groundGlow=surface(96,24);
  const light=g.createRadialGradient(1,1,0,1,1,1);
  light.addColorStop(0,'#9bedffc2');light.addColorStop(.46,'#438aff68');light.addColorStop(1,'#245aff00');g.fillStyle=light;g.fillRect(0,0,2,2);
 }
+const greenIcon=document.getElementById('green-icon');
+const greenGlow=surface(96,24);
+{const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#8dffab';g.fillRect(0,0,96,24);}
+function activeAura(){return greenLeft>0?greenIcon:auraIcon;}
 function drawShieldLayer(actor,front){
- if(!auraIcon.naturalWidth)return;
+ const icon=activeAura();
+ if(!icon.naturalWidth)return;
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
  const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
  const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
  ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(1.2,1.2);
- if(!front)ctx.drawImage(groundGlow,-21,-4,42,8);
+ if(!front)ctx.drawImage(greenLeft?greenGlow:groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
- if(!front){ctx.globalAlpha=.82;ctx.drawImage(auraIcon,-w/2,-h,w,h);}
+ if(!front){ctx.globalAlpha=.82;ctx.drawImage(icon,-w/2,-h,w,h);}
  else{
-   const ih=auraIcon.naturalHeight,frac=.14;
-   ctx.globalAlpha=.60;ctx.drawImage(auraIcon,0,ih*(1-frac),auraIcon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
+   const ih=icon.naturalHeight,frac=.14;
+   ctx.globalAlpha=.60;ctx.drawImage(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
  }
  ctx.restore();
 }
@@ -60,7 +66,7 @@ function drawShieldBreak(x,p){
 // Cache the bevels and inlaid original item art, not just a flat icon square.
 const crates=new Map();
 function drawCrate(p){
- const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
+ const icon=p.kind==='green'?greenIcon:p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
  let c=crates.get(p.kind);if(!c&&(p.kind==='life'||icon.naturalWidth)){
    c=surface(96,96);const g=c.getContext('2d');
    const ink='#d3b784';
@@ -70,5 +76,5 @@ function drawCrate(p){
    g.save();g.transform(1,.09,0,1,7,22);g.fillStyle='#203347';g.fillRect(5,4,53,52);if(p.kind==='life'){g.save();g.translate(7,6);g.scale(2,2);g.fillStyle='#ff526d';g.fill(new Path2D(document.querySelector('#i-heart path').getAttribute('d')));g.restore();}else g.drawImage(icon,7,6,49,48);
    for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();crates.set(p.kind,c);
  }
- if(c){const d=pickupRadius*.95*1.15*.85*.60;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
+ if(c){const d=pickupRadius*.95*1.15*.85*.60*1.30;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
 }
