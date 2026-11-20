@@ -59,8 +59,8 @@ try {
     unpress('fire','test');advance(18);
     const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
     const start=ball.x;let lift=0;
-    for(let i=0;i<120;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
-    if(Math.abs(ball.x-start-ball.dx*.9)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
+    for(let i=0;i<240;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
+    if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   const before=await p.evaluate(()=>shipX(bayTime));await p.waitForTimeout(650);
   assert.ok(await p.evaluate(()=>shipX(bayTime))-before>2, 'sailboat must visibly cross the bay');
@@ -104,6 +104,22 @@ try {
       };
     }),
   );
+  // Drive the real clear/continue/win/replay flow, forcing only the last pop.
+  const campaign=await p.evaluate(()=>{
+    stage=0;loadStage();setMode('playing');const counts=[],paces=[];
+    for(let i=0;i<10;i++){
+      if(stage!==i||mode!=='playing')throw Error('stage progression');
+      counts.push(balls.length);paces.push(stages[i].pace);draw();
+      if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');
+      balls=[newBall(player.x,ground-30,0,0,0)];shots=[];reels=[];fire();step(1/120);
+      if(mode!==(i===9?'won':'clear'))throw Error('incorrect stage end');
+      activity();
+    }
+    if(stage!==0||balls.length!==1)throw Error('restart did not reset campaign');
+    return {counts,paces,fastest:198*paces[9]};
+  });
+  assert.deepEqual(campaign.counts,[1,1,2,2,3,3,4,4,5,5]);
+  assert.ok(campaign.paces.every((v,i,a)=>!i||v>a[i-1]));assert.ok(campaign.fastest<190);
   await p.evaluate(async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
   });

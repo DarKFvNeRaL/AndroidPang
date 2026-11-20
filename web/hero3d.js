@@ -62,19 +62,26 @@ const heroModel=(()=>{
     solid(elbow,red,0,0,0,[[-3.4,1.7,1.8],[-.7,2.2,2.2],[.6,1.9,2]]);
     gem(hand,'#243446',0,0,0,1.85,1.65,1.7);gem(hand,'#de956e',-.65,-.3,-1.26,.95,.66,.48);gem(hand,gold,0,1.1,0,1.7,.55,1.7);
   }
-  // A chunky enamel arcade launcher. The lower grip and forward shroud
-  // have separate hand anchors; the orange split-prong tip stays vertical.
+  // Arcade heavy-launcher silhouette: squared receiver, offset wire drum,
+  // flared shoulder stock and a long jacketed muzzle. Cosmetic parts only.
   const grip=bone(arms[0][2],0,0,0);
-  solid(grip,'#28405b',0,0,0,[[-5,1.5,1.7,2,0],[-2,2.4,2.15,.8,0],[1,2.25,2],[3,1.7,1.65]]);
-  // The rear grip sits in the trigger palm; the support glove wraps the
-  // outside of the bright shroud. Keep the knuckles readable from the back.
-  solid(grip,'#394258',2,-5.4,0,[[-.8,.85,1.1],[1.7,1.12,1.15]]);
-  solid(grip,'#243646',-.5,0,-1.42,[[-1.1,1.7,.88],[.95,1.7,.88]]);
-  for(const y of [-.55,.35])gem(grip,'#d69a77',-.75,y,-2.07,.9,.28,.22);
-  solid(grip,'#338bc1',0,0,0,[[1,2.25,2.2],[3,2.35,2.15],[4,1.6,1.5]]);
-  solid(grip,'#b9d2dd',0,0,0,[[3.8,1.22,1.22],[7,1.22,1.22]]);
-  solid(grip,gold,0,0,0,[[6.5,1.65,1.65],[7.5,1.65,1.65]]);
-  solid(grip,'#ff913a',0,7,0,[[0,1.45,1.1],[3,.12,.12]],4);
+  const block=(color,x,y,z,w,h,d)=>solid(grip,color,x,y,z,[[0,w,d],[h,w,d]],4);
+  solid(grip,'#273445',0,0,0,[[-8,2.6,2.1,2.1,-.1],[-6,2.2,1.9,1.6,0],[-3.2,1.3,1.35,.2,0]],6);
+  block('#222e3e',0,-4.3,0,3.25,8.0,2.95);
+  block('#506776',-.25,2.8,0,3.0,1.2,2.65);
+  block('#2f7d9d',0,-4,2.0,2.1,4.5,1.25);
+  // A side-mounted round spool is visible from both the carry and rear poses.
+  gem(grip,'#26313d',-2.45,-2.4,-.55,2.45,2.95,2.55);
+  gem(grip,'#7891a0',-3.45,-2.4,-.7,1.58,2.26,1.95);
+  gem(grip,'#eab55d',-4.7,-2.4,-.7,.55,1.05,.8);
+  solid(grip,'#607785',0,3.6,0,[[0,1.65,1.65],[5,1.65,1.65]],10);
+  for(const y of [4.0,5.6,7.2])solid(grip,'#26313f',0,y,0,[[0,2.05,2.05],[.63,2.05,2.05]],8);
+  solid(grip,'#adbfc6',0,8.6,0,[[0,.95,.95],[2.2,.95,.95]]);
+  solid(grip,'#384b59',0,10.4,0,[[0,1.6,1.6],[1.45,1.6,1.6]],8);
+  solid(grip,gold,0,11.7,0,[[0,1.55,1.55],[.55,1.55,1.55]],8);
+  block('#233749',1.7,-5.7,0,1.1,2.7,1.55);
+  solid(grip,'#243646',-.55,.1,-1.7,[[-1.1,1.7,.88],[.95,1.7,.88]]);
+  for(const y of [-.55,.35])gem(grip,'#d69a77',-.75,y,-2.3,.9,.28,.22);
   return {bones,polys,legs,arms,head,grip};
 })();
 
@@ -242,7 +249,7 @@ function requestPose(facing,turn,phase,moving,kick){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
   const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s];
-  const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(harborSkies[stage]));
+  const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args));}

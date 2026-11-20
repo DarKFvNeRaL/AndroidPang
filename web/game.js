@@ -1,16 +1,21 @@
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d'), field=$('field');
+// [horizontal fraction, starting height, size tier, direction, palette].
+// Counts rise in pairs; the intervening stage adds split depth and speed.
 const stages=[
- {name:'Sunset Harbor',tint:'none',balls:[[.23,117,3,1,0],[.80,94,2,-1,1]]},
- {name:'Rosewater Bay',tint:'hue-rotate(25deg) saturate(1.14)',balls:[[.18,128,2,1,4],[.53,89,3,-1,1],[.85,152,2,-1,2]]},
- {name:'Violet Quay',tint:'hue-rotate(55deg) brightness(.86)',balls:[[.20,109,3,1,1],[.80,92,3,-1,2],[.42,170,1,-1,4]]},
- {name:'Jade Coast',tint:'hue-rotate(285deg) saturate(.83)',balls:[[.15,124,3,1,2],[.80,90,3,-1,3],[.48,170,2,1,0],[.33,75,1,-1,4]]},
- {name:'Ember Pier',tint:'sepia(.22) hue-rotate(336deg) saturate(1.4) brightness(.84)',balls:[[.13,88,3,1,4],[.48,92,3,-1,0],[.82,100,3,-1,1],[.65,173,1,1,2]]},
- {name:'Midnight Marina',tint:'hue-rotate(45deg) saturate(1.12) brightness(.64)',balls:[[.13,119,3,1,0],[.85,95,3,-1,1],[.34,74,3,1,2],[.65,78,3,-1,3]]}
+ {name:'Sunset Harbor',sky:'#ffe5b3',tint:'none',pace:.50,balls:[[.23,140,1,1,0]]},
+ {name:'Coral Steps',sky:'#ffe6c9',tint:'hue-rotate(10deg)',pace:.60,balls:[[.77,115,2,-1,4]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',tint:'hue-rotate(25deg) saturate(1.14)',pace:.65,balls:[[.22,135,2,1,0],[.80,86,1,-1,1]]},
+ {name:'Violet Quay',sky:'#e8ceff',tint:'hue-rotate(55deg) brightness(.86)',pace:.70,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
+ {name:'Jade Coast',sky:'#ccffdb',tint:'hue-rotate(285deg) saturate(.83)',pace:.75,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',tint:'hue-rotate(310deg) brightness(.93)',pace:.79,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
+ {name:'Ember Pier',sky:'#ffc39b',tint:'sepia(.22) hue-rotate(336deg) saturate(1.4) brightness(.84)',pace:.83,balls:[[.12,104,3,1,0],[.36,182,1,-1,3],[.64,71,2,1,4],[.87,154,3,-1,1]]},
+ {name:'Amber Strait',sky:'#ffdab0',tint:'sepia(.26) saturate(1.25)',pace:.87,balls:[[.12,151,3,1,3],[.36,77,2,-1,0],[.65,171,3,-1,1],[.88,99,2,-1,2]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',tint:'hue-rotate(32deg) brightness(.77)',pace:.91,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
+ {name:'Midnight Marina',sky:'#bfcfff',tint:'hue-rotate(45deg) saturate(1.12) brightness(.64)',pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
-const sizes=[11,19,29,43], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[10,17,26,38], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
-const ballPace=.90; // Time-scale ball motion alone: same trajectories and apexes.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
 const ballPalettes=[[254,91,114],[167,96,251],[72,224,181],[255,206,80],[78,174,252]];
@@ -30,11 +35,11 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   $('location').textContent=`${two(stage+1)} / ${stages[stage].name.toUpperCase()}`;
 }
 function points(n){score+=n;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
-function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(113+20*(3-k)+stage*5),dy:vy,c,r:sizes[k]}}
-function loadStage(){const config=stages[stage];$('scenery').style.filter=config.tint;time=90;invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(x*W,y,k,d,c));shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
+function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c,r:sizes[k]}}
+function loadStage(){const config=stages[stage];$('scenery').style.filter=config.tint;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing')return;
- const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',`Up next: ${stages[Math.min(stage+1,stages.length-1)].name}.`,'NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL SIX STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
+ const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',`Up next: ${stages[Math.min(stage+1,stages.length-1)].name}.`,'NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('start-hint').innerHTML=`PRESS <b>ENTER</b> TO ${copy[4]}`;
 }
 function activity(){if($('help-modal').open)return;if(mode==='paused'){setMode('playing');return}if(mode==='clear'){stage++;loadStage();setMode('playing');sfx('start');return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;loadStage();setMode('playing');sfx('start');}}
@@ -72,7 +77,7 @@ function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
- for(const b of balls){const bt=ballPace*dt;b.dy+=gravity*bt;b.y+=b.dy*bt;b.x+=b.dx*bt;if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r)}if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k]}if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8}}
+ for(const b of balls){const bt=stages[stage].pace*dt;b.dy+=gravity*bt;b.y+=b.dy*bt;b.x+=b.dx*bt;if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r)}if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k]}if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8}}
  for (const r of reels) r.age+=dt;
  reels=reels.filter(r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
@@ -88,7 +93,7 @@ function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx
 function sparkle(x,y,size,c){ctx.fillStyle=c;ctx.fillRect(x-1,y-size,2,size*2);ctx.fillRect(x-size,y-1,size*2,2);ctx.fillRect(x-2,y-2,4,4);}
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);drawHarborLife();
  if(mode==='ready'){
-  const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=narrow?.76:1;
+  const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=narrow?.67:.89;
   const decor=[[a,122,3,0,51],[d,108,3,1,43],[narrow?.17:.24,245,1,4,21],[narrow?.88:.903,238,2,3,27],[narrow?.08:.102,262,0,1,12]];
   for(const [x,y,k,c,r] of decor)drawBallShadow({x:W*x,y,r:r*mult});
   for(const [x,y,k,c,r] of decor)drawBall({x:W*x,y,k,c,r:r*mult});

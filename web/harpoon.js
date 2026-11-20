@@ -3,17 +3,29 @@ const reelTime=.14;
 // Render a cylindrical rope, not a dashed line. The front surface normal
 // and the three helices' pitch determine shading. Cache a periodic strip so
 // deploying or retracting even a full-height tether takes one drawImage.
-const ropeStrip=surface(20,4*(402+12));
+const wireWidth=40, wirePeriod=72;
+const ropeStrip=surface(wireWidth,4*402+wirePeriod);
 {
-  const g=ropeStrip.getContext('2d'), tile=g.createImageData(20,40);
-  for(let y=0;y<40;y++)for(let x=0;x<20;x++){
-    const u=(x+.5-10)/8.4;if(Math.abs(u)>=1)continue;
-    const z=Math.sqrt(1-u*u),a=3*Math.asin(u)-2*Math.PI*y/40;
-    const ridge=.5+.5*Math.cos(a), light=.36+.57*Math.max(0,.6*u+.8*z)+.14*ridge;
-    const groove=.74+.26*ridge, glint=40*Math.pow(ridge,8)*z;
-    const n=4*(y*20+x);tile.data[n]=206*light*groove+glint;tile.data[n+1]=153*light*groove+glint;tile.data[n+2]=87*light*groove+glint;tile.data[n+3]=255*Math.min(1,(1-Math.abs(u))*9);
+  // Tile a twisted pair around the depth axis. Draw the far strand first,
+  // then its near neighbour; alternating hooks break the wire silhouette.
+  const tile=surface(wireWidth,wirePeriod),g=tile.getContext('2d');
+  g.lineCap='round';
+  for(let y=0;y<wirePeriod;y++){
+    const a=4*Math.PI*y/wirePeriod;
+    for(const sign of Math.cos(a)>0?[-1,1]:[1,-1]){
+      const x=20+sign*4*Math.sin(a), z=sign*Math.cos(a);
+      const shine=Math.round(150+50*z);
+      g.fillStyle='#283144';g.fillRect(x-3.2,y,6.4,1);
+      g.fillStyle=`rgb(${shine-20},${shine},${shine+13})`;g.fillRect(x-1.5,y,3.2,1);
+    }
   }
-  for(let y=0;y<ropeStrip.height;y+=40)g.putImageData(tile,0,y);
+  for(const [y,dir] of [[17,-1],[51,1]]){
+    const tip=20+dir*16;
+    g.fillStyle='#27323e';g.beginPath();g.moveTo(17,y+4);g.lineTo(tip,y-10);g.lineTo(23,y-1);g.closePath();g.fill();
+    g.strokeStyle='#d3e4ea';g.lineWidth=1.6;g.beginPath();g.moveTo(20,y);g.lineTo(tip,y-10);g.stroke();
+    g.strokeStyle='#79919f';g.lineWidth=3;g.beginPath();g.moveTo(15,y+4);g.lineTo(25,y-2);g.stroke();
+  }
+  const rg=ropeStrip.getContext('2d');for(let y=0;y<ropeStrip.height;y+=wirePeriod)rg.drawImage(tile,0,y);
 }
 // The metal head turns about the shaft. Project its actual 3D facets in
 // depth order and light each normal. Bake one revolution outside the loop.
@@ -35,7 +47,7 @@ const arrowFrames=Array.from({length:24},(_,i)=>{
 });
 function cable(x,top,age,alpha=1){
   const length=ground-1-top;if(length<=0)return;
-  ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(ropeStrip,0,Math.floor(age*170)%40,20,length*4,x-2.5,top,5,length);ctx.restore();
+  ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(ropeStrip,0,Math.floor(age*170)%wirePeriod,wireWidth,length*4,x-5,top,10,length);ctx.restore();
 }
 function drawHarpoon(s){
   cable(s.x,Math.max(0,s.tip+11),s.age);

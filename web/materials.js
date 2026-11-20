@@ -1,6 +1,5 @@
 'use strict';
 // The same sky illuminates the clear-coated bubbles and the hero's gear.
-const harborSkies = ['#ffe5b3', '#ffd3dc', '#e8ceff', '#ccffdb', '#ffc39b', '#bfcfff'];
 const sphereCache = new Map();
 function surface(w, h) {
   const c = document.createElement('canvas');
@@ -15,7 +14,7 @@ function sphere(color) {
   if (sphereCache.has(key)) return sphereCache.get(key);
   // One supersampled material per hue serves every split size.
   const n = 160, c = surface(n, n), g = c.getContext('2d');
-  const pixels = g.createImageData(n, n), dye = ballPalettes[color], sky = channels(harborSkies[stage]);
+  const pixels = g.createImageData(n, n), dye = ballPalettes[color], sky = channels(stages[stage].sky);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = (2*i+1)/n-1, y = (2*j+1)/n-1, r2 = x*x+y*y;
     if (r2 >= 1) continue;
@@ -39,7 +38,10 @@ function sphere(color) {
     }
     pixels.data[a+3] = Math.min(255, (1-Math.sqrt(r2))*n*150);
   }
-  g.putImageData(pixels,0,0); sphereCache.set(key,c); return c;
+  g.putImageData(pixels,0,0); sphereCache.set(key,c);
+  // Keep at most two full stage palettes resident over the ten-stage run.
+  if(sphereCache.size>10)sphereCache.delete(sphereCache.keys().next().value);
+  return c;
 }
 // Project the painted harbor sun onto a convex surface. The half-vector
 // between the sun and camera slides across the glass as the object moves.
@@ -52,7 +54,7 @@ const sunSpots = new Map();
 function sunSpot() {
   if (sunSpots.has(stage)) return sunSpots.get(stage);
   const c=surface(64,64), g=c.getContext('2d'), halo=g.createRadialGradient(32,32,0,32,32,32);
-  halo.addColorStop(0,'#fffcef'); halo.addColorStop(.23,harborSkies[stage]);
+  halo.addColorStop(0,'#fffcef'); halo.addColorStop(.23,stages[stage].sky);
   halo.addColorStop(.48,'#ffe6ac66'); halo.addColorStop(1,'#fff0bd00');
   g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
 }
