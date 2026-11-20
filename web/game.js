@@ -8,7 +8,10 @@ const stages=[
  {name:'Ember Pier',tint:'sepia(.22) hue-rotate(336deg) saturate(1.4) brightness(.84)',balls:[[.13,88,3,1,4],[.48,92,3,-1,0],[.82,100,3,-1,1],[.65,173,1,1,2]]},
  {name:'Midnight Marina',tint:'hue-rotate(45deg) saturate(1.12) brightness(.64)',balls:[[.13,119,3,1,0],[.85,95,3,-1,1],[.34,74,3,1,2],[.65,78,3,-1,3]]}
 ];
-const sizes=[11,19,29,43], bounce=[243,295,349,414], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[11,19,29,43], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+// Floor-to-apex travel of each ball's bottom edge, in game-space units.
+const gravity=645, reboundHeight=[66,110,174,249];
+const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
 const ballPalettes=[[254,91,114],[167,96,251],[72,224,181],[255,206,80],[78,174,252]];
 const ground=368, H=402;
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], bits=[], labels=[], tick=0, invul=0, shotCd=0, hitFlash=0, finalMessage='';
@@ -53,7 +56,7 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const s of shots)s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
-function fire(){if(mode!=='playing'||shotCd>0||shots.length)return;shots.push({x:player.x+player.face*5,tip:ground-22,age:0});shotCd=.16;sfx('shot');}
+function fire(){if(mode!=='playing'||shotCd>0||shots.length)return;shots.push({x:player.x+player.face*8.4,tip:ground-heroHeight+7,age:0});shotCd=.16;sfx('shot');}
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function pop(i){const b=balls[i];balls.splice(i,1);burst(b.x,b.y,colors[b.c],13+b.k*4);const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
  if(b.k>0){const r=sizes[b.k-1];for(const dir of [-1,1]) balls.push(newBall(clamp(b.x+(r*.49)*dir,r,W-r),clamp(b.y,r,ground-r),b.k-1,dir,b.c,-bounce[b.k-1]*.63));}}
@@ -62,13 +65,13 @@ function step(dt){tick+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.d
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);shotCd-=dt;
  const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;player.x=clamp(player.x+n*275*dt,15,W-15);if(held.fire.size)fire();
- for(const b of balls){b.dy+=645*dt;b.y+=b.dy*dt;b.x+=b.dx*dt;if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r)}if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k]}if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8}}
+ for(const b of balls){b.dy+=gravity*dt;b.y+=b.dy*dt;b.x+=b.dx*dt;if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r)}if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k]}if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8}}
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
   const i=balls.findIndex(b=>{const closest=clamp(b.y,Math.max(0,s.tip),ground);return (b.x-s.x)**2+(b.y-closest)**2<(b.r+2)**2});
   if(i>=0){pop(i);shots.splice(j,1);}else if(s.tip<-45)shots.splice(j,1);
  }
  if(!balls.length){points(Math.ceil(time)*10);setMode(stage===stages.length-1?'won':'clear');sfx('clear');return}
- if(!invul&&balls.some(b=>{const x=clamp(b.x,player.x-9,player.x+9),y=clamp(b.y,ground-32,ground-2);return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2})){lives--;updateHUD(true);hitFlash=.21;burst(player.x,ground-18,'#ff7286',20);if(!lives){finish('Out of lives.');return}invul=2.15;sfx('hurt');}
+ if(!invul&&balls.some(b=>{const x=clamp(b.x,player.x-9,player.x+9),y=clamp(b.y,ground-heroHeight+5,ground-2);return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2})){lives--;updateHUD(true);hitFlash=.21;burst(player.x,ground-18,'#ff7286',20);if(!lives){finish('Out of lives.');return}invul=2.15;sfx('hurt');}
 }
 function sparkle(x,y,size,c){ctx.fillStyle=c;ctx.fillRect(x-1,y-size,2,size*2);ctx.fillRect(x-size,y-1,size*2,2);ctx.fillRect(x-2,y-2,4,4);}
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);

@@ -1,10 +1,12 @@
 # Pop Panic! — AndroidPang
 
+Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
+
 A six-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the original Android WebView game. `Pop-Panic-Harbor-Test.apk` is the separately test-signed texture and lighting edition. It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score).
 
 ## Art and preview
 
-Run `python3 -m http.server 8000 --directory web` and open the local server. `web/materials.js` draws the sailor's jacket, goggles, boots and helmet, and the colored spheres with a curved horizon, reflected water, moving sun glint and contact light. Stage lighting and walk poses are cached. `web/game.js` retains the original physics and input handling.
+Run `python3 -m http.server 8000 --directory web` and open the local server. `web/materials.js` renders the reference-based hero and reflective spheres. Stage lighting and walk poses are cached. `web/game.js` controls the size-dependent rebound heights, collisions and input.
 
 ## Build an APK
 
@@ -17,4 +19,4 @@ apksigner verify --verbose build/Pop-Panic.apk
 
 An in-place update to the original installation requires its original signing key. No signing keys are stored here.
 
-For offline browser play, download `Pop-Panic.html` and open the saved file in a browser. Regenerate it with `python3 tools/standalone.py` after editing `web/`.
+For offline browser play, download `Pop-Panic-browser.zip`, extract it, and open `Pop-Panic.html` in a browser. Regenerate it with `python3 tools/standalone.py` after editing `web/`.

@@ -1,0 +1,1 @@
+Read `HANDOVER.md` before changing the game. For every build, add a dated entry with the request, meaningful changes/tuning, artifacts, checks actually run, and remaining risks or feedback. Update the current-state and play/build instructions when they change. Do not commit signing keys or overwrite the original APK.
