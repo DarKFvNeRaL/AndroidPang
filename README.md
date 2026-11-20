@@ -6,7 +6,7 @@ A six-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the origi
 
 ## Art and preview
 
-Run `python3 -m http.server 8000 --directory web` and open the local server. `web/materials.js` renders the reference-based hero and reflective spheres. Stage lighting and walk poses are cached. `web/game.js` controls the size-dependent rebound heights, collisions and input.
+Run `python3 -m http.server 8000 --directory web` and open the local server. `web/materials.js` renders the reference-based hero and reflective spheres. The eight-step gait follows ground speed, and firing rotates the hero to a separately drawn rear pose. Stage lighting and poses are cached. Use the fullscreen button for a 1920 × 1080 playfield on a Full HD display. `web/game.js` controls the size-dependent rebound heights, collisions and input.
 
 ## Build an APK
 

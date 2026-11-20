@@ -16,3 +16,13 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 @media(max-width:520px){.brand{gap:8px}.brand-icon{width:36px;height:36px}.brand-icon svg{width:21px;height:21px}.brand-name{font-size:24px}.brand-sub{font-size:8px}.top-btn{padding-inline:9px;gap:6px;font-size:12px}}
 @media(max-width:380px){.top-btn{padding:8px}}
 @media(max-width:340px){.hud{padding-inline:7px}.stat{padding-inline:6px}.stat:first-child{padding-right:6px}.stat strong{font-size:16px}.stat strong small,.stat .seconds{font-size:10px}.hud-actions{gap:3px}.icon-btn{width:28px}.top-actions{gap:5px}.control-caption{display:none}}
+/* Full HD presentation: let the canvas use the whole display. On compact
+   screens retain the separate HUD/control rows so touch controls stay usable. */
+@media(min-width:1000px) and (min-height:600px){
+ .cabinet:fullscreen,.cabinet.maximized{border:0}
+ .cabinet:fullscreen .field,.cabinet.maximized .field{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+ .cabinet:fullscreen .hud,.cabinet.maximized .hud,.cabinet:fullscreen .controls,.cabinet.maximized .controls{position:absolute;left:0;right:0;z-index:5}
+ .cabinet:fullscreen .hud,.cabinet.maximized .hud{top:0;height:min(7vh,64px)}
+ .cabinet:fullscreen .controls,.cabinet.maximized .controls{bottom:0;min-height:0;height:min(8vh,66px);padding-block:2px}
+ .cabinet:fullscreen .location,.cabinet.maximized .location{bottom:9%}
+}

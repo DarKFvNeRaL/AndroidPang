@@ -48,14 +48,18 @@ function sunNormal(x,y) {
   const scale=1/Math.sqrt(2*len*(len+.32));
   return [dx*scale,dy*scale];
 }
-function drawBall(b) {
-  ctx.drawImage(sphere(b.c), b.x-b.r,b.y-b.r,2*b.r,2*b.r);
-  const [nx,ny]=sunNormal(b.x,b.y);
-  ctx.save(); ctx.translate(b.x+nx*b.r,b.y+ny*b.r); ctx.scale(b.r,b.r);
-  const halo=ctx.createRadialGradient(0,0,0,0,0,.19);
+const sunSpots = new Map();
+function sunSpot() {
+  if (sunSpots.has(stage)) return sunSpots.get(stage);
+  const c=surface(64,64), g=c.getContext('2d'), halo=g.createRadialGradient(32,32,0,32,32,32);
   halo.addColorStop(0,'#fffcef'); halo.addColorStop(.23,harborSkies[stage]);
   halo.addColorStop(.48,'#ffe6ac66'); halo.addColorStop(1,'#fff0bd00');
-  ctx.fillStyle=halo; ctx.fillRect(-.2,-.2,.4,.4); ctx.restore();
+  g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
+}
+function drawBall(b) {
+  ctx.drawImage(sphere(b.c), b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+  const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
+  ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
   // A little colored spill pools on the quay just before contact.
   const near = 1 - Math.min(1, Math.max(0,ground-b.y-b.r)/(2*b.r));
   if (near > 0) {
@@ -64,34 +68,39 @@ function drawBall(b) {
   }
 }
 
-// Three authored 96 x 180 cells: idle, left step, right step. Keep the
-// reflected sky on the world-facing edge even when the runner turns around.
-const heroArt = document.getElementById('hero-art');
-const heroHeight = 45, heroWidth = 24;
-function heroFrame(facing, pose) {
-  const key = `${stage}:${facing}:${pose}`;
+// Each row has an idle and eight rigged stride cells. The second row is
+// independently drawn from behind, not a flipped front-facing sprite.
+const heroArt=document.getElementById('hero-art');
+const heroHeight=45, cellW=148, cellH=204;
+let litStage=-1;
+function heroFrame(facing,pose,rear) {
+  if (!heroArt.complete || !heroArt.naturalWidth) return null;
+  if (litStage!==stage) {heroCache.clear();litStage=stage;}
+  const key=(facing>0?18:0)+(rear?9:0)+pose;
   if (heroCache.has(key)) return heroCache.get(key);
-  if (!heroArt.naturalWidth) return null;
-  const c = surface(96,180), g = c.getContext('2d');
-  if (facing > 0) { g.translate(96,0); g.scale(-1,1); }
-  g.drawImage(heroArt,pose*96,0,96,180,0,0,96,180);
-  g.setTransform(1,0,0,1,0,0);
-  g.globalCompositeOperation = 'source-atop';
-  const sheen = g.createLinearGradient(0,140,96,40);
-  sheen.addColorStop(0,'#4052a320'); sheen.addColorStop(.52,'#ffffff00');
-  sheen.addColorStop(1,harborSkies[stage]+'62');
-  g.fillStyle=sheen; g.fillRect(0,0,96,180);
-  heroCache.set(key,c); return c;
+  const c=surface(cellW,cellH),g=c.getContext('2d');
+  if (rear ? facing<0 : facing>0) {g.translate(cellW,0);g.scale(-1,1);}
+  g.drawImage(heroArt,pose*cellW,rear?cellH:0,cellW,cellH,0,0,cellW,cellH);
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';
+  const sheen=g.createLinearGradient(0,145,cellW,45);
+  sheen.addColorStop(0,'#4052a32a');sheen.addColorStop(.52,'#ffffff00');sheen.addColorStop(1,harborSkies[stage]+'62');
+  g.fillStyle=sheen;g.fillRect(0,0,cellW,cellH);heroCache.set(key,c);return c;
 }
-function drawPlayer(x,facing,moving) {
-  ctx.fillStyle='#1b173b80';ctx.beginPath();ctx.ellipse(x,ground,12,2.5,0,0,Math.PI*2);ctx.fill();
-  const pose=moving ? 1+(Math.floor(tick*10)%2) : 0;
-  const frame=heroFrame(facing,pose);
-  if (!frame) return;
-  const top=ground-heroHeight-(pose===2?.6:0);
-  ctx.drawImage(frame,Math.round(x)-heroWidth/2,top,heroWidth,heroHeight);
+function drawPlayer(x,facing,moving,turn=0,phase=0) {
+  const pose=moving?1+(Math.floor(phase)%8):0;
+  // Project depth as the shoulders rotate through profile. A slight lateral
+  // pivot and recoil keep the planted boots anchored during the transition.
+  const theta=turn*Math.PI, side=Math.sin(theta), width=cellW*.25*(1-.42*side);
+  ctx.fillStyle='#1b173b80';ctx.beginPath();ctx.ellipse(x,ground,12-2*side,2.5,0,0,Math.PI*2);ctx.fill();
+  const left=x-width/2+facing*side*.9, top=ground-(cellH-4)*.25+side*.7;
+  const mix=Math.max(0,Math.min(1,(turn-.4)*5));
+  const frame=heroFrame(facing,pose,mix===1);if (!frame) return;
+  ctx.drawImage(frame,left,top,width,cellH*.25);
+  if (mix>0 && mix<1) {
+    ctx.globalAlpha=mix;ctx.drawImage(heroFrame(facing,pose,true),left,top,width,cellH*.25);ctx.globalAlpha=1;
+  }
+  // Small view-dependent reflection on the metal grip; the rear arm is raised.
   const [nx,ny]=sunNormal(x,top+14);
-  // A pinpoint on the staff collar complements the broad jacket rim light.
   ctx.fillStyle=harborSkies[stage];ctx.beginPath();
-  ctx.ellipse(x+facing*8.4+nx*.3,top+14.8+ny*.3,.6,.35,0,0,Math.PI*2);ctx.fill();
+  ctx.ellipse(x+facing*(8-1.4*mix)*(1-.42*side)+nx*.3,top+18-12*mix+ny*.25,.55,.3,0,0,Math.PI*2);ctx.fill();
 }
