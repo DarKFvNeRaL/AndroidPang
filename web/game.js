@@ -71,7 +71,7 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
 function points(n){const before=score;score+=n;if(before<50000&&score>=50000)lives++;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c??Math.floor(Math.random()*colors.length)),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
-const playerBaseSpeed=160, playerBoostSpeed=200, pickupGroundSeconds=5;
+const playerBaseSpeed=176, playerBoostSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
 const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.54;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;

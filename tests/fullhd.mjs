@@ -185,12 +185,12 @@ try {
   await p.evaluate(()=>{
     loadStage();setMode('playing');balls=[newBall(40,80,0,0,0)];player.x=40;
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
-    if(Math.abs(player.x-200)>.001)throw Error('expected 160 unboosted');
+    if(Math.abs(player.x-216)>.001)throw Error('expected 176 unboosted');
     dropPlan=new Map([[1,'speed']]);balls=[newBall(player.x,ground-12,1,0,0)];pop(0);draw();
     if(!bootsIcon.naturalWidth||pickups.length!==1||pickups[0].kind!=='speed')throw Error('missing speed drop');
     step(1/120);if(!speedBoots||pickups.length)throw Error('boots not collected');
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
-    if(Math.abs(player.x-400)>.001)throw Error('expected 200 boosted');
+    if(Math.abs(player.x-436)>.001)throw Error('expected 220 boosted');
     balls=[newBall(30,80,0,0,0)]; // Isolate expiry: no ball may consume the active shield.
     shield=true;setTwinArrows(true);
     pickups=['shield','arrows','speed'].map(kind=>({kind,x:player.x,y:50,dy:0,groundTime:0}));
@@ -231,7 +231,7 @@ try {
     stage=0;loadStage();setMode('playing');balls=[newBall(30,80,0,0,0)];
     gulls=[{x:player.x,y:ground-20}];checkGullTouches();if(gullSlow!==2||lives!==3)throw Error('expected slow only');gulls=[];
     for(const boots of [false,true]){speedBoots=boots;gullSlow=2;player.x=W/2;const x=player.x;held.right.add('test');step(.1);releaseAll();
-      if(Math.abs(player.x-x-(boots?10:8))>1e-6)throw Error('not half speed');}
+      if(Math.abs(player.x-x-(boots?11:8.8))>1e-6)throw Error('not half speed');}
     setMode('paused');step(.5);if(gullSlow!==1.9)throw Error('pause consumed slow');setMode('playing');
     for(let i=0;i<229;i++)step(1/120);if(gullSlow>0)throw Error('slow expired late');
     const render=makeHeroRenderer(heroPaint),args=[1,0,0,false,0,3,false,0,0];
@@ -289,6 +289,9 @@ try {
   await p.evaluate(()=>{
     stage=1;loadStage();setMode('playing');
     for(const face of [-1,1]){player.face=face;fire();if(shots.pop().x!==player.x)throw Error('off-center arrow');}
+    setTwinArrows(true);fire();const firstX=shots[0].x;
+    held.left.add('aim-test');step(1/120);releaseAll();fire();
+    if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-176/120)>1e-6)throw Error('shot spacing changed on turn');
     const rng=Math.random;
     try{
       for(const [roll,count] of [[.0101,0],[.0099,1]]){Math.random=()=>roll;gulls=[{x:player.x,y:player.feet-12,dx:1}];scatterGull(0);if(pickups.length!==count)throw Error('gull life odds');}
