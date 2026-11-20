@@ -310,6 +310,12 @@ try {
         if(!!pup!==(stage>=5))throw Error('early visit stage '+(stage+1));
         balls=[];time=30;advanceDog(.001);if(!pup)throw Error('missing rescue');
       }
+      // Neither the early-level ban nor the later random visit timer can delay a swarm rescue.
+      for(stage=0;stage<10;stage++){
+        time=80;resetDog();pupWait=100;balls=Array.from({length:9},()=>newBall(30,80,0,1,0));balls.push(newBall(60,80,1,1,1));
+        advanceDog(.01);if(pup)throw Error('non-tiny counted toward rescue');balls.push(newBall(90,80,0,1,0));advanceDog(.01);if(!pup)throw Error('tiny swarm ignored');
+      }
+      if(auraWarning(1.01)||auraWarning(0)||auraWarning(.75)<.99||auraWarning(.5)>.001||auraWarning(.25)<.99)throw Error('aura warning timing');
       stage=5;time=40;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||!pup||score!==before+250)throw Error('dog ate wrong ball or score');const visitor=pup;advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
@@ -396,7 +402,7 @@ try {
       if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
       if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows||speedBoots)throw Error('stage setup / upgrade reset');
-      if(i===9 && balls.some(b=>b.k!==3||b.r!==43.7))throw Error('finale must start with five large balls');
+      if(i===9 && balls.filter(b=>b.k===3&&b.r===43.7).length!==5)throw Error('finale must start with five large balls');
       // Deterministic integration scenario, independent of the natural rolls.
       dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
       invul=10;pop(0);pop(0);pop(0);
@@ -445,7 +451,7 @@ try {
     if(stage!==0||balls.length!==1)throw Error('restart did not reset campaign');
     return {counts,paces,fastest:198*paces[9]};
   });
-  assert.deepEqual(campaign.counts,[1,1,2,2,3,3,4,4,5,5]);
+  assert.deepEqual(campaign.counts,[1,2,3,4,5,6,7,8,9,10]);
   assert.ok(campaign.paces.every((v,i,a)=>!i||v>a[i-1]));assert.ok(campaign.fastest<190);
   await p.evaluate(async () => {
     if (document.fullscreenElement) await document.exitFullscreen();

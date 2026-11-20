@@ -254,6 +254,11 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Restored the heart chance to 1% per shot gull or individual bark-scared gull. Moved the single score-based extra life from 50,000 to 30,000 points; both sources still respect the five-life cap. No other drop rates changed. Updated the player guide and README.
 - Extracted offline Chromium suite passed, including the 1% roll boundary, two scared gull rolls, no early reward at 29,999, exact threshold at 30,000 and no second award at 50,000. Rebuilt HTML/ZIP and Harbor test APK, verified packaged contents and APK v2/v3 signatures. No physical Android test.
 
+### 2026-11-20 · Denser stage openings and tiny-ball rescue
+- Stage N starts with N balls (1–10). Kept stage 1’s single slow large ball, all existing speeds and timers, and the finale’s five large starters. Added staggered small/medium starters to raise difficulty without requiring ten large families.
+- Ten or more live minimum-tier balls bypass both the dog’s early-stage restriction and its random visit wait. Otherwise the original visit and 30-second rescue rules apply. Green-aura balls pulse twice during the final second, using the active-play timer; spheres never disappear or lose their family colors.
+- Built HTML, ZIP and signed Harbor test APK. Extracted offline Chromium suite passed including nine vs ten tiny balls in every level, warning timing, stage counts and 150 layout checks. Compared all packaged assets and verified v2/v3 signing. No physical Android playtest; next feedback: whether the late stages are too crowded.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

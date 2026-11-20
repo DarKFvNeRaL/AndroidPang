@@ -1,18 +1,18 @@
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d'), field=$('field');
 // [horizontal fraction, starting height, size tier, direction].
-// Counts rise in pairs; the intervening stage adds hits and speed.
+// One additional starter per stage; smaller tiers increase pressure without exceeding five large starters.
 const stages=[
  {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:.56,balls:[[.23,140,3,1]]},
- {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:.64,balls:[[.77,115,3,-1]]},
- {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:.69,balls:[[.22,135,3,1],[.80,86,1,-1]]},
- {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:.735,balls:[[.19,115,3,1],[.79,176,1,-1]]},
- {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:.78,balls:[[.16,131,3,1],[.54,76,1,-1],[.84,178,2,-1]]},
- {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:.815,balls:[[.17,94,2,1],[.46,178,3,1],[.82,110,2,-1]]},
- {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:.85,balls:[[.12,104,3,1],[.36,182,1,-1],[.64,71,2,1],[.87,154,3,-1]]},
- {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:.885,balls:[[.12,151,3,1],[.36,77,2,-1],[.65,171,3,-1],[.88,99,2,-1]]},
- {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1]]},
- {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1]]}
+ {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:.64,balls:[[.77,115,3,-1],[0.27,80,1,1]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:.69,balls:[[.22,135,3,1],[.80,86,1,-1],[0.52,203,1,-1]]},
+ {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:.735,balls:[[.19,115,3,1],[.79,176,1,-1],[0.42,65,2,1],[0.62,207,1,-1]]},
+ {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:.78,balls:[[.16,131,3,1],[.54,76,1,-1],[.84,178,2,-1],[0.36,202,1,1],[0.7,47,1,-1]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:.815,balls:[[.17,94,2,1],[.46,178,3,1],[.82,110,2,-1],[0.3,215,1,-1],[0.66,54,1,1],[0.92,196,1,-1]]},
+ {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:.85,balls:[[.12,104,3,1],[.36,182,1,-1],[.64,71,2,1],[.87,154,3,-1],[0.23,218,1,1],[0.5,122,2,-1],[0.76,52,1,-1]]},
+ {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:.885,balls:[[.12,151,3,1],[.36,77,2,-1],[.65,171,3,-1],[.88,99,2,-1],[0.24,221,1,1],[0.49,114,2,-1],[0.77,45,1,-1],[0.95,212,1,-1]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1],[0.19,226,1,1],[0.42,123,2,-1],[0.61,212,1,-1],[0.81,41,2,1]]},
+ {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1],[0.18,224,1,1],[0.38,46,2,-1],[0.58,202,1,-1],[0.8,44,2,1],[0.95,219,1,-1]]}
 ];
 const sizes=[4.60275,17,26,43.7], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -206,7 +206,7 @@ function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTra
  drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);
  drawBricks();if(!lowGraphics)drawRubble();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
- for(const b of balls)drawBall(b);drawGulls();drawSnacks();if(!lowGraphics)drawSnackBreaks();drawDog();
+ const warning=auraWarning(greenLeft);for(const b of balls)drawBall(b,warning);drawGulls();drawSnacks();if(!lowGraphics)drawSnackBreaks();drawDog();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
    ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));

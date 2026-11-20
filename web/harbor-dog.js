@@ -10,8 +10,8 @@ function barkAtGulls(){
 }
 function resetDog(){pup=null;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
- let nearest=null,dist=Infinity;for(const b of balls){if(b.k!==0)continue;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}}
- const rescue=time<=30;
+ let nearest=null,dist=Infinity,tinyCount=0;for(const b of balls){if(b.k!==0)continue;tinyCount++;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}}
+ const rescue=time<=30||tinyCount>=10;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
    const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,bark:0,barked:false};}
