@@ -227,6 +227,10 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Small bricks roll each normal boost at 11%, green at 5%. Gull odds and ball rolls unchanged. All bronze pickup boxes have 50% larger nominal size and pickup radius, thinner top/side planes and wider icon faces. Multi-box spacing auto-fits narrow playfields. All balls (even tiny/new splits), spill and new pop FX use yellow while green protection is active, without changing lineage colors.
 - Checked desktop clear balloon/seated dog and stair rendering visually. Offline Chromium suite covers all ten spawn gates, guaranteed rescue, empty vs companion clear, sit/wag frames, loot boundaries, fall/landing, mesh pose variation, aura palette and all 150 stair layouts. 24-ball stress ~59.1 FPS at 1920×1080. Shipped HTML/ZIP/signed APK, compared packaged assets, verified v2/v3. No physical Android playtest; next check airborne/stair silhouettes and balloon readability on narrow phones.
 
+### 2026-11-20 · Full-speed directional touch movement
+- Replaced proportional stick strength with a four-direction command. The 8 CSS pixel dead zone still separates tap from drag; outside it a short, long or angled drag on the selected axis commands the full current walking/climbing speed. Center/release stops, reversal is immediate, and the knob reflects the command. Keyboard controls, boost/slow multipliers, stair axis selection and second-finger firing remain unchanged. Updated in-game guide and README.
+- Rebuilt HTML, browser ZIP and Harbor test APK. Extracted offline suite passed: measured equal displacement at 8, 24 and 96 px, reversal/neutral, full-speed stair ascent, and cancellation. Chromium mobile touch emulation confirmed full stick output, exactly one second-finger shot and stick reset on pause. Compared packaged assets, verified APK v2/v3. No physical phone test; confirm the existing tap/drag threshold still feels right on-device.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

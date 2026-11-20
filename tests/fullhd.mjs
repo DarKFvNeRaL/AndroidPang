@@ -318,9 +318,14 @@ try {
   await p.evaluate(()=>{
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0], area=$('cabinet');
     const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,clientX:x,clientY:y,button:0}));
-    for(const id of [1,2]){send('pointerdown',id,210,200);if(id===1){send('pointermove',id,236,200);if(!(analog.x>0&&analog.x<1))throw Error('no proportional movement');}else send('pointerup',id,210,200);}
+    send('pointerdown',1,210,200);
+    for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
+      send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
+      if(analog.x!==dir||analog.y!==0||Math.abs(player.x-before-dir*playerBaseSpeed*.01)>1e-7)throw Error('drag distance changed walking speed');
+    }
+    send('pointerdown',2,400,200);send('pointerup',2,400,200);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
-    player.x=edgeOf(deck,1);send('pointerdown',3,250,240);send('pointermove',3,250,180);moveOnStairs(.25);const height=player.feet;
+    player.x=edgeOf(deck,1);send('pointerdown',3,250,240);send('pointermove',3,252,232);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
     send('pointercancel',3,250,180);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
