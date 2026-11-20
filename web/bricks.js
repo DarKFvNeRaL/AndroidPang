@@ -33,19 +33,19 @@ function useStairs(down=false){
    for(const side of [-1,1]){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
- if(best){player.climb=best;player.highFall=false;player.deck=null;player.dy=0;}
+ if(best){player.climb=best;player.falling=false;player.deck=null;player.dy=0;}
 }
 function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
  if(vertical&&!player.climb)useStairs(vertical>0);
- if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;return;}
+ if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;player.falling=player.feet<ground;return;}
    const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
    player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
- if(player.deck)player.highFall=ground-player.feet>=heroHeight;
+ player.falling=player.feet<ground;
  player.deck=null;if(player.feet<ground){player.dy+=650*dt;player.feet=Math.min(ground,player.feet+player.dy*dt);}else player.dy=0;
- if(player.feet===ground)player.highFall=false;
+ if(player.feet===ground)player.falling=false;
 }
 // Project wedge-shaped bronze steps around a lit steel mast. Each step has a
 // top plane, a dark riser and a bright nosing; rear treads sit behind the post.
@@ -108,5 +108,6 @@ function arrowContact(s){let best=null,bottom=-Infinity;
  function check(kind,i,top,y){if(top<=base&&y>=s.tip&&Math.min(y,base)>bottom){best={kind,i};bottom=Math.min(y,base);}}
  balls.forEach((b,i)=>{const r=b.r+2,dx=s.x-b.x;if(Math.abs(dx)<r){const h=Math.sqrt(r*r-dx*dx);check('ball',i,b.y-h,b.y+h);}});
  gulls.forEach((g,i)=>{const dx=(s.x-g.x)/12;if(Math.abs(dx)<1){const h=4.5*Math.sqrt(1-dx*dx);check('gull',i,g.y-h,g.y+h);}});
+ snacks.forEach((p,i)=>{if(p.y<ground-snackRadius&&Math.abs(s.x-p.x)<=snackRadius+1)check('snack',i,p.y-snackRadius,p.y+snackRadius);});
  bricks.forEach((p,i)=>{if(Math.abs(s.x-p.u*W)<=brickWidth(p)/2+1)check('brick',i,p.y-brickHalf,p.y+brickHalf);});return best;
 }

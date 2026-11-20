@@ -14,11 +14,11 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1]]}
 ];
-const sizes=[4.60275,17,26,43.7], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[4.60275,17,26,43.7], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
-const ballPalettes=[[255,40,0],[167,96,251],[72,224,181],[255,206,80],[78,174,252]];
+const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[255,206,80],[78,174,252]];
 const ground=368, H=402;
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
 let cheerTime=0,hurtSide=1;
@@ -28,7 +28,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), num=x=>String(x).padStart(6,'0')
 const saved=(key,fallback)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}};
 const save=(key,v)=>{try{localStorage.setItem(key,String(v))}catch{}};
 let best=Number(saved('pop-panic-best',0))||0, sound=saved('pop-panic-sound','on')==='on', audio;
-function sfx(which){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});const now=audio.currentTime;const map={shot:[[400,990,.08,'triangle']],pop:[[510,180,.12,'square'],[710,240,.09,'triangle']],hurt:[[170,57,.26,'sawtooth']],start:[[392,392,.10,'triangle'],[523,523,.10,'triangle',.08],[784,784,.16,'triangle',.16]],clear:[[523,523,.13,'triangle'],[659,659,.13,'triangle',.11],[784,784,.13,'triangle',.22],[1046,1046,.24,'triangle',.34]]};for(const [f,g,l,type,delay=0] of map[which]){const osc=audio.createOscillator(), vol=audio.createGain(), t=now+delay;osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(g,t+l);vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(.055,t+.009);vol.gain.exponentialRampToValueAtTime(.0001,t+l);osc.connect(vol);vol.connect(audio.destination);osc.start(t);osc.stop(t+l+.01)}}catch{}}
+function sfx(which){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{});const now=audio.currentTime;const map={bark:[[205,80,.10,'sawtooth'],[190,68,.13,'sawtooth',.15]],shot:[[400,990,.08,'triangle']],pop:[[510,180,.12,'square'],[710,240,.09,'triangle']],hurt:[[170,57,.26,'sawtooth']],start:[[392,392,.10,'triangle'],[523,523,.10,'triangle',.08],[784,784,.16,'triangle',.16]],clear:[[523,523,.13,'triangle'],[659,659,.13,'triangle',.11],[784,784,.13,'triangle',.22],[1046,1046,.24,'triangle',.34]]};for(const [f,g,l,type,delay=0] of map[which]){const osc=audio.createOscillator(), vol=audio.createGain(), t=now+delay;osc.type=type;osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(g,t+l);vol.gain.setValueAtTime(.0001,t);vol.gain.exponentialRampToValueAtTime(.055,t+.009);vol.gain.exponentialRampToValueAtTime(.0001,t+l);osc.connect(vol);vol.connect(audio.destination);osc.start(t);osc.stop(t+l+.01)}}catch{}}
 function soundUI(){ $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
 let lowGraphics=saved('pop-panic-low','off')==='on';
@@ -69,7 +69,8 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
 function points(n){const before=score;score+=n;if(before<50000&&score>=50000)lives++;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
-function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c??Math.floor(Math.random()*colors.length)),r:sizes[k]}}
+const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=432;
+function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
@@ -98,7 +99,7 @@ function updatePickup(dt){
    if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,highFall:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
+function loadStage(){resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
  shownHUD.stage=-1;pickups=[];clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 function setMode(next){mode=next;resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
@@ -126,11 +127,11 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;
- dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+ dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 function fire(){
  // A shot retains its slot until its own rope finishes retracting.
- if(mode!=='playing'||shots.length+reels.length>=(twinArrows?2:1))return;
+ if(mode!=='playing'||shotLock>0||shots.length+reels.length>=(twinArrows?2:1))return;
  player.kick=1;player.shotHold=.23;player.shotFace=player.face;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
@@ -169,18 +170,18 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
- gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);const slowed=Math.min(clockLeft,dt),ballDt=stages[stage].pace*(dt-.5*slowed);clockLeft-=slowed;
+ gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const slowed=Math.min(clockLeft,dt),ballDt=stages[stage].pace*(dt-.5*slowed);clockLeft-=slowed;
  for(const b of balls){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();
  for (const r of reels) r.age+=dt;
  if(reels.length)retain(reels,r=>r.age<reelTime);
- for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
+ for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=arrowSpeed*dt;
   const hit=arrowContact(s);
   if(hit||s.tip<-45){
    reels.push({gold:s.gold,base:s.base,x:s.x,top:Math.max(s.tip,0),age:0});shots.splice(j,1);
-   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit)hitBrick(hit.i);
+   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit)hitBrick(hit.i);
   }
  }
- if(balls.length)advanceDog(dt);
+ collectSnacks();if(balls.length)advanceDog(dt);
  if(!balls.length){points(Math.ceil(time)*10);quickTransition=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');sfx('clear');return}
  if(!greenLeft)checkGullTouches();
  const impact=!greenLeft&&!invul&&balls.find(b=>{const x=clamp(b.x,player.x-10.8,player.x+10.8),y=clamp(b.y,player.feet-heroHeight+5,player.feet-2);return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2});
@@ -198,7 +199,7 @@ function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTra
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
  drawBricks();if(!lowGraphics)drawRubble();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
- for(const b of balls)drawBall(b);drawGulls();drawDog();
+ for(const b of balls)drawBall(b);drawGulls();drawSnacks();drawDog();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
    ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));

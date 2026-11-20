@@ -32,7 +32,7 @@ function sunSpot() {
   g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
 }
 // A display-only override: children still inherit the original palette.
-function visibleBallColor(b){return greenLeft>0?3:b.c;}
+function visibleBallColor(b){return greenLeft>0?auraBallColor:b.c;}
 function drawBall(b) {
   const color=visibleBallColor(b);
   // Lighting and reflection were baked at the original 160px sampling size.

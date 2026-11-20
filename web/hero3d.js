@@ -312,7 +312,7 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(1.2*canvas.height/H)));
   const active=mode==='playing'||mode==='paused';
-  const action=active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.highFall?2:0;
+  const action=active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
   if(action){turn=kick=0;phase=lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const key=[stage,action,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action);

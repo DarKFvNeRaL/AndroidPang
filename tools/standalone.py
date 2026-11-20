@@ -12,7 +12,7 @@ css = (web / 'style.css').read_text()
 
 def data_uri(name):
     file = web / name
-    mime = {'.ttf': 'font/ttf', '.webp': 'image/webp'}[file.suffix]
+    mime = {'.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml'}[file.suffix]
     encoded = base64.b64encode(file.read_bytes()).decode('ascii')
     return f'data:{mime};base64,{encoded}'
 

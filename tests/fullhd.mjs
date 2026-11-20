@@ -34,8 +34,8 @@ try {
       if(frames!==120)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
     }nextRender=0;
     const random=Math.random;
-    try{for(let c=0;c<colors.length;c++){
-      Math.random=()=>(c+.5)/colors.length;loadStage();if(balls[0].c!==c)throw Error('starter color');
+    try{for(const [idx,c] of normalBallColors.entries()){
+      Math.random=()=>(idx+.5)/normalBallColors.length;loadStage();if(balls[0].c!==c)throw Error('starter color');
       for(let k=2;k>=0;k--){pop(0);if(balls.slice(-2).some(b=>b.c!==(k?c:0)))throw Error('family color');balls=balls.slice(-1);}
     }}finally{Math.random=random;loadStage();}
     const old=drawPlayer;let pose;drawPlayer=(...args)=>{pose=args;};
@@ -79,7 +79,7 @@ try {
     if(player.turn!==1 || shots.length!==1)throw Error('first shot / rear turn');
     unpress('fire','test');pressed('fire','test');advance(34);
     if(player.turn!==0 || shots.length!==1 || shots[0].age<.4)throw Error('press replaced active arrow');
-    advance(36);if(shots.length||!reels.length)throw Error('missing reel');
+    advance(Math.ceil((shots[0].tip+45)/arrowSpeed*120)+1);if(shots.length||!reels.length)throw Error('missing reel');
     unpress('fire','test');pressed('fire','test');if(shots.length)throw Error('press during retract');
     advance(90);if(shots.length||reels.length)throw Error('held/queued shot');
     unpress('fire','test');pressed('fire','test');if(shots.length!==1)throw Error('fresh press failed');
@@ -215,8 +215,8 @@ try {
       if(lives!==hp+1||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
     score=0;lives=3;stage=0;loadStage();setMode('playing');
     for(let i=0;i<1199;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
-    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>3)throw Error('gull cap');}
-    if(!peak)throw Error('no gulls');
+    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>5)throw Error('gull cap');}
+    if(peak!==5)throw Error('five gulls never reached');
     const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
     if(b.dx!==-198||b.dy!==-10)throw Error('gull changed trajectory angle or speed');
     const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');loadStage();if(gulls.length||gullTime)throw Error('gull reset');
@@ -278,7 +278,7 @@ try {
             if(!hit||bricks[hit.i].large)continue;
             // Confirm the predicted opening with a real launch and its first impact.
             player.x=x;player.face=face;fire();const shot=shots.pop();let actual;
-            do{actual=arrowContact(shot);shot.tip-=540/120;}while(!actual&&shot.tip>=-45);
+            do{actual=arrowContact(shot);shot.tip-=arrowSpeed/120;}while(!actual&&shot.tip>=-45);
             if(actual?.kind!=='brick'||bricks[actual.i].large)throw Error('invalid firing lane');
             hitBrick(actual.i);found=true;break outer;
           }
@@ -323,14 +323,17 @@ try {
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
       if(analog.x!==dir||analog.y!==0||Math.abs(player.x-before-dir*playerBaseSpeed*.01)>1e-7)throw Error('drag distance changed walking speed');
     }
-    send('pointerdown',2,400,200);send('pointerup',2,400,200);
+    const right=area.getBoundingClientRect().right-50;
+    send('pointerdown',9,200,200);send('pointerup',9,200,200);if(shots.length)throw Error('left tap fired');
+    send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length||analog.owner!==1)throw Error('right drag fired/stole stick');
+    send('pointerdown',2,right,200);send('pointerup',2,right,200);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
     player.x=edgeOf(deck,1);send('pointerdown',3,250,240);send('pointermove',3,252,232);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
     send('pointercancel',3,250,180);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
     for(const [roll,expected] of [[.1499,true],[.15,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
-    balls=[newBall(player.x,ground-10,0,0,0)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();if(greenLeft!==5||!shield||visibleBallColor(balls[0])!==3||balls[0].c!==0)throw Error('green must protect blue shield');
+    balls=[newBall(player.x,ground-10,0,0,0)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();if(greenLeft!==5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls[0].c!==0)throw Error('green must protect blue shield');
     setMode('paused');step(1);if(greenLeft!==5)throw Error('paused green timer');setMode('playing');
     balls=[newBall(30,80,2,0,0)];for(let n=0;n<601;n++)step(1/120);if(greenLeft>0||visibleBallColor(balls[0])!==balls[0].c)throw Error('green did not expire');
     time=30.001;resetDog();step(.01);if(!pup||balls[0].k!==2)throw Error('no rescue without tiny prey');
@@ -350,14 +353,31 @@ try {
   await p.evaluate(()=>{
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0];
     player.deck=deck;player.feet=deck.y-brickHalf;player.x=edgeOf(deck,1)+6;moveOnStairs(.02);
-    if(!player.highFall||player.deck)throw Error('walk off high platform');
-    for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.highFall||player.feet!==ground)throw Error('fall pose persisted after landing');
+    if(!player.falling||player.deck)throw Error('walk off high platform');
+    for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.falling||player.feet!==ground)throw Error('fall pose persisted after landing');
     const render=makeHeroRenderer(heroPaint),r=(action,phase)=>render(1,0,phase,true,0,3,false,0,0,false,[255,245,220],action).body.slice();
     const change=(a,b)=>a.some((v,i)=>v!==b[i]);for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
     if(sitAtlas.naturalWidth!==2304||sitAtlas.naturalHeight!==828||sitFrame(.1)>=8||sitFrame(.65)<8||sitFrame(.65)===sitFrame(.75))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');
+  });
+  await p.evaluate(()=>{
+    stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(30,120,2,0,1)];
+    fire();const tip=shots[0].tip;step(.05);if(Math.abs(tip-shots[0].tip-21.6)>.00001)throw Error('arrow flight speed');shots=[];
+    // Even the last few pixels off a stair or low ledge use the fall pose.
+    player.feet=ground-3;player.climb={deck:{y:100},side:1};held.left.add('drop');moveOnStairs(.01);releaseAll();if(!player.falling||player.climb)throw Error('low stair fall');
+    moveOnStairs(.2);if(player.falling||player.feet!==ground)throw Error('fall landing');
+    time=30;gulls=Array.from({length:3},(_,i)=>({x:player.x+i,y:ground-10,age:1,phase:0,dx:80,vy:0,contacts:new Set()}));advanceDog(.01);
+    if(!pup.barked||gulls.filter(g=>g.scared).length!==2)throw Error('arrival bark');gulls=gulls.filter(g=>g.scared);checkGullTouches();if(gullSlow)throw Error('panic slowed hero');
+    nextGull=Infinity;for(let i=0;i<700;i++)advanceGulls(.01);if(gulls.length||pickups.length)throw Error('scared gull exit or free loot');
+    const rng=Math.random;try{Math.random=()=>0;const g={x:player.x,y:H*.30+.01,dropWait:0};tryGullDrop(g,.01);if(snacks.length)throw Error('released below top 30%');g.y=H*.30;tryGullDrop(g,.01);if(snacks.length!==1||!snackArt.naturalWidth)throw Error('missing flight drop/art');}finally{Math.random=rng;}
+    const checkScore=(n,f)=>{const old=score;f();if(score-old!==n)throw Error('snack score '+n);};
+    for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-80,vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<15&&shots.length;i++)step(1/120);});if(snacks.length)throw Error('airborne hit');}
+    for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-snackRadius,age:2,vy:0}];if(arrowContact({x:player.x,tip:0})?.kind==='snack')throw Error('shot grounded item');checkScore(kind===3?0:75,collectSnacks);}
+    shots=[];reels=[];fire();if(shotLock!==2||shots.length)throw Error('not jammed');setMode('paused');step(1);if(shotLock!==2)throw Error('pause consumed jam');setMode('playing');moveSnacks(1.99);fire();if(shots.length)throw Error('short jam');moveSnacks(.011);fire();if(shots.length!==1)throw Error('jam failed to expire');
+    snacks=[{kind:3,x:30,y:100,vy:0,age:0}];moveSnacks(4.99);if(!snacks.length)throw Error('early expiry');moveSnacks(.01);if(snacks.length)throw Error('late expiry');
+    setMode('over');if(getComputedStyle($('start-hint')).display!=='none'||getComputedStyle($('location').parentNode).display!=='none')throw Error('game-over annotations');loadStage();
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{

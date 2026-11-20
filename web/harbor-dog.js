@@ -2,13 +2,20 @@
 // The reference dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. It has no collision with hero, birds or loot.
 let pup=null,pupWait=0;
+// One bark per visit, on the first encounter. Fleeing is not a kill or a loot roll.
+function barkAtGulls(){
+ if(pup.barked)return;const nearby=gulls.filter(g=>!g.scared).sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
+ if(!nearby.length)return;pup.barked=true;pup.bark=.6;sfx('bark');
+ for(const g of nearby.slice(0,2)){g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
+}
 function resetDog(){pup=null;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
  let nearest=null,dist=Infinity;for(const b of balls){if(b.k!==0)continue;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}}
  const rescue=time<=30;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
-   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0};}
+   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,bark:0,barked:false};}
+ pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();
  const d=(nearest?nearest.x:clamp(player.x-24,15,W-15))-pup.x;pup.age+=dt;pup.bite=Math.max(0,pup.bite-dt);
  if(Math.abs(d)>2)pup.dir=Math.sign(d);const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
  if(nearest&&!pup.bite&&Math.abs(nearest.x-(pup.x+pup.dir*7))<=12&&nearest.y+nearest.r>=ground-16){pop(balls.indexOf(nearest));pup.bite=.35;}
@@ -18,12 +25,15 @@ const sitAtlas=document.getElementById('pup-sit');
 function sitFrame(t){return lowGraphics?8:t<.4?Math.min(7,Math.floor(t*20)):8+Math.floor((t-.4)*27)%16;}
 function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  const sitting=mode==='clear'&&sitAtlas.naturalWidth;
- const f=sitting?sitFrame(cheerTime):lowGraphics?0:pup.bite>0?32+Math.min(15,Math.floor((.35-pup.bite)*16/.35)):Math.floor(pup.t)%32;
+ const barking=!sitting&&pup.bark>0;
+ const f=sitting?sitFrame(cheerTime):lowGraphics?0:barking?32+Math.floor((.6-pup.bark)*48)%16:pup.bite>0?32+Math.min(15,Math.floor((.35-pup.bite)*16/.35)):Math.floor(pup.t)%32;
  drawGroundShade(pup.x,ground,11,2,.55);ctx.save();ctx.translate(pup.x,ground);ctx.scale(sitting?(Math.sign(player.x-pup.x)||pup.dir):pup.dir,1);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  // Crop from the 360px master, anchored at the paws. A little extra display
  // size makes the facial markings readable without enlarging the bite radius.
- const scale=46/360;ctx.drawImage(sitting?sitAtlas:pupAtlas,f%8*288,(f/8|0)*276,288,276,(28-180)*scale,(30-281)*scale,288*scale,276*scale);ctx.restore();}
+ const scale=46/360;ctx.drawImage(sitting?sitAtlas:pupAtlas,f%8*288,(f/8|0)*276,288,276,(28-180)*scale,(30-281)*scale,288*scale,276*scale);ctx.restore();
+ if(barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(pup.x+pup.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-30);ctx.fillText('Woof!',x,ground-30);ctx.restore();}
+}
 
 // Comic balloon stays inside the field even on a narrow deck or at the edge.
 function drawDogPraise(){

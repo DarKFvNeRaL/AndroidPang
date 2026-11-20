@@ -3,16 +3,20 @@
 // they must stay visible in low graphics (use one still wing pose there).
 let gulls=[],gullTime=0,nextGull=0,feathers=[],gullSlow=0;
 const firstGullTime=10,visitTime=8;
-function resetGulls(){gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
+function resetGulls(){snacks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
 function advanceGulls(dt){
  gullTime+=dt;
- const limit=Math.min(3,1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
+ const limit=Math.min(5,1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
  if(gullTime>=nextGull&&gulls.length<limit){
-   const dir=Math.random()<.5?-1:1,base=H*(.29+Math.random()*.44);
-   gulls.push({age:0,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*5+Math.random()*(24+stage*2)),vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
+   const dir=Math.random()<.5?-1:1,base=H*(.13+Math.random()*.60);
+   gulls.push({age:0,dropWait:.45+Math.random()*1.4,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*5+Math.random()*(24+stage*2)),vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
    nextGull=gullTime+(2+Math.random()*3)/Math.sqrt(limit);
  }
  for(const g of gulls){
+   if(g.scared){ // Alarmed gulls bank up, beat their wings faster and never rebound at the edge.
+     g.panic+=dt;g.dx=g.fleeSide*(200+Math.min(1,g.panic)*145);g.vy=-68-36*Math.sin(Math.min(1,g.panic)*Math.PI);
+     g.x+=g.dx*dt;g.y+=g.vy*dt;g.phase+=24*dt;continue;
+   }
    g.steer-=dt;if(g.steer<=0){const dive=Math.random()<.32;
      if(g.age>.4&&g.age<5.5&&Math.random()<.38)g.dx*=-1;
      g.dx=Math.sign(g.dx)*(76+stage*5+Math.random()*(24+stage*2));g.swell=4+Math.random()*15;g.frequency=1+Math.random()*3;
@@ -24,12 +28,14 @@ function advanceGulls(dt){
      if(g.exitSide===undefined)g.exitSide=g.x<W/2?-1:1;
      const target=g.exitSide<0?-18:W+18;g.dx=(target-g.x)/Math.max(dt,visitTime-g.age+dt);g.x+=dt*g.dx;
    }
+   tryGullDrop(g,dt);
  }
  for(const f of feathers)f.t+=dt;if(feathers.length)retain(feathers,f=>f.t<.55);
- if(gulls.length)retain(gulls,g=>g.age<visitTime-1e-9);
+ if(gulls.length)retain(gulls,g=>g.scared?(g.x>=-18&&g.x<=W+18&&g.y>=-18):g.age<visitTime-1e-9);
 }
 function deflectBalls(){
  for(const g of gulls){
+   if(g.scared)continue;
    const touching=g.spareContacts||new Set();touching.clear();
    for(const b of balls){
      const x=b.x-g.x,y=b.y-g.y,r=b.r+9;
@@ -42,6 +48,7 @@ function deflectBalls(){
  }
 }
 function checkGullTouches(){for(const g of gulls){
+ if(g.scared)continue;
  const contact=Math.abs(g.x-player.x)<18&&g.y+3.75>=player.feet-heroHeight+4&&g.y-3.75<=player.feet;
  if(contact&&!g.onHero)gullSlow=2;
  g.onHero=contact;
@@ -52,5 +59,6 @@ function scatterGull(i){const [g]=gulls.splice(i,1);points(150);dropSourceLoot('
 }
 function drawGulls(){for(const f of feathers){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+48*t*t);ctx.rotate(f.a+t*4);ctx.globalAlpha=1-t/.55;
  ctx.fillStyle='#f7f4df';ctx.strokeStyle='#677c90';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-4,0);ctx.quadraticCurveTo(0,-4,5,0);ctx.quadraticCurveTo(0,3,-4,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(3,0);ctx.stroke();ctx.restore();}
- for(const g of gulls){ctx.save();ctx.translate(g.x,g.y);ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=lowGraphics||g.vy>45?6:Math.floor(g.phase*24/(2*Math.PI))%24;
+ for(const g of gulls){ctx.save();ctx.translate(g.x,g.y);if(g.scared&&g.panic<.65){ctx.font='bold 10px sans-serif';ctx.fillStyle='#ffe984';ctx.strokeStyle='#482f35';ctx.lineWidth=2;ctx.strokeText('!',4,-8);ctx.fillText('!',4,-8);}
+ ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=lowGraphics||g.vy>45?6:Math.floor(g.phase*24/(2*Math.PI))%24;
  if(gullAtlas.naturalWidth)ctx.drawImage(gullAtlas,(f%6)*144,Math.floor(f/6)*144,144,144,-18,-18,36,36);ctx.restore();}}
