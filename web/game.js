@@ -14,13 +14,16 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
-const sizes=[6,12.75,19.5,28.5], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[6,17,26,38], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
+const floorTurns=reboundHeight.map(h=>{
+ const band=h*.12,exit=Math.sqrt(2*gravity*(h-band));return {band,exit,half:2*band/exit};
+});
 const ballPalettes=[[254,91,114],[167,96,251],[72,224,181],[255,206,80],[78,174,252]];
 const ground=368, H=402;
-let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
+let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
 const held={left:new Set(),right:new Set(),fire:new Set()};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), num=x=>String(x).padStart(6,'0'), two=x=>String(x).padStart(2,'0');
 const saved=(key,fallback)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}};
@@ -63,7 +66,7 @@ function updatePickup(dt){
  }
 }
 function loadStage(){const config=stages[stage];$('scenery').dataset.clock=stage+1;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
- pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
+ pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing')return;
  const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',`Up next: ${stages[Math.min(stage+1,stages.length-1)].name}.`,'NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
@@ -99,7 +102,7 @@ function fire(){
  sfx('shot');
 }
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
-function pop(i){const b=balls[i];burst(b.x,b.y,colors[b.c],13+b.k*4);const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
+function pop(i){const b=balls[i];pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:b.c,angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
  const kind=dropPlan.get(++popCount);
  if(kind)pickups.push({kind,x:clamp(b.x,pickupRadius,W-pickupRadius),y:Math.min(b.y,ground-pickupRadius),dy:0,groundTime:0});
  balls.splice(i,1);
@@ -109,8 +112,25 @@ function pop(i){const b=balls[i];burst(b.x,b.y,colors[b.c],13+b.k*4);const value
    balls.push(newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,-bounce[child]*.63));
  }
 }
+// Round the bottom of the bounce instead of snapping vertical velocity
+// from down to up. The two sides of this short U meet the free-flight
+// parabola with matching velocity; x keeps moving throughout the turn.
+function moveBall(b,dt){
+ b.x+=b.dx*dt;
+ if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r);}
+ const floor=ground-b.r,{band,exit,half}=floorTurns[b.k];
+ if(b.bend===undefined){
+   b.y+=(b.dy+.5*gravity*dt)*dt;b.dy+=gravity*dt;
+   if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8;}
+   if(b.dy<=0||b.y<floor-band)return;
+   b.bend=-half*Math.sqrt(clamp((floor-b.y)/band,0,1));
+ }else b.bend+=dt;
+ const t=b.bend;
+ if(t>=half){const rest=t-half;b.y=floor-band-exit*rest+.5*gravity*rest*rest;b.dy=-exit+gravity*rest;delete b.bend;}
+ else{b.y=floor-band*(t/half)**2;b.dy=-exit*t/half;}
+}
 function finish(reason){finalMessage=reason;setMode('over');sfx('hurt');}
-function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}bits=bits.filter(p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}labels=labels.filter(p=>p.t>0);
+function step(dt){tick+=dt;bayTime+=dt;for(const p of pops)p.age+=dt;pops=pops.filter(p=>p.age<.42);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}bits=bits.filter(p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}labels=labels.filter(p=>p.t>0);
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
  const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*dt,15,W-15);
@@ -118,7 +138,7 @@ function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
- for(const b of balls){const bt=stages[stage].pace*dt;b.dy+=gravity*bt;b.y+=b.dy*bt;b.x+=b.dx*bt;if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r)}if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k]}if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8}}
+ for(const b of balls)moveBall(b,stages[stage].pace*dt);
  for (const r of reels) r.age+=dt;
  reels=reels.filter(r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
@@ -139,8 +159,8 @@ function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx
 function sparkle(x,y,size,c){ctx.fillStyle=c;ctx.fillRect(x-1,y-size,2,size*2);ctx.fillRect(x-size,y-1,size*2,2);ctx.fillRect(x-2,y-2,4,4);}
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);drawHarborLife();
  if(mode==='ready'){
-  const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=.75*(narrow?.67:.89);
-  const decor=[[a,122,3,0,51],[d,108,3,1,43],[narrow?.17:.24,245,1,4,21],[narrow?.88:.903,238,2,3,27],[narrow?.08:.102,262,0,1,12]];
+  const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=narrow?.67:.89;
+  const decor=[[a,122,3,0,51],[d,108,3,1,43],[narrow?.17:.24,245,1,4,21],[narrow?.88:.903,238,2,3,27],[narrow?.08:.102,262,0,1,9]];
   for(const [x,y,k,c,r] of decor)drawBallShadow({x:W*x,y,r:r*mult});
   for(const [x,y,k,c,r] of decor)drawBall({x:W*x,y,k,c,r:r*mult});
   sparkle(W*(a+.063),79,6,'#ffd7a9');sparkle(W*(a-.066),184,4,'#ead3ff');sparkle(W*(d-.062),60,5,'#efc6ff');sparkle(W*(d+.056),175,4,'#f7e0ff');sparkle(W*(d-.063),257,4,'#fff0ad');
@@ -150,6 +170,7 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
  for(const b of balls)drawBall(b);
+ for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
    const d=pickupRadius*2,x=p.x-pickupRadius,y=p.y-pickupRadius;
    ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));

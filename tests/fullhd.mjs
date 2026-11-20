@@ -62,6 +62,22 @@ try {
     for(let i=0;i<240;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
     if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
+  await p.evaluate(()=>{
+    if(sizes.join()!=='6,17,26,38')throw Error('size tiers');
+    for(let k=0;k<4;k++){
+      const b=newBall(50,ground-sizes[k]-reboundHeight[k],k,1,0,0);let near=false,up=false,apex=0;
+      for(let i=0;i<500;i++){
+        moveBall(b,1/240);const lift=ground-b.r-b.y;
+        if(lift<-.001)throw Error('floor penetration');
+        if(lift<1&&Math.abs(b.dy)<40)near=true;
+        if(near&&b.dy<0)up=true;
+        if(up){apex=Math.max(apex,lift);if(b.dy>=0)break;}
+      }
+      if(!up||Math.abs(apex-reboundHeight[k])>1)throw Error('rounded floor turn / apex '+k);
+    }
+    balls=[newBall(80,100,3,1,2)];pop(0);draw();if(!pops.length||balls.length!==2)throw Error('pop effect missing');
+    for(let i=0;i<52;i++)step(1/120);if(pops.length)throw Error('pop did not expire');
+  });
   // Isolate one target per arrow, then count the survivors of each generation.
   await p.evaluate(()=>{
     loadStage();dropPlan.clear();setMode('playing');balls=[newBall(player.x,120,3,-1,4)];
@@ -167,7 +183,7 @@ try {
       if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
       if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows||speedBoots)throw Error('stage setup / upgrade reset');
-      if(i===9 && balls.some(b=>b.k!==3||b.r!==28.5))throw Error('finale must start with five large balls');
+      if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');
       // Deterministic integration scenario, independent of the natural rolls.
       dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
       invul=10;pop(0);pop(0);pop(0);
