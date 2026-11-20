@@ -6,7 +6,7 @@ from math import sin,cos,pi
 import numpy as np
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]; ART=ROOT/'art/harbor-dog'
-N=216; SCALE=N/144; V=lambda *v:np.array(v,dtype=float)
+N=360; SCALE=N/144; V=lambda *v:np.array(v,dtype=float)
 def unit(v):return v/np.linalg.norm(v)
 view=unit(V(.38,.16,.91));right=unit(np.cross(V(0,1,0),view));up=np.cross(view,right)
 y,x=np.indices((N,N));plane=(x[:,:,None]-(N-1)/2)*right/(4*SCALE)+((N-1)/2-y[:,:,None])*up/(4*SCALE)
@@ -15,7 +15,7 @@ fur=np.asarray(Image.open(ART/'coat.webp').convert('L'),dtype=float);fur=(fur-fu
 portrait=Image.open(ART/'portrait.webp').convert('RGBA'); RES=Image.Resampling
 
 def frame(i):
-    bite=i>=16;ph=i*pi/8;chomp=sin(pi*(i-16)/7) if bite else 0
+    bite=i>=32;ph=i*pi/16;chomp=sin(pi*(i-32)/15) if bite else 0
     gait=0.32 if bite else 1;bob=.45*cos(ph*2)*gait
     # Smooth-union distance field: the knees, chest, neck and tail flow into
     # the body instead of reading as a stack of separate geometric primitives.
@@ -62,6 +62,11 @@ def frame(i):
     return im
 
 if __name__=='__main__':
-    atlas=Image.new('RGBA',(6*N,4*N))
-    for i in range(24):atlas.paste(frame(i),(i%6*N,i//6*N))
+    # Trim transparent margins to keep decoded memory under 16 MiB.
+    w,h=288,276
+    atlas=Image.new('RGBA',(8*w,6*h))
+    for i in range(48):
+        im=frame(i);bounds=(28,30,28+w,30+h);l,t,r,b=im.getbbox()
+        assert l>=bounds[0] and t>=bounds[1] and r<=bounds[2] and b<=bounds[3],(i,im.getbbox())
+        atlas.paste(im.crop(bounds),(i%8*w,i//8*h))
     atlas.save(ROOT/'web/assets/harbor-dog.webp',lossless=True)

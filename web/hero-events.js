@@ -43,6 +43,7 @@ function drawLostHeart(){if(!heartTime)return;
 }
 function drawStatus(){
  if(mode!=='playing'&&mode!=='paused')return;
+ if(clockLeft>0){ctx.save();ctx.textAlign='center';ctx.font='bold 7px monospace';ctx.fillStyle='#352d38';ctx.fillRect(player.x-14,player.feet-71,28,9);ctx.fillStyle='#ffdd8e';ctx.fillText('½× '+Math.ceil(clockLeft)+'s',player.x,player.feet-64);ctx.restore();}
  if(lifeGrace&&invul>0){const a=lowGraphics?0:(2.15-invul)*4;
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;

@@ -16,6 +16,7 @@ function planDrops(level, starters, random=Math.random){
  // Independent roll: do not replace a shield or weapon drop.
  if(random()<.60)place('speed');
  if(random()<.15)place('green');
+ if(random()<.30)place('clock');
  return plan;
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
@@ -66,7 +67,7 @@ function drawShieldBreak(x,p){
 // Cache the bevels and inlaid original item art, not just a flat icon square.
 const crates=new Map();
 function drawCrate(p){
- const icon=p.kind==='green'?greenIcon:p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
+ const icon=p.kind==='clock'?$('clock-icon'):p.kind==='green'?greenIcon:p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
  let c=crates.get(p.kind);if(!c&&(p.kind==='life'||icon.naturalWidth)){
    c=surface(96,96);const g=c.getContext('2d');
    const ink='#d3b784';

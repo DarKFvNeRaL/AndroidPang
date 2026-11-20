@@ -178,7 +178,7 @@ try {
     for(const level of [0,9]){
       if(planDrops(level,starters,()=>.999).size)throw Error('boost guaranteed');
       const full=planDrops(level,starters,()=>0);
-      if([...full.values()].join()!=='arrows,shield,shield,speed,green'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
+      if([...full.values()].join()!=='arrows,shield,shield,speed,green,clock'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
     }
     if(planDrops(0,starters,()=>.8).size!==0||planDrops(9,starters,()=>.8).size!==2)throw Error('difficulty odds');
   });
@@ -292,14 +292,14 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
-    if(pupAtlas.naturalWidth!==1296||pupAtlas.naturalHeight!==864)throw Error('reference dog atlas missing frames');
+    if(pupAtlas.naturalWidth!==2304||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(const [roll,count] of [[.0101,0],[.0099,1]]){Math.random=()=>roll;gulls=[{x:player.x,y:player.feet-12,dx:1}];scatterGull(0);if(pickups.length!==count)throw Error('gull life odds');}
       drawCrate(pickups[0]);const hp=lives;updatePickup(.01);if(lives!==hp+1||pickups.length||!crates.has('life'))throw Error('boxed heart collect');
       Math.random=()=>0;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
-      if(balls.length!==1||balls[0].k!==1||pup||score!==before+250)throw Error('dog ate wrong ball or score');
+      if(balls.length!==1||balls[0].k!==1||!pup||score!==before+250)throw Error('dog ate wrong ball or score');const visitor=pup;advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
     }finally{Math.random=rng;stage=0;loadStage();}
   });
   await p.evaluate(()=>{
@@ -319,6 +319,15 @@ try {
     time=.001;shield=speedBoots=true;greenLeft=4;setTwinArrows(true);dropBoost('green',player.x,ground-12);held.right.add('test');const x=player.x;step(.01);releaseAll();
     if(mode!=='playing'||!overtime||time!==0||shield||speedBoots||greenLeft||twinArrows||pickups.length||Math.abs(player.x-x-.308)>1e-6)throw Error('overtime boost or speed leak');
     dropBoost('speed',10,10);if(pickups.length)throw Error('overtime drop');loadStage();if(overtime||greenLeft||pup)throw Error('stage reset');
+  });
+  await p.evaluate(()=>{
+    stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(40,100,1,1,2)];const b=balls[0];
+    dropBoost('clock',player.x,player.feet-12);updatePickup(0);draw();if(clockLeft!==4||!$('clock-icon').naturalWidth)throw Error('clock pickup');
+    setMode('paused');step(.2);if(clockLeft!==4)throw Error('paused clock');setMode('playing');
+    const rate=stages[0].pace*b.dx,start=time;step(.1);if(Math.abs(b.x-40-rate*.05)>.0001||Math.abs(start-time-.1)>.0001)throw Error('clock scaled wrong timer');
+    pop(0);const child=balls[0],x=child.x;step(.1);if(Math.abs(child.x-x-child.rate*child.dx*stages[0].pace*.05)>.001)throw Error('split not slowed');
+    for(let n=0;n<457;n++)step(1/120);if(clockLeft>0)throw Error('clock duration');const x2=child.x;step(.001);if(Math.abs(child.x-x2-child.rate*child.dx*stages[0].pace*.001)>.001)throw Error('speed not restored');
+    beginStage();if($('message').textContent||getComputedStyle($('message')).display!=='none')throw Error('countdown hint visible');
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
