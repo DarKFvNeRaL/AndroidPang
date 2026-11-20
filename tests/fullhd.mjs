@@ -108,7 +108,7 @@ try {
         hits++;if(balls.includes(target))throw Error('parent survived');
         if(tier){
           const pair=balls.slice(-2);
-          if(pair.some(b=>b.k!==tier-1||b.r!==sizes[tier-1]||b.c!==4)||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
+          if(pair.some(b=>b.k!==tier-1||b.r!==sizes[tier-1]||(b.k===0?b.c!==0:b.c<1||b.c>3))||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
         }
         if(hits<15 && mode!=='playing')throw Error('premature clear');
         for(let i=0;i<20;i++)step(1/120);
@@ -182,6 +182,8 @@ try {
     balls=[newBall(30,80,0,0,0)]; // Isolate expiry: no ball may consume the active shield.
     shield=true;setTwinArrows(true);
     pickups=['shield','arrows','speed'].map(kind=>({kind,x:player.x,y:50,dy:0,groundTime:0}));
+    const dupScore=score;updatePickup(2);if(pickups.length||score!==dupScore+1500)throw Error('three duplicate boosts must award 1500');
+    pickups=['shield','arrows','speed'].map(kind=>({kind,x:30,y:50,dy:0,groundTime:0}));
     while(pickups[0].y<ground-pickupRadius)step(1/120);
     if(pickups.some(p=>p.groundTime!==0))throw Error('air time counted');
     setMode('paused');step(1);setMode('playing');
@@ -195,6 +197,16 @@ try {
     for(let n=0;n<54;n++)step(1/120);
     if(mode!=='knockout')throw Error('hit pose cut short');
     step(.02);if(mode!=='over')throw Error('missing game over after recoil');
+  });
+  await p.evaluate(()=>{
+    for(const hp of [1,2,3]){lives=hp;score=49950;points(500);points(80);
+      if(lives!==hp+1||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
+    score=0;lives=3;loadStage();setMode('playing');
+    for(let i=0;i<1200;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
+    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>3)throw Error('gull cap');}
+    if(!peak)throw Error('no gulls');
+    const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
+    const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');loadStage();if(gulls.length||gullTime)throw Error('gull reset');
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
@@ -211,8 +223,9 @@ try {
       if(pickups.map(p=>p.kind).join()!=='arrows,shield,shield'||!auraIcon.naturalWidth||!upgradeIcon.naturalWidth)throw Error('separate drops');
       for(const p of pickups)p.x=player.x;
       for(let n=0;n<360&&!(twinArrows&&shield);n++)step(1/120);
-      if(!twinArrows||!shield||pickups.length!==1)throw Error('collection / spare shield');
-      draw();const spare=pickups[0];spare.x=30;player.x=W*.5;invul=0;
+      for(let n=0;n<360&&pickups.length;n++)step(1/120);
+      if(!twinArrows||!shield||pickups.length)throw Error('collection / duplicate');
+      draw();player.x=W*.5;invul=0;
       const hp=lives;
       const touch=()=>{balls=[newBall(player.x,ground-17,1,0,0)];step(1/120);};
       touch();draw();if(shield||!breakLeft||lives!==hp||invul!==1)throw Error('shield did not absorb one touch');
@@ -220,7 +233,7 @@ try {
       for(let n=0;n<119;n++)touch();
       if(lives!==hp||breakLeft)throw Error('shield break / grace interval');
       touch();touch();if(lives!==hp-1)throw Error('damage not restored after one second');
-      lives=hp;player.x=30;spare.y=ground-pickupRadius;step(1/120);
+      lives=hp;player.x=30;pickups.push({kind:'shield',x:30,y:ground-pickupRadius,dy:0,groundTime:0});step(1/120);
       if(!shield||pickups.length)throw Error('second shield not collectible');
       dropPlan.clear();
       const tap=()=>{pressed('fire','test');unpress('fire','test');};
@@ -236,7 +249,12 @@ try {
 
       balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
       if(mode!=='clear')throw Error('missing celebration');
-      activity();advanceCheer(cheerDuration);draw();
+      if(i===1||i===2){
+        if(i===1)window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+        else window.dispatchEvent(new PointerEvent('pointerdown'));
+        if(stage!==i+1||shots.length||mode!=='playing')throw Error('input skip or input leak');continue;
+      }
+      advanceCheer(cheerDuration);draw();
       if(mode!=='clear'||getComputedStyle($('overlay')).backdropFilter!=='none')throw Error('unexpected clear scrim or skip');
       advanceCheer(1.99);if(stage!==i||mode!=='clear')throw Error('short victory hold');
       advanceCheer(.011);if(i===9){if(mode!=='won')throw Error('missing final win');activity();}

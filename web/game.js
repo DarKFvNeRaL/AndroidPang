@@ -14,11 +14,11 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
-const sizes=[5.1,17,26,38], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[5.1,17,26,38], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
-const ballPalettes=[[254,91,114],[167,96,251],[72,224,181],[255,206,80],[78,174,252]];
+const ballPalettes=[[255,40,0],[167,96,251],[72,224,181],[255,206,80],[78,174,252]];
 const ground=368, H=402;
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
 let cheerTime=0,hurtSide=1;
@@ -53,11 +53,11 @@ $('options').onclick=()=>$('options-modal').showModal();
 $('options-done').onclick=()=>$('options-modal').close();
 function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime||all){$('timer').innerHTML=n+'<span class="seconds">s</span>';$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
   $('score').textContent=num(score);$('best').textContent=num(best);$('stage').innerHTML=two(stage+1)+'<small> / '+two(stages.length)+'</small>';
-  $('lives').innerHTML=Array.from({length:3},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');
+  $('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');
   $('location').textContent=`${two(stage+1)} / ${stages[stage].name.toUpperCase()} · ${harborHours[stage]}`;
 }
-function points(n){score+=n;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
-function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c,r:sizes[k]}}
+function points(n){const before=score;score+=n;if(before<50000&&score>=50000)lives=Math.min(4,lives+1);if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
+function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c:k===0?0:k===3?4:1+Math.floor(Math.random()*3),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=176, playerBoostSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
@@ -74,21 +74,20 @@ function updatePickup(dt){
    if(p.y===ground-pickupRadius)p.dy=0;
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>9+pickupRadius || p.y+pickupRadius<ground-heroHeight)continue;
-   if(p.kind==='shield'){
-     if(shield)continue; // No stacking; the ground timer still runs.
-     shield=true;
-   }else if(p.kind==='speed'){
-     if(speedBoots)continue;speedBoots=true;
-   }else{if(twinArrows)continue;setTwinArrows(true);}
+   const duplicate=p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
+   if(duplicate)points(500);
+   else if(p.kind==='shield')shield=true;
+   else if(p.kind==='speed')speedBoots=true;
+   else setTwinArrows(true);
    pickups.splice(i,1);sfx('start');
-   if(!lowGraphics)labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(!lowGraphics)labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:duplicate?'+500':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){const config=stages[stage];$('scenery').dataset.clock=stage+1;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
+function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
  pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
- const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
+ const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name} · Tap or press any key`:'All ten stages complete','NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('start-hint').innerHTML=`PRESS <b>ENTER</b> TO ${copy[4]}`;
 }
 function activity(){if($('help-modal').open||$('options-modal').open)return;if(mode==='paused'){setMode('playing');return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;loadStage();setMode('playing');sfx('start');}}
@@ -111,7 +110,7 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;
- dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+ dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 function fire(){
  // A shot retains its slot until its own rope finishes retracting.
@@ -147,7 +146,7 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
- for(const b of balls)moveBall(b,stages[stage].pace*dt);
+ advanceGulls(dt);for(const b of balls)moveBall(b,stages[stage].pace*dt);deflectBalls();
  for (const r of reels) r.age+=dt;
  reels=reels.filter(r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
@@ -173,10 +172,10 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
  for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
- for(const b of balls)drawBall(b);
+ for(const b of balls)drawBall(b);drawGulls();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
-   const d=pickupRadius*2,x=p.x-pickupRadius,y=p.y-pickupRadius;
+   const d=pickupRadius,x=p.x-d/2,y=p.y-d/2;
    ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
    const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
    ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
@@ -193,7 +192,7 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  if(lives>0||mode==='knockout')drawHeroEvent();
  if(shield)drawShieldLayer(player,true);
  for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
- ctx.font='bold 15px monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
+ ctx.font='bold 7.5px monospace';ctx.textAlign='center';ctx.lineWidth=1.5;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }
 let last=performance.now();function loop(now){const elapsed=Math.max((now-last)/1000,0);last=now;advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}

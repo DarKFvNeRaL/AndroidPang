@@ -34,6 +34,25 @@ function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
  cheerTime+=dt;
  if(cheerTime+1e-9<cheerDuration+cheerHold)return;
+ finishCheer();
+}
+function finishCheer(){
+ if(mode!=='clear')return;
  if(stage===stages.length-1)setMode('won');
  else{stage++;loadStage();setMode('playing');sfx('start');}
 }
+
+// Consume the advancing input so it cannot also shoot, pause, or replay.
+let swallowClearClick=false;
+window.addEventListener('pointerdown',e=>{
+ swallowClearClick=mode==='clear';if(!swallowClearClick)return;
+ e.preventDefault();e.stopImmediatePropagation();finishCheer();
+},true);
+window.addEventListener('click',e=>{
+ if(!swallowClearClick&&mode!=='clear')return;
+ swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();finishCheer();
+},true);
+window.addEventListener('keydown',e=>{
+ swallowClearClick=false;if(mode!=='clear'||e.repeat)return;
+ e.preventDefault();e.stopImmediatePropagation();finishCheer();
+},true);
