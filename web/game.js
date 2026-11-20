@@ -14,7 +14,7 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
-const sizes=[5.1,17,26,38], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[4.845,17,26,43.7], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
@@ -61,7 +61,7 @@ function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c:
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=176, playerBoostSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
-const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.38;
+const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.54;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
 function setTwinArrows(active){
  twinArrows=active;
@@ -83,7 +83,7 @@ function updatePickup(dt){
    if(!lowGraphics)labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:duplicate?'+500':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
+function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));buildBricks();dropPlan=planDrops(stage,balls);popCount=0;
  pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
@@ -120,9 +120,10 @@ function fire(){
  sfx('shot');
 }
 function burst(x,y,c,n=12){if(lowGraphics)return;for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
+function dropBoost(kind,x,y){pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0});}
 function pop(i){const b=balls[i];if(!lowGraphics)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:b.c,angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
  const kind=dropPlan.get(++popCount);
- if(kind)pickups.push({kind,x:clamp(b.x,pickupRadius,W-pickupRadius),y:Math.min(b.y,ground-pickupRadius),dy:0,groundTime:0});
+ if(kind)dropBoost(kind,b.x,b.y);
  balls.splice(i,1);
  if(b.k===0)return;
  const child=b.k-1,r=sizes[child];
@@ -146,14 +147,14 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);
- advanceGulls(dt);for(const b of balls)moveBall(b,stages[stage].pace*dt);deflectBalls();
+ advanceGulls(dt);for(const b of balls){moveBall(b,stages[stage].pace*dt);bounceOnBricks(b);}deflectBalls();
  for (const r of reels) r.age+=dt;
  reels=reels.filter(r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=540*dt;
-  const i=balls.findIndex(b=>{const closest=clamp(b.y,Math.max(0,s.tip),ground);return (b.x-s.x)**2+(b.y-closest)**2<(b.r+2)**2});
-  if(i>=0||s.tip<-45){
+  const hit=arrowContact(s);
+  if(hit||s.tip<-45){
    reels.push({x:s.x,top:Math.max(s.tip,0),age:0});shots.splice(j,1);
-   if(i>=0)pop(i);
+   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit)hitBrick(hit.i);
   }
  }
  if(!balls.length){points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');sfx('clear');return}
@@ -161,7 +162,7 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
  if(impact){
    if(shield){
      shield=false;invul=1;breakLeft=breakTime;breakX=player.x;
-     burst(breakX,ground-23,'#ffdf60',24);sfx('pop');return;
+     sfx('pop');return;
    }
    lives--;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
    if(!lives){setMode('knockout');return}invul=2.15;}
@@ -170,7 +171,7 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  if(!lowGraphics)drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
- for(const r of reels)drawReel(r);
+ drawBricks();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
  for(const b of balls)drawBall(b);drawGulls();
  for(const f of pops)drawBubblePop(f);

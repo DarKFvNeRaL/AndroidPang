@@ -42,9 +42,17 @@ function drawShieldLayer(actor,front){
 }
 function drawShieldBreak(x,p){
  if(!auraIcon.naturalWidth)return;
- const w=35+50*p,h=55+30*p;
- ctx.save();ctx.globalAlpha=(1-p)**1.4;
- ctx.drawImage(auraIcon,x-w/2,ground+2-h,w,h);
- ctx.strokeStyle='#fff5a3';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.ellipse(x,ground-25,18+32*p,22+19*p,0,0,2*Math.PI);ctx.stroke();
- ctx.restore();
+ const crack=Math.min(1,p/.22),fly=Math.max(0,(p-.16)/.84),ease=1-(1-fly)**2;
+ ctx.save();ctx.translate(x,ground-26);ctx.scale(1,1.43);
+ // The unchanged aura fractures along radial seams, then separates into
+ // eight lit pieces. Leave a bright leading edge as each shard spins away.
+ for(let i=0;i<8;i++){
+   const a=i*Math.PI/4-.4,b=a+Math.PI/4,m=(a+b)/2;
+   ctx.save();ctx.translate(Math.cos(m)*ease*19,Math.sin(m)*ease*19+fly*fly*7);
+   ctx.rotate((i%2?1:-1)*fly*.38);ctx.globalAlpha=(1-fly)**1.2;
+   ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,29,a,b);ctx.closePath();ctx.clip();
+   ctx.drawImage(auraIcon,-18,-20,36,40);ctx.strokeStyle='#fff4b1';ctx.lineWidth=1.15*(1-fly);
+   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a+.10)*8*crack,Math.sin(a+.10)*8*crack);ctx.lineTo(Math.cos(a)*18*crack,Math.sin(a)*18*crack);ctx.stroke();ctx.restore();
+ }
+ ctx.globalAlpha=.8*(1-p);ctx.strokeStyle='#ffdf77';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.arc(0,0,14+24*p,0,2*Math.PI);ctx.stroke();ctx.restore();
 }

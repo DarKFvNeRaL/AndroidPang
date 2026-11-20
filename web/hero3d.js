@@ -53,9 +53,18 @@ const heroModel=(()=>{
     const hip=bone(body,side*2.8,17.6,0),knee=bone(hip,0,-7.2,0),ankle=bone(knee,0,-7,0);legs.push([hip,knee,ankle]);
     solid(hip,navy,0,0,0,[[-7.8,2.1,2.3],[-2,2.6,2.8],[0,2.4,2.4]]);
     solid(knee,'#304560',0,0,0,[[-7.2,1.8,1.9],[-1.8,2,2.2],[.5,2.2,2.4]]);
+    const normalStart=polys.length;
     solid(ankle,'#1a569b',0,0,0,[[-2.7,2.3,3.3,0,1],[-1.4,2.5,3.6,0,1.2],[1,2,2.1]]);
     solid(ankle,'#ece2cf',0,-3,1,[[0,2.4,3.5],[.8,2.5,3.5]]);
     face(ankle,'#edcd71',[[-1.5,-.9,3.2],[1.5,-.9,3.2],[1.5,-1.3,3.85],[-1.5,-1.3,3.85]]);
+    for(const f of polys.slice(normalStart))f.shoe='normal';
+    const boostStart=polys.length;
+    solid(ankle,'#ed2635',0,0,0,[[-2.6,2.65,3.8,0,1.1],[-1.45,2.8,4.55,0,1.48],[-.35,2.66,3.9,0,1.2],[1.25,2.18,2.45]],14);
+    solid(ankle,'#fff0ce',0,-3.1,1.55,[[0,2.62,3.95],[.82,2.8,4.4]],14);
+    solid(ankle,'#fff7e8',0,1,0,[[0,2.2,2.4],[1.15,2.35,2.5]],12);
+    face(ankle,'#fff4df',[[-2.35,-.95,3.75],[-1.9,-.15,2.6],[1.95,-.15,2.6],[2.35,-.95,3.75]]);
+    gem(ankle,'#ffc642',side*2.52,-.4,1.5,.53,.98,1.18);
+    for(const f of polys.slice(boostStart))f.shoe='boost';
     face(hip,'#374d66',[[side*1.4,-2,2.3],[side*2.4,-2.2,1.6],[side*2.15,-5.4,1.5],[side*1.4,-5.1,2.2]]);
     const shoulder=bone(body,side*5.5,28,.1),elbow=bone(shoulder,side*.7,-4.8,0),hand=bone(elbow,0,-4.3,0);arms.push([shoulder,elbow,hand]);
     solid(shoulder,red,0,0,0,[[-5.3,2,2.2],[-1,2.6,2.6],[.8,1.9,2]]);
@@ -96,7 +105,7 @@ const heroModel=(()=>{
 // Index shared vertices once. A tiny depth buffer handles overlapping hands,
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
 const meshPoints=[], pointIds=new Map(),texUV=[];
-const facets=heroModel.polys.map(f=>({peace:f.peace,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
+const facets=heroModel.polys.map(f=>({shoe:f.shoe,peace:f.peace,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
   const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(127,Math.max(0,n*127))):[0,0]));}return pointIds.get(key);
 })}));
 // Average the adjacent side normals once in bind space. Keep hard caps,
@@ -141,7 +150,7 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     }
   }
 }
-return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,light){
+return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light){
   setHeroResolution(s);
   const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=(.36+(2.40-.36)*t+(moving?.07*wave:0))*(1-victory);
   for(let i=0;i<2;i++){
@@ -186,7 +195,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,lig
     diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
-  for(const {ids,color,smooth,tex,peace} of facets){if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
+  for(const {ids,color,smooth,tex,peace,shoe} of facets){if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
     const ux=(v[b]-v[a])/scale,uy=(v[a+1]-v[b+1])/scale,uz=v[b+2]-v[a+2];
     const vx=(v[c]-v[a])/scale,vy=(v[a+1]-v[c+1])/scale,vz=v[c+2]-v[a+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
@@ -272,7 +281,7 @@ if(typeof Worker!=='undefined'){
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
-  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8];
+  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}

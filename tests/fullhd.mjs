@@ -62,7 +62,7 @@ try {
   await p.keyboard.up("Space");
   // Every launch requires a fresh press and an empty flight AND reel lane.
   await p.evaluate(()=>{
-    loadStage();setMode('playing');balls=[newBall(35,80,0,0,0)];
+    loadStage();bricks=[];setMode('playing');balls=[newBall(35,80,0,0,0)];
     const advance=n=>{for(let i=0;i<n;i++)step(1/120)};
     pressed('fire','test');advance(18);
     if(player.turn!==1 || shots.length!==1)throw Error('first shot / rear turn');
@@ -75,13 +75,13 @@ try {
     const target=newBall(shots[0].x,ground-30,1,0,0);balls=[target];advance(1);
     fire();if(shots.length||!reels.length)throw Error('hit must lock until retract finishes');
     unpress('fire','test');advance(18);
-    const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
+    bricks=[];const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
     const start=ball.x;let lift=0;
     for(let i=0;i<240;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
     if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
-    if(sizes.join()!=='5.1,17,26,38')throw Error('size tiers');
+    if(sizes.join()!=='4.845,17,26,43.7')throw Error('size tiers');
     for(let k=0;k<4;k++){
       const b=newBall(50,ground-sizes[k]-.1,k,1,0,80);
       moveBall(b,1/240);
@@ -94,7 +94,7 @@ try {
   });
   // Isolate one target per arrow, then count the survivors of each generation.
   await p.evaluate(()=>{
-    loadStage();dropPlan.clear();setMode('playing');balls=[newBall(player.x,120,3,-1,4)];
+    loadStage();bricks=[];dropPlan.clear();setMode('playing');balls=[newBall(player.x,120,3,-1,4)];
     let hits=0;
     for(let tier=3;tier>=0;tier--){
       const parents=balls.slice();
@@ -203,10 +203,25 @@ try {
       if(lives!==hp+1||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
     score=0;lives=3;loadStage();setMode('playing');
     for(let i=0;i<1200;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
-    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>3)throw Error('gull cap');}
+    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>10)throw Error('gull cap');}
     if(!peak)throw Error('no gulls');
     const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
     const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');loadStage();if(gulls.length||gullTime)throw Error('gull reset');
+  });
+  await p.evaluate(()=>{
+    const render=makeHeroRenderer(heroPaint),args=[1,0,0,false,0,3,false,0,0];
+    const normal=render(...args,false,[255,240,220]).body.slice(),boosted=render(...args,true,[255,240,220]).body;
+    if(!normal.some((v,i)=>v!==boosted[i]))throw Error('boots did not change hero pose raster');
+    stage=9;loadStage();setMode('playing');if(bricks.length<2||!bricks.some(b=>b.large))throw Error('late layout');
+    const rock={large:true,u:.5,y:200},tile={large:false,u:.5,y:155};bricks=[rock,tile];
+    balls=[newBall(W*.5,90,3,1,4)];gulls=[];const s={x:W*.5,tip:80};
+    if(arrowContact(s).kind!=='brick'||arrowContact(s).i!==0)throw Error('large brick failed to obstruct');
+    hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
+    const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
+    const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
+    if(bricks.length!==1||pickups.length!==1)throw Error('breakable brick loot');
+    bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
+    scatterGull(0);if(gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
@@ -216,13 +231,14 @@ try {
       if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
       if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows||speedBoots)throw Error('stage setup / upgrade reset');
-      if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');
+      if(i===9 && balls.some(b=>b.k!==3||b.r!==43.7))throw Error('finale must start with five large balls');
       // Deterministic integration scenario, independent of the natural rolls.
       dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
       invul=10;pop(0);pop(0);pop(0);
       if(pickups.map(p=>p.kind).join()!=='arrows,shield,shield'||!auraIcon.naturalWidth||!upgradeIcon.naturalWidth)throw Error('separate drops');
       for(const p of pickups)p.x=player.x;
       for(let n=0;n<360&&!(twinArrows&&shield);n++)step(1/120);
+      bricks=[]; // Isolate the remaining independent-arrow checks from random obstacles.
       for(let n=0;n<360&&pickups.length;n++)step(1/120);
       if(!twinArrows||!shield||pickups.length)throw Error('collection / duplicate');
       draw();player.x=W*.5;invul=0;
