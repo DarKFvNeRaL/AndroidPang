@@ -4,7 +4,7 @@ Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 
 A ten-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the original Android WebView game. `Pop-Panic-Harbor-Test.apk` is the separately test-signed texture and lighting edition. It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score).
 
-The campaign opens with one slow ball and adds a starting ball every two stages. Midnight Marina opens with five large balls and grants 135 seconds to pop them. A big ball needs four hits: medium after one, small after two, tiny after three, gone after four. Balls never split.
+The campaign opens with one slow ball and adds a starting ball every two stages. Midnight Marina opens with five large balls and grants 135 seconds to pop them. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family.
 
 ## Art and preview
 

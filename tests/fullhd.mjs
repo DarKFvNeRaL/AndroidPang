@@ -62,18 +62,29 @@ try {
     for(let i=0;i<240;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
     if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
-  // A lone big ball must survive exactly three arrows without making siblings.
+  // Isolate one target per arrow, then count the survivors of each generation.
   await p.evaluate(()=>{
     loadStage();setMode('playing');balls=[newBall(player.x,120,3,-1,4)];
-    for(const r of [26,17,8,0]){
-      fire();if(shots.length!==1)throw Error('expected fresh arrow');
-      balls[0].x=shots[0].x;balls[0].y=ground-80;
-      for(let i=0;i<100 && shots.length;i++)step(1/120);
-      if(r){
-        if(mode!=='playing'||balls.length!==1||balls[0].r!==r||balls[0].c!==4||balls[0].dx>=0)throw Error('shrink regression');
+    let hits=0;
+    for(let tier=3;tier>=0;tier--){
+      const parents=balls.slice();
+      if(parents.length!==2**(3-tier))throw Error('split generation count');
+      for(const target of parents){
+        // Park siblings away from the cable so the real collision selects this parent.
+        for(const b of balls){b.x=45;b.y=100;}
+        fire();if(shots.length!==1)throw Error('expected fresh arrow');
+        target.x=shots[0].x;target.y=ground-80;
+        for(let i=0;i<100 && shots.length;i++)step(1/120);
+        hits++;if(balls.includes(target))throw Error('parent survived');
+        if(tier){
+          const pair=balls.slice(-2);
+          if(pair.some(b=>b.k!==tier-1||b.r!==sizes[tier-1]||b.c!==4)||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
+        }
+        if(hits<15 && mode!=='playing')throw Error('premature clear');
         for(let i=0;i<20;i++)step(1/120);
-      }else if(balls.length||mode!=='clear')throw Error('fourth hit did not clear');
+      }
     }
+    if(hits!==15||balls.length||mode!=='clear')throw Error('split tree did not clear in 15 hits');
     loadStage();setMode('playing');
   });
   const before=await p.evaluate(()=>shipX(bayTime));await p.waitForTimeout(650);

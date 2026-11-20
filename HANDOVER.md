@@ -4,7 +4,7 @@
 
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` copies the manifest, bytecode and resources from that APK and replaces its web assets. No native feature changes so far.
 
-**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. A big ball shrinks on each hit and vanishes on the fourth; no splitting. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, but fire simple tethered arrows on fresh presses only. Ask for feedback on dodge clearance and character readability before further tuning.
+**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, but fire simple tethered arrows on fresh presses only. Ask for feedback on dodge clearance and character readability before further tuning.
 
 ## Where to edit and what to ship
 
@@ -68,9 +68,13 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Supersedes splitting: keep the big radius at 38. Hits leave one same-color ball in its original horizontal direction at radius 26, then 17, then **8** (previous smallest was 10); the fourth hit removes it. Stage 10 now needs 20 successful hits, not 75. No changes to spawns, timers, rebound heights or shot lock.
 - Updated title, mission, guide, README and `tests/fullhd.mjs`. Extracted offline HTML passed the four-arrow collision/clear regression, campaign and input checks; 1080p desktop stress sample 59.90 FPS, one interval over 25 ms. Rebuilt HTML/ZIP and APK, verified packaged assets and v2/v3 signature. Tiny-target visibility and finale timer balance still need feedback from physical-device play.
 
+### 2026-11-20 · Corrected four-tier split rule
+- Supersedes the four-hits-total interpretation: one big → two medium → four small → eight tiny → zero; each arrow consumes exactly one target. Radii remain 38/26/17/8. Same-color children launch in opposite directions using their size-specific speed and bounce. No larger ball, new tier, timer change or change to the single-arrow/reel lock. Level 10 starts with five big balls, so clearing all descendants takes 75 hits.
+- Updated guide and mission. Rebuilt and compared offline HTML/ZIP and signed APK assets, verified APK v2/v3. Offline Chromium test now hits all 15 members of one family and checks offspring, tier counts and clear timing. Ten-stage flow and input checks passed. Full HD 24-ball stress sample averaged 59.8 FPS; no physical Android playtest. Ask for feedback on tiny-ball readability during a crowded finale.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.
-2. Test title → play, both facing directions, touch/keyboard movement and shooting, shrinking through the tiny tier, dodge clearance, and a narrow viewport. For physics changes, measure from floor contact to apex for each radius. For sprite changes, check both facing directions on dark and bright stages.
+2. Test title → play, both facing directions, touch/keyboard movement and shooting, splitting down to the tiny tier, dodge clearance, and a narrow viewport. For physics changes, measure from floor contact to apex for each radius. For sprite changes, check both facing directions on dark and bright stages.
 3. Rebuild standalone + ZIP and unsigned APK, sign with an appropriate key, run `apksigner verify --verbose --print-certs`. Test the **extracted HTML offline**, not just the dev server. Identify physical-device tests separately.
 4. Append date/build, changes and rationale, numbers/paths touched, checks/results, shipped files, and untested areas. Deliver updated ZIP/APK with the notes on the working branch.
