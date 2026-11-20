@@ -14,7 +14,7 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
 ];
-const sizes=[8,17,26,38], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
+const sizes=[6,12.75,19.5,28.5], colors=['#fb586d','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
@@ -36,11 +36,11 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
 }
 function points(n){score+=n;if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
 function newBall(x,y,k,dir,c,vy=-10){return{x,y,k,dx:dir*(138+20*(3-k)),dy:vy,c,r:sizes[k]}}
-// Horizontal world units per second: 220 base, 275 former pace reserved for a future boost.
-const playerBaseSpeed=220, pickupGroundSeconds=5;
+// Horizontal world units per second. Boots set a cap, not a stacking multiplier.
+const playerBaseSpeed=176, playerBoostSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
-const auraIcon=$('aura-icon'), breakTime=.38;
-let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false;
+const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.38;
+let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
 function setTwinArrows(active){
  twinArrows=active;
  $('fire').querySelector('b').textContent=active?'FIRE ×2':'FIRE';
@@ -55,13 +55,15 @@ function updatePickup(dt){
    if(p.kind==='shield'){
      if(shield)continue; // No stacking; the ground timer still runs.
      shield=true;
+   }else if(p.kind==='speed'){
+     if(speedBoots)continue;speedBoots=true;
    }else{if(twinArrows)continue;setTwinArrows(true);}
    pickups.splice(i,1);sfx('start');
-   labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:p.kind==='shield'?'SHIELD':'TWIN ARROWS'});
+   labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){const config=stages[stage];$('scenery').dataset.clock=stage+1;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
- pickups=[];shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
+ pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
 function setMode(next){mode=next;field.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing')return;
  const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',`Up next: ${stages[Math.min(stage+1,stages.length-1)].name}.`,'NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
@@ -111,7 +113,7 @@ function finish(reason){finalMessage=reason;setMode('over');sfx('hurt');}
 function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}bits=bits.filter(p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}labels=labels.filter(p=>p.t>0);
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(time<=0){finish('Time ran out.');return}breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
- const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*playerBaseSpeed*dt,15,W-15);
+ const n=Number(held.right.size>0)-Number(held.left.size>0);player.moving=!!n;if(n)player.face=n;const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*dt,15,W-15);
  player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
@@ -137,7 +139,7 @@ function step(dt){tick+=dt;bayTime+=dt;for(const p of bits){p.life-=dt;p.x+=p.dx
 function sparkle(x,y,size,c){ctx.fillStyle=c;ctx.fillRect(x-1,y-size,2,size*2);ctx.fillRect(x-size,y-1,size*2,2);ctx.fillRect(x-2,y-2,4,4);}
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);drawHarborLife();
  if(mode==='ready'){
-  const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=narrow?.67:.89;
+  const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=.75*(narrow?.67:.89);
   const decor=[[a,122,3,0,51],[d,108,3,1,43],[narrow?.17:.24,245,1,4,21],[narrow?.88:.903,238,2,3,27],[narrow?.08:.102,262,0,1,12]];
   for(const [x,y,k,c,r] of decor)drawBallShadow({x:W*x,y,r:r*mult});
   for(const [x,y,k,c,r] of decor)drawBall({x:W*x,y,k,c,r:r*mult});
@@ -151,7 +153,7 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  for(const p of pickups){
    const d=pickupRadius*2,x=p.x-pickupRadius,y=p.y-pickupRadius;
    ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
-   const icon=p.kind==='shield'?auraIcon:upgradeIcon;
+   const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
    ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
    if(icon.naturalWidth)ctx.drawImage(icon,x,y,d,d);ctx.restore();
  }

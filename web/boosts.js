@@ -13,6 +13,8 @@ function planDrops(level, starters, random=Math.random){
    place('shield');
    if(random()<.08+.36*difficulty)place('shield');
  }
+ // Independent roll: do not replace a shield or weapon drop.
+ if(random()<.60)place('speed');
  return plan;
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The

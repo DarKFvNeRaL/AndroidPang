@@ -136,32 +136,38 @@ try {
     for(const level of [0,9]){
       if(planDrops(level,starters,()=>.999).size)throw Error('boost guaranteed');
       const full=planDrops(level,starters,()=>0);
-      if([...full.values()].join()!=='arrows,shield,shield'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
+      if([...full.values()].join()!=='arrows,shield,shield,speed'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
     }
     if(planDrops(0,starters,()=>.8).size!==0||planDrops(9,starters,()=>.8).size!==2)throw Error('difficulty odds');
   });
   await p.evaluate(()=>{
     loadStage();setMode('playing');balls=[newBall(40,80,0,0,0)];player.x=40;
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
-    if(Math.abs(player.x-260)>.001)throw Error('expected 220 world units in one second');
+    if(Math.abs(player.x-216)>.001)throw Error('expected 176 unboosted');
+    dropPlan=new Map([[1,'speed']]);balls=[newBall(player.x,ground-12,1,0,0)];pop(0);draw();
+    if(!bootsIcon.naturalWidth||pickups.length!==1||pickups[0].kind!=='speed')throw Error('missing speed drop');
+    step(1/120);if(!speedBoots||pickups.length)throw Error('boots not collected');
+    held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
+    if(Math.abs(player.x-436)>.001)throw Error('expected 220 boosted');
+    balls=[newBall(30,80,0,0,0)]; // Isolate expiry: no ball may consume the active shield.
     shield=true;setTwinArrows(true);
-    pickups=['shield','arrows'].map(kind=>({kind,x:player.x,y:50,dy:0,groundTime:0}));
+    pickups=['shield','arrows','speed'].map(kind=>({kind,x:player.x,y:50,dy:0,groundTime:0}));
     while(pickups[0].y<ground-pickupRadius)step(1/120);
     if(pickups.some(p=>p.groundTime!==0))throw Error('air time counted');
     setMode('paused');step(1);setMode('playing');
     for(let i=0;i<599;i++)step(1/120);
-    if(pickups.length!==2)throw Error('early expiry / collected owned boost');
+    if(pickups.length!==3)throw Error('early expiry / collected owned boost');
     step(1/120);if(pickups.length)throw Error('all grounded boosts must expire after five seconds');
   });
   // Drive the real clear/continue/win/replay flow, forcing only the last pop.
   const campaign=await p.evaluate(()=>{
-    stage=0;loadStage();setMode('playing');const counts=[],paces=[];
+    stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];
     for(let i=0;i<10;i++){
       if(stage!==i||mode!=='playing')throw Error('stage progression');
       if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
-      if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows)throw Error('stage setup / upgrade reset');
-      if(i===9 && balls.some(b=>b.k!==3||b.r!==38))throw Error('finale must start with five large balls');
+      if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows||speedBoots)throw Error('stage setup / upgrade reset');
+      if(i===9 && balls.some(b=>b.k!==3||b.r!==28.5))throw Error('finale must start with five large balls');
       // Deterministic integration scenario, independent of the natural rolls.
       dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
       invul=10;pop(0);pop(0);pop(0);
