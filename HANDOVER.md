@@ -177,6 +177,11 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - A/B probe (five fresh 1080p Chromium pages per build, first draw of all five ball/pop colors after countdown, including readback): median 55.0 ms → 12.1 ms. Repro: `tests/material-latency.mjs` with `playwright-core`, CHROME_BIN and CHROME_ARGS. This isolates a one-time hitch; it is not per-frame FPS. Unlocked 600-callback 24-ball samples: before 91.05 paints/s, worst callback 52.8 ms, 5 over 25 ms; final 84.50 paints/s, worst 29.8 ms, 2 over 25 ms. Host cadence varied; no demonstrated average FPS increase or verified Android result. Next useful check is frame-time tracing on the user's actual phone.
 - Full extracted Chromium suite passed (including atlas dimensions, worker-disabled cache identity, ten-level reachability). ZIP matched standalone HTML, APK embedded assets matched web source, and signed test APK verified v2/v3. Original APK unchanged.
 
+### 2026-11-20 · Saved FPS overlay and inherited family colors
+- Options → Show framerate defaults off, persists locally and is independent of Low graphics/Sound. Counts draws after the render scheduler, reports roughly once per second during play, resets across pause/countdown and does no sampling when off. Same 100/60 targets, resolution and simulation rules either way.
+- Starting balls independently sample the full existing five-color palette (including red and blue); both non-tiny children carry the parent color. Tiny children always use Ferrari red, regardless of lineage. Removed unused palette indices from stage definitions. Speed, scoring and split counts unchanged.
+- Extracted browser suite passed, including preference persistence, measured FPS display, five starting colors and inheritance through all three splits. Rebuilt and byte-compared browser/Android web assets, verified APK v2/v3 signature. No physical phone test.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

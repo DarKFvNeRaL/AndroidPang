@@ -19,19 +19,25 @@ try {
   );
   for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
   assert.equal(await p.evaluate(()=>heroSampleHeight),0);
-  await p.click('#options');await p.check('#option-low');await p.uncheck('#option-sound');
-  await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-sound'),false);
+  await p.click('#options');assert.equal(await p.isChecked('#option-fps'),false);await p.check('#option-fps');await p.check('#option-low');await p.uncheck('#option-sound');
+  await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-fps'),true);assert.equal(await p.isChecked('#option-sound'),false);
   await p.click('#options-done');await p.click('#primary');
   await p.evaluate(()=>{
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
     if(ballArt.naturalWidth!==800||ballArt.naturalHeight!==1600||popArt.naturalWidth!==528||popArt.naturalHeight!==2640)throw Error('incomplete material atlas');
+    resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==1080||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
       if(frames!==120)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
     }nextRender=0;
+    const random=Math.random;
+    try{for(let c=0;c<colors.length;c++){
+      Math.random=()=>(c+.5)/colors.length;loadStage();if(balls[0].c!==c)throw Error('starter color');
+      for(let k=2;k>=0;k--){pop(0);if(balls.slice(-2).some(b=>b.c!==(k?c:0)))throw Error('family color');balls=balls.slice(-1);}
+    }}finally{Math.random=random;loadStage();}
     const old=drawPlayer;let pose;drawPlayer=(...args)=>{pose=args;};
     try{player.moving=true;player.turn=1;draw();}finally{drawPlayer=old;}
     if(!pose||pose[2]||pose[3]||pose[4]||pose[5])throw Error('animated low setting hero');
@@ -39,7 +45,8 @@ try {
     if(pops.length||bits.length||labels.length||balls.length!==2)throw Error('low setting split effects');
     loadStage();
   });
-  await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.click('#options-done');await p.click('#primary');
+  await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.uncheck('#option-fps');await p.click('#options-done');await p.click('#primary');
+  assert.equal(await p.locator('#fps-counter').isVisible(),false);
   await p.click("#fullscreen");
   await p.keyboard.down("ArrowLeft");
   await p.waitForTimeout(200);
@@ -112,7 +119,7 @@ try {
         hits++;if(balls.includes(target))throw Error('parent survived');
         if(tier){
           const pair=balls.slice(-2);
-          if(pair.some(b=>b.rate!==target.rate*.97||b.stride!==target.stride||b.k!==tier-1||b.r!==sizes[tier-1]||(b.k===0?b.c!==0:b.c<1||b.c>3))||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
+          if(pair.some(b=>b.rate!==target.rate*.97||b.stride!==target.stride||b.k!==tier-1||b.r!==sizes[tier-1]||b.c!==(b.k===0?0:target.c))||!(pair[0].dx<0&&pair[1].dx>0))throw Error('invalid split');
         }
         if(hits<15 && mode!=='playing')throw Error('premature clear');
         for(let i=0;i<20;i++)step(1/120);

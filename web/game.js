@@ -1,18 +1,18 @@
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d'), field=$('field');
-// [horizontal fraction, starting height, size tier, direction, palette].
+// [horizontal fraction, starting height, size tier, direction].
 // Counts rise in pairs; the intervening stage adds hits and speed.
 const stages=[
- {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:.56,balls:[[.23,140,3,1,0]]},
- {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:.64,balls:[[.77,115,3,-1,4]]},
- {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:.69,balls:[[.22,135,3,1,0],[.80,86,1,-1,1]]},
- {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:.735,balls:[[.19,115,3,1,1],[.79,176,1,-1,2]]},
- {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:.78,balls:[[.16,131,3,1,2],[.54,76,1,-1,4],[.84,178,2,-1,0]]},
- {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:.815,balls:[[.17,94,2,1,4],[.46,178,3,1,2],[.82,110,2,-1,1]]},
- {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:.85,balls:[[.12,104,3,1,0],[.36,182,1,-1,3],[.64,71,2,1,4],[.87,154,3,-1,1]]},
- {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:.885,balls:[[.12,151,3,1,3],[.36,77,2,-1,0],[.65,171,3,-1,1],[.88,99,2,-1,2]]},
- {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1,4],[.30,184,2,1,3],[.51,69,3,-1,0],[.71,166,2,1,2],[.90,88,3,-1,1]]},
- {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1,0],[.30,184,3,-1,1],[.50,70,3,1,2],[.70,167,3,1,3],[.90,85,3,-1,4]]}
+ {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:.56,balls:[[.23,140,3,1]]},
+ {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:.64,balls:[[.77,115,3,-1]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:.69,balls:[[.22,135,3,1],[.80,86,1,-1]]},
+ {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:.735,balls:[[.19,115,3,1],[.79,176,1,-1]]},
+ {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:.78,balls:[[.16,131,3,1],[.54,76,1,-1],[.84,178,2,-1]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:.815,balls:[[.17,94,2,1],[.46,178,3,1],[.82,110,2,-1]]},
+ {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:.85,balls:[[.12,104,3,1],[.36,182,1,-1],[.64,71,2,1],[.87,154,3,-1]]},
+ {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:.885,balls:[[.12,151,3,1],[.36,77,2,-1],[.65,171,3,-1],[.88,99,2,-1]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:.92,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1]]},
+ {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:.95,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1]]}
 ];
 const sizes=[4.60275,17,26,43.7], colors=['#ff2800','#bf73ff','#5ee4c4','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -40,6 +40,16 @@ function renderDue(now){
  if(!nextRender||now-nextRender>frameInterval)nextRender=now;
  nextRender+=frameInterval;return true;
 }
+const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
+let showFPS=saved('pop-panic-fps','off')==='on',fpsSince=null,fpsFrames=0;
+function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';fpsBadge.textContent='— FPS';}
+function countPaint(now){
+ if(fpsSince===null){fpsSince=now;return;}
+ fpsFrames++;const elapsed=now-fpsSince;
+ if(elapsed>=1000){fpsBadge.textContent=Math.round(fpsFrames*1000/elapsed)+' FPS';fpsSince=now;fpsFrames=0;}
+}
+fpsSwitch.checked=showFPS;
+fpsSwitch.onchange=()=>{showFPS=fpsSwitch.checked;save('pop-panic-fps',showFPS?'on':'off');resetFPS();};
 function graphicsUI(){
  document.body.classList.toggle('low-graphics',lowGraphics);$('option-low').checked=lowGraphics;
  const tide=document.querySelector('.tide');
@@ -59,7 +69,7 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
 function points(n){const before=score;score+=n;if(before<50000&&score>=50000)lives=Math.min(4,lives+1);if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
-function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:k===3?4:1+Math.floor(Math.random()*3),r:sizes[k]}}
+function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c??Math.floor(Math.random()*colors.length)),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=176, playerBoostSpeed=220, pickupGroundSeconds=5;
 const pickupRadius=12, upgradeIcon=$('upgrade-icon');
@@ -85,10 +95,10 @@ function updatePickup(dt){
    if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
+function loadStage(){resetGulls();const config=stages[stage];$('scenery').dataset.clock=stage+1;heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
  pickups=[];speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){for(const key in held){held[key].clear();$(key).classList.remove('pressed')}if(player)player.moving=false;}
-function setMode(next){mode=next;field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
+function setMode(next){mode=next;resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
  const copy={ready:['THE BUBBLE ARCADE','POP <em>PANIC!</em>','Split the bubbles. Clear the stage.','START GAME','START'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME','RESUME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','Tap or press a key for a one-second start','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name} · Tap to advance after the salute`:'All ten stages complete','NEXT STAGE','CONTINUE'],over:['END OF RUN','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN','RETRY'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN','REPLAY']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('start-hint').innerHTML=`PRESS <b>ENTER</b> TO ${copy[4]}`;
 }
@@ -210,6 +220,6 @@ function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTra
 let last=performance.now();function loop(now){const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
- if(renderDue(now))draw();
+ if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
  requestAnimationFrame(loop);}
 resize();loadStage();setMode('ready');requestAnimationFrame(loop);

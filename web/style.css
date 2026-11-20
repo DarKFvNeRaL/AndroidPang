@@ -86,3 +86,5 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 .field[data-mode="over"] h1 em{color:#daffff;text-shadow:0 0 2px white,0 0 5px cyan,0 0 16px #07bbd9}
 
 .controls #climb[hidden]{display:none}
+
+#fps-counter{position:absolute;z-index:3;right:12px;bottom:68px;padding:4px 7px;border-radius:4px;background:#132336ce;color:#e4f8dc;font:600 12px/1.15 monospace;font-variant-numeric:tabular-nums;pointer-events:none}
