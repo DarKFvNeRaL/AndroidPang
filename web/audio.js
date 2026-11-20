@@ -37,9 +37,9 @@ function syncMusic(){
  const key=mode==='ready'?'intro':mode==='clear'||mode==='won'?'clear':['countdown','playing','paused'].includes(mode)?'play':null;
  if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key!=='clear';}else{music.removeAttribute('src');music.load();}}
  const level=busLevel('music'),hint=document.getElementById('menu-music');
- if(!key||!level||document.hidden){music.pause();hint.hidden=true;return;}
- // Same gated, presence-weighted RMS target as the FX bank after trim (.070).
- music.volume={intro:.499,play:.529,clear:.780}[key]*level*(mode==='paused'?10**(-3/20):1);
+ if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}
+ // Relative to matched FX: -3 dB across the slider, another -2 dB on pause.
+ music.volume={intro:.499,play:.529,clear:.780}[key]*level*10**((mode==='paused'?-5:-3)/20);
  if(key!=='intro')hint.hidden=true;
  if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{
    if(e.name==='NotAllowedError'&&trackKey==='intro'&&mode==='ready'&&busLevel('music')&&music.paused)hint.hidden=false;

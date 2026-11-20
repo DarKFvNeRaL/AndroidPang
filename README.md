@@ -12,13 +12,15 @@ The first gull enters after ten seconds of active play in every stage. Faster gu
 
 The footer shows only the time of day. The selected hero voice cheers “Yeahhh!” for blue shields and “Alright!” for green auras. Twin arrows have a slide-and-latch reload, poop contact a fart, the bomb a blast, and wood a short dry snap. The Sound option mutes all of them.
 
-The original menu, play and stage-clear MP3s are bundled offline. The Android wrapper enables autoplay for the offline menu. Browsers that block autoplay offer **Play menu music** on the title screen. Starting each stage switches to gameplay music; clearing it immediately switches to the clear track, without delaying stage progression. Pause keeps the track playing 3 dB quieter; Resume restores its level. **Quit to main menu** restarts the intro. Options has separate saved FX and Music switches and 0–100% sliders below Show framerate. Equal settings target the same weighted playback level; mute and backgrounding silence music. A jammed trigger plays a sampled error buzz. Resuming freezes the simulation for one second. The two control indicators stay in the black strip even when a finger starts in the playfield.
+The original menu, play and stage-clear MP3s are bundled offline. The Android wrapper enables autoplay for the offline menu. Browsers that block autoplay offer **Play menu music** on the title screen. Starting each stage switches to gameplay music; clearing it immediately switches to the clear track, without delaying stage progression. Pause keeps the track playing another 2 dB quieter; Resume restores its level. **Quit to main menu** restarts the intro. Options has separate saved FX and Music switches and 0–100% sliders below Show framerate. At equal slider settings, music targets 3 dB below FX (5 dB below while paused); mute and backgrounding silence music. A clean shot uses a short bow snap; a jammed trigger plays a sampled error buzz. Speed boots play a brief recorded F1 V8 rev. Resuming freezes the simulation for one second. The two control indicators stay in the black strip even when a finger starts in the playfield.
 
 All effects use a sample bank rather than oscillator beeps. Hits, gulls, the bow release, bark, fruit crunch and clock tick have dedicated clips. The hero says “Game over” during the final crying pose. Clips have matched active loudness and peak control; a shared compressor handles overlapping voices. See [audio credits](web/assets/foley-license.txt). `tools/build_foley.py` rebuilds the bank from `art/audio-sources` (miniaudio, numpy, scipy).
 
 Game Over, Game Paused and Stage Clear use baked extruded neon letters; reduced motion and low graphics keep a static glow. Normal graphics includes one-bounce **baked water reflections** from the harbor sky, a live boat reflection, stage lighting and five progressively blended shadow resolutions under the balls (96→6 px). It does not require hardware ray tracing.
 
-The animated title mascot is available as `Pop-Panic-title-hero.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for low graphics and reduced motion. Rebuild from the character illustration with `tools/title_mascot.py`.
+The main menu has a gold Start button like Resume. Quit game, below Options, asks for confirmation before closing the Android activity. In browsers that cannot close their own tab, it silences the game and shows a close-tab message. The HUD floats over the harbor without a shaded strip. All seagull drops fall at half their previous velocity; expiry and non-gull loot are unchanged.
+
+The 64-frame, 25 fps animated title mascot is available as `Pop-Panic-title-hero.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for low graphics and reduced motion. Rebuild from the character illustration with `tools/title_mascot.py`.
 
 ## Art and preview
 
@@ -26,7 +28,7 @@ Run `python3 -m http.server 8000 --directory web` and open the local server. `we
 
 ## Build an APK
 
-Run `python3 tools/package.py` to combine `web/` with the original Android resources and `android/menu-audio.dex`. This is the original wrapper with one offline media-autoplay setting changed; regenerate that dex only if needed with `tools/menu_audio_dex.py` and Apktool 2.4.1. Sign and verify the result using Android SDK Build Tools and your own keystore:
+Run `python3 tools/package.py` to combine `web/` with the original Android resources and `android/menu-audio.dex`. The wrapper enables local menu autoplay and handles the confirmed quit action; regenerate that dex only if needed with `tools/menu_audio_dex.py` and Apktool 2.4.1. Sign and verify the result using Android SDK Build Tools and your own keystore:
 
 ```sh
 apksigner sign --ks /path/to/your.keystore --out build/Pop-Panic.apk build/Pop-Panic-unsigned.apk

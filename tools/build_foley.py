@@ -8,7 +8,7 @@ from scipy.signal import butter, sosfilt
 root = Path(__file__).resolve().parents[1]
 rate = 44100
 # Select one clean action, not an entire sequence of barks, cries or ticks.
-regions = {'bark': (0, .40), 'clock': (0, .26), 'gull': (3.36, 4.06),
+regions = {'shot': (.185,.315), 'bark': (0, .40), 'clock': (0, .26), 'gull': (3.36, 4.06),
            'wood': (0, .36), 'blast': (0, 1.1), 'start': (0, .55)}
 
 def level(x):
@@ -26,6 +26,8 @@ for p in sorted((root/'art/audio-sources').iterdir()):
     lo,hi=regions.get(p.stem,(0,len(x)/rate)); x=x[round(lo*rate):round(hi*rate)]
     active=np.where(abs(x)>abs(x).max()*.018)[0];x=x[max(0,active[0]-130):active[-1]+440]
     x[:44]*=np.linspace(0,1,44); x[-440:]*=np.linspace(1,0,440)
+    if p.stem=='engine':
+        x[:1323]*=np.linspace(0,1,1323); x[-5292:]*=np.linspace(1,0,5292)
     # Soft peak ceiling with iteration to keep every clip at the same gated level.
     gain=.105/level(x)
     for _ in range(8):

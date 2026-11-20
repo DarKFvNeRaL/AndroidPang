@@ -1,4 +1,4 @@
-"""Rebuild the local-only WebView dex with title music autoplay enabled.
+"""Rebuild the local-only WebView dex with menu autoplay and confirmed quit enabled.
 Usage: JAVA=/path/to/java python3 tools/menu_audio_dex.py /path/to/apktool_2.4.1.jar
 The resulting small dex is checked in so routine packaging needs only Python.
 """
@@ -11,6 +11,10 @@ with tempfile.TemporaryDirectory() as d:
     p=decoded/'smali/com/poppanic/arcade/MainActivity.smali';text=p.read_text(); anchor='invoke-virtual {p1, v3}, Landroid/webkit/WebSettings;->setAllowFileAccess(Z)V'
     assert text.count(anchor)==1 and 'const/4 v3, 0x0' in text[text.index('->setOverScrollMode'):text.index(anchor)]
     # v3=false. Keep the file/content/network access restrictions untouched.
+    # Hardware Back cancels an open confirmation, like its Cancel button.
+    target='if(h&&h.open)';assert text.count(target)==1
+    text=text.replace(target,"var q=document.querySelector('dialog#quit-modal');if(q&&q.open){q.close();return true} ".replace("'", "\\'")+target)
+    client=p.with_name('MainActivity$1.smali');shell=client.read_text();start=shell.index('.method public shouldOverrideUrlLoading');end=shell.index('.end method',start)+len('.end method');client.write_text(shell[:start]+(root/'android/quit-navigation.smali.inc').read_text()+shell[end:]);
     p.write_text(text.replace(anchor,'invoke-virtual {p1, v3}, Landroid/webkit/WebSettings;->setMediaPlaybackRequiresUserGesture(Z)V\n\n    '+anchor));apk=Path(d)/'shell.apk'
     subprocess.run([*cmd,'b',str(decoded),'-o',str(apk)],check=True)
     out=root/'android/menu-audio.dex';out.parent.mkdir(exist_ok=True);out.write_bytes(ZipFile(apk).read('classes.dex'))

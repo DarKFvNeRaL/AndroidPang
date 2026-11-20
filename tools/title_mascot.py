@@ -30,8 +30,8 @@ def star(draw,x,y,r,col):
 for x,y,r in [(448,821,16),(540,825,27),(632,821,16)]:star(ribbon,x,y,r,'#ffe6a2')
 clip=Image.new('L',(S,S));m=ImageDraw.Draw(clip);m.rectangle((0,0,S,570),fill=255);m.ellipse((175,200,905,860),fill=255)
 frames=[]
-for i in range(32):
- t=math.tau*i/32; bob=6*math.sin(t);turn=.14*math.sin(t)*(.65+.35*math.cos(t));mesh=[]
+for i in range(64):
+ t=math.tau*i/64; bob=6*math.sin(t);turn=.14*math.sin(t)*(.65+.35*math.cos(t));mesh=[]
  def inverse(x,y):
   u,v=x/840,y/840
   hand=np.clip((u-.51)/.20,0,1)*np.clip((.65-v)/.26,0,1)
@@ -49,8 +49,8 @@ for i in range(32):
 # Transparent Full HD canvas for the downloadable GIF. A cropped WebP uses
 # identical HD frames in the menu, without decoding acres of transparent GIF.
 frames[0].save(assets/'title-hero-still.webp',quality=90)
-frames[0].save(assets/'title-hero-wave.webp',save_all=True,append_images=frames[1:],quality=84,duration=80,loop=0,method=4)
+frames[0].save(assets/'title-hero-wave.webp',save_all=True,append_images=frames[1:],quality=84,duration=40,loop=0,method=4)
 pal=frames[0].convert('RGB').quantize(colors=255);gif=[]
 for im in frames:
  q=im.convert('RGB').quantize(palette=pal,dither=Image.Dither.NONE);card=Image.new('P',(1920,1080),255);card.putpalette(pal.getpalette()+[0,0,0]);card.paste(q,(420,0),im.getchannel('A').point(lambda a:255 if a>127 else 0));gif.append(card)
-gif[0].save(ROOT/'Pop-Panic-title-hero.gif',save_all=True,append_images=gif[1:],transparency=255,disposal=2,optimize=False,duration=80,loop=0)
+gif[0].save(ROOT/'Pop-Panic-title-hero.gif',save_all=True,append_images=gif[1:],transparency=255,disposal=2,optimize=False,duration=40,loop=0)

@@ -440,6 +440,14 @@ try {
       for(const f of [0,.125,.5,.875,1])drawBallShadow({x:50,y:ground-10-ground*f,r:10});
     }finally{ctx.drawImage=paint;}if(draws.join()!=='96,96,48,24,12,6,6')throw Error('shadow resolution blend');
   });
+  await p.evaluate(()=>{
+    loadStage();const style=getComputedStyle(document.querySelector('.hud'));if(style.backgroundImage!=='none'||style.backgroundColor!=='rgba(0, 0, 0, 0)')throw Error('HUD shade');
+    pickups=[];dropSourceLoot('gull',40,60,()=>0);dropBoost('clock',40,60);updatePickup(.1);
+    if(Math.abs(pickups[2].dy-2*pickups[0].dy)>1e-8||pickups[0].fallFactor!==.5)throw Error('gull crate gravity');
+    snacks=[{kind:1,x:40,y:60,vy:7.5,age:0}];moveSnacks(.1);if(Math.abs(snacks[0].vy-19.25)>1e-8||snacks[0].age!==.1)throw Error('gull snack fall');
+    const old=sfx;let cue;try{sfx=k=>cue=k;dropBoost('speed',player.x,ground-18);updatePickup(0);if(!speedBoots||cue!=='engine')throw Error('boots rev');}finally{sfx=old;}
+    if(atob(sampleBank.shot).length/88200>.131)throw Error('long shot');
+  });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];
     for(let i=0;i<10;i++){

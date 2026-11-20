@@ -61,7 +61,7 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 #cabinet{position:relative;width:100%;height:100vh;height:100dvh;border:0;border-radius:0}
 #cabinet .field{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto}
 #cabinet .hud,#cabinet .controls{position:absolute;left:0;right:0;z-index:5}
-#cabinet .hud{top:0;background:linear-gradient(#121728ba,#12172855);border:0}
+#cabinet .hud{top:0;background:transparent;border:0}
 #cabinet .controls{bottom:0;height:auto;min-height:0;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;border:0;pointer-events:none}
 .controls .control-caption,.controls .control-label{display:none}
 .controls .control-btn{pointer-events:auto;min-width:50px;height:46px;background:#18182a38;border:1px solid #ffffff70;box-shadow:none;text-shadow:0 1px 3px #151020;color:#fff}
@@ -144,16 +144,13 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
    Only the passing highlight moves; the whole sign never pulses at once. */
 .field[data-mode="ready"]{--sign:url(assets/neon-pop-panic!.webp)}
 .field[data-mode="ready"] :is(#eyebrow,#message){display:none}
-.field[data-mode="ready"] #headline,.field[data-mode="ready"] #primary{position:relative;display:block;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
+.field[data-mode="ready"] #headline{position:relative;display:block;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
 .field[data-mode="ready"] #headline{width:min(62vw,75vh,850px);height:min(19vw,23vh,245px);margin:0 auto}
 .field[data-mode="ready"] #headline em{color:transparent;text-shadow:none}
-.field[data-mode="ready"] #primary{--sign:url(assets/neon-start-game.webp);width:clamp(146px,21vw,315px);height:clamp(47px,7vw,90px);padding:0;margin:8px auto 0;border:0;box-shadow:none;border-radius:8px;cursor:pointer}
-.field[data-mode="ready"] #primary svg{display:none}
 .field[data-mode="ready"] #options{margin-top:8px}
 .field[data-mode="ready"] #primary:focus-visible{outline:2px solid #92f6ff;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
- body:not(.low-graphics) .field:is([data-mode="ready"],[data-mode="over"]) :is(#headline,#primary)::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(103deg,transparent 41%,#e7fbff66 46%,#fff 49%,#fff9 51%,transparent 57%) 100% 0/260% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:letter-wave 1.35s linear infinite}
- body:not(.low-graphics) .field[data-mode="over"] #primary::after{content:none}
+ body:not(.low-graphics) .field:is([data-mode="ready"],[data-mode="over"]) #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(103deg,transparent 41%,#e7fbff66 46%,#fff 49%,#fff9 51%,transparent 57%) 100% 0/260% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:letter-wave 1.35s linear infinite}
 }
 @keyframes letter-wave{0%{background-position:100% 0}85%,100%{background-position:0 0}}
 .menu-mascot{display:none;pointer-events:none}
@@ -168,3 +165,10 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #options-modal::-webkit-scrollbar{width:7px}#options-modal::-webkit-scrollbar-thumb{background:#8d87ad;border-radius:8px}
 .mix-row .option-row{padding-bottom:4px}.level-row{display:flex;align-items:center;gap:12px;padding:0 0 10px}.level-row input{flex:1;min-width:0;accent-color:#ffcf55}.level-row output{width:4ch;text-align:right;font:12px Mono,monospace;color:#e9e3f5}
 @media(max-height:400px){.field[data-mode="paused"] #headline{height:14vh}.field[data-mode="paused"] :is(.return-menu,.menu-options){min-height:30px;margin-top:5px}}
+
+#cabinet .stat{border:0;text-shadow:0 1px 3px #152038,0 0 2px #18273c}
+#quit-game{display:none}body[data-mode="ready"] #quit-game{display:block;margin-top:8px}
+#quit-modal .dialog-inner{text-align:center}#quit-title{font-size:clamp(25px,5vw,38px)}
+.quit-actions{display:flex;gap:12px;justify-content:center}.quit-actions .menu-options{display:inline-block;margin:12px 0 0}
+
+#quit-modal [hidden]{display:none}

@@ -30,7 +30,7 @@ function dropSourceLoot(source,x,y,random=Math.random){
  if(!kinds.length)return;
  // Keep simultaneous boxes legible, even if the source is against a wall.
  const gap=Math.min(pickupRadius*1.55,(W-2*pickupRadius)/Math.max(1,kinds.length-1)),span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
- kinds.forEach(([kind],i)=>dropBoost(kind,left+i*gap,y));
+ kinds.forEach(([kind],i)=>dropBoost(kind,left+i*gap,y,source==='gull'?.5:1));
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
 // near pass draws only the flame base so the face and both hands stay clear.
