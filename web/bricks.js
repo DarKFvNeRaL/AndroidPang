@@ -83,7 +83,7 @@ const masonry=[false,true].map(large=>{
  return c;
 });
 function drawBricks(){drawStairs();for(const p of bricks){const w=brickWidth(p);ctx.drawImage(masonry[+p.large],p.u*W-w/2,p.y-3,w,7);}}
-function advanceRubble(dt){for(const f of rubble)f.t+=dt;rubble=rubble.filter(f=>f.t<.55);}
+function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
  ctx.drawImage(masonry[0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
 // A tether extends up from the floor. Resolve its lowest obstruction first so

@@ -241,8 +241,8 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   return {width:bw/3,height:bh/3,body:resolved,shadow:mask};
 };
 }
-const heroShadow=document.createElement('canvas'),shadowCtx=heroShadow.getContext('2d');
-const resolvedHero=document.createElement('canvas'),resolveCtx=resolvedHero.getContext('2d');
+const heroShadow=document.createElement('canvas');
+const resolvedHero=document.createElement('canvas');
 let bodySource=resolvedHero, shadowSource=heroShadow, transient=false;
 const poseCache=new Map();
 function selectPose(body,shadow,temporary=false){
@@ -250,10 +250,19 @@ function selectPose(body,shadow,temporary=false){
   bodySource=body;shadowSource=shadow;transient=temporary;heroSampleHeight=body.height*3;
 }
 let heroWorker, busy=false, poseKey='', syncRenderer, heroSampleHeight=0;
-function uploadPose({width,height,body,shadow}){
-  if(resolvedHero.width!==width||resolvedHero.height!==height){resolvedHero.width=heroShadow.width=width;resolvedHero.height=heroShadow.height=height;}
-  resolveCtx.putImageData(new ImageData(body,width,height),0,0);
-  shadowCtx.putImageData(new ImageData(shadow,width,height),0,0);selectPose(resolvedHero,heroShadow);
+function rememberPose(key,body,shadow){
+  poseCache.set(key,[body,shadow]);
+  if(poseCache.size>72){const oldest=poseCache.keys().next().value;
+    for(const image of poseCache.get(oldest))if(image.close)image.close();poseCache.delete(oldest);}
+}
+function uploadPose({width,height,body,shadow},cacheKey){
+  // Raw-worker and main-thread fallback frames used to rerasterize the same
+  // running cycle forever. Only cache independent surfaces, never scratch data.
+  const c=cacheKey?surface(width,height):resolvedHero,h=cacheKey?surface(width,height):heroShadow;
+  if(c.width!==width||c.height!==height){c.width=h.width=width;c.height=h.height=height;}
+  c.getContext('2d').putImageData(new ImageData(body,width,height),0,0);
+  h.getContext('2d').putImageData(new ImageData(shadow,width,height),0,0);selectPose(c,h);
+  if(cacheKey)rememberPose(cacheKey,c,h);
 }
 function workerEntry(factory){
   let render,bitmapOK=typeof createImageBitmap!=='undefined';
@@ -266,7 +275,7 @@ function workerEntry(factory){
     }catch{bitmapOK=false;}}
     // Transfer copies; keep the renderer's scratch arrays reusable.
     const body=f.body.slice(),shadow=f.shadow.slice();
-    self.postMessage({width:f.width,height:f.height,body,shadow},[body.buffer,shadow.buffer]);
+    self.postMessage({width:f.width,height:f.height,body,shadow,key:data.key,cache:data.cache},[body.buffer,shadow.buffer]);
   };
 }
 // Embed the worker so file:// HTML, WebView and the served game run the same
@@ -277,11 +286,9 @@ if(typeof Worker!=='undefined'){
     url=URL.createObjectURL(new Blob(['(',workerEntry.toString(),')(',makeHeroRenderer.toString(),');'],{type:'text/javascript'}));
     heroWorker=new Worker(url);heroWorker.onerror=()=>{heroWorker.terminate();heroWorker=null;busy=false;poseKey='';};
     heroWorker.onmessage=({data})=>{
-      busy=false;if(!data.bitmap){uploadPose(data);return;}
+      busy=false;if(!data.bitmap){uploadPose(data,data.cache&&data.key);return;}
       const {body,shadow}=data;selectPose(body,shadow,!data.cache);
-      if(data.cache){poseCache.set(data.key,[body,shadow]);if(poseCache.size>72){
-        const oldest=poseCache.keys().next().value;for(const b of poseCache.get(oldest))b.close();poseCache.delete(oldest);
-      }}
+      if(data.cache)rememberPose(data.key,body,shadow);
     };heroWorker.postMessage({paint:heroPaint});
   }catch{heroWorker=null;}finally{if(url)URL.revokeObjectURL(url);}
 }
@@ -292,7 +299,7 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky));
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
-  else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args));}
+  else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args),(turn===0||turn===1)&&key);}
 }
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0){
   requestPose(facing,turn,phase,moving,kick,energized,victory,flinch);

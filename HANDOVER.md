@@ -171,6 +171,12 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Removed the legacy Up-to-fire alias. During play, a fresh ↑ now uses the same stair action as E and the ⇅ touch control. Space/W still fire. Updated the keyboard guide, tooltip and README.
 - Rebuilt the HTML/ZIP and signed test APK (v2/v3 verification passed). Extracted Chromium suite passed, including dispatching ArrowUp at both ends of the stage-2 platform and asserting a climb starts without a shot. Android hardware keyboard not tested.
 
+### 2026-11-20 · First-split latency and fallback rendering pass
+- Stage-lit reflective ball textures (10 stages × 5 colors at the original 160px resolution) and translucent pop frames are baked losslessly by `tools/bake_materials.mjs`. The standalone/ZIP/APK embed the same atlases. Decode on entry; prepare at most one tile/sheet per title/countdown frame; lazy fallback for early play. This moves material generation off the first hit. Cost: ~0.9 MB more compressed art. Motion, split rules, rendering targets, controls and Full HD cap unchanged.
+- Reuse the bounded pose LRU in synchronous and raw-worker paths, not only bitmap-capable workers. Cached poses own independent surfaces. Reuse gull contact sets, compact expiring effects in place and only rebuild HUD fields when their values change. Tried separating the scenery into a second full-screen surface; timing was inconsistent, so the shipped build retains the original single play canvas and normal scenery cadence.
+- A/B probe (five fresh 1080p Chromium pages per build, first draw of all five ball/pop colors after countdown, including readback): median 55.0 ms → 12.1 ms. Repro: `tests/material-latency.mjs` with `playwright-core`, CHROME_BIN and CHROME_ARGS. This isolates a one-time hitch; it is not per-frame FPS. Unlocked 600-callback 24-ball samples: before 91.05 paints/s, worst callback 52.8 ms, 5 over 25 ms; final 84.50 paints/s, worst 29.8 ms, 2 over 25 ms. Host cadence varied; no demonstrated average FPS increase or verified Android result. Next useful check is frame-time tracing on the user's actual phone.
+- Full extracted Chromium suite passed (including atlas dimensions, worker-disabled cache identity, ten-level reachability). ZIP matched standalone HTML, APK embedded assets matched web source, and signed test APK verified v2/v3. Original APK unchanged.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

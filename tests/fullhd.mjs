@@ -26,6 +26,7 @@ try {
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
+    if(ballArt.naturalWidth!==800||ballArt.naturalHeight!==1600||popArt.naturalWidth!==528||popArt.naturalHeight!==2640)throw Error('incomplete material atlas');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==1080||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
@@ -361,6 +362,11 @@ try {
   await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
   await fallback.click('#primary');
   await fallback.waitForFunction(()=>heroSampleHeight>0 && !!syncRenderer);
+  await fallback.evaluate(()=>{
+    requestPose(1,0,1,true,0,false,0,0);const first=bodySource;
+    requestPose(1,0,2,true,0,false,0,0);if(bodySource===first)throw Error('mutable pose cache');
+    requestPose(1,0,1,true,0,false,0,0);if(bodySource!==first)throw Error('fallback pose cache miss');
+  });
   await fallback.close();
 } finally {
   await browser.close();

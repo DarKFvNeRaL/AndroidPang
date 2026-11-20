@@ -23,20 +23,20 @@ function advanceGulls(dt){
      const target=g.exitSide<0?-18:W+18;g.dx=(target-g.x)/Math.max(dt,visitTime-g.age+dt);g.x+=dt*g.dx;
    }
  }
- for(const f of feathers)f.t+=dt;feathers=feathers.filter(f=>f.t<.55);
- gulls=gulls.filter(g=>g.age<visitTime-1e-9);
+ for(const f of feathers)f.t+=dt;if(feathers.length)retain(feathers,f=>f.t<.55);
+ if(gulls.length)retain(gulls,g=>g.age<visitTime-1e-9);
 }
 function deflectBalls(){
  for(const g of gulls){
-   const touching=new Set();
+   const touching=g.spareContacts||new Set();touching.clear();
    for(const b of balls){
-     const x=b.x-g.x,y=b.y-g.y,d=Math.hypot(x,y);
-     if(d>b.r+9)continue;touching.add(b);
+     const x=b.x-g.x,y=b.y-g.y,r=b.r+9;
+     if(x*x+y*y>r*r)continue;touching.add(b);
      if(g.contacts.has(b))continue;
      b.dx=-b.dx; // Mirror heading; retain both component magnitudes and rise/fall.
 
    }
-   g.contacts=touching;
+   g.spareContacts=g.contacts;g.contacts=touching;
  }
 }
 function checkGullTouches(){for(const g of gulls){
