@@ -61,6 +61,7 @@ function sunSpot() {
 }
 function drawBall(b) {
   ctx.drawImage(sphere(b.c), b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+  if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
   const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
   ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
   // A little colored spill pools on the quay just before contact.

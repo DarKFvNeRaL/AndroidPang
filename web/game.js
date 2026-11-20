@@ -32,7 +32,7 @@ function sfx(which){if(!sound)return;try{audio??=new (window.AudioContext||windo
 function soundUI(){ $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
 let lowGraphics=saved('pop-panic-low','off')==='on';
-const frameInterval=1000/45;
+const frameInterval=1000/60;
 let nextRender=0;
 function renderDue(now){
  if(!lowGraphics)return true;
@@ -43,7 +43,7 @@ function renderDue(now){
 function graphicsUI(){
  document.body.classList.toggle('low-graphics',lowGraphics);$('option-low').checked=lowGraphics;
  const tide=document.querySelector('.tide');
- if(lowGraphics)tide.removeAttribute('src');else tide.src=tide.dataset.src;
+ if(lowGraphics){tide.removeAttribute('src');pops=[];bits=[];labels=[];}else tide.src=tide.dataset.src;
  nextRender=0;
 }
 graphicsUI();
@@ -81,7 +81,7 @@ function updatePickup(dt){
      if(speedBoots)continue;speedBoots=true;
    }else{if(twinArrows)continue;setTwinArrows(true);}
    pickups.splice(i,1);sfx('start');
-   labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(!lowGraphics)labels.push({x:player.x,y:ground-heroHeight-8,t:1,text:p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){const config=stages[stage];$('scenery').dataset.clock=stage+1;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d,c])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,c));dropPlan=planDrops(stage,balls);popCount=0;
@@ -111,7 +111,7 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;
- dpr=Math.min(devicePixelRatio||1,(lowGraphics?2/3:1)*(landscape?1920:1080)/r.width,(lowGraphics?2/3:1)*(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+ dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 function fire(){
  // A shot retains its slot until its own rope finishes retracting.
@@ -120,8 +120,8 @@ function fire(){
  shots.push({x:clamp(player.x+player.face*9.8,2,W-2),tip:ground-heroHeight+4,age:0});
  sfx('shot');
 }
-function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
-function pop(i){const b=balls[i];pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:b.c,angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
+function burst(x,y,c,n=12){if(lowGraphics)return;for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
+function pop(i){const b=balls[i];if(!lowGraphics)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:b.c,angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
  const kind=dropPlan.get(++popCount);
  if(kind)pickups.push({kind,x:clamp(b.x,pickupRadius,W-pickupRadius),y:Math.min(b.y,ground-pickupRadius),dy:0,groundTime:0});
  balls.splice(i,1);
@@ -170,17 +170,23 @@ function step(dt){tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age
 function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  if(!lowGraphics)drawHarborLife();
  if(mode==='ready')return;
- for(const b of balls)drawBallShadow(b);
+ if(!lowGraphics)for(const b of balls)drawBallShadow(b);
  for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
  for(const b of balls)drawBall(b);
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
    const d=pickupRadius*2,x=p.x-pickupRadius,y=p.y-pickupRadius;
-   ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
+   ctx.save();if(!lowGraphics&&p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
    const icon=p.kind==='shield'?auraIcon:p.kind==='speed'?bootsIcon:upgradeIcon;
    ctx.fillStyle='#ffca60';ctx.fillRect(x-1,y-1,d+2,d+2);ctx.fillStyle='#271d2a';ctx.fillRect(x,y,d,d);
    if(icon.naturalWidth)ctx.drawImage(icon,x,y,d,d);ctx.restore();
+ }
+ if(lowGraphics){
+   // Essential state stays legible without cycling animation frames.
+   if(shield&&auraIcon.naturalWidth)ctx.drawImage(auraIcon,player.x-18,ground-54,36,55);
+   if(lives>0||mode==='knockout')drawPlayer(player.x,player.face,false,0,0,0,shield,mode==='clear'?1:0,0);
+   return;
  }
  if(shield)drawShieldLayer(player,false);
  if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
@@ -192,7 +198,7 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
 }
 let last=performance.now();function loop(now){const elapsed=Math.max((now-last)/1000,0);last=now;advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
- // fractional deadline so a 60 Hz display averages 45 rather than 30 FPS.
+ // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now))draw();
  requestAnimationFrame(loop);}
 resize();loadStage();setMode('ready');requestAnimationFrame(loop);

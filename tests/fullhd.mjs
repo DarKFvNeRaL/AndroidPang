@@ -23,11 +23,17 @@ try {
   await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-sound'),false);
   await p.click('#options-done');await p.click('#primary');
   await p.evaluate(()=>{
-    const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width>1280||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
+    const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==1080||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
-      if(frames!==90)throw Error('45 FPS scheduler at '+hz+' Hz: '+frames);
+      if(frames!==120)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
     }nextRender=0;
+    const old=drawPlayer;let pose;drawPlayer=(...args)=>{pose=args;};
+    try{player.moving=true;player.turn=1;draw();}finally{drawPlayer=old;}
+    if(!pose||pose[2]||pose[3]||pose[4]||pose[5])throw Error('animated low setting hero');
+    balls=[newBall(80,100,3,1,2)];pop(0);burst(80,100,'#fff');
+    if(pops.length||bits.length||labels.length||balls.length!==2)throw Error('low setting split effects');
+    loadStage();
   });
   await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.click('#options-done');await p.click('#primary');
   await p.click("#fullscreen");
