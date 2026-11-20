@@ -163,6 +163,10 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Normal display scheduler requests up to 100 presentations/sec; low graphics retains its 60 target. Physics still advances independently. Brick bounce rejects out-of-row bricks before horizontal geometry work; stair treads and both cable finishes are cached. Sampled actual draw calls separately from rAF frequency in the benchmark. Final 1080p/24-ball headless Chromium unlocked: 81.09 paints/s at 91.11 rAF/s over 600 callbacks. No claim of sustained 100 or on-device performance.
 - Rebuilt/compared single HTML, browser ZIP, APK web assets; test APK v2/v3 verified. Extracted suite passed including stage-2 climb from both sides/landing/shot/descent, destruction of every breakable across all ten maps at 186/714/1000 world widths, silver/gold slots, brick scoring, timed 3-gull cap and expiry, simulated 60/100/120/144 Hz presentation cadence. The exhaustive reachability check initially found a hidden portrait-stage-9 muzzle-offset issue, corrected with the narrower deck stance. Playtest stair button discoverability, late-stage congestion and high-refresh Android frame pacing.
 
+### 2026-11-20 · Campaign-wide blocked-brick verification (test only)
+- Re-ran the extracted browser ZIP from `c2ff2b7`. Strengthened the permanent regression to check 15 playfield widths × all 10 stages, from tall portrait to ultrawide. It now discovers usable platforms by invoking the climb and landing logic instead of assuming every planned staircase is reachable, then launches arrows from legal floor/platform positions and destroys breakables via their first actual brick contact. Moving enemies are excluded to isolate permanent layout obstructions.
+- All 150 layout/width combinations cleared every breakable; full browser suite passed with a shortened performance sample. No gameplay or artifact change needed; existing APK/ZIP remain current.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

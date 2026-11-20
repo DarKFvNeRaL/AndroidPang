@@ -251,17 +251,30 @@ try {
   });
   await p.evaluate(()=>{
     const original=W;
-    for(const width of [186,714,1000])for(stage=0;stage<10;stage++){
-      W=width;loadStage();balls=[];gulls=[];
-      // From an actual legal standing position (including the muzzle offset),
-      // repeatedly shoot whichever breakable the real collision routine sees.
-      const stands=[{u:.5,y:ground+3,w:W},...stairDecks.map(p=>({...p,w:brickWidth(p)}))];
+    // 402-unit world height; cover tall phones, tablets, the reported screenshot,
+    // landscape HD and ultrawide. Don't assume every planned stair is usable.
+    for(const width of [160,175,186,201,226,268,302,402,536,603,714,842,900,1000,1190])for(stage=0;stage<10;stage++){
+      W=width;loadStage();setMode('playing');balls=[];gulls=[];
+      const stands=[null];
+      const limits=deck=>deck?[Math.max(15,deck.u*W-brickWidth(deck)/2),Math.min(W-15,deck.u*W+brickWidth(deck)/2)]:[15,W-15];
+      for(const from of stands)for(const to of stairDecks)for(const side of [-1,1]){
+        const [lo,hi]=limits(from);player.x=clamp(edgeOf(to,side),lo,hi);player.deck=from;player.climb=null;player.feet=from?from.y-3:ground;
+        useStairs();while(player.climb)moveOnStairs(1/120);
+        if(player.deck&&!stands.includes(player.deck))stands.push(player.deck);
+      }
       while(bricks.some(b=>!b.large)){
         let found=false;
-        outer:for(const stand of stands)for(let x=Math.max(15,stand.u*W-stand.w/2);x<=Math.min(W-15,stand.u*W+stand.w/2);x+=1){for(const face of [-1,1]){
-          const hit=arrowContact({x:muzzleX(x,face,stand.large?stand:null),tip:0,base:stand.y-4});
-          if(hit&&!bricks[hit.i].large){bricks.splice(hit.i,1);found=true;break outer;}
-        }}if(!found)throw Error('unreachable breakable: '+width+' stage '+(stage+1));
+        outer:for(const deck of stands){const [lo,hi]=limits(deck);player.deck=deck;player.feet=deck?deck.y-3:ground;
+          for(let x=lo;x<=hi;x+=1)for(const face of [-1,1]){
+            const hit=arrowContact({x:muzzleX(x,face,deck),tip:0,base:player.feet-1});
+            if(!hit||bricks[hit.i].large)continue;
+            // Confirm the predicted opening with a real launch and its first impact.
+            player.x=x;player.face=face;fire();const shot=shots.pop();let actual;
+            do{actual=arrowContact(shot);shot.tip-=540/120;}while(!actual&&shot.tip>=-45);
+            if(actual?.kind!=='brick'||bricks[actual.i].large)throw Error('invalid firing lane');
+            hitBrick(actual.i);found=true;break outer;
+          }
+        }if(!found)throw Error('unreachable breakable: '+width+' stage '+(stage+1));
       }
     }W=original;stage=0;loadStage();
   });
