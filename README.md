@@ -20,7 +20,7 @@ Game Over, Game Paused and Stage Clear use baked extruded neon letters; reduced 
 
 The main menu has a gold Start button like Resume. Quit game, below Options, asks for confirmation before closing the Android activity. In browsers that cannot close their own tab, it silences the game and shows a close-tab message. The HUD floats over the harbor without a shaded strip. All seagull drops fall at half their previous velocity; expiry and non-gull loot are unchanged.
 
-The 64-frame, 25 fps animated title mascot is available as `Pop-Panic-title-hero.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for low graphics and reduced motion. The sculpted-look portrait casts a soft shadow on the badge; its rounded gold rim reflects two studio lights. These effects are baked, not rendered on the phone. Rebuild from `art/title-hero/sculpt.png` with `tools/title_mascot.py` (Pillow and NumPy).
+The 64-frame, 25 fps animated title mascot is available as `Pop-Panic-title-hero.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for low graphics and reduced motion. The inked hero wears the same tether launcher as the gameplay model instead of a side pouch. The sculpted-look portrait casts a soft shadow on the badge; its rounded gold rim reflects two studio lights. These effects are baked, not rendered on the phone. Rebuild from `art/title-hero/sculpt.png` with `tools/title_mascot.py` (Pillow, NumPy and Node.js).
 
 ## Art and preview
 
