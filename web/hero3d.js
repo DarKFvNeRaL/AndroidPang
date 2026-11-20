@@ -35,6 +35,11 @@ const heroModel=(()=>{
   solid(body,skin,0,29,0,[[0,2,2],[3,2.2,2.2]]);
   const portrait={tex:0,uv:([x,y])=>[.5+x/11.6,(3.7-y)/8.5]};
   solid(head,skin,0,0,0,[[-4.8,1.7,2.5,0,1],[-4,3.25,3.65,0,.6],[-2.55,4.7,4.35,0,.35],[-.5,5.65,4.75],[1.65,5.8,4.7],[3.7,5.35,4.1]],24,[portrait,null]);
+  // Raised comic splat with a hanging drip; sits on the same cheek as the UV smear.
+  const stainStart=polys.length;
+  for(const [x,y,z,w,h,d] of [[1.6,-.7,4.6,2.9,1.4,.65],[3.6,-1.75,3.8,1.15,1.8,.65],[-1.65,-1.4,4.45,.85,.68,.55],[2.9,.85,4.2,.8,.58,.5]])
+    solid(head,'#714022',x,y,z,[[-h,.38*w,d*.42],[0,w,d],[h,.55*w,d*.64]],7);
+  for(const f of polys.slice(stainStart))f.stain=true;
   for(const side of [-1,1])gem(head,skin,side*5.45,-.8,0,1,1.5,1);
   gem(head,'#65353d',0,.5,-2.6,5.15,3.6,2.85);
   gem(head,'#f3ad80',0,-2.2,4.55,.35,.43,.37);
@@ -111,7 +116,7 @@ const heroModel=(()=>{
 // Index shared vertices once. A tiny depth buffer handles overlapping hands,
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
 const meshPoints=[], pointIds=new Map(),texUV=[];
-const facets=heroModel.polys.map(f=>({shoe:f.shoe,peace:f.peace,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
+const facets=heroModel.polys.map(f=>({shoe:f.shoe,stain:f.stain,peace:f.peace,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
   const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(127,Math.max(0,n*127))):[0,0]));}return pointIds.get(key);
 })}));
 // Average the adjacent side normals once in bind space. Keep hard caps,
@@ -167,7 +172,7 @@ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
 }
 return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=action===1?Math.PI:action===2?.33:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.69*s;ang[knee]=.16+.74*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
@@ -227,7 +232,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
-  for(const {ids,color,smooth,tex,peace,shoe} of facets){if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
+  for(const {ids,color,smooth,tex,peace,shoe,stain} of facets){if(stain&&!jammed)continue;if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
     const ux=(v[b]-v[a])/scale,uy=(v[a+1]-v[b+1])/scale,uz=v[b+2]-v[a+2];
     const vx=(v[c]-v[a])/scale,vy=(v[a+1]-v[c+1])/scale,vz=v[c+2]-v[a+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;

@@ -85,18 +85,26 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
    const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
      rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,wood:p.wood,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
    burst(p.u*W,p.y,'#dfb692',5);
- }sfx('pop');
+ }sfx('wood');
  dropSourceLoot('brick',p.u*W,p.y);
 }
 // Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
 // never per draw; long decks keep their steel bands across all species.
 const woodShades=[['#f4ca8d','#c38e52','#815133'],['#edb474','#c07d3d','#7c4829'],['#d9a464','#9f6b3c','#694328'],['#ce8958','#a45b36','#683b28'],['#c47c56','#924a36','#5c3027'],['#aa7c58','#75513a','#483024']];
 const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
+ // Ebonized load-bearing timber vs. pale split sapwood. Steel bands are intact.
+ if(large){light=['#514033','#49392c','#463427','#50392a','#443228','#403027'][k];mid='#2a201b';dark='#180f0d';}
+ else {light=['#ffdfa6','#f7d499','#ffe1ac','#f5cb8f','#f0c897','#edc294'][k];mid=['#d8a05e','#d39854','#c69259','#d2935c','#cc8b5a','#c29267'][k];}
  const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;
  g.fillStyle=dark;g.fillRect(0,1,w,23);const grad=g.createLinearGradient(0,1,0,22);
  grad.addColorStop(0,light);grad.addColorStop(.27,mid);grad.addColorStop(.84,mid);grad.addColorStop(1,dark);g.fillStyle=grad;g.fillRect(1,1,w-2,20);
- g.lineWidth=.85;for(let j=0;j<7;j++){g.beginPath();g.strokeStyle=j%2?'#fff0bd60':'#3c221e70';for(let x=1;x<w;x+=2){const y=2+j*2.8+Math.sin(x*.062+k+j)*1.15+Math.sin(x*.17+j)*.45;x===1?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
+ g.lineWidth=.85;for(let j=0;j<7;j++){g.beginPath();g.strokeStyle=large?(j%2?'#80644346':'#19110f66'):(j%2?'#ffeac788':'#824f2f85');for(let x=1;x<w;x+=2){const y=2+j*2.8+Math.sin(x*.062+k+j)*1.15+Math.sin(x*.17+j)*.45;x===1?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
  for(let x=18+k*3;x<w-8;x+=74){g.strokeStyle=dark;g.beginPath();g.ellipse(x,11,6,1.7,-.11,0,Math.PI*2);g.stroke();}
+ if(!large){ // Split end grain: a dark fissure and a chipped, sunlit lip.
+   for(const [x,mirror] of [[8+k*2,1],[w-3-k,-1]]){
+     g.save();g.translate(x,0);g.scale(mirror,1);const crack=new Path2D('M0 2L6 8 3 12 13 18 7 17 0 12 3 8Z M4 12L-1 18 1 12Z');
+     g.fillStyle='#593726';g.fill(crack);g.strokeStyle='#ffe2ae';g.lineWidth=1.3;g.beginPath();g.moveTo(0,2);g.lineTo(4,8);g.lineTo(1,12);g.lineTo(9,17);g.stroke();g.restore();}
+ }
  if(large)for(const x of [5,w/2,w-11]){g.fillStyle='#394752';g.fillRect(x,1,7,21);g.fillStyle='#d1c9b8';g.fillRect(x+2,4,2,2);g.fillRect(x+2,15,2,2);}
  return c;
 }));

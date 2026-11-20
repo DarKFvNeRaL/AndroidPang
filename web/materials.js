@@ -38,7 +38,7 @@ function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;
 function drawBall(b,warning) {
   const color=visibleBallColor(b);
   // Lighting and reflection were baked at the original 160px sampling size.
-  ctx.globalAlpha=.86;
+  ctx.globalAlpha=.97;
   if(ballArt.naturalWidth)ctx.drawImage(ballTile(color),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
   else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
   ctx.globalAlpha=1;

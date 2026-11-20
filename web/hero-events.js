@@ -69,7 +69,7 @@ function beginStage(){const fromTitle=mode==='ready';setMode('countdown');if(fro
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
- if(left<=1e-9){setMode('playing');return;}
+ if(left<=1e-9){ballStartHold=1;setMode('playing');return;}
  const n=String(Math.ceil(left));if($('headline').textContent!==n)$('headline').textContent=n;
 }
 function advanceCheer(dt){

@@ -92,7 +92,7 @@ try {
     if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
-    if(sizes.join()!=='4.60275,17,26,43.7')throw Error('size tiers');
+    if(sizes[3]!==43.7||sizes.slice(0,3).some((r,i)=>r!==sizes[i+1]/2))throw Error('size tiers');
     for(let k=0;k<4;k++){
       const b=newBall(50,ground-sizes[k]-.1,k,1,0,80);
       moveBall(b,1/240);
@@ -319,6 +319,8 @@ try {
       stage=5;time=40;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||!pup||score!==before+250)throw Error('dog ate wrong ball or score');const visitor=pup;advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
+      balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
+      if(balls.length!==1||balls[0].k!==1||pup.lift<25)throw Error('midair tiny bite');
     }finally{Math.random=rng;stage=0;loadStage();}
   });
   await p.evaluate(()=>{
@@ -326,7 +328,7 @@ try {
     const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,clientX:x,clientY:area.getBoundingClientRect().top+area.clientHeight/2+y-200,button:0}));
     const rect=area.getBoundingClientRect();if(Math.abs(field.getBoundingClientRect().bottom-rect.top)>1||rect.height<48)throw Error('strip overlaps arena');
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:99,clientX:rect.right-20,clientY:rect.top-20,button:0}));
-    if(shots.length||analog.touches.size)throw Error('playfield touch claimed by strip');
+    if(shots.length!==1||analog.touches.size)throw Error('right field tap');shots=[];
     send('pointerdown',1,210,200);
     for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
@@ -374,6 +376,8 @@ try {
   await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(30,120,2,0,1)];
     fire();const tip=shots[0].tip;step(.05);if(Math.abs(tip-shots[0].tip-17.28)>.00001)throw Error('arrow flight speed');shots=[];
+    beginStage();advanceCountdown(3);const heldBall=balls[0],startX=heldBall.x,startY=heldBall.y;step(.5);setMode('paused');step(.3);setMode('playing');step(.5);
+    if(heldBall.x!==startX||heldBall.y!==startY||ballStartHold>0)throw Error('opening ball hold');step(.01);if(heldBall.x===startX)throw Error('ball never released');
     // Even the last few pixels off a stair or low ledge use the fall pose.
     player.feet=ground-3;player.climb={deck:{y:100},side:1};held.left.add('drop');moveOnStairs(.01);releaseAll();if(!player.falling||player.climb)throw Error('low stair fall');
     moveOnStairs(.2);if(player.falling||player.feet!==ground)throw Error('fall landing');
@@ -455,6 +459,7 @@ try {
     return {counts,paces,fastest:198*paces[9]};
   });
   assert.deepEqual(campaign.counts,[1,2,3,4,5,6,7,8,9,10]);
+  assert.equal(campaign.paces[0],.56);assert.equal(campaign.paces[9],.8525);
   assert.ok(campaign.paces.every((v,i,a)=>!i||v>a[i-1]));assert.ok(campaign.fastest<190);
   await p.evaluate(async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
