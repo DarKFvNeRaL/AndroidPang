@@ -6,52 +6,47 @@ const heroHeight=45;
 const heroModel=(()=>{
   const bones=[], polys=[], palette=new Map();
   function bone(parent,x,y,z){bones.push({parent,x,y,z});return bones.length-1;}
-  function face(b,hex,vertices,smooth=false){
+  function face(b,hex,vertices,smooth=false,paint=null){
     if(!palette.has(hex))palette.set(hex,[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
-    polys.push({b,color:palette.get(hex),vertices,smooth});
+    polys.push({b,color:palette.get(hex),vertices,smooth,paint});
   }
   // Elliptical cross-sections; offsets in rings allow asymmetric hair tips,
   // the projecting toe box, and a tapered jaw instead of flat painted sprites.
-  function solid(b,color,x,y,z,rings,n=14){
+  function solid(b,color,x,y,z,rings,n=14,paint=null){
     const rows=rings.map(([h,w,d,ox=0,oz=0])=>Array.from({length:n},(_,i)=>{
       const a=(i+.5)*2*Math.PI/n;return [x+ox+w*Math.sin(a),y+h,z+oz+d*Math.cos(a)];}));
     face(b,color,[...rows[0]].reverse());
     for(let j=1;j<rows.length;j++)for(let i=0;i<n;i++){
-      const k=(i+1)%n;face(b,color,[rows[j-1][i],rows[j-1][k],rows[j][k],rows[j][i]],n>=8);
+      const k=(i+1)%n;const front=Math.cos((i+1)*2*Math.PI/n)>=0;
+      face(b,color,[rows[j-1][i],rows[j-1][k],rows[j][k],rows[j][i]],n>=8,paint&&paint[front?0:1]);
     }face(b,color,rows[rows.length-1]);
   }
   function gem(b,col,x,y,z,w,h,d){solid(b,col,x,y,z,[[-h,w*.55,d*.55],[0,w,d],[h,w*.62,d*.62]]);}
   const body=bone(-1,0,0,0),head=bone(body,0,35,0),legs=[],arms=[];
   const navy='#273952',red='#e6424a',blue='#175eac',gold='#ffc944',skin='#ffb888';
-  solid(body,blue,0,16,0,[[0,4.2,3],[2,5.3,3.5],[10,6,3.8],[14,4.4,3.1]]);
-  solid(body,red,0,17,0,[[0,5.1,3.5],[1.6,5.3,3.6]]);
-  // Front zip panels and asymmetric chest crest; reverse has a raised hood
-  // and diagonal satchel strap, distinct even at full rear rotation.
-  face(body,red,[[-4.8,28,2.3],[0,28.8,3.8],[0,18,3.6],[-2.8,18,3.1]]);
-  face(body,'#fff2cd',[[.4,18,3.65],[.75,18,3.65],[.75,28.3,3.9],[.4,28.3,3.9]]);
-  gem(body,'#253d66',3,26.8,3.35,1.6,1.7,.53);
-  gem(body,gold,3,26.8,3.7,1.18,1.3,.48);
+  const jacket=(tex,direction)=>({tex,uv:([x,y])=>[.5+direction*x/12,(30-y)/13]});
+  solid(body,blue,0,16,0,[[0,4.3,3],[1.5,5.2,3.3],[6,5.35,3.7],[11,6.2,3.95],[14,4.5,3.1]],20,[jacket(1,1),jacket(2,-1)]);
+  solid(body,red,0,16.5,0,[[0,4.8,3.2],[1,5.2,3.5]]);
   face(body,'#ece9d7',[[-3,23,-3.55],[0,24.5,-3.8],[2.5,23.5,-3.65],[-.4,22,-3.8]]);
   gem(body,'#ac253b',0,28.7,-2,5.5,3.4,3.1);
   for(const z of [-1,1]) face(body,'#ab784a',[[-4.9,18,z*2.8],[-3.8,17.9,z*3.4],[4,29,z*3.1],[2.9,29.3,z*3.6]]);
   gem(body,'#b98851',-4.8,18,-1.8,2.4,2.7,1.7);
   solid(body,skin,0,29,0,[[0,2,2],[3,2.2,2.2]]);
-  solid(head,skin,0,0,0,[[-4.4,2.4,3.2,0,.4],[-2.7,4.8,4.4],[1.8,5.3,4.6],[4.1,4.3,3.6]],20);
-  for(const side of [-1,1]){
-    gem(head,skin,side*5,-.4,0,1.1,1.6,1.1);
-    gem(head,'#fff6df',side*2.1,-.2,4.12,1.35,1.2,.5);
-    gem(head,'#2081b5',side*2.12,-.2,4.58,.72,.92,.35);
-    gem(head,'#20263a',side*2.12,-.1,4.86,.35,.62,.15);
-    gem(head,'#fffce3',side*2.12-.17,.22,5,.16,.2,.09);
-    face(head,'#5b3034',[[side*1,.94,4.6],[side*3.15,1.42,3.91],[side*3.15,1.15,3.98],[side*1,.64,4.63]]);
-  }
-  face(head,'#7e4747',[[-.8,-2.55,4.26],[.85,-2.4,4.26],[.6,-2.7,4.26],[-.6,-2.8,4.26]]);
+  const portrait={tex:0,uv:([x,y])=>[.5+x/11.6,(3.7-y)/8.5]};
+  solid(head,skin,0,0,0,[[-4.8,1.7,2.5,0,1],[-4,3.25,3.65,0,.6],[-2.55,4.7,4.35,0,.35],[-.5,5.65,4.75],[1.65,5.8,4.7],[3.7,5.35,4.1]],24,[portrait,null]);
+  for(const side of [-1,1])gem(head,skin,side*5.45,-.8,0,1,1.5,1);
   gem(head,'#65353d',0,.5,-2.6,5.15,3.6,2.85);
-  gem(head,'#ef9c70',0,-1.3,4.35,.8,.75,1);
-  solid(head,'#66343b',0,0,-.55,[[.9,5.5,5],[4.5,5.7,4.8],[6.6,3.5,3.3]],18);
+  gem(head,'#f3ad80',0,-2.2,4.55,.35,.43,.37);
+  solid(head,'#66343b',0,0,-.55,[[2.9,5.9,4.95],[4.5,6,4.95],[6.1,4.8,4],[7.1,2.4,1.9]],20,[{tex:3,uv:([x,y])=>[.5+x/12,(7.1-y)/4.2]},null]);
   // An irregular crown of swept locks; the lower fringe frames the eyes.
   for(const [x,y,z,dx,dy,dz] of [[-4,3,2,-2,3,-1],[3,3,-2,3,3,-2],[0,5,-1,2,4,-2],[-2,5,1,-1,3,0],[0,3,3.5,-1,-3,1],[3,3,2.8,1,-3,1],[-4,2,-2,-2,-2,-1]]){
-    solid(head,'#743c40',x,y,z,[[0,2.9,2.3],[dy,.12,.12,dx,dz]],5);
+    solid(head,'#713b3d',x,y+.8,z,[[0,2.9,2.2],[dy*.55,1.65,1.45,dx*.42,dz*.35],[dy,.12,.12,dx,dz]],7);
+  }
+  // Layered sideburns and curved locks break up the straight hairline at
+  // profile/rear angles, where a painted face alone adds little detail.
+  for(const side of [-1,1]){
+    solid(head,'#603139',side*4.75,2.4,.95,[[0,1.5,2.5],[-1.9,1.2,1.6,side*.45,.35],[-3.7,.1,.15,side*.65,.8]],7);
+    solid(head,'#814449',side*3.8,4.2,-2.25,[[0,2.2,2.1],[.6,1.7,1.6,side*1.1,-1.1],[.9,.12,.12,side*3,-2.7]],7);
   }
   for(const side of [-1,1]){
     const hip=bone(body,side*2.8,17.6,0),knee=bone(hip,0,-7.2,0),ankle=bone(knee,0,-7,0);legs.push([hip,knee,ankle]);
@@ -64,12 +59,21 @@ const heroModel=(()=>{
     const shoulder=bone(body,side*5.5,28,.1),elbow=bone(shoulder,side*.7,-4.8,0),hand=bone(elbow,0,-4.3,0);arms.push([shoulder,elbow,hand]);
     solid(shoulder,red,0,0,0,[[-5.3,2,2.2],[-1,2.6,2.6],[.8,1.9,2]]);
     solid(elbow,red,0,0,0,[[-3.4,1.7,1.8],[-.7,2.2,2.2],[.6,1.9,2]]);
-    gem(hand,'#26384d',0,0,0,1.65,1.75,1.6);gem(hand,gold,0,1.1,0,1.7,.55,1.7);
+    gem(hand,'#243446',0,0,0,1.85,1.65,1.7);gem(hand,'#de956e',-.65,-.3,-1.26,.95,.66,.48);gem(hand,gold,0,1.1,0,1.7,.55,1.7);
   }
-  const grip=bone(arms[0][2],-1.4,0,.6);
-  solid(grip,'#9ab4c9',0,0,0,[[-3,.62,.62],[6,.62,.62]]);
-  solid(grip,blue,0,0,0,[[1,.98,.98],[4,.98,.98]]);
-  solid(grip,gold,0,6,0,[[0,1.65,1.05],[3,.12,.12]],4);
+  // A chunky enamel arcade launcher. The lower grip and forward shroud
+  // have separate hand anchors; the orange split-prong tip stays vertical.
+  const grip=bone(arms[0][2],0,0,0);
+  solid(grip,'#28405b',0,0,0,[[-5,1.5,1.7,2,0],[-2,2.4,2.15,.8,0],[1,2.25,2],[3,1.7,1.65]]);
+  // The rear grip sits in the trigger palm; the support glove wraps the
+  // outside of the bright shroud. Keep the knuckles readable from the back.
+  solid(grip,'#394258',2,-5.4,0,[[-.8,.85,1.1],[1.7,1.12,1.15]]);
+  solid(grip,'#243646',-.5,0,-1.42,[[-1.1,1.7,.88],[.95,1.7,.88]]);
+  for(const y of [-.55,.35])gem(grip,'#d69a77',-.75,y,-2.07,.9,.28,.22);
+  solid(grip,'#338bc1',0,0,0,[[1,2.25,2.2],[3,2.35,2.15],[4,1.6,1.5]]);
+  solid(grip,'#b9d2dd',0,0,0,[[3.8,1.22,1.22],[7,1.22,1.22]]);
+  solid(grip,gold,0,0,0,[[6.5,1.65,1.65],[7.5,1.65,1.65]]);
+  solid(grip,'#ff913a',0,7,0,[[0,1.45,1.1],[3,.12,.12]],4);
   return {bones,polys,legs,arms,head,grip};
 })();
 
@@ -79,9 +83,9 @@ const heroShadow=document.createElement('canvas'),shadowCtx=heroShadow.getContex
 const resolvedHero=document.createElement('canvas'),resolveCtx=resolvedHero.getContext('2d');
 // Index shared vertices once. A tiny depth buffer handles overlapping hands,
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
-const meshPoints=[], pointIds=new Map();
-const facets=heroModel.polys.map(f=>({color:f.color,smooth:f.smooth,ids:f.vertices.map(p=>{
-  const key=[f.b,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);}return pointIds.get(key);
+const meshPoints=[], pointIds=new Map(),texUV=[];
+const facets=heroModel.polys.map(f=>({color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
+  const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(127,Math.max(0,n*127))):[0,0]));}return pointIds.get(key);
 })}));
 // Average the adjacent side normals once in bind space. Keep hard caps,
 // fabric decals and the swept hair tips sharp; shade rounded parts per vertex.
@@ -104,27 +108,40 @@ function setHeroResolution(){
   resolved=resolveCtx.createImageData(bw/3,bh/3);mask=shadowCtx.createImageData(bw/3,bh/3);
   rgba=new Uint8ClampedArray(bw*bh*4);depthBuffer=new Float32Array(bw*bh);
 }
-function rasterTri(i,j,k,r,g,b,si,sj,sk,light){
+function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
+  const tu=texUV[i*2],tv=texUV[i*2+1],du=texUV[j*2]-tu,dv=texUV[j*2+1]-tv,eu=texUV[k*2]-tu,ev=texUV[k*2+1]-tv;
   i*=3;j*=3;k*=3;const v=projected;
   const x=v[i],y=v[i+1],ax=v[j]-x,ay=v[j+1]-y,bx=v[k]-x,by=v[k+1]-y;
   const det=ax*by-ay*bx;if(Math.abs(det)<.01)return;
   const xmin=Math.max(0,Math.floor(Math.min(x,v[j],v[k]))),xmax=Math.min(bw-1,Math.ceil(Math.max(x,v[j],v[k])));
   const ymin=Math.max(0,Math.floor(Math.min(y,v[j+1],v[k+1]))),ymax=Math.min(bh-1,Math.ceil(Math.max(y,v[j+1],v[k+1])));
   const iu=by/det,iv=-ay/det,dz1=v[j+2]-v[i+2],dz2=v[k+2]-v[i+2];
+  const ds1=sj-si,ds2=sk-si, stepZ=iu*dz1+iv*dz2,stepS=iu*ds1+iv*ds2;
+  const stepU=iu*du+iv*eu,stepV=iu*dv+iv*ev,lr=light[0]*.035,lg=light[1]*.035,lb=light[2]*.035;
   for(let sy=ymin;sy<=ymax;sy++){
     let u=((xmin+.5-x)*by-(sy+.5-y)*bx)/det,w=(ax*(sy+.5-y)-ay*(xmin+.5-x))/det;
-    for(let sx=xmin;sx<=xmax;sx++,u+=iu,w+=iv){if(u<0||w<0||u+w>1)continue;
-      const n=sy*bw+sx,z=v[i+2]+u*dz1+w*dz2;if(z<depthBuffer[n])continue;
-      depthBuffer[n]=z;const o=n*4;const sh=si+u*(sj-si)+w*(sk-si);rgba[o]=r*sh+light[0]*.035;rgba[o+1]=g*sh+light[1]*.035;rgba[o+2]=b*sh+light[2]*.035;rgba[o+3]=255;
+    // Skip the empty ends of the bounding box. Each triangle covers one
+    // contiguous span per row, with depth, paint and light linear along it.
+    let sx=xmin;for(;sx<=xmax && (u<0||w<0||u+w>1);sx++,u+=iu,w+=iv){}
+    let z=v[i+2]+u*dz1+w*dz2,sh=si+u*ds1+w*ds2,tx=tu+u*du+w*eu,ty=tv+u*dv+w*ev;
+    for(let n=sy*bw+sx;sx<=xmax&&u>=0&&w>=0&&u+w<=1;sx++,n++,u+=iu,w+=iv,z+=stepZ,sh+=stepS,tx+=stepU,ty+=stepV){
+      if(z<depthBuffer[n])continue;depthBuffer[n]=z;
+      if(tex){const px=3*((((ty+.5)|0)<<7)+((tx+.5)|0));r=tex[px];g=tex[px+1];b=tex[px+2];}
+      const o=n*4;rgba[o]=r*sh+lr;rgba[o+1]=g*sh+lg;rgba[o+2]=b*sh+lb;rgba[o+3]=255;
     }
   }
 }
-let heroPoseKey='';
-function renderHero(facing,turn,phase,moving){
-  const p=moving?Math.round(phase*8)/8:0, t=Math.round(turn*32)/32;
+let heroPoseKey='', recentPoseCost=0, lastPoseTime=-1;
+function renderHero(facing,turn,phase,moving,kick){
+  const p=moving?(Math.round(phase*4)%32)/4:0, t=Math.round(turn*24)/24;
   setHeroResolution();
-  const key=[scale,stage,facing,t,p,moving].join(':');if(key===heroPoseKey)return resolvedHero;heroPoseKey=key;
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=.58+(Math.PI-.58)*t+(moving?.07*wave:0);
+  // If the software renderer exceeds its frame budget, keep the full HD
+  // surface and composite it between pose updates instead of dropping detail.
+  const now=performance.now();
+  const key=[scale,stage,facing,t,p,moving,kick].join(':');if(key===heroPoseKey)return resolvedHero;
+  if(recentPoseCost>10 && now-lastPoseTime<30 && heroPoseKey.startsWith(scale+':'+stage+':'))return resolvedHero;
+  heroPoseKey=key;lastPoseTime=now;
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=.36+(2.40-.36)*t+(moving?.07*wave:0);
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.73*s;ang[knee]=.87*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
@@ -135,23 +152,37 @@ function renderHero(facing,turn,phase,moving){
   for(const b of m.bones){const j=joints[b.parent],i=joints.length;
     const a=(j?j.a:0)+ang[i];joints.push({a,c:Math.cos(a),s:Math.sin(a),x:(j?j.x:0)+b.x,
       y:j?j.y+b.y*j.c-b.z*j.s:(moving?.85*Math.abs(wave):0),z:j?j.z+b.y*j.s+b.z*j.c:0});}
+  // Aim targets in model space. Blend from the normal swing to a two-handed
+  // brace. Orient and stretch each sleeve between its actual joint endpoints.
+  const mix=(a,b)=>a+t*(b-a);
+  for(let i=0;i<2;i++){
+    const [sh,el,wr]=m.arms[i].map(n=>joints[n]);
+    const aimEl=i?[3.0,23.8,5.2]:[-9.6,27.3,1.7];
+    const aimWr=i?[-5.45,26.9,5.65]:[-8.25,32.1,4.8];
+    for(const [node,target] of [[el,aimEl],[wr,aimWr]]){
+      node.x=mix(node.x,target[0]);node.y=mix(node.y,target[1]-kick*1.4);node.z=mix(node.z,target[2]);}
+    for(const [node,end,length] of [[sh,el,4.8],[el,wr,4.3]]){
+      node.lean=(node.x-end.x)/length;node.c=(node.y-end.y)/length;node.s=(node.z-end.z)/length;
+    }
+  }
+  const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;
   const cy=Math.cos(yaw),sy=Math.sin(yaw),light=channels(harborSkies[stage]);
   let minX=bw,maxX=0;
   for(let i=0;i<meshPoints.length;i++){
-    const [bi,u,v,w]=meshPoints[i],j=joints[bi],x=j.x+u,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
+    const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
     const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=48*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
     minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);
     const n=i*3,nx=normals[n],ny=normals[n+1]*j.c-normals[n+2]*j.s,nz=normals[n+1]*j.s+normals[n+2]*j.c;
     diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
-  for(const {ids,color,smooth} of facets){const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
+  for(const {ids,color,smooth,tex} of facets){const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
     const ux=(v[b]-v[a])/scale,uy=(v[a+1]-v[b+1])/scale,uz=v[b+2]-v[a+2];
     const vx=(v[c]-v[a])/scale,vy=(v[a+1]-v[c+1])/scale,vz=v[c+2]-v[a+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     if(smooth && nz*facing<=0)continue;
     const shade=.68+.35*Math.max(0,Math.sign(nz)*(-.4*nx+.75*ny+.52*nz)/(Math.hypot(nx,ny,nz)||1));
-    for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light);
+    for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light,tex);
   }
   const d=Math.max(1,Math.round(scale*.27));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
@@ -171,10 +202,12 @@ function renderHero(facing,turn,phase,moving){
     out[n+3]=silhouette[n+3]=count*255/9;
     silhouette[n]=39;silhouette[n+1]=34;silhouette[n+2]=60;
   }
-  resolveCtx.putImageData(resolved,0,0);shadowCtx.putImageData(mask,0,0);return resolvedHero;
+  resolveCtx.putImageData(resolved,0,0);shadowCtx.putImageData(mask,0,0);
+  recentPoseCost=.8*recentPoseCost+.2*(performance.now()-now);
+  return resolvedHero;
 }
-function drawPlayer(x,facing,moving,turn=0,phase=0){
-  const frame=renderHero(facing,turn,phase,moving);
+function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0){
+  const frame=renderHero(facing,turn,phase,moving,Math.round(kick*6)/6);
   ctx.save();ctx.translate(x,ground);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
   ctx.drawImage(heroShadow,-19,-48,38,50);ctx.restore();
   drawGroundShade(x,ground,10,2.7,.59);

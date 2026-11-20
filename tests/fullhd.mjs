@@ -54,6 +54,19 @@ try {
     if(shots.length || !reels.length) throw Error('missing reel');
     fire();if(shots.length!==1)throw Error('reel blocked fire');
   });
+  await p.evaluate(()=>{
+    loadStage();setMode('playing');balls=[newBall(35,80,0,0,0)];
+    held.fire.add('test');for(let i=0;i<64;i++)step(1/120);
+    if(shots.length!==3)throw Error('held fire did not launch three overlapping harpoons');
+    held.fire.clear();for(let i=0;i<150;i++)step(1/120);
+    if(shots.length||player.turn!==0)throw Error('release did not stop volley');
+    const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
+    const start=ball.x;let lift=0;
+    for(let i=0;i<120;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
+    if(Math.abs(ball.x-start-ball.dx*.9)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
+  });
+  const before=await p.evaluate(()=>shipX(bayTime));await p.waitForTimeout(650);
+  assert.ok(await p.evaluate(()=>shipX(bayTime))-before>2, 'sailboat must visibly cross the bay');
   await p.waitForFunction(() => player.turn === 0, null, { timeout: 15000 });
   console.log(
     await p.evaluate(async () => {
@@ -105,8 +118,14 @@ try {
     })),
   );
   await p.emulateMedia({ reducedMotion: 'reduce' });
+  await p.waitForFunction(()=>field.dataset.harborMotion==='off');
   assert.equal(await p.locator('.tide').isVisible(), false);
+  assert.equal(await p.evaluate(()=>field.dataset.harborMotion),'off');
   assert.equal(await p.locator('#coastal-art').isVisible(), true);
+  await p.locator('#help').click();
+  await p.locator('#harbor-motion').selectOption('on');
+  assert.equal(await p.evaluate(()=>field.dataset.harborMotion),'on');
+  await p.click('#got-it');
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

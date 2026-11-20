@@ -35,4 +35,6 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 @keyframes wind{0%{transform:skewY(-11deg) scaleX(.9)}45%{transform:skewY(7deg) scaleX(1)}100%{transform:skewY(-4deg) scaleX(.95)}}
 .field:not([data-mode="playing"]):not([data-mode="ready"]) .tide{visibility:hidden}
 .field:not([data-mode="playing"]):not([data-mode="ready"]) .cloth{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.harbor-view .tide{display:none}.sea-flag .cloth{animation:none}}
+
+.field[data-harbor-motion="off"] .tide{display:none}.field[data-harbor-motion="off"] .cloth{animation:none}
+.motion-option{display:flex;align-items:center;gap:12px;margin:12px 0;font-weight:600}.motion-option select{color:inherit;background:#232235;padding:.45em;border-radius:6px}
