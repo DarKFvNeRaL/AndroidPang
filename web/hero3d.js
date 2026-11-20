@@ -3,6 +3,7 @@
 // towards the viewer). Joint transforms are evaluated before lighting and depth
 // testing. No GPU/context requirement in the WebView or the offline export.
 const heroHeight=45;
+function makeHeroRenderer(heroPaint){
 const heroModel=(()=>{
   const bones=[], polys=[], palette=new Map();
   function bone(parent,x,y,z){bones.push({parent,x,y,z});return bones.length-1;}
@@ -79,8 +80,6 @@ const heroModel=(()=>{
 
 // Reuse the raster when the model is stationary. The source mesh, not an
 // atlas, supplies every intermediate yaw and joint pose.
-const heroShadow=document.createElement('canvas'),shadowCtx=heroShadow.getContext('2d');
-const resolvedHero=document.createElement('canvas'),resolveCtx=resolvedHero.getContext('2d');
 // Index shared vertices once. A tiny depth buffer handles overlapping hands,
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
 const meshPoints=[], pointIds=new Map(),texUV=[];
@@ -99,13 +98,11 @@ for(const {smooth,ids} of facets){if(!smooth)continue;
 for(let i=0;i<normals.length;i+=3){const l=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;for(let k=0;k<3;k++)normals[i+k]/=l;}
 const projected=new Float32Array(meshPoints.length*3);
 let depthBuffer,rgba,resolved,mask,scale=0,bw,bh;
-function setHeroResolution(){
+function setHeroResolution(s){
   // Three samples per axis per displayed pixel at 1080p, not an enlarged
   // fixed raster. Only the hero's projected rectangle needs supersampling.
-  const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
   if(s===scale)return;scale=s;bw=38*s;bh=50*s;
-  resolvedHero.width=heroShadow.width=bw/3;resolvedHero.height=heroShadow.height=bh/3;
-  resolved=resolveCtx.createImageData(bw/3,bh/3);mask=shadowCtx.createImageData(bw/3,bh/3);
+  resolved=new Uint8ClampedArray(bw*bh*4/9);mask=new Uint8ClampedArray(resolved.length);
   rgba=new Uint8ClampedArray(bw*bh*4);depthBuffer=new Float32Array(bw*bh);
 }
 function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
@@ -131,16 +128,8 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     }
   }
 }
-let heroPoseKey='', recentPoseCost=0, lastPoseTime=-1;
-function renderHero(facing,turn,phase,moving,kick){
-  const p=moving?(Math.round(phase*4)%32)/4:0, t=Math.round(turn*24)/24;
-  setHeroResolution();
-  // If the software renderer exceeds its frame budget, keep the full HD
-  // surface and composite it between pose updates instead of dropping detail.
-  const now=performance.now();
-  const key=[scale,stage,facing,t,p,moving,kick].join(':');if(key===heroPoseKey)return resolvedHero;
-  if(recentPoseCost>10 && now-lastPoseTime<30 && heroPoseKey.startsWith(scale+':'+stage+':'))return resolvedHero;
-  heroPoseKey=key;lastPoseTime=now;
+return function renderHero(facing,t,p,moving,kick,s,light){
+  setHeroResolution(s);
   const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=.36+(2.40-.36)*t+(moving?.07*wave:0);
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
@@ -166,7 +155,7 @@ function renderHero(facing,turn,phase,moving,kick){
     }
   }
   const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;
-  const cy=Math.cos(yaw),sy=Math.sin(yaw),light=channels(harborSkies[stage]);
+  const cy=Math.cos(yaw),sy=Math.sin(yaw);
   let minX=bw,maxX=0;
   for(let i=0;i<meshPoints.length;i++){
     const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
@@ -191,7 +180,7 @@ function renderHero(facing,turn,phase,moving,kick){
   }
   // Resolve 3x3 coverage in premultiplied color. Native-resolution uploads
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
-  const out=resolved.data, silhouette=mask.data;
+  const out=resolved, silhouette=mask;
   out.fill(0);silhouette.fill(0);
   const left=Math.max(0,3*Math.floor((minX-d)/3)),right=Math.min(bw,3*Math.ceil((maxX+d)/3));
   for(let y=0;y<bh;y+=3)for(let x=left,n=4*(y/3*(bw/3)+left/3);x<right;x+=3,n+=4){
@@ -202,15 +191,68 @@ function renderHero(facing,turn,phase,moving,kick){
     out[n+3]=silhouette[n+3]=count*255/9;
     silhouette[n]=39;silhouette[n+1]=34;silhouette[n+2]=60;
   }
-  resolveCtx.putImageData(resolved,0,0);shadowCtx.putImageData(mask,0,0);
-  recentPoseCost=.8*recentPoseCost+.2*(performance.now()-now);
-  return resolvedHero;
+  return {width:bw/3,height:bh/3,body:resolved,shadow:mask};
+};
+}
+const heroShadow=document.createElement('canvas'),shadowCtx=heroShadow.getContext('2d');
+const resolvedHero=document.createElement('canvas'),resolveCtx=resolvedHero.getContext('2d');
+let bodySource=resolvedHero, shadowSource=heroShadow, transient=false;
+const poseCache=new Map();
+function selectPose(body,shadow,temporary=false){
+  if(transient){bodySource.close();shadowSource.close();}
+  bodySource=body;shadowSource=shadow;transient=temporary;heroSampleHeight=body.height*3;
+}
+let heroWorker, busy=false, poseKey='', syncRenderer, heroSampleHeight=0;
+function uploadPose({width,height,body,shadow}){
+  if(resolvedHero.width!==width||resolvedHero.height!==height){resolvedHero.width=heroShadow.width=width;resolvedHero.height=heroShadow.height=height;}
+  resolveCtx.putImageData(new ImageData(body,width,height),0,0);
+  shadowCtx.putImageData(new ImageData(shadow,width,height),0,0);selectPose(resolvedHero,heroShadow);
+}
+function workerEntry(factory){
+  let render,bitmapOK=typeof createImageBitmap!=='undefined';
+  self.onmessage=async({data})=>{
+    if(data.paint){render=factory(data.paint);return;}
+    const f=render(...data.args);
+    if(bitmapOK){try{
+      const [body,shadow]=await Promise.all([f.body,f.shadow].map(p=>createImageBitmap(new ImageData(p,f.width,f.height))));
+      self.postMessage({bitmap:true,body,shadow,cache:data.cache,key:data.key},[body,shadow]);return;
+    }catch{bitmapOK=false;}}
+    // Transfer copies; keep the renderer's scratch arrays reusable.
+    const body=f.body.slice(),shadow=f.shadow.slice();
+    self.postMessage({width:f.width,height:f.height,body,shadow},[body.buffer,shadow.buffer]);
+  };
+}
+// Embed the worker so file:// HTML, WebView and the served game run the same
+// code without requesting a secondary script. Never queue obsolete poses.
+if(typeof Worker!=='undefined'){
+  let url;
+  try{
+    url=URL.createObjectURL(new Blob(['(',workerEntry.toString(),')(',makeHeroRenderer.toString(),');'],{type:'text/javascript'}));
+    heroWorker=new Worker(url);heroWorker.onerror=()=>{heroWorker.terminate();heroWorker=null;busy=false;poseKey='';};
+    heroWorker.onmessage=({data})=>{
+      busy=false;if(!data.bitmap){uploadPose(data);return;}
+      const {body,shadow}=data;selectPose(body,shadow,!data.cache);
+      if(data.cache){poseCache.set(data.key,[body,shadow]);if(poseCache.size>72){
+        const oldest=poseCache.keys().next().value;for(const b of poseCache.get(oldest))b.close();poseCache.delete(oldest);
+      }}
+    };heroWorker.postMessage({paint:heroPaint});
+  }catch{heroWorker=null;}finally{if(url)URL.revokeObjectURL(url);}
+}
+function requestPose(facing,turn,phase,moving,kick){
+  if(busy)return;
+  const s=3*Math.min(4,Math.max(1,Math.ceil(canvas.height/H)));
+  const args=[facing,Math.round(turn*24)/24,moving?(Math.round(phase*4)%32)/4:0,moving,Math.round(kick*6)/6,s];
+  const key=[stage,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(harborSkies[stage]));
+  const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
+  if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
+  else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args));}
 }
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0){
-  const frame=renderHero(facing,turn,phase,moving,Math.round(kick*6)/6);
+  requestPose(facing,turn,phase,moving,kick);
+  if(!heroSampleHeight)return;
   ctx.save();ctx.translate(x,ground);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
-  ctx.drawImage(heroShadow,-19,-48,38,50);ctx.restore();
+  ctx.drawImage(shadowSource,-19,-48,38,50);ctx.restore();
   drawGroundShade(x,ground,10,2.7,.59);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
-  ctx.drawImage(frame,x-19,ground-48,38,50);ctx.restore();
+  ctx.drawImage(bodySource,x-19,ground-48,38,50);ctx.restore();
 }

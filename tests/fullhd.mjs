@@ -39,27 +39,24 @@ try {
   );
   // The mesh raster must resolve at least three samples per display pixel
   // in HD (not merely scale up an old sprite).
-  assert.ok(await p.evaluate(()=>bh >= 50*3*canvas.height/H));
+  await p.waitForFunction(()=>heroSampleHeight >= 50*3*canvas.height/H);
   await p.keyboard.up("ArrowLeft");
   await p.keyboard.up("Space");
-  // Use deterministic substeps: body recovery must finish before an unhit
-  // shot reaches the ceiling. The cosmetic reel must never gate the next shot.
-  await p.evaluate(() => {
-    balls=[newBall(30,70,0,1,0)]; shots=[]; shotCd=0; fire();
-    for(let i=0;i<18;i++)step(1/120);
-    if(player.turn!==1)throw Error("incomplete rear turn");
-    for(let i=0;i<34;i++)step(1/120);
-    if(player.turn!==0 || shots.length!==1) throw Error('turn coupled to flight');
-    for(let i=0;i<36;i++)step(1/120);
-    if(shots.length || !reels.length) throw Error('missing reel');
-    fire();if(shots.length!==1)throw Error('reel blocked fire');
-  });
+  // Every launch requires a fresh press and an empty flight AND reel lane.
   await p.evaluate(()=>{
     loadStage();setMode('playing');balls=[newBall(35,80,0,0,0)];
-    held.fire.add('test');for(let i=0;i<64;i++)step(1/120);
-    if(shots.length!==3)throw Error('held fire did not launch three overlapping harpoons');
-    held.fire.clear();for(let i=0;i<150;i++)step(1/120);
-    if(shots.length||player.turn!==0)throw Error('release did not stop volley');
+    const advance=n=>{for(let i=0;i<n;i++)step(1/120)};
+    pressed('fire','test');advance(18);
+    if(player.turn!==1 || shots.length!==1)throw Error('first shot / rear turn');
+    unpress('fire','test');pressed('fire','test');advance(34);
+    if(player.turn!==0 || shots.length!==1 || shots[0].age<.4)throw Error('press replaced active arrow');
+    advance(36);if(shots.length||!reels.length)throw Error('missing reel');
+    unpress('fire','test');pressed('fire','test');if(shots.length)throw Error('press during retract');
+    advance(90);if(shots.length||reels.length)throw Error('held/queued shot');
+    unpress('fire','test');pressed('fire','test');if(shots.length!==1)throw Error('fresh press failed');
+    const target=newBall(shots[0].x,ground-30,1,0,0);balls=[target];advance(1);
+    fire();if(shots.length||!reels.length)throw Error('hit must lock until retract finishes');
+    unpress('fire','test');advance(18);
     const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
     const start=ball.x;let lift=0;
     for(let i=0;i<120;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
@@ -84,11 +81,11 @@ try {
       await new Promise((r) => setTimeout(r, 800));
       const deltas = [];
       let last = await new Promise(requestAnimationFrame);
-      while (deltas.length < 240) {
+      while (deltas.length < 600) {
         // Exercise moving joints, turning and projectile rendering, not an idle hero.
         held.left.clear();held.right.clear();
         held[Math.floor(deltas.length/30)%2?'left':'right'].add('bench');
-        held.fire.add('bench');
+        if(deltas.length%15===0){pressed('fire','bench');unpress('fire','bench');}
         const now = await new Promise(requestAnimationFrame);
         deltas.push(now - last);
         last = now;
@@ -98,8 +95,10 @@ try {
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
-        fps: 240000 / sum,
-        p95: deltas[228],
+        renderer: heroWorker ? "worker" : "synchronous",
+        fps: deltas.length*1000 / sum,
+        p95: deltas[Math.floor(deltas.length*.95)],
+        worstMs: deltas[deltas.length-1],
         over25: deltas.filter((v) => v > 25).length,
         balls: balls.length,
       };
@@ -118,15 +117,17 @@ try {
     })),
   );
   await p.emulateMedia({ reducedMotion: 'reduce' });
-  await p.waitForFunction(()=>field.dataset.harborMotion==='off');
-  assert.equal(await p.locator('.tide').isVisible(), false);
-  assert.equal(await p.evaluate(()=>field.dataset.harborMotion),'off');
-  assert.equal(await p.locator('#coastal-art').isVisible(), true);
-  await p.locator('#help').click();
-  await p.locator('#harbor-motion').selectOption('on');
-  assert.equal(await p.evaluate(()=>field.dataset.harborMotion),'on');
-  await p.click('#got-it');
+  assert.equal(await p.locator('#harbor-motion').count(),0);
+  await p.evaluate(()=>setMode('paused'));
+  const pausedTime=await p.evaluate(()=>bayTime);
+  await p.waitForFunction(t=>bayTime>t+.1,pausedTime);
+  assert.equal(await p.locator('.tide').isVisible(), true);
   assert.deepEqual(errors, []);
+  // WebViews that prohibit blob workers still render the same textured mesh.
+  const fallback=await browser.newPage();await fallback.addInitScript(()=>{window.Worker=undefined});
+  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
+  await fallback.waitForFunction(()=>heroSampleHeight>0 && !!syncRenderer);
+  await fallback.close();
 } finally {
   await browser.close();
 }

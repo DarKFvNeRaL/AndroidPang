@@ -33,8 +33,3 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 .sea-flag{position:absolute;left:14.28%;top:21.4%;width:1.875%;height:3.333%;overflow:visible}
 .sea-flag .cloth{transform-origin:1px 3px;animation:wind 1.8s ease-in-out infinite alternate}
 @keyframes wind{0%{transform:skewY(-11deg) scaleX(.9)}45%{transform:skewY(7deg) scaleX(1)}100%{transform:skewY(-4deg) scaleX(.95)}}
-.field:not([data-mode="playing"]):not([data-mode="ready"]) .tide{visibility:hidden}
-.field:not([data-mode="playing"]):not([data-mode="ready"]) .cloth{animation-play-state:paused}
-
-.field[data-harbor-motion="off"] .tide{display:none}.field[data-harbor-motion="off"] .cloth{animation:none}
-.motion-option{display:flex;align-items:center;gap:12px;margin:12px 0;font-weight:600}.motion-option select{color:inherit;background:#232235;padding:.45em;border-radius:6px}
