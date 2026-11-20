@@ -41,7 +41,7 @@ let pickup=null, twinArrows=false;
 function setTwinArrows(active){
  twinArrows=active;
  $('fire').querySelector('b').textContent=active?'FIRE ×2':'FIRE';
- $('fire').setAttribute('aria-label',active?'Fire twin arrows':'Fire harpoon');
+ $('fire').setAttribute('aria-label',active?'Fire one arrow (two active tethers allowed)':'Fire harpoon');
 }
 function updatePickup(dt){
  if(!pickup)return;
@@ -82,7 +82,13 @@ function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)r
  const landscape=r.width>=r.height;
  dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);if(pickup)pickup.x=clamp(pickup.x*W/oldW,pickupRadius,W-pickupRadius);for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
-function fire(){if(mode!=='playing'||shots.length||reels.length)return;player.kick=1;player.shotHold=.23;player.shotFace=player.face;for(const offset of (twinArrows?[-14,14]:[player.face*9.8]))shots.push({x:clamp(player.x+offset,2,W-2),tip:ground-heroHeight+4,age:0});sfx('shot');}
+function fire(){
+ // A shot retains its slot until its own rope finishes retracting.
+ if(mode!=='playing'||shots.length+reels.length>=(twinArrows?2:1))return;
+ player.kick=1;player.shotHold=.23;player.shotFace=player.face;
+ shots.push({x:clamp(player.x+player.face*9.8,2,W-2),tip:ground-heroHeight+4,age:0});
+ sfx('shot');
+}
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function pop(i){const b=balls[i];burst(b.x,b.y,colors[b.c],13+b.k*4);const value=[250,170,120,80][b.k];labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('pop');
  if(b.dropsUpgrade)pickup={x:clamp(b.x,pickupRadius,W-pickupRadius),y:b.y,dy:0};

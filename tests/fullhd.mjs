@@ -141,7 +141,16 @@ try {
       if(!pickup||twinArrows||balls.some(b=>b.dropsUpgrade)||!upgradeIcon.naturalWidth)throw Error('unique icon drop');
       player.x=pickup.x;for(let n=0;n<360&&!twinArrows;n++)step(1/120);
       if(!twinArrows||pickup)throw Error('falling icon collection');
-      fire();fire();if(shots.length!==2||shots[0].x===shots[1].x)throw Error('locked twin volley');
+      const tap=()=>{pressed('fire','test');unpress('fire','test');};
+      player.x=W*.3;balls=[newBall(32,80,0,0,0)];tap();step(1/120);
+      if(shots.length!==1)throw Error('one press must fire exactly one arrow');
+      const first=shots[0];player.x=W*.7;tap();tap();
+      if(shots.length!==2||first.x===shots[1].x||first.age<=shots[1].age)throw Error('independent second shot / capacity');
+      balls.push(newBall(first.x,ground-30,0,0,0));step(1/120);tap();
+      if(shots.length!==1||reels.length!==1)throw Error('retracting rope must occupy its slot');
+      const second=shots[0];for(let n=0;n<18;n++)step(1/120);
+      player.x=W*.5;tap();
+      if(shots.length!==2||shots[0]!==second||reels.length)throw Error('reuse one free slot before other arrow disappears');
 
       balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
       if(mode!==(i===9?'won':'clear'))throw Error('incorrect stage end');

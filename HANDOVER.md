@@ -4,7 +4,7 @@
 
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` copies the manifest, bytecode and resources from that APK and replaces its web assets. No native feature changes so far.
 
-**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, with one or (after pickup) two tethered arrows per fresh press. Every stage starts with at least one largest ball. Ask for feedback on dodge clearance and character readability before further tuning.
+**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, with exactly one tethered arrow per fresh press; the pickup allows two independent active arrows. Every stage starts with at least one largest ball. Ask for feedback on dodge clearance and character readability before further tuning.
 
 ## Where to edit and what to ship
 
@@ -76,6 +76,10 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Promoted one opener in each of stages 1–3 to radius 38; the other seven already met the requirement. Counts and pace ramp unchanged. Every stage load picks exactly one random opening ball, not a descendant. On its first hit it drops the supplied white/gold twin-arrow artwork (cropped to remove the white margin in `web/assets/twin-arrows.webp`). The icon falls and waits on the floor until touched. Pause freezes pickup motion; resizing keeps it in bounds.
 - Collecting shows FIRE ×2 and fires two parallel arrows per tap, each with independent hits and retraction; no further volley until both disappear. Lasts through damage and pauses; stage initialization clears both the effect and any uncollected pickup. No changes to ball splitting or speeds.
 - Rebuilt HTML, ZIP and signed APK. Compared packaged sources and verified v2/v3 signature. Extracted-HTML Chromium test exercised all ten openers, unique drops, collection, twin collision/lock, next-stage reset, victory/replay and the previous split-tree tests. 600-frame desktop 1080p sample: 60.00 FPS; not tested on physical Android. Check icon readability in portrait on-device.
+
+### 2026-11-20 · Independent second arrow
+- Supersedes the simultaneous twin volley: the icon grants two active tether slots for the stage. Fire/Space launches one arrow per fresh press from the hero's current muzzle position. Each slot stays occupied through its own retraction; full-capacity presses are ignored rather than queued. Base weapon still has one slot. Selection, pickup and stage reset unchanged.
+- Rebuilt HTML, ZIP and signed APK; verified packaged contents and v2/v3 signature. Offline Chromium campaign regression checks first press, delayed second press after moving, third-press rejection, lock during reel, reuse while the other arrow is still flying, and next-stage reset. Full HD desktop stress sample: 59.90 FPS. No physical-device test.
 
 ## Next-build checklist
 
