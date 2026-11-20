@@ -1,10 +1,10 @@
 """Bake the harbor hero's looping title-card salute. PIL + numpy, no runtime rig."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import numpy as np
 import math
 ROOT=Path(__file__).resolve().parents[1]; assets=ROOT/'web/assets'
-src=np.array(Image.open(ROOT/'art/title-hero/portrait.png').convert('RGB'),dtype=float)
+src=np.array(Image.open(ROOT/'art/title-hero/sculpt.png').convert('RGB'),dtype=float)
 # Unmix the green backing at soft outline pixels without changing yellow trim.
 r,g,b=src.transpose(2,0,1); spill=g-np.maximum(r,b); a=np.clip((98-spill)/74,0,1)
 src[:,:,1]=np.where(spill>24,np.minimum(g,np.maximum(r,b)+8),g)
@@ -21,6 +21,20 @@ for k in range(16):
  angle=2*math.pi*k/16;d.pieslice((192,198,888,894),math.degrees(angle),math.degrees(angle)+9,fill='#276b83')
 for k in range(24):
  angle=math.tau*k/24;x=540+379*math.cos(angle);y=546+379*math.sin(angle);d.ellipse((x-5,y-5,x+5,y+5),fill='#a96f25')
+# Orthographic ray intersections with the convex face of the metal rim.
+# Reflect the eye ray about that normal, then trace it to two finite studio
+# reflector cards on the z=1 plane. This is an offline single-bounce pass.
+y,x=np.ogrid[-546:S-546,-540:S-540]; radius=np.hypot(x,y)
+ring=(radius>352)&(radius<399)
+yy,xx=np.nonzero(ring); r=radius[ring]; slope=(r-375.5)/24
+nx=slope*(xx-540)/r; ny=slope*(yy-546)/r; nz=np.sqrt(1-slope*slope)
+rz=2*nz*nz-1; valid=rz>.03
+travel=np.where(valid,1/np.maximum(.03,rz),0)
+hx=(xx-540)/S+travel*2*nz*nx; hy=(yy-546)/S+travel*2*nz*ny
+card=valid*(np.exp(-((hx+.9)/.65)**4-((hy+.9)/.38)**4)+.7*np.exp(-((hx-.9)/.25)**4-((hy-.35)/1.1)**4))
+light=np.maximum(0,-.48*nx-.64*ny+.60*nz)
+metal=np.array(plate);metal[yy,xx,:3]=np.clip(metal[yy,xx,:3]*(.64+.44*light[:,None])+card[:,None]*[105,91,67],0,255)
+plate=Image.fromarray(metal)
 front=Image.new('RGBA',(S,S));ribbon=ImageDraw.Draw(front)
 ribbon.polygon([(182,789),(340,805),(740,805),(898,789),(870,851),(910,895),(720,912),(360,912),(170,895),(210,852)],fill='#922e42',outline='#432739',width=9)
 ribbon.polygon([(253,744),(405,770),(675,770),(827,744),(810,851),(680,881),(400,881),(270,851)],fill='#d83c44',outline='#4c283b',width=9)
@@ -41,7 +55,16 @@ for i in range(64):
  for y in range(0,840,40):
   for x in range(0,840,40):mesh.append(((x,y,x+40,y+40),tuple(k for u,v in [(x,y),(x,y+40),(x+40,y+40),(x+40,y)] for k in inverse(u,v))))
  pose=hero.transform(hero.size,Image.Transform.MESH,mesh,Image.Resampling.BICUBIC);layer=Image.new('RGBA',(S,S));layer.alpha_composite(pose,(112,round(35+bob)));layer.putalpha(Image.fromarray(np.minimum(np.array(layer.getchannel('A')),np.array(clip))))
- badge=plate.copy();badge.alpha_composite(layer);badge.alpha_composite(front);spark=ImageDraw.Draw(badge)
+ # Trace from the badge plane toward samples on the upper-left area light.
+ # At the raised portrait plane each parallel ray tests its posed alpha mask.
+ # Clip shadow to the receiving surface: no grey halo on the transparent GIF.
+ mask=layer.getchannel('A'); shadow=Image.new('L',plate.size)
+ for dx,dy in [(9,15),(14,19),(10,24),(17,24)]:
+  tap=Image.new('L',plate.size);tap.paste(mask,(dx,dy))
+  shadow=ImageChops.add(shadow,tap.point(lambda v:v//4))
+ shadow=shadow.filter(ImageFilter.GaussianBlur(5)).point(lambda v:v*.52)
+ badge=Image.composite(Image.new('RGBA',plate.size,'#18283a'),plate,shadow)
+ badge.putalpha(plate.getchannel('A'));badge.alpha_composite(layer);badge.alpha_composite(front);spark=ImageDraw.Draw(badge)
  for j,(sx,sy) in enumerate([(232,323),(878,430),(718,855)]):
   radius=round(17*max(0,math.cos(t+j*2))**5)
   if radius>1:spark.polygon([(sx,sy-radius),(sx+3,sy-3),(sx+radius,sy),(sx+3,sy+3),(sx,sy+radius),(sx-3,sy+3),(sx-radius,sy),(sx-3,sy-3)],fill='#fff6d7')
