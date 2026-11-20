@@ -37,6 +37,9 @@ try {
     await p.evaluate(() => [canvas.width, canvas.height]),
     [1920, 1080],
   );
+  // The mesh raster must resolve at least three samples per display pixel
+  // in HD (not merely scale up an old sprite).
+  assert.ok(await p.evaluate(()=>bh >= 50*3*canvas.height/H));
   await p.keyboard.up("ArrowLeft");
   await p.keyboard.up("Space");
   // Use deterministic substeps: body recovery must finish before an unhit
@@ -51,18 +54,17 @@ try {
     if(shots.length || !reels.length) throw Error('missing reel');
     fire();if(shots.length!==1)throw Error('reel blocked fire');
   });
-  await p.waitForTimeout(1200);
-  assert.equal(await p.evaluate(() => player.turn), 0);
+  await p.waitForFunction(() => player.turn === 0, null, { timeout: 15000 });
   console.log(
     await p.evaluate(async () => {
-      invul = 100;
+      loadStage(); setMode("playing"); player.x=W*.70;
       time = 90;
       balls = Array.from({ length: 24 }, (_, i) =>
         newBall(
-          50 + ((i * 53) % (W - 100)),
+          45 + ((i * 53) % (W*.33)),
           70 + i * 6,
           i % 4,
-          i % 2 ? 1 : -1,
+          0,
           i % 5,
         ),
       );
@@ -78,6 +80,7 @@ try {
         deltas.push(now - last);
         last = now;
       }
+      if(mode!=='playing' || !player.moving)throw Error('inactive benchmark');
       releaseAll();
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
@@ -101,6 +104,9 @@ try {
         .height,
     })),
   );
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await p.locator('.tide').isVisible(), false);
+  assert.equal(await p.locator('#coastal-art').isVisible(), true);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

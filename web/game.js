@@ -89,10 +89,12 @@ function draw(){ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.cle
  if(mode==='ready'){
   const narrow=W<710, a=narrow?.12:.162, d=narrow?.88:.837, mult=narrow?.76:1;
   const decor=[[a,122,3,0,51],[d,108,3,1,43],[narrow?.17:.24,245,1,4,21],[narrow?.88:.903,238,2,3,27],[narrow?.08:.102,262,0,1,12]];
+  for(const [x,y,k,c,r] of decor)drawBallShadow({x:W*x,y,r:r*mult});
   for(const [x,y,k,c,r] of decor)drawBall({x:W*x,y,k,c,r:r*mult});
   sparkle(W*(a+.063),79,6,'#ffd7a9');sparkle(W*(a-.066),184,4,'#ead3ff');sparkle(W*(d-.062),60,5,'#efc6ff');sparkle(W*(d+.056),175,4,'#f7e0ff');sparkle(W*(d-.063),257,4,'#fff0ad');
   drawPlayer(W*(narrow?.24:.292),1,false);return;
  }
+ for(const b of balls)drawBallShadow(b);
  for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);
  for(const b of balls)drawBall(b);

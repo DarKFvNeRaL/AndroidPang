@@ -44,7 +44,7 @@ function sphere(color) {
 // Project the painted harbor sun onto a convex surface. The half-vector
 // between the sun and camera slides across the glass as the object moves.
 function sunNormal(x,y) {
-  const dx=(.78*W-x)/W, dy=(.29*H-y)/H, len=Math.hypot(dx,dy,.32);
+  const dx=(.75*W-x)/W, dy=(.385*H-y)/H, len=Math.hypot(dx,dy,.32);
   const scale=1/Math.sqrt(2*len*(len+.32));
   return [dx*scale,dy*scale];
 }
@@ -68,3 +68,15 @@ function drawBall(b) {
   }
 }
 
+// Cache the penumbra texture; changing altitude only changes its projection.
+const penumbra=surface(96,96), pg=penumbra.getContext('2d');
+const fade=pg.createRadialGradient(48,48,0,48,48,48);
+fade.addColorStop(0,'#252137');fade.addColorStop(.47,'#29243cce');fade.addColorStop(1,'#31294700');
+pg.fillStyle=fade;pg.fillRect(0,0,96,96);
+function drawGroundShade(x,y,rx,ry,opacity){
+  ctx.save();ctx.globalAlpha=opacity;ctx.drawImage(penumbra,x-rx,y-ry,2*rx,2*ry);ctx.restore();
+}
+function drawBallShadow(b){
+  const height=Math.max(0,ground-b.r-b.y), f=Math.min(1,height/ground);
+  drawGroundShade(b.x-height*.20,ground+1+f*4,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);
+}

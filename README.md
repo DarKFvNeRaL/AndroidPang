@@ -6,7 +6,7 @@ A six-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the origi
 
 ## Art and preview
 
-Run `python3 -m http.server 8000 --directory web` and open the local server. `web/hero3d.js` renders a jointed 3D hero with a depth buffer. The gait follows distance while the firing turn recovers independently of the animated harpoon (`web/harpoon.js`). `web/materials.js` shades the reflective spheres. Use the fullscreen button for a 1920 × 1080 playfield on a Full HD display. `web/game.js` controls the size-dependent rebound heights, collisions and input.
+Run `python3 -m http.server 8000 --directory web` and open the local server. `web/hero3d.js` renders a jointed 3D hero with smooth surface lighting and a supersampled depth buffer sized to the screen. The gait follows distance while the firing turn recovers independently of the animated harpoon (`web/harpoon.js`). `web/materials.js` shades the reflective spheres and projects their shadows onto the quay. The painted harbor has a looping sea layer and a wind-driven pennant; reduced-motion mode keeps it still. Use the fullscreen button for a 1920 × 1080 playfield on a Full HD display. `web/game.js` controls the size-dependent rebound heights, collisions and input.
 
 ## Build an APK
 
