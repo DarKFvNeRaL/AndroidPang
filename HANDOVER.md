@@ -211,6 +211,11 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Removed the controls/skip sentence under 3–2–1; countdown input shortcut still works. `tools/neon_title.py` bakes the 3D Game Over wordmark: extruded sidewalls, distance-field bevel normals, two-tone glossy reflection bands and pink/cyan emissive rims. Local texture in CSS; semantic heading/retry unaffected, no per-frame shaders during play.
 - Extracted Chromium suite passed: resident dog survives last tiny and age >9 s, new atlas dimensions, clock pause, split slowdown/expiry, countdown hint absent, 150 layout checks. Checked offline end-screen rendering, rebuilt and byte-compared HTML/ZIP/APK assets and verified v2/v3 signature. Android device memory/performance still needs a physical playtest.
 
+### 2026-11-20 · Integrated dog face and source-specific loot
+- Removed the composited photographic face. Skull and tapered muzzle now blend into the existing neck inside the same ray-marched model. Folded ears, dark nose, amber eye highlights and hinged jaw follow a shared head pose; the reference photo supplies forehead pigment instead of drawing a separate head silhouette. Lighting is shared with the body. Kept atlas dimensions, sampler, 32/16 pose counts, timing, footprint, bite range and gameplay unchanged. New run preview under `art/harbor-dog/`.
+- `sourceLoot` in `web/boosts.js` rolls independently per kind on **destroyed** small bricks or gulls. Bricks: 28% each for arrows/blue shield/boots/clock, 15% green, never a heart. Gulls: 8% each for all five boosts plus a separate gull-only 1% life. Multiple winning crates are spaced on-screen. No changes to ball-pop slots or 50k score reward; overtime still forbids boost drops.
+- Inspected the enlarged sprite and rebuilt offline HTML/ZIP + Harbor test APK. Extracted Chromium suite passed, including exact loot threshold boundaries, multi-box spacing at the edge, overtime heart collection, persistent dog and 150 layout checks. 24-ball stress run 59.17 FPS at 1920×1080; this is not a hardware measurement. Verified v2/v3 signing and compared packaged web files byte-for-byte. Next feedback: likeness in motion and whether multi-box drops crowd later stages.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.

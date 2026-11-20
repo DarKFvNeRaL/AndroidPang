@@ -244,7 +244,7 @@ try {
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
-    if(score!==brickScore+50||bricks.length!==1||pickups.length!==1||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
+    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows,shield,speed,clock,green'||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
@@ -295,7 +295,14 @@ try {
     if(pupAtlas.naturalWidth!==2304||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
-      for(const [roll,count] of [[.0101,0],[.0099,1]]){Math.random=()=>roll;gulls=[{x:player.x,y:player.feet-12,dx:1}];scatterGull(0);if(pickups.length!==count)throw Error('gull life odds');}
+      const common='arrows,shield,speed,clock',all=common+',green';
+      for(const [source,roll,expected] of [['brick',.28,''],['brick',.2799,common],['brick',.15,common],['brick',.1499,all],['gull',.08,''],['gull',.0799,all],['gull',.01,all],['gull',.0099,all+',life']]){
+        pickups=[];Math.random=()=>roll;
+        if(source==='gull'){gulls=[{x:0,y:120,dx:1}];scatterGull(0);}else{bricks=[{u:0,y:120,large:false}];hitBrick(0);}
+        if(pickups.map(p=>p.kind).join()!==expected||new Set(pickups.map(p=>p.x)).size!==pickups.length)throw Error('bad loot at '+source+' '+roll);
+      }
+      pickups=[];overtime=true;dropSourceLoot('brick',player.x,player.feet-12,()=>0);dropSourceLoot('gull',player.x,player.feet-12,()=>0);overtime=false;
+      if(pickups.map(p=>p.kind).join()!=='life')throw Error('only gull heart allowed in overtime');
       drawCrate(pickups[0]);const hp=lives;updatePickup(.01);if(lives!==hp+1||pickups.length||!crates.has('life'))throw Error('boxed heart collect');
       Math.random=()=>0;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);

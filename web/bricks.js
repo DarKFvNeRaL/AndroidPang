@@ -84,7 +84,7 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
      rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
    burst(p.u*W,p.y,'#dfb692',5);
  }sfx('pop');
- if(Math.random()<.28)dropBoost(['shield','arrows','speed'][Math.floor(Math.random()*3)],p.u*W,p.y);
+ dropSourceLoot('brick',p.u*W,p.y);
 }
 const masonry=[false,true].map(large=>{
  const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;

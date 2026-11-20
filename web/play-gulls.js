@@ -47,7 +47,7 @@ function checkGullTouches(){for(const g of gulls){
  g.onHero=contact;
 }}
 const gullAtlas=document.getElementById('gull-atlas');
-function scatterGull(i){const [g]=gulls.splice(i,1);points(150);if(Math.random()<.01)dropBoost('life',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('pop');
+function scatterGull(i){const [g]=gulls.splice(i,1);points(150);dropSourceLoot('gull',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('pop');
  if(!lowGraphics)for(let n=0;n<7;n++){const a=n*.898+Math.random()*.3;feathers.push({x:g.x,y:g.y,t:0,a,dx:Math.cos(a)*49+g.dx*.22,dy:Math.sin(a)*37-10});}
 }
 function drawGulls(){for(const f of feathers){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+48*t*t);ctx.rotate(f.a+t*4);ctx.globalAlpha=1-t/.55;

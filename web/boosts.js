@@ -19,6 +19,19 @@ function planDrops(level, starters, random=Math.random){
  if(random()<.30)place('clock');
  return plan;
 }
+// Each eligible item rolls once per destruction (not 28% / pool size).
+// Only gulls carry hearts. Ball-pop slots above are deliberately independent.
+const sourceLoot={
+ brick:{arrows:.28,shield:.28,speed:.28,clock:.28,green:.15},
+ gull:{arrows:.08,shield:.08,speed:.08,clock:.08,green:.08,life:.01}
+};
+function dropSourceLoot(source,x,y,random=Math.random){
+ const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);
+ if(!kinds.length)return;
+ // Keep simultaneous boxes legible, even if the source is against a wall.
+ const gap=pickupRadius*1.55,span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
+ kinds.forEach(([kind],i)=>dropBoost(kind,left+i*gap,y));
+}
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
 // near pass draws only the flame base so the face and both hands stay clear.
 const groundGlow=surface(96,24);
