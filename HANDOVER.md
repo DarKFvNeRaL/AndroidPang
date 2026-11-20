@@ -4,7 +4,7 @@
 
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` copies the manifest, bytecode and resources from that APK and replaces its web assets. No native feature changes so far.
 
-**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. Keep stage layouts and scoring; use the ten-level speed ramp and preserve the two-handed pose, but fire simple tethered arrows on fresh presses only. Ask for feedback on dodge clearance and character readability before further tuning.
+**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. The hero should be only moderately larger and recognizable from their supplied anime-style reference. A big ball shrinks on each hit and vanishes on the fourth; no splitting. Keep stage layouts and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, but fire simple tethered arrows on fresh presses only. Ask for feedback on dodge clearance and character readability before further tuning.
 
 ## Where to edit and what to ship
 
@@ -64,9 +64,13 @@ Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached s
 - Ten entries in `web/game.js` now carry the sky/light color alongside the scenery tint and spawn layout. Updated HUD/help/victory text. Two-palette sphere cache limit. Redesigned the gun mesh in `web/hero3d.js` with a box receiver, shoulder stock, side spool and ringed muzzle. `web/harpoon.js` caches twisted steel strands, crossing wraps and alternating silver barbs in one moving strip for flight and retraction. Cosmetic only; no automatic fire, extra damage or widened collision lane.
 - Rebuilt HTML/ZIP/APK; source and packaged assets compared, v2/v3 test signature verified. Offline Chromium regression forced the last pop on all 10 stages and tested advance, victory, replay, opening counts, final tiers, rising pace, large-ball apex, and fire/reel lock. Final warmed 1080p worker benchmark (600 frames, 24 balls) averaged **60.0 FPS**, worst 16.8 ms. A development run immediately after forcing rapid stage transitions was much slower; this short benchmark does not establish sustained device FPS. Test a complete human run on narrow Android screens, especially the level 9→10 difficulty step.
 
+### 2026-11-20 · Four hits total, tiny final target
+- Supersedes splitting: keep the big radius at 38. Hits leave one same-color ball in its original horizontal direction at radius 26, then 17, then **8** (previous smallest was 10); the fourth hit removes it. Stage 10 now needs 20 successful hits, not 75. No changes to spawns, timers, rebound heights or shot lock.
+- Updated title, mission, guide, README and `tests/fullhd.mjs`. Extracted offline HTML passed the four-arrow collision/clear regression, campaign and input checks; 1080p desktop stress sample 59.90 FPS, one interval over 25 ms. Rebuilt HTML/ZIP and APK, verified packaged assets and v2/v3 signature. Tiny-target visibility and finale timer balance still need feedback from physical-device play.
+
 ## Next-build checklist
 
 1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.
-2. Test title → play, both facing directions, touch/keyboard movement and shooting, splitting, dodge clearance, and a narrow viewport. For physics changes, measure from floor contact to apex for each radius. For sprite changes, check both facing directions on dark and bright stages.
+2. Test title → play, both facing directions, touch/keyboard movement and shooting, shrinking through the tiny tier, dodge clearance, and a narrow viewport. For physics changes, measure from floor contact to apex for each radius. For sprite changes, check both facing directions on dark and bright stages.
 3. Rebuild standalone + ZIP and unsigned APK, sign with an appropriate key, run `apksigner verify --verbose --print-certs`. Test the **extracted HTML offline**, not just the dev server. Identify physical-device tests separately.
 4. Append date/build, changes and rationale, numbers/paths touched, checks/results, shipped files, and untested areas. Deliver updated ZIP/APK with the notes on the working branch.
