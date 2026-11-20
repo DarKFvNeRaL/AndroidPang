@@ -172,3 +172,9 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .quit-actions{display:flex;gap:12px;justify-content:center}.quit-actions .menu-options{display:inline-block;margin:12px 0 0}
 
 #quit-modal [hidden]{display:none}
+
+/* The companion shares the mascot anchor and never intercepts menu input. */
+.field[data-mode="ready"] .menu-mascot::after{content:"";position:absolute;left:83%;bottom:1%;width:65%;aspect-ratio:1;background:url(assets/title-dog-wag.webp) center/contain no-repeat}
+.low-graphics .field[data-mode="ready"] .menu-mascot::after{background-image:url(assets/title-dog-still.webp)}
+@media(prefers-reduced-motion:reduce){.field[data-mode="ready"] .menu-mascot::after{background-image:url(assets/title-dog-still.webp)}}
+@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot::after{left:71%;width:51%;bottom:-9%}}

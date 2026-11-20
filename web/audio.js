@@ -5,7 +5,7 @@
 // Web Audio makeup gain is 1.4125x. Single mastered peaks stay below the
 // knee; only overlapping effects compress. Target .070 weighted RMS.
 const fxTrim=.070/(.105*1.4125);
-let mixer=null;
+let mixer=null, endingVoice=null, lineFinished=false;
 const sampleCache=new Map(),voices=new Set(),lastCue=new Map();
 function sampleBuffer(ac,key){
  if(sampleCache.has(key))return sampleCache.get(key);
@@ -27,19 +27,23 @@ function playSample(key){
  if(!sampleBank[key])return;
  const now=ac.currentTime;if((key==='balloon'||key==='error')&&now-(lastCue.get(key)??-1)<(key==='error'?.16:.07))return;lastCue.set(key,now);
  if(voices.size>=6){const oldest=voices.values().next().value;oldest.stop();voices.delete(oldest);}
- const src=ac.createBufferSource();src.buffer=sampleBuffer(ac,key);src.connect(comp);voices.add(src);src.onended=()=>{voices.delete(src);src.disconnect()};src.start();
+ const src=ac.createBufferSource();src.buffer=sampleBuffer(ac,key);src.connect(comp);voices.add(src);
+ if(key==='gameover')endingVoice=src;
+ src.onended=()=>{voices.delete(src);src.disconnect();if(src===endingVoice){endingVoice=null;lineFinished=true;syncMusic();}};src.start();
 }
 // One persistent media player: changing levels never overlaps two tracks.
 // Tracks stay encoded/streamable instead of retaining entire decoded songs.
 const music=new Audio(),tracks=document.getElementById('music-sources').content;
 let trackKey=null;
 function syncMusic(){
- const key=mode==='ready'?'intro':mode==='clear'||mode==='won'?'clear':['countdown','playing','paused'].includes(mode)?'play':null;
- if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key!=='clear';}else{music.removeAttribute('src');music.load();}}
+ if(mode!=='over'&&mode!=='knockout'){lineFinished=false;endingVoice=null;}
+ const ending=(mode==='knockout'&&lineFinished)||(mode==='over'&&!endingVoice);
+ const key=ending?'loss':mode==='ready'?'intro':mode==='clear'||mode==='won'?'clear':['countdown','playing','paused'].includes(mode)?'play':null;
+ if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}
  const level=busLevel('music'),hint=document.getElementById('menu-music');
  if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}
- // Relative to matched FX: -3 dB across the slider, another -2 dB on pause.
- music.volume={intro:.499,play:.529,clear:.780}[key]*level*10**((mode==='paused'?-5:-3)/20);
+ // Relative to matched FX: -6 dB across the slider, another -5 dB on pause.
+ music.volume={intro:.499,play:.529,clear:.780,loss:.820}[key]*level*10**((mode==='paused'?-11:-6)/20);
  if(key!=='intro')hint.hidden=true;
  if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{
    if(e.name==='NotAllowedError'&&trackKey==='intro'&&mode==='ready'&&busLevel('music')&&music.paused)hint.hidden=false;

@@ -8,7 +8,7 @@ from scipy.signal import butter, sosfilt
 root = Path(__file__).resolve().parents[1]
 rate = 44100
 # Select one clean action, not an entire sequence of barks, cries or ticks.
-regions = {'shot': (.185,.315), 'bark': (0, .40), 'clock': (0, .26), 'gull': (3.36, 4.06),
+regions = {'crunch': (.016,.100), 'shot': (.185,.315), 'bark': (0, .40), 'clock': (0, .26), 'gull': (3.36, 4.06),
            'wood': (0, .36), 'blast': (0, 1.1), 'start': (0, .55)}
 
 def level(x):
