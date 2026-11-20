@@ -39,7 +39,7 @@ function drawHarborLife(){
   ctx.save();waterLight(t);
   // Animate the reflection below the current sun or moon. Map the cropped
   // panorama into field coordinates on narrow screens, just like the art.
-  const lx=stages[stage].light[0], lightX=W*(narrowHarbor.matches?lx*1.54-.27:lx);
+  const lx=stages[stage].light[0], lightX=W*(narrowHarbor.matches?lx*1.16-.09:lx);
   ctx.fillStyle=stage<7?'#fff3ba':'#b9deff';
   for(let i=0;i<12;i++){
     const p=(i+.55)/12,wave=Math.sin(t*2.1+i*1.8);

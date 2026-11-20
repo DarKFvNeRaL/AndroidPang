@@ -2,6 +2,7 @@
 from pathlib import Path
 import numpy as np
 from PIL import Image
+from harbor_village import harbor_village
 
 root=Path(__file__).resolve().parents[1]/'web/assets'
 base=np.asarray(Image.open(root/'coast.webp').convert('RGB'),dtype=np.float32)/255
@@ -49,4 +50,5 @@ for i,(body,cx,cy,warm,dark) in enumerate(keys,1):
     water=feather((y-.542)/.016)*feather((.847-y)/.035)*np.exp(-((x-cx)/(.018+.115*np.clip(y-.54,0,1)))**2)
     glints=(.5+.5*np.sin(y*798+2*np.sin(x*75+y*72)))**6
     frame=mix(frame,color,water*(.06+.27*glints)*np.clip(.4+luma,0,1))
+    harbor_village(frame,base,cx,cy,color,dark)
     Image.fromarray(np.uint8(np.clip(frame,0,1)*255)).save(root/f'harbor-{i:02}.webp',quality=86,method=5)
