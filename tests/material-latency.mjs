@@ -8,7 +8,7 @@ try{
   const samples=[];
   for(let n=0;n<5;n++){
     const page=await browser.newPage({viewport:{width:1920,height:1080}});
-    await page.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href);
+    await page.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Attack.html')).href);
     await page.click('#primary');await page.waitForFunction(()=>mode==='playing');
     samples.push(await page.evaluate(()=>{
       const f={x:150,y:100,k:3,r:43.7,age:.04,angle:1,c:4},start=performance.now();

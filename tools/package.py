@@ -26,6 +26,11 @@ if __name__ == '__main__':
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
                 data=(ROOT/'android/menu-audio.dex').read_bytes() if item.filename=='classes.dex' else original.read(item)
+                if item.filename == 'AndroidManifest.xml':
+                    # Equal UTF-8 and UTF-16 lengths preserve binary XML pool offsets.
+                    label = 'Pop Panic!\0'.encode('utf-16le')
+                    assert data.count(label) == 1
+                    data = data.replace(label, 'POP ATTACK\0'.encode('utf-16le'))
                 add(out, item.filename, data, item.compress_type)
         for path in sorted(WEB.rglob('*')):
             if path.is_file():

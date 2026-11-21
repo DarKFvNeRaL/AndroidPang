@@ -1,8 +1,8 @@
-# Pop Panic! — AndroidPang
+# POP ATTACK — AndroidPang
 
 Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 
-A ten-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the original Android WebView game. `Pop-Panic-Harbor-Test.apk` is the separately test-signed texture and lighting edition. It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score).
+A ten-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the original Android WebView game. `Pop-Attack-Harbor-Test.apk` is the separately test-signed texture and lighting edition. It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score).
 
 Every stage starts with at least one largest-size ball. The campaign opens with one slow big ball and adds one starting ball each stage. Midnight Marina opens with ten balls, five of them large and grants 135 seconds to pop them. Balls stay still for the first second after the countdown. Each child is half its parent’s diameter. Balls rebound immediately on floor contact, and popped bubbles shed curved, reflective fragments. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family. Each split slows its descendants by another 3%, with no change to other families.
 
@@ -22,7 +22,7 @@ The main menu has a gold Start button like Resume. Quit game, below Options, ask
 
 The 64-frame, 25 fps animated title mascot is available as `Pop-Panic-title-hero.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for low graphics and reduced motion. The inked hero wears the same tether launcher as the gameplay model instead of a side pouch. The sculpted-look portrait casts a soft shadow on the badge; its rounded gold rim reflects two studio lights. These effects are baked, not rendered on the phone. Rebuild from `art/title-hero/sculpt.png` with `tools/title_mascot.py` (Pillow, NumPy and Node.js).
 
-The title screen places the hero on the left and his photo-based dog on the right, facing him, tilting his head and wagging his tail. `Pop-Panic-title-dog.gif` is the 640×640 transparent, 25 fps loop. `tools/title_dog.py` bakes it and the menu WebP/still from `art/harbor-dog/title-sculpt.png`.
+The yellow, red and blue **POP ATTACK** title has ink outlines and a beveled face that rocks in perspective. Low graphics and reduced motion show it still. Rebuild the transparent wordmark with `python3 tools/attack_title.py`. The title screen places the hero on the left and his photo-based dog on the right, facing him, tilting his head and wagging his tail. `Pop-Panic-title-dog.gif` is the 640×640 transparent, 25 fps loop. `tools/title_dog.py` bakes it and the menu WebP/still from `art/harbor-dog/title-sculpt.png`.
 
 ## Art and preview
 
@@ -33,10 +33,10 @@ Run `python3 -m http.server 8000 --directory web` and open the local server. `we
 Run `python3 tools/package.py` to combine `web/` with the original Android resources and `android/menu-audio.dex`. The wrapper enables local menu autoplay and handles the confirmed quit action; regenerate that dex only if needed with `tools/menu_audio_dex.py` and Apktool 2.4.1. Sign and verify the result using Android SDK Build Tools and your own keystore:
 
 ```sh
-apksigner sign --ks /path/to/your.keystore --out build/Pop-Panic.apk build/Pop-Panic-unsigned.apk
-apksigner verify --verbose build/Pop-Panic.apk
+apksigner sign --ks /path/to/your.keystore --out build/Pop-Attack.apk build/Pop-Panic-unsigned.apk
+apksigner verify --verbose build/Pop-Attack.apk
 ```
 
 An in-place update to the original installation requires its original signing key. No signing keys are stored here.
 
-For offline browser play, download `Pop-Panic-browser.zip`, extract it, and open `Pop-Panic.html` in a browser. Regenerate it with `python3 tools/standalone.py` after editing `web/`.
+For offline browser play, download `Pop-Attack-browser.zip`, extract it, and open `Pop-Attack.html` in a browser. Regenerate it with `python3 tools/standalone.py` after editing `web/`.

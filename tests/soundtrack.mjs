@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:JSON.parse(process.env.CHROME_ARGS||'[]')});
 try{
  const p=await b.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href);
+ await p.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Attack.html')).href);
  const playing=key=>p.waitForFunction(k=>trackKey===k&&!music.paused&&!music.error&&music.currentTime>.05,key,{timeout:8000});
  await p.click('#options');await playing('intro');await p.uncheck('#option-sound');assert(await p.evaluate(()=>music.paused));
  await p.check('#option-sound');await playing('intro');await p.uncheck('#fx-enabled');await playing('intro');assert.equal(await p.evaluate(()=>busLevel('fx')),0);

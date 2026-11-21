@@ -140,29 +140,30 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .harbor-view #water-light{position:absolute;inset:54.4% auto auto 0;width:100%;height:29.8%;opacity:.18;pointer-events:none;transform:translateZ(0)}
 .low-graphics #water-light{display:none}
 
-/* All three title-screen signs use the same baked filaments and bevels.
-   Only the passing highlight moves; the whole sign never pulses at once. */
-.field[data-mode="ready"]{--sign:url(assets/neon-pop-panic!.webp)}
+/* Inked and beveled anime wordmark: rock gently like the title mascots. */
+.field[data-mode="ready"]{--sign:url(assets/pop-attack.webp)}
 .field[data-mode="ready"] :is(#eyebrow,#message){display:none}
-.field[data-mode="ready"] #headline{position:relative;display:block;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
+.field[data-mode="ready"] #headline{position:relative;display:block;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #121426a6)}
 .field[data-mode="ready"] #headline{width:min(62vw,75vh,850px);height:min(19vw,23vh,245px);margin:0 auto}
 .field[data-mode="ready"] #headline em{color:transparent;text-shadow:none}
 .field[data-mode="ready"] #options{margin-top:8px}
 .field[data-mode="ready"] #primary:focus-visible{outline:2px solid #92f6ff;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
+ body:not(.low-graphics) .field[data-mode="ready"] #headline{animation:title-rock 2.56s ease-in-out infinite}
  body:not(.low-graphics) .field:is([data-mode="ready"],[data-mode="over"]) #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(103deg,transparent 41%,#e7fbff66 46%,#fff 49%,#fff9 51%,transparent 57%) 100% 0/260% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:letter-wave 1.35s linear infinite}
 }
+@keyframes title-rock{0%,100%{transform:perspective(760px) rotateY(-7deg) rotateZ(-1deg)}50%{transform:perspective(760px) translateY(-3px) rotateY(7deg) rotateZ(1deg)}}
 @keyframes letter-wave{0%{background-position:100% 0}85%,100%{background-position:0 0}}
 /* Frame the central menu: hero on the left, left-facing dog on the right. */
 .menu-mascot{display:none;pointer-events:none}
 .field[data-mode="ready"] .menu-mascot{display:flex;position:absolute;inset:auto 0 10%;justify-content:space-between;align-items:flex-end;padding-inline:9%;filter:drop-shadow(0 5px 5px #17273899)}
 .menu-mascot::before,.menu-mascot::after{content:"";aspect-ratio:1;background-position:center;background-size:contain;background-repeat:no-repeat}
-.menu-mascot::before{width:min(19vw,36vh);background-image:url(assets/title-hero-wave.webp)}
+.menu-mascot::before{width:min(21.85vw,41.4vh);background-image:url(assets/title-hero-wave.webp)}
 .menu-mascot::after{width:min(15vw,30vh);background-image:url(assets/title-dog-wag.webp)}
 .low-graphics .menu-mascot::before{background-image:url(assets/title-hero-still.webp)}
 .low-graphics .menu-mascot::after{background-image:url(assets/title-dog-still.webp)}
 @media(prefers-reduced-motion:reduce){.menu-mascot::before{background-image:url(assets/title-hero-still.webp)}.menu-mascot::after{background-image:url(assets/title-dog-still.webp)}}
-@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:4%;bottom:12%}.menu-mascot::before{width:min(34vw,20vh)}.menu-mascot::after{width:min(26vw,16vh)}}
+@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:4%;bottom:12%}.menu-mascot::before{width:min(39.1vw,23vh)}.menu-mascot::after{width:min(26vw,16vh)}}
 #menu-music{position:absolute;left:50%;transform:translateX(-50%);margin-top:8px;white-space:nowrap;background:#102235df;color:#dcf8ff;border:1px solid #84b0c0;border-radius:18px;padding:6px 12px}
 .field:not([data-mode="ready"]) #menu-music{display:none}
 .field[data-mode="paused"] .return-menu{display:block;margin-top:8px}
