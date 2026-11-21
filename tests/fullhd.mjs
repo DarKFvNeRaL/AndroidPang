@@ -20,12 +20,16 @@ try {
   for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
   assert.equal(await p.evaluate(()=>heroSampleHeight),0);
   await p.click('#options');assert.equal(await p.isChecked('#option-fps'),false);await p.check('#option-fps');await p.check('#option-low');await p.uncheck('#option-sound');
-  const knobs=['brightness','saturation','contrast'];
-  for(const [i,k] of knobs.entries()){assert.equal(await p.inputValue('#picture-'+k),'50');await p.locator('#picture-'+k).fill(String(25+i*25));}
-  assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'brightness(0.75) saturate(1) contrast(1.25)');
+  assert.equal(await p.locator('#options-modal input[type=range]').count(),2); // Audio only
+  const preset=k=>p.locator(`[name="color-mode"][value="${k}"]`);
+  assert(await preset('normal').isChecked());await preset('vivid').check();assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'brightness(1) saturate(1.15) contrast(1)');
+  await p.evaluate(()=>localStorage.setItem('pop-panic-picture-brightness','25'));
   await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-fps'),true);assert.equal(await p.isChecked('#option-sound'),false);
-  for(const [i,k] of knobs.entries()){assert.equal(await p.inputValue('#picture-'+k),String(25+i*25));await p.locator('#picture-'+k).fill('50');}
-  assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'none');
+  assert(await preset('vivid').isChecked());await preset('cinematic').check();assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'brightness(0.75) saturate(0.9) contrast(1)');
+  await preset('normal').check();await p.evaluate(()=>localStorage.removeItem('pop-panic-picture-brightness'));await p.reload();await p.click('#options');assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'none');
+  await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>!optionRail.hidden);let rail=await p.locator('#option-rail').boundingBox();
+  await p.evaluate(()=>optionList.scrollTop=0);await p.mouse.move(rail.x-18,rail.y+50);await p.mouse.wheel(0,150);await p.waitForTimeout(70);assert.equal(await p.evaluate(()=>optionList.scrollTop),0);
+  await p.mouse.click(rail.x+rail.width/2,rail.y+rail.height-4);assert(await p.evaluate(()=>optionList.scrollTop>50));await p.setViewportSize({width:1920,height:1080});
   await p.click('#options-done');await p.click('#primary');
   await p.evaluate(()=>{
     if(mode!=='world')throw Error('missing Earth briefing');requestAdvance();worldTime=0;advanceWorld(5);if(mode!=='world')throw Error('briefing ended early');advanceWorld(1);
@@ -423,8 +427,8 @@ try {
     const rect=area.getBoundingClientRect();if(Math.abs(field.getBoundingClientRect().bottom-rect.top)>1||rect.height<48)throw Error('strip overlaps arena');
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:99,clientX:rect.right-20,clientY:rect.top-20,button:0}));
     if(shots.length!==1||analog.touches.size)throw Error('right field tap');shots=[];
-    send('pointerdown',1,210,200);
-    const initialPad=pads[0].getBoundingClientRect();if(Math.abs(initialPad.left+initialPad.width/2-210)>1||!pads[0].classList.contains('floating'))throw Error('stick did not float');
+    const base=document.querySelector('.stick-base'),firePad=document.querySelector('.fire-symbol'),baseX=base.getBoundingClientRect().x,fireX=firePad.getBoundingClientRect().x;send('pointerdown',1,210,200);
+    if(base.getBoundingClientRect().x!==baseX)throw Error('stick floated');
     for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
       if(!stick.hidden){const r=stick.getBoundingClientRect(),strip=area.getBoundingClientRect();if(r.top<strip.top||r.bottom>strip.bottom)throw Error('stick escaped thumb strip');}
@@ -434,7 +438,7 @@ try {
     send('pointerdown',9,200,200);send('pointerup',9,200,200);if(shots.length)throw Error('left tap fired');
     send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length||analog.owner!==1)throw Error('right drag fired/stole stick');
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
-    send('pointerdown',11,rect.right-1,75);const fireBox=pads[1].getBoundingClientRect();if(Math.abs(fireBox.right-rect.right)>1||fireBox.top<rect.top||fireBox.bottom>rect.bottom)throw Error('fire not clamped to strip');send('pointercancel',11,rect.right-1,75);
+    send('pointerdown',11,rect.right-1,75);if(firePad.getBoundingClientRect().x!==fireX)throw Error('fire floated');send('pointercancel',11,rect.right-1,75);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
     player.x=edgeOf(deck,1);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
     send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
@@ -453,7 +457,8 @@ try {
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(40,100,1,1,2)];const b=balls[0];
     dropBoost('clock',player.x,player.feet-12);updatePickup(0);draw();const duration=clockLeft;if(duration<2||duration>5||!$('clock-icon').naturalWidth)throw Error('clock pickup');
     setMode('paused');step(.2);if(clockLeft!==duration)throw Error('paused clock');setMode('playing');
-    const oldGreen=greenLeft;greenLeft=3.1;bombFlash=3;bombIn=1;drawStatus();if([...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|')!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|PopATTACK`)throw Error('combined boost labels');greenLeft=oldGreen;bombIn=0;
+    const oldGreen=greenLeft,rows=()=>[...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|');greenLeft=3.1;shotLock=1;gullSlow=2;bombFlash=.42;bombIn=1;drawStatus();if(rows()!=='PopATTACK')throw Error('bomb lost priority');bombFlash=0;drawStatus();if(rows())throw Error('notices leaked between waves');bombIn=0;drawStatus();if(rows()!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|Jammed 1|Slowed 2`)throw Error('combined boost order');greenLeft=oldGreen;shotLock=gullSlow=0;
+
     const rate=stages[0].pace*b.dx,start=time;step(.1);if(Math.abs(b.x-40-rate*.05)>.0001||Math.abs(start-time-.1)>.0001)throw Error('clock scaled wrong timer');
     pop(0);const child=balls[0],x=child.x;step(.1);if(Math.abs(child.x-x-child.rate*child.dx*stages[0].pace*.05)>.001)throw Error('split not slowed');
     for(let n=0;n<(duration-.2)*120+1;n++)step(1/120);if(clockLeft>0)throw Error('clock duration');const x2=child.x;step(.001);if(Math.abs(child.x-x2-child.rate*child.dx*stages[0].pace*.001)>.001)throw Error('speed not restored');
@@ -642,9 +647,9 @@ try {
       balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
       if(mode!=='clear')throw Error('missing celebration');
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
-      window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(2);togglePause();advanceCheer(6);if(mode!=='paused'||cheerTime!==2)throw Error('clear pause');activity();advanceCheer(2.999);
-      if(mode!=='clear'||stage!==i||shots.length)throw Error('five-second controls lock');
-      advanceCheer(.001);if(i===9){if(mode!=='won')throw Error('final victory');activity();advanceWorld(6);}
+      window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(2,clearDeadline-3000);togglePause();advanceCheer(2.999,clearDeadline-1);
+      if(mode!=='paused'||cheerTime!==2||canEnterNextStage()||stage!==i||shots.length)throw Error('five-second controls lock');
+      advanceCheer(.001,clearDeadline);if(i===9){if(mode!=='won')throw Error('final victory');activity();advanceWorld(6);}
       else{advanceCheer(10);if(mode!=='clear'||$('next-stage').hidden)throw Error('not waiting for fresh tap');
         window.dispatchEvent(new MouseEvent('click'));if(mode!=='clear')throw Error('held early tap leaked');
         window.dispatchEvent(new PointerEvent('pointerdown'));window.dispatchEvent(new MouseEvent('click'));if(stage!==i+1||mode!=='countdown'||countEnd!==3)throw Error('next stage tap leaked');}

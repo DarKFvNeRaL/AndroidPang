@@ -81,42 +81,32 @@ function moveOnStairs(dt){
  if(land||player.feet===ground){player.landing=Math.min(1,player.dy/520);player.deck=land;player.falling=false;player.dy=0;}
 
 }
-// Baked yellow-enamel rescue ladder. The parallel rails straddle the same
-// vertical climb line as before; no new collision geometry or per-frame paint.
-const stairRail=surface(96,1600);
-{
- const g=stairRail.getContext('2d'),h=stairRail.height;
- function finish(x,y,w,v,across,stops){const grad=g.createLinearGradient(x,y,x+(across?w:0),y+(across?0:v));
-   for(const [t,c] of stops)grad.addColorStop(t,c);g.fillStyle=grad;g.fillRect(x,y,w,v);}
- const enamel=[[0,'#493717'],[.12,'#b07712'],[.26,'#ffd135'],[.42,'#fff6ab'],[.52,'#f5c327'],[.76,'#eaa714'],[.88,'#ab761a'],[.95,'#c2c8a6'],[1,'#433d35']];
- for(let y=16;y<h;y+=38){
-   g.fillStyle='#473e29';g.fillRect(10,y+2,76,9);
-   finish(11,y,74,9,false,[[0,'#dddfcb'],[.16,'#fff0a1'],[.35,'#edbd3b'],[.65,'#ad7e22'],[.84,'#827957'],[1,'#353b38']]);
-   // Dark serrations with a sunlit edge grip each rung.
-   for(let x=23;x<76;x+=5){g.fillStyle='#594b2c';g.fillRect(x,y+2,2,4);g.fillStyle='#ffe5a0';g.fillRect(x+2,y+1,1,3);}
- }
- let seed=97;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(const x of [4,77]){
-   finish(x,0,15,h,true,enamel);
-   for(let i=0;i<450;i++){g.fillStyle=i%3?'#664b282e':'#fffcce75';g.fillRect(x+2+rand()*11,rand()*h,1+rand()*3,1+rand()*3);}
-   for(let y=55;y<h;y+=152){finish(x-1,y,17,11,false,[[0,'#fff0ab'],[.2,'#b1aa82'],[.55,'#5c605c'],[1,'#333b36']]);
-     g.fillStyle='#daf0e8';g.fillRect(x+5,y+2,4,3);g.fillStyle='#484b41';g.fillRect(x+5,y+5,5,2);}
- }
+// A tapered pair of channel rails projects forward from the mounting bolts.
+// Draw back brackets, tread tops/risers, then rails in depth order. Cache the
+// finished projection at 3x resolution. The shaft/collision center is unchanged.
+let ladderKey='',ladderTiles=new Map();
+function ladderMaterial(h,side){
+ const key=h+':'+side,light=stages[stage];if(ladderKey!==stage){ladderKey=stage;ladderTiles.clear();}
+ if(ladderTiles.has(key))return ladderTiles.get(key);
+ const tile=surface(36*3,Math.ceil(h+17)*3),g=tile.getContext('2d');g.scale(3,3);g.translate(18,0);
+ const quad=(color,a,b,c,d)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);for(const p of [b,c,d])g.lineTo(...p);g.closePath();g.fill();};
+ const front=(t,s)=>side*(1.3+4*t)+s*(5.6+2.4*t),y=t=>4+t*(h+5),dx=3.3,dy=-3.2;
+ // Standoffs bridge the visible gap to the platform. Feet project beyond its plane.
+ for(const s of [-1,1]){const x=front(0,s);quad('#59462e',[x-1,-1],[x+3,-2],[x+1,7],[x-2,7]);
+   const foot=front(1,s);quad('#3a3130',[foot-2,y(1)+1],[foot+1,y(1)-3],[foot+5,y(1)-3],[foot+2,y(1)+1]);}
+ const gleam=light.sky;for(let v=10;v<h+4;v+=10){const t=v/(h+5),a=front(t,-1),b=front(t,1),yy=y(t);
+   quad('#73531f',[a,yy],[b,yy],[b,yy+1.8],[a,yy+1.8]);
+   const top=g.createLinearGradient(a,yy,b,yy);top.addColorStop(0,'#8c6934');top.addColorStop(.22,'#ffd468');top.addColorStop(.73,gleam);top.addColorStop(1,'#9d7645');
+   quad(top,[a,yy],[a+dx,yy+dy],[b+dx,yy+dy],[b,yy]);g.fillStyle='#fff4b9';g.fillRect(a+.7,yy,b-a-1.4,.45);
+   for(let x=a+3;x<b;x+=2.9){g.fillStyle='#65471f99';g.fillRect(x,yy-1.4,.8,.6);}}
+ for(const s of [-1,1]){const a=front(0,s),b=front(1,s),yt=y(0),yb=y(1),w=1.9;
+   quad('#725127',[a+w,yt],[a+w+dx,yt+dy],[b+w+dx,yb+dy],[b+w,yb]);
+   quad('#dfa82f',[a,yt],[a+w,yt],[b+w,yb],[b,yb]);quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
+   quad('#fff1ab',[a,yt],[a+dx,yt+dy],[a+w+dx,yt+dy],[a+w,yt]);
+   for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#4d473e';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#eff3d7';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
+ ladderTiles.set(key,tile);return tile;
 }
-// Bake the rear edges, round rung highlights, and stage skylight into one
-// sprite. The transparent space between the rails stays transparent.
-let railStage=-1,litRail;
-function ladderMaterial(){if(railStage===stage)return litRail;railStage=stage;
- litRail=surface(96,1600);const g=litRail.getContext('2d');
- for(let z=5;z>0;z--)g.drawImage(stairRail,z,z*1.45,90,1600);
- g.globalCompositeOperation='source-atop';g.fillStyle='#332220bd';g.fillRect(0,0,96,1600);
- g.globalCompositeOperation='source-over';g.drawImage(stairRail,0,0,90,1600);
- g.globalCompositeOperation='source-atop';const lamp=g.createLinearGradient(0,0,96,0),u=stages[stage].light[0];
- lamp.addColorStop(0,'#281b3599');lamp.addColorStop(u,stages[stage].sky+'82');lamp.addColorStop(1,'#47312255');g.fillStyle=lamp;g.fillRect(0,0,96,1600);
- for(let y=16;y<1600;y+=38){g.fillStyle='#32243899';g.fillRect(17,y,4,9);g.fillRect(68,y,5,9);g.fillStyle='#fff1ab';g.fillRect(26,y+1,36,1.7);}
- return litRail;
-}
-function drawStairs(){for(const p of stairDecks){const h=ground-p.y;for(const s of [-1,1])ctx.drawImage(ladderMaterial(),0,0,96,h*4,edgeOf(p,s)-8,p.y,16,h);}}
+function drawStairs(){for(const p of stairDecks){const h=ground-p.y;for(const side of [-1,1]){const tile=ladderMaterial(h,side);ctx.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
 // Static geometry projects onto a narrow strip of quay. Rebuild only when
 // the stage, viewport, or surviving brick set changes, never per actor.
 let structureShade=null;
@@ -124,7 +114,7 @@ function drawStructureShadows(){if(!bricks.length)return;
  if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
    const k=Math.min(3,4096/W),tile=surface(Math.ceil(W*k),Math.ceil(36*k)),g=tile.getContext('2d');g.scale(k,k);
    for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
-     if(p.hasLadders)for(const side of [-1,1]){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail),.081,rail,2);
+     if(p.hasLadders)for(const side of [-1,1]){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
      g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
@@ -206,7 +196,7 @@ function prism(p,w,start=0,end=1){
  const mat={tile,w:tile.width/k,h:tile.height/k,r};prisms.set(key,mat);return mat;
 }
 function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
-function drawBricks(){drawStairs();for(const p of bricks){
+function drawBricks(){for(const p of bricks){
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
  if(!transfer){if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
    const m=p.face;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);continue;}
@@ -214,7 +204,7 @@ function drawBricks(){drawStairs();for(const p of bricks){
  paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);
  ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.22*Math.sin(Math.PI*transfer.t));
  paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);ctx.restore();
-}}
+}drawStairs();}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
  ctx.drawImage(masonry[f.wood??0][0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}

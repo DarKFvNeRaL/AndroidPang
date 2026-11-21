@@ -61,8 +61,8 @@ function drawLostHeart(){if(!heartTime)return;
 // Only update DOM when a displayed second or effect changes, not every paint.
 const timerRow=id=>{const row=document.getElementById(id),digits=row.querySelector('b');let last=-1;
  return seconds=>{const n=Math.ceil(seconds);if(n===last)return;last=n;row.hidden=!n;if(n)digits.textContent=n;};};
-const showGreen=timerRow('green-readout'),showClock=timerRow('clock-readout'),showJam=timerRow('jam-readout');
-function updateBoostReadout(){showGreen(greenLeft);showClock(clockLeft);showJam(shotLock);
+const showGreen=timerRow('green-readout'),showClock=timerRow('clock-readout'),showJam=timerRow('jam-readout'),showSlow=timerRow('slow-readout');
+function updateBoostReadout(){const priority=bombIn>0||bombFlash>0;showGreen(priority?0:greenLeft);showClock(priority?0:clockLeft);showJam(priority?0:shotLock);showSlow(priority?0:gullSlow);
  const bomb=document.getElementById('bomb-readout'),off=bombFlash<=0;if(bomb.hidden!==off)bomb.hidden=off;
 }
 function drawStatus(){
@@ -72,7 +72,6 @@ function drawStatus(){
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
- if(gullSlow>0){ctx.save();ctx.fillStyle='#252b46';ctx.fillRect(player.x-10,player.feet-62,20,3);ctx.fillStyle='#ffcd67';ctx.fillRect(player.x-9,player.feet-61,18*gullSlow/2,1.5);ctx.restore();}
 }
 const cryDuration=2.65;
 let cryTime=0,countTime=0,countEnd=3;
@@ -98,29 +97,34 @@ function advanceCountdown(dt){
  if(left<=1e-9){ballStartHold=1;setMode('playing');return;}
  const n=String(Math.ceil(left));if($('headline').textContent!==n)$('headline').textContent=n;
 }
-function advanceCheer(dt){
- if(mode!=='clear'||document.hidden||$('help-modal').open)return;
- const previous=cheerTime;cheerTime+=dt;if(previous<clearLeadIn&&cheerTime>=clearLeadIn){syncMusic();if(pup)sfx('goodkika');}
- if(cheerTime+1e-9<clearLock)return;
- if(stage===stages.length-1)setMode('won');else if($('next-stage').hidden)$('next-stage').hidden=false;
+function advanceCheer(dt,now=performance.now()){
+ const pausedClear=mode==='paused'&&pausedFrom==='clear';
+ if(mode!=='clear'&&!pausedClear)return;
+ if(!pausedClear&&!document.hidden){const previous=cheerTime;cheerTime+=dt;
+   if(previous<clearLeadIn&&cheerTime>=clearLeadIn){syncMusic();if(pup)sfx('goodkika');}}
+ // The gesture uses simulation time, but the lock has a real deadline. Never
+ // auto-start a level, and do not let a paused submenu cover the prompt.
+ if(clearUnlocked||now<clearDeadline)return;clearUnlocked=true;
+ if(pausedClear){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();}
+ if(stage===stages.length-1)setMode('won');else if(pausedClear)setMode('clear');else $('next-stage').hidden=false;
 }
 // Input requests the earliest safe boundary, never skips a gesture or leaks a
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
-function canEnterNextStage(){return mode==='clear'&&cheerTime+1e-9>=clearLock&&stage<stages.length-1;}
+function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&stage<stages.length-1;}
 function requestAdvance(){if(canEnterNextStage()){stage++;last=performance.now();beginStage();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');
-let swallowClearClick=false;
+let swallowClearClick=false,pressedDuringClearPause=false;
 window.addEventListener('pointerdown',e=>{
- swallowClearClick=false;if(!transitionMode()||transitionPauseTarget(e))return;
+ pressedDuringClearPause=false;swallowClearClick=false;if(!transitionMode()||transitionPauseTarget(e)){if(mode==='paused'&&pausedFrom==='clear'&&!clearUnlocked)pressedDuringClearPause=true;return;}
  // Commit the next stage on click (after release). A press that began
  // before unlock is consumed even if its release lands after the deadline.
  swallowClearClick=!canEnterNextStage();e.preventDefault();e.stopImmediatePropagation();
  if(mode==='countdown')requestAdvance();
 },true);
 window.addEventListener('click',e=>{
- if(swallowClearClick){swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
+ if(swallowClearClick||(pressedDuringClearPause&&mode==='clear')){pressedDuringClearPause=false;swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
  if(transitionMode()&&!transitionPauseTarget(e)){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
 },true);
 window.addEventListener('keydown',e=>{

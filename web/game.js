@@ -28,7 +28,7 @@ const maxContinues=3;let continuesLeft=maxContinues;
 const kikaHeartChance=.0005; // 0.05% per eligible stage
 let kikaHeartDropped=false,kikaHeartRollStage=-1;
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
-let cheerTime=0,hurtSide=1;
+let clearDeadline=0,clearUnlocked=false,cheerTime=0,hurtSide=1;
 const harborHours=['EARLY MORNING','LATE MORNING','HIGH SUN','MIDDAY','AFTERNOON','GOLDEN HOUR','SUNSET','TWILIGHT','MOONRISE','MIDNIGHT'];
 const held={left:new Set(),right:new Set(),fire:new Set(),climb:new Set(),descend:new Set()};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), num=x=>String(x).padStart(6,'0'), two=x=>String(x).padStart(2,'0');
@@ -54,16 +54,12 @@ for(const k of ['fx','music']){
 }
 // Apply one composite adjustment to the cabinet; the native settings dialog
 // stays legible even at the extremes. The neutral midpoint uses no filter.
-const picture={};
-function applyPicture(){const {brightness:b,saturation:s,contrast:c}=picture;
- $('cabinet').style.filter=b===50&&s===50&&c===50?'none':`brightness(${.5+b/100}) saturate(${s/50}) contrast(${.5+c/100})`;
-}
-for(const k of ['brightness','saturation','contrast']){
- const key='pop-panic-picture-'+k,slider=$('picture-'+k),out=$(k+'-percent'),n=Number(saved(key,50));
- picture[k]=Number.isFinite(n)?clamp(Math.round(n),0,100):50;slider.value=picture[k];out.value=picture[k]+'%';
- slider.oninput=()=>{picture[k]=Number(slider.value);out.value=slider.value+'%';applyPicture();save(key,slider.value);};
-}
-applyPicture();
+const baseline=k=>{const n=Number(saved('pop-panic-picture-'+k,50));return Number.isFinite(n)?clamp(n,0,100):50;};
+const brightness=.5+baseline('brightness')/100,contrast=.5+baseline('contrast')/100,saturation=baseline('saturation')/50;
+const presets={normal:1,vivid:1.15,cinematic:.9};
+function choosePreset(mode){const s=saturation*presets[mode];$('cabinet').style.filter=brightness===1&&contrast===1&&s===1?'none':`brightness(${brightness}) saturate(${s}) contrast(${contrast})`;}
+const storedPreset=saved('pop-panic-color-mode','normal'),preset=Object.prototype.hasOwnProperty.call(presets,storedPreset)?storedPreset:'normal';
+for(const radio of document.querySelectorAll('[name="color-mode"]')){radio.checked=radio.value===preset;radio.onchange=()=>{choosePreset(radio.value);save('pop-panic-color-mode',radio.value);};}choosePreset(preset);
 function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100*(mode==='paused'?.6*(key==='music'?10**(-2/20):1):1):0;}
 function sfx(key){playSample(key);}
 function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
@@ -123,7 +119,7 @@ $('confirm-quit').onclick=()=>{
  // Browsers may refuse to close a user-opened tab. Leave it quiet and escapable.
  $('quit-title').textContent='You can now close this tab.';$('confirm-quit').hidden=true;$('cancel-quit').textContent='Return to menu';$('cancel-quit').focus();window.close();
 };
-$('options').onclick=()=>$('options-modal').showModal();
+$('options').onclick=()=>{$('options-modal').showModal();syncOptionRail();};
 $('options-done').onclick=()=>$('options-modal').close();
 const shownHUD={};
 function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime){$('timer').innerHTML=n+'<span class="seconds">s</span>';$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
@@ -332,7 +328,7 @@ function touchesHero(b){
 }
 function clearStage(){
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
- points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
+ points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  drawHarborLife();
  if(mode==='ready')return;
