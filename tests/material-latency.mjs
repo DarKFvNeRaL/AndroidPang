@@ -12,7 +12,7 @@ try{
     await page.click('#primary');await page.waitForFunction(()=>mode==='playing');
     samples.push(await page.evaluate(()=>{
       const f={x:150,y:100,k:3,r:sizes[3],age:.04,angle:1,c:4},start=performance.now();
-      for(let c=0;c<5;c++){f.c=c;drawBall(f);drawBubblePop(f);}
+      for(let c=0;c<colors.length;c++){f.c=c;drawBall(f);drawBubblePop(f);}
       ctx.getImageData(100,100,1,1); // Include pending raster work on both builds.
       return performance.now()-start;
     }));await page.close();

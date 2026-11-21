@@ -10,6 +10,7 @@ try{
  const sheen=()=>page.locator('#headline').evaluate(el=>{const css=getComputedStyle(el,'::after');return [css.animationName,css.animationDuration,css.animationTimingFunction]});
  const title=await sheen();assert.deepEqual(title,['neon-sheen','1.4s','ease-in-out']);
  await page.evaluate(()=>{beginStage();advanceCountdown(3);togglePause()});assert.deepEqual(await sheen(),title);
+ await page.evaluate(()=>{setMode('clear')});assert.deepEqual(await sheen(),title);
  await page.evaluate(()=>{setMode('playing');balls=[newBall(32,70,0,1,0)];bricks=[];window.shotPresses=0;const shoot=fire;fire=()=>{window.shotPresses++;shoot()}});
  const cdp=await page.context().newCDPSession(page);
  const touch=async(type,...touchPoints)=>{await cdp.send('Input.dispatchTouchEvent',{type,touchPoints});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));};

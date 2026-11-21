@@ -41,7 +41,7 @@ function sunSpot() {
   g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
 }
 // A display-only override: children still inherit the original palette.
-const ballOpacity=.97*.85;
+const ballOpacity=.90;
 function visibleBallColor(b){return greenLeft>0?auraBallColor:!b.k||bombIn>0?0:b.c;}
 // Two synchronized soft flashes; balls stay visible and green throughout.
 function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;}

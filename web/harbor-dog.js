@@ -39,7 +39,12 @@ function advanceDog(dt){
  const heading=!prey&&Math.abs(d)<12?player.face:Math.abs(d)>2?Math.sign(d):pup.dir;
  pup.facing??=pup.dir;pup.dir=heading;
  pup.facing+=clamp(heading-pup.facing,-dt*6.25,dt*6.25);
- const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
+ const pace=prey?162:Math.min(162,65+Math.abs(d)*2.2);
+ const dx=Math.sign(d)*Math.min(Math.abs(d),dt*pace);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
+ const speed=Math.abs(dx)/Math.max(.0001,dt),follow=1-Math.exp(-dt*12);
+ pup.speed=(pup.speed||0)+(speed-(pup.speed||0))*follow;
+ pup.run=(pup.run||0)+(clamp((pup.speed-78)/59,0,1)-(pup.run||0))*follow;
+ pup.stride=(pup.stride||0)+Math.abs(dx)*Math.PI*2/(16+18*pup.run);
  const lift=reachable?Math.max(0,ground-reachable.y-biteHeight):0;
  // Start farther out for higher prey: roughly three units of horizontal
  // travel per unit of rise, plus the nine units the muzzle reaches forward.
@@ -52,9 +57,6 @@ function advanceDog(dt){
    pop(balls.indexOf(reachable),false,true);
  }
 }
-const pupAtlas=document.getElementById('pup-art');
-const sitAtlas=document.getElementById('pup-sit');
-function sitFrame(t){return t<.4?Math.min(7,Math.floor(t*20)):8+Math.floor((t-.4)*27)%16;}
 // A visual-only approach: no new visit, bite, score or simulation movement.
 function clearDogPose(t){
  const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
@@ -65,9 +67,6 @@ function clearDogPose(t){
    phase:pup.t+Math.abs(dx)*travel*.58+t*22,
    sitTime:t-duration};
 }
-const chompHead=document.getElementById('pup-chomp'),bracedBody=document.getElementById('pup-braced');
-const pivotBody=document.getElementById('pup-pivot'),flightBody=document.getElementById('pup-flight');
-const dogUnit=1.10**2*46/360;
 function chompLift(elapsed){
  // Airborne catches meet the same jaw snap at its apex. Low prey keeps
  // the original planted bite. One parabola, no extra collision or score.
@@ -85,59 +84,36 @@ function pounceX(poseTime){
  // Carry forward as the ascent flattens, instead of easing X and Y identically.
  return start+(pup.x-start)*(1-(1-t)**1.25);
 }
-function drawChomp(elapsed,lift,x){
- // Scale and aim around the nape, not the center of the skull. At rest
- // (49,58) in the sprite is on the braced shoulders and the open jaws end
- // at (106,84). Grow just far enough for the lips to meet the tiny ball.
- const u=dogUnit,nx=50*u,ny=-161*u,muzzle=Math.hypot(57,26)*u;
- const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
- const reach=smooth(elapsed/.20)*(1-smooth((elapsed-.36)/1.44));
- const tx=(pup.biteX-x)*pup.dir,ty=pup.biteY-ground+lift;
- const dx=tx-nx,dy=ty-ny;
- // Size for the apex, not for the return trip: no second swell on landing.
- const dist=Math.hypot((pup.biteX-pup.x)*pup.dir-nx,pup.biteY-ground+chompLift(.23)-ny);
- const scale=1+(Math.max(1,(dist-sizes[0]*.56)/muzzle)-1)*reach;
- const angle=(Math.atan2(dy,dx)-Math.atan2(26,57))*reach;
- // Lead with an opening jaw, close rapidly through the catch, then two
- // smaller, diminishing chews. Tongue and lower teeth follow the hinge.
- const gape=elapsed<.23?smooth((elapsed-.015)/.18):elapsed<.36?1-smooth((elapsed-.23)/.13):
-   elapsed<.84?.64*Math.sin(Math.PI*(elapsed-.36)/.48)**2:
-   elapsed<1.32?.38*Math.sin(Math.PI*(elapsed-.84)/.48)**2:0;
- const f=Math.round(15*gape);
- ctx.save();ctx.translate(x,ground-lift);ctx.scale(pup.dir,1);
- if(pup.biteY<ground-biteHeight&&elapsed<.46&&flightBody.naturalWidth){
-   const k=Math.round(15*elapsed/.46);
-   ctx.drawImage(flightBody,k%4*312,(k>>2)*276,312,276,-176*u,-251*u,312*u,276*u);
- }else ctx.drawImage(bracedBody,-176*u,-251*u,312*u,276*u);
- // Keep a visual copy at the catch point until the jaws actually close.
- // The prey was scored and removed once, so it cannot also hit the hero.
- if(elapsed<.34&&ballArt.naturalWidth){const r=sizes[0]*(1-smooth((elapsed-.23)/.11));ctx.globalAlpha=ballOpacity;
-   ctx.drawImage(ballTile(visibleBallColor({k:0}),0),tx-r,ty-r,2*r,2*r);ctx.globalAlpha=1;}
- ctx.translate(nx,ny);ctx.rotate(angle);ctx.scale(scale,scale);
- ctx.drawImage(chompHead,(f%4)*144,(f>>2)*144,144,144,-49*u,-58*u,144*u,144*u);ctx.restore();
+// Visual pose only. The game has already accounted for a catch exactly once.
+function dogPose(){
+ const clear=mode==='clear',remaining=pup.bite-(clear?cheerTime:0),chewing=remaining>1e-9;
+ const e=chewing?pouncePoseTime(chompDuration*(1-remaining/(pup.biteSpan||chompDuration))):0;
+ const approach=clear&&!chewing&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
+ const sit=approach?clamp(approach.sitTime/.34,0,1):0,barking=!approach&&!chewing&&pup.bark>0;
+ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ const bite=chewing?smooth(e/.13)*(1-smooth((e-.42)/1.4)):0;
+ const gape=chewing?(e<.23?smooth(e/.18):e<.36?1-smooth((e-.23)/.13):e<1.32?(e<.84?.60:.35)*Math.sin(Math.PI*(e-.36)/.48)**2:0):barking?.4+.4*Math.sin(pup.bark*26):.05;
+ const high=chewing&&pup.biteY<ground-biteHeight,jump=high?smooth(e/.18)*(1-smooth((e-.26)/.2)):0;
+ const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
+ const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
+ const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
+ return {x,lift,dir,scale:(approach?approach.scale:1)*1.12,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+   run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
+   turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }
-function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
- // If the last tiny ball clears the stage, finish its bite first. The run-in
- // still fits the existing five-second celebration and never delays gameplay.
- const clear=mode==='clear',remaining=pup.bite-(clear?cheerTime:0);
- if(remaining>1e-9&&bracedBody.naturalWidth&&chompHead.naturalWidth){
-   const elapsed=pouncePoseTime(chompDuration*(1-remaining/(pup.biteSpan||chompDuration))),lift=chompLift(elapsed),x=pounceX(elapsed);drawGroundShade(x,lift,11,2,.55);drawChomp(elapsed,lift,x);return;
- }
- const approach=clear&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
- const sitting=approach&&approach.sitTime>=0&&sitAtlas.naturalWidth;
- const barking=!approach&&pup.bark>0;
- const f=sitting?sitFrame(approach.sitTime):approach?Math.floor(approach.phase)%32:barking?32+Math.floor((.6-pup.bark)*48)%16:Math.floor(pup.t)%32;
- const x=approach?approach.x:pup.x,zoom=approach?approach.scale:1;
- const turning=!approach&&!barking&&Math.abs(pup.facing??1)<.999&&pivotBody.naturalWidth;
- const dir=turning?(Math.sign(pup.facing)||1):sitting?(Math.sign(player.x-x)||pup.dir):approach?approach.dir:pup.dir;
- drawGroundShade(x,0,11*zoom,2*zoom,.55);ctx.save();ctx.translate(x,ground);ctx.scale(dir*zoom,zoom);
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- if(turning){const k=Math.round(8*(1-Math.abs(pup.facing)));
-   ctx.drawImage(pivotBody,(k%3)*312,Math.floor(k/3)*276,312,276,-176*dogUnit,-251*dogUnit,312*dogUnit,276*dogUnit);
- }else ctx.drawImage(sitting?sitAtlas:pupAtlas,f%8*312,(f/8|0)*276,312,276,-176*dogUnit,-251*dogUnit,312*dogUnit,276*dogUnit);ctx.restore();
- if(barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(pup.x+pup.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-30);ctx.fillText('Woof!',x,ground-30);ctx.restore();}
+function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika();
+ const sprite=!lowGraphics&&kikaRenderer&&kikaRenderer(o);
+ drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
+ if(sprite){ctx.save();ctx.translate(o.x+groundSlope(o.x)*o.lift,ground+1);ctx.scale(o.dir*o.scale,o.scale);
+   ctx.globalAlpha=1-.5*shadowFraction(o.lift);ctx.drawImage(sprite,0,280,320,56,-30,-8,60,12);ctx.restore();}
+ ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
+ if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
+   const i=kikaCell(o)*2,lip=o.lip||[kikaLips[i],kikaLips[i+1]],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
+   const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
+ if(sprite)ctx.drawImage(sprite,0,0,320,280,-24,-37,48,42);else drawKikaAtlas(o);
+ ctx.restore();
+ if(o.barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(o.x+o.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-36);ctx.fillText('Woof!',x,ground-36);ctx.restore();}
 }
-
 // Comic balloon stays inside the field even on a narrow deck or at the edge.
 function drawDogPraise(){
  if(mode!=='clear'||!pup||cheerTime<clearLeadIn)return;
@@ -149,3 +125,7 @@ function drawDogPraise(){
  ctx.beginPath();ctx.moveTo(-side*14,7);ctx.lineTo(clamp(player.x-cx,-31,31),clamp(headY+4-cy,10,22));ctx.lineTo(-side*5,9);ctx.fill();ctx.stroke();
  ctx.fillStyle='#39283d';ctx.font='bold italic 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Good job, Kika!',0,0);ctx.restore();
 }
+
+// Compile and warm the shadow/skin program off the stage entrance, before a
+// rescue can coincide with a large split. Low uses the same baked model.
+function warmKika(){if(lowGraphics||kikaRenderer!==undefined)return;prepareKika();if(kikaRenderer)kikaRenderer({phase:0,run:0,move:0,sit:0,jump:0,bite:0,aim:0,gape:0,time:0,turn:0,dir:1,light:-.4,sky:[1,.93,.85]});}

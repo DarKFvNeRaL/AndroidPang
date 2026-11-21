@@ -14,8 +14,8 @@ function warmMaterials(){
    if(mixer&&busLevel('fx')&&!sampleCache.has('gokika')){sampleBuffer(mixer.ac,'gokika');return;}
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
  }
- if(ballArt.naturalWidth){for(let c=0;c<5;c++)if(tileStage!==stage||!ballTiles[c]){ballTile(c);return;}}
- if(popArt.naturalWidth){for(let c=0;c<5;c++)if(!sheets[c]){popSheet(c);return;}}
+ if(ballArt.naturalWidth){for(let c=0;c<colors.length;c++)if(tileStage!==stage||!ballTiles[c]){ballTile(c);return;}}
+ if(popArt.naturalWidth){for(let c=0;c<colors.length;c++)if(!sheets[c]){popSheet(c);return;}}
 }
 function drawBubblePop(f){
  if(!popArt.naturalWidth)return;

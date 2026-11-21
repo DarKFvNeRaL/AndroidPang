@@ -18,11 +18,11 @@ const stages=[
 const recoveryPaceScale=.85, campaignDifficultyScale=.85;
 for(const config of stages)config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale;
 const largestRadius=43.7*.95*.90;
-const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff'];
+const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff','#ff438f','#ff8a27','#31ded4'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
-const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[255,206,80],[78,174,252]];
+const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[255,206,80],[78,174,252],[249,47,132],[255,118,22],[25,213,203]];
 const ground=368, H=402;
 const maxContinues=3;let continuesLeft=maxContinues;
 const kikaHeartChance=.0005; // 0.05% per eligible stage
@@ -68,7 +68,7 @@ let lowGraphics=saved('pop-panic-low','off')==='on';
 
 let nextRender=0;
 function renderDue(now){
- const frameInterval=1000/60;
+ const frameInterval=1000/100;
  if(now+.01<nextRender)return false;
  if(!nextRender||now-nextRender>frameInterval)nextRender=now;
  nextRender+=frameInterval;return true;
@@ -136,7 +136,7 @@ function lifeProgress(){const next=lifeMilestones.find(mark=>mark>score);
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
-const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=345.6;
+const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
@@ -354,7 +354,8 @@ function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')w
 }
 let last=performance.now();function loop(now){requestAnimationFrame(loop);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
- // fractional deadline to target 60 FPS even on high-refresh displays.
+ // fractional deadline to target 100 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
  }catch(error){recoverStage(error);}}
 resize();loadStage();setMode('ready');requestAnimationFrame(loop);
+if(window.requestIdleCallback)requestIdleCallback(()=>{if(mode==='ready'||mode==='countdown')warmKika();});

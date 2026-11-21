@@ -14,6 +14,7 @@ const heroModel=(()=>{
   // Elliptical cross-sections; offsets in rings allow asymmetric hair tips,
   // the projecting toe box, and a tapered jaw instead of flat painted sprites.
   function solid(b,color,x,y,z,rings,n=14,paint=null){
+    if(rings[0][0]>rings[rings.length-1][0])rings=rings.slice().reverse(); // downward-swept fringe: outward normals too
     const rows=rings.map(([h,w,d,ox=0,oz=0])=>Array.from({length:n},(_,i)=>{
       const a=(i+.5)*2*Math.PI/n;return [x+ox+w*Math.sin(a),y+h,z+oz+d*Math.cos(a)];}));
     face(b,color,[...rows[0]].reverse());
@@ -24,43 +25,44 @@ const heroModel=(()=>{
   }
   function gem(b,col,x,y,z,w,h,d){solid(b,col,x,y,z,[[-h,w*.55,d*.55],[0,w,d],[h,w*.62,d*.62]]);}
   const body=bone(-1,0,0,0),head=bone(body,0,35,0),legs=[],arms=[];
-  const navy='#273952',red='#e6424a',blue='#175eac',gold='#ffc944',skin='#ffb888';
+  const navy='#273952',red='#c93f30',blue='#294d7c',gold='#ffc944',skin='#ffb888';
   const jacket=(tex,direction)=>({tex,uv:([x,y])=>[.5+direction*x/12,(30-y)/13]});
-  solid(body,blue,0,16,0,[[0,4.3,3],[1.5,5.2,3.3],[6,5.35,3.7],[11,6.2,3.95],[14,4.5,3.1]],20,[jacket(1,1),jacket(2,-1)]);
-  solid(body,red,0,16.5,0,[[0,4.8,3.2],[1,5.2,3.5]]);
-  face(body,'#ece9d7',[[-3,23,-3.55],[0,24.5,-3.8],[2.5,23.5,-3.65],[-.4,22,-3.8]]);
-  gem(body,'#ac253b',0,28.7,-2,5.5,3.4,3.1);
-  for(const z of [-1,1]) face(body,'#ab784a',[[-4.9,18,z*2.8],[-3.8,17.9,z*3.4],[4,29,z*3.1],[2.9,29.3,z*3.6]]);
-  gem(body,'#b98851',-4.8,18,-1.8,2.4,2.7,1.7);
-  solid(body,skin,0,29,0,[[0,2,2],[3,2.2,2.2]]);
-  const portrait={tex:0,uv:([x,y])=>[.5+x/11.6,(3.7-y)/8.5]};
-  solid(head,skin,0,0,0,[[-4.8,1.7,2.5,0,1],[-4,3.25,3.65,0,.6],[-2.55,4.7,4.35,0,.35],[-.5,5.65,4.75],[1.65,5.8,4.7],[3.7,5.35,4.1]],24,[portrait,null]);
+  // Tailored jacket: fitted ribbed hem, full chest, recessed waist and a
+  // raised hood wrapped down onto the back. The badge supplies the front UVs.
+  solid(body,blue,0,16,0,[[0,4.25,2.95],[1.2,4.95,3.3],[3,4.85,3.5],[5.8,4.62,3.32],[8.6,5.46,3.75,0,.22],[11.7,6.1,4.04],[13.6,5.32,3.62],[14.7,3.62,2.62]],24,[jacket(1,1),jacket(2,-1)]);
+  solid(body,'#8e3636',0,16,0,[[0,4.42,3.18],[.48,4.95,3.38],[1,4.98,3.4]]);
+  solid(body,'#8d2928',0,28,-1.05,[[-3.2,2.1,3.5,0,-.65],[-1.25,4.35,4,0,-.67],[.2,5,3.85,0,-.4],[1.55,4.55,3.22],[2.6,2.9,2.5]],20);
+  for(const side of [-1,1])solid(body,red,side*2.65,28,1.0,[[-2.2,.35,.64,-side*1.4,2.75],[.5,1.28,1.73,0,1.89],[2.55,1.55,1.87],[3.25,.82,1.45,-side*.28,-.6]],14);
+  face(body,'#885638',[[-4.55,18,-2.5],[-3.65,17.9,-3.55],[3.8,28.7,-3.7],[2.62,29.2,-3.74]]);
+  solid(body,'#966039',-4.65,19,-.8,[[-2,1.5,1.58],[-1.45,2.06,1.92],[1.6,2.2,2],[2.25,1.88,1.72]],12);
+  solid(body,skin,0,29,0,[[0,1.95,1.85],[2.8,2.15,2.12],[3.8,2.18,2.04]]);
+  const portrait={tex:0,uv:([x,y])=>[.5+x/11.2,(3.8-y)/8.65]};
+  solid(head,skin,0,0,0,[[-4.85,1.12,1.82,0,1.48],[-4.32,2.36,2.75,0,1.02],[-3.35,3.66,3.75,0,.64],[-2.05,4.82,4.35,0,.39],[-.85,5.52,4.66,0,.20],[.38,5.69,4.83],[1.85,5.78,4.79],[3.2,5.55,4.45],[4.2,4.9,3.96]],28,[portrait,null]);
   // Raised comic splat with a hanging drip; sits on the same cheek as the UV smear.
   const stainStart=polys.length;
   for(const [x,y,z,w,h,d] of [[1.6,-.7,4.6,2.9,1.4,.65],[3.6,-1.75,3.8,1.15,1.8,.65],[-1.65,-1.4,4.45,.85,.68,.55],[2.9,.85,4.2,.8,.58,.5]])
     solid(head,'#714022',x,y,z,[[-h,.38*w,d*.42],[0,w,d],[h,.55*w,d*.64]],7);
   for(const f of polys.slice(stainStart))f.stain=true;
-  for(const side of [-1,1])gem(head,skin,side*5.45,-.8,0,1,1.5,1);
-  gem(head,'#65353d',0,.5,-2.6,5.15,3.6,2.85);
-  gem(head,'#f3ad80',0,-2.2,4.55,.35,.43,.37);
-  solid(head,'#66343b',0,0,-.55,[[2.9,5.9,4.95],[4.5,6,4.95],[6.1,4.8,4],[7.1,2.4,1.9]],20,[{tex:3,uv:([x,y])=>[.5+x/12,(7.1-y)/4.2]},null]);
-  // An irregular crown of swept locks; the lower fringe frames the eyes.
-  for(const [x,y,z,dx,dy,dz] of [[-4,3,2,-2,3,-1],[3,3,-2,3,3,-2],[0,5,-1,2,4,-2],[-2,5,1,-1,3,0],[0,3,3.5,-1,-3,1],[3,3,2.8,1,-3,1],[-4,2,-2,-2,-2,-1]]){
-    solid(head,'#713b3d',x,y+.8,z,[[0,2.9,2.2],[dy*.55,1.65,1.45,dx*.42,dz*.35],[dy,.12,.12,dx,dz]],7);
-  }
-  // Layered sideburns and curved locks break up the straight hairline at
-  // profile/rear angles, where a painted face alone adds little detail.
   for(const side of [-1,1]){
-    solid(head,'#603139',side*4.75,2.4,.95,[[0,1.5,2.5],[-1.9,1.2,1.6,side*.45,.35],[-3.7,.1,.15,side*.65,.8]],7);
-    solid(head,'#814449',side*3.8,4.2,-2.25,[[0,2.2,2.1],[.6,1.7,1.6,side*1.1,-1.1],[.9,.12,.12,side*3,-2.7]],7);
+    gem(head,'#c18062',side*5.48,-.58,.1,.95,1.36,.93);
+    gem(head,'#f0ae80',side*5.56,-.4,.45,.68,.98,.54);
   }
+  // Raised bridge and a short rounded nose under the portrait's brows.
+  solid(head,'#efa877',0,-1.02,4.56,[[-.15,.45,.29],[.14,.66,.67],[.52,.43,.5],[1.3,.19,.15]],12);
+  solid(head,'#512c29',0,0,-.7,[[-3.3,2.71,2.92,0,-1.2],[-.2,5.42,4.37],[2.75,6,5.08],[4.95,5.92,5.05],[6.55,4.71,4.25],[7.48,2.8,2.6],[7.83,1.15,1.08]],24,[{tex:3,uv:([x,y])=>[.5+x/12,(7.8-y)/6]},null]);
+  // Each lock has a rounded root, curved amber-lit ridge and a fine swept
+  // tip. Layer the fringe across the forehead without covering both eyes.
+  function lock(x,y,z,dx,dy,dz,w,d,col){solid(head,col,x,y,z,[[0,w*.7,d*.75],[dy*.18,w,d,dx*.07,dz*.08],[dy*.52,.74*w,.77*d,dx*.40,dz*.35],[dy*.82,.35*w,.36*d,dx*.76,dz*.73],[dy,.035,.04,dx,dz]],12);}
+  for(const args of [[-3,5,1.5,-3.9,3.45,-1.7,2.42,1.88,'#7c4934'],[-.2,6.1,-.7,2.65,3.25,-2.25,2.12,1.94,'#81513a'],[3,4.4,-2.4,3.3,2.65,-2.6,2.03,1.85,'#603c31'],[-3.5,3.8,-1.55,-3.56,-1.8,-3.1,2,1.65,'#523029'],[.65,5.55,3.0,-1.8,-4.95,2.0,2.05,1.46,'#75402d'],[-2.2,4.6,3.12,-2.16,-3.5,1.15,1.9,1.34,'#814a31'],[3.13,4.65,2.52,1.22,-3.6,1.56,1.8,1.38,'#75402f']])lock(...args);
+  for(const side of [-1,1]){lock(side*4.68,2.72,.85,side*1.17,-5.32,1.43,1.57,2,'#522d29');lock(side*4.4,3.2,-1.7,side*2.87,-2.55,-2.35,1.71,1.64,'#61382c');}
   for(const side of [-1,1]){
     const hip=bone(body,side*2.8,17.6,0),knee=bone(hip,0,-7.2,0),ankle=bone(knee,0,-7,0);legs.push([hip,knee,ankle]);
-    solid(hip,navy,0,0,0,[[-7.8,2.1,2.3],[-2,2.6,2.8],[0,2.4,2.4]]);
-    solid(knee,'#304560',0,0,0,[[-7.2,1.8,1.9],[-1.8,2,2.2],[.5,2.2,2.4]]);
+    solid(hip,navy,0,0,0,[[-7.8,1.92,2.12],[-6.7,2.23,2.43,0,.22],[-5.45,2.05,2.37],[-3.5,2.52,2.82],[-1.6,2.76,2.93],[0,2.5,2.53]]);
+    solid(knee,'#304560',0,0,0,[[-7.4,1.72,1.86],[-6.2,1.99,2.08],[-5.45,1.85,2],[-3.2,2.12,2.38,0,-.24],[-1.32,1.96,2.30],[.4,2.17,2.35]]);
     const normalStart=polys.length;
-    solid(ankle,'#1a569b',0,0,0,[[-2.7,2.3,3.3,0,1],[-1.4,2.5,3.6,0,1.2],[1,2,2.1]]);
+    solid(ankle,'#1a569b',0,0,0,[[-2.74,2.27,3.48,0,1.23],[-2.06,2.46,3.85,0,1.28],[-1.30,2.32,3.5,0,1.16],[-.5,2.08,2.8,0,.58],[.78,1.99,1.94],[1.33,1.85,1.86]]);
     solid(ankle,'#ece2cf',0,-3,1,[[0,2.4,3.5],[.8,2.5,3.5]]);
+    for(const [y,z] of [[-.5,3.11],[-.88,3.54],[-1.25,3.95]])face(ankle,'#e0d7bb',[[-1.28,y+.22,z-.04],[1.33,y-.04,z-.04],[1.22,y-.32,z+.12],[-1.17,y-.07,z+.14]]);
     face(ankle,'#edcd71',[[-1.5,-.9,3.2],[1.5,-.9,3.2],[1.5,-1.3,3.85],[-1.5,-1.3,3.85]]);
     for(const f of polys.slice(normalStart))f.shoe='normal';
     const boostStart=polys.length;
@@ -74,8 +76,9 @@ const heroModel=(()=>{
     for(const f of polys.slice(boostStart)){f.shoe='boost';f.vertices=f.vertices.map(([x,y,z])=>[x*1.27,(y+3.1)*1.32-3.1,z*1.38]);}
     face(hip,'#374d66',[[side*1.4,-2,2.3],[side*2.4,-2.2,1.6],[side*2.15,-5.4,1.5],[side*1.4,-5.1,2.2]]);
     const shoulder=bone(body,side*5.5,28,.1),elbow=bone(shoulder,side*.7,-4.8,0),hand=bone(elbow,0,-4.3,0);arms.push([shoulder,elbow,hand]);
-    solid(shoulder,red,0,0,0,[[-5.3,2,2.2],[-1,2.6,2.6],[.8,1.9,2]]);
-    solid(elbow,red,0,0,0,[[-3.4,1.7,1.8],[-.7,2.2,2.2],[.6,1.9,2]]);
+    solid(shoulder,red,0,0,0,[[-5.3,1.83,2.0],[-4.6,2.15,2.23],[-3.8,1.94,2.18],[-2,2.46,2.52],[-.4,2.7,2.72],[1.1,2.25,2.13],[1.6,1.35,1.42]]);
+    solid(elbow,red,0,0,0,[[-3.76,1.55,1.67],[-3.32,1.85,2.0],[-2.73,1.64,1.77],[-1.45,1.96,2.1],[-.64,2.17,2.23],[.62,1.86,1.97]]);
+    solid(elbow,'#802f2c',0,-3.52,0,[[-.38,1.65,1.69],[.15,1.81,1.83],[.63,1.82,1.9]]);
     gem(hand,'#243446',0,0,0,1.85,1.65,1.7);gem(hand,'#de956e',-.65,-.3,-1.26,.95,.66,.48);gem(hand,gold,0,1.1,0,1.7,.55,1.7);
   }
   // Arcade heavy-launcher silhouette: squared receiver, offset wire drum,
@@ -105,9 +108,10 @@ const heroModel=(()=>{
   // Camera-facing fingerless glove: a broad palm, two separate raised
   // fingers, two curled knuckles and the thumb crossing their lower joints.
   const fingerStart=polys.length,hand=arms[1][2];
-  solid(hand,skin,0,0,1.55,[[-1.15,1.2,.56],[-.3,1.94,.8],[1.5,2.1,.84],[2.05,1.65,.64]],10);
+  solid(hand,'#663c32',0,0,1.55,[[-1.15,1.2,.56],[-.3,1.94,.8],[1.5,2.1,.84],[2.05,1.65,.64]],10);
   for(const [x,spread,h] of [[-.96,-1.25,4.1],[.22,1.12,4.65]])
-    solid(hand,skin,x,1.4,1.65,[[0,.67,.61],[1.4,.65,.64,spread*.36],[h-.45,.52,.55,spread],[h,.28,.31,spread]],10);
+    solid(hand,skin,x,1.4,1.65,[[0,.58,.57],[1.1,.55,.56,spread*.31],[1.53,.53,.55,spread*.43],[h-.68,.44,.48,spread*.94],[h-.27,.40,.40,spread],[h,.19,.24,spread]],10);
+  for(const [x,s] of [[-.96,-1],[.22,1]])solid(hand,'#54352c',x,1.49,1.65,[[0,.62,.62],[.7,.62,.61,s*.17],[1.03,.57,.58,s*.28]],12);
   for(const [x,y] of [[.87,1.77],[1.97,1.35]]){
     solid(hand,'#d88d68',x,y,2.21,[[-.95,.48,.48],[.42,.54,.64],[.86,.38,.49]],8);
     gem(hand,'#ffcb9e',x,y+.25,2.81,.40,.55,.32);
@@ -143,6 +147,7 @@ for(const {smooth,ids} of facets){if(!smooth)continue;
 for(let i=0;i<normals.length;i+=3){const l=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;for(let k=0;k<3;k++)normals[i+k]/=l;}
 // Pose-only vertices are appended to the mesh. Skip them on play frames.
 const peaceStart=Math.min(...facets.find(f=>f.peace).ids),petStart=Math.min(...facets.find(f=>f.pet).ids);
+const legsSet=new Set(heroModel.legs.flat());
 const projected=new Float32Array(meshPoints.length*3);
 let depthBuffer,rgba,resolved,mask,scale=0,bw,bh;
 function setHeroResolution(s){
@@ -185,9 +190,9 @@ for(let j=0;j<256;j++)for(let i=0;i<256;i++){
  const ink=Math.min(1,edge*7)*.96,shine=13*Math.max(0,1-Math.abs(edge-.22)*7)+4*Math.sin(x*.31+y*.43);
  const px=3*(256*j+i);for(let k=0;k<3;k++)dirtyFace[px+k]=dirtyFace[px+k]*(1-ink)+([103,60,33][k]+shine)*ink;
 }
-return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false,landing=0){
+return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false,landing=0,sunX=-.46){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), mount=Math.min(1,p/4),brace=Math.sin(Math.PI*mount),yaw=action===4?.62:action===3?Math.PI-1.75*mount:action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), mount=Math.min(1,p/4),brace=Math.sin(Math.PI*mount),yaw=action===4?.62:action===3?Math.PI-1.75*mount:action===1?Math.PI:action===2?.33:jammed?.36:(.66+(2.40-.66)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   const groundPose=!action&&!victory&&!flinch,run=groundPose&&moving;
   const rootY=groundPose?(run?-1.85+.75*Math.cos(p*Math.PI/2):0)-2.35*landing-.45*kick:(moving?.8*wave*wave:0);
   const carry=run?Math.sin(p*Math.PI/4-.5):0;
@@ -264,17 +269,27 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   if(action){ // Sling the same launcher across the jacket's leather strap.
     gun.x=-1.4;gun.y=22.2;gun.z=-5.15;gun.c=.93;gun.s=-.07;gun.lean=.39;
   }
-  const cy=Math.cos(yaw),sy=Math.sin(yaw);
+  // Hips drive the planted step, shoulders counter-rotate; the crown follows
+  // with a smaller, delayed turn. Blend through the pelvis/neck in bind space.
+  const gaitTwist=run?.105*Math.sin(p*Math.PI/4-.22):0;
+  const hipYaw=yaw-gaitTwist*.65,coatYaw=yaw+gaitTwist,headYaw=yaw+gaitTwist*.38;
+  const rot=[[Math.cos(hipYaw),Math.sin(hipYaw)],[Math.cos(coatYaw),Math.sin(coatYaw)],[Math.cos(headYaw),Math.sin(headYaw)]];
+
   let minX=bw,maxX=0;
   const salute=victory>=.6&&action!==4,pointCount=action===4?meshPoints.length:salute?petStart:peaceStart;
-  const reach=salute?1+.65*Math.min(1,(victory-.6)/.4):1;
+  const reach=salute?1+.40*Math.min(1,(victory-.6)/.4):1;
   for(let i=0;i<pointCount;i++){
     if(action===4&&i===peaceStart)i=petStart;
     const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:bi===m.arms[1][2]?reach:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
+    const [cy,sy]=rot[bi===m.head?2:legsSet.has(bi)||bi===0&&vv<20?0:1];
     const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=48*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
     minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);
     const n=i*3,nx=normals[n],ny=normals[n+1]*j.c-normals[n+2]*j.s,nz=normals[n+1]*j.s+normals[n+2]*j.c;
-    diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
+    const front=-nx*sy+nz*cy,key=sunX*facing*(nx*cy+nz*sy)+.74*ny+.51*front;
+    // Hemispheric fill, harbor key, grazing rim and soft head-over-collar occlusion.
+    const collar=bi===0&&v>24?Math.max(0,1-Math.abs(u)/4)*Math.min(1,(v-24)/4):0;
+    const shade=.52+.10*ny+.56*Math.max(0,key)+.095*(1-Math.abs(front))**3-.09*collar;
+    diffuse[i]=bi===m.head?.22+.81*shade:shade;
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
   for(const {ids,color,smooth,tex,peace,pet,shoe,stain} of facets){if(pet&&action!==4)continue;if(stain&&!jammed)continue;if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&!salute)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
@@ -386,7 +401,7 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet)
   if(pet){turn=clamp((pet.sitTime+.28)/.55,0,1);phase=Math.round(Math.max(0,pet.sitTime)*48)%64/8;kick=0;moving=false;}
   else if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:action===2?player.dy*.025:player.phase;moving=true;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
-  const jammed=shotLock>0,landing=active&&!action?Math.round(player.landing*6)/6:0;const key=[stage,action,jammed,landing,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed,landing);
+  const jammed=shotLock>0,landing=active&&!action?Math.round(player.landing*6)/6:0;const key=[stage,action,jammed,landing,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed,landing,stages[stage].light[0]*1.6-.8);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args),(turn===0||turn===1)&&key);}

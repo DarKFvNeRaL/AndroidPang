@@ -130,9 +130,10 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline{position:relative;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
 .field:is([data-mode="paused"],[data-mode="clear"]) #headline em{color:transparent;text-shadow:none}
 @media(prefers-reduced-motion:no-preference){
- body .field:is([data-mode="ready"],[data-mode="paused"],[data-mode="clear"]) #headline::after{pointer-events:none;content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fffb 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:neon-sheen 1.4s ease-in-out infinite}
+ body .field:is([data-mode="ready"],[data-mode="paused"],[data-mode="clear"]) #headline::after{pointer-events:none;content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fffb 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:var(--sign-shimmer)}
 }
 @keyframes neon-current{50%{filter:brightness(1.16) drop-shadow(3px 6px 3px #100d1bcc) drop-shadow(-2px 0 9px #ff69b0ac) drop-shadow(3px 0 8px #64e9ff92)}}
+:root{--sign-shimmer:neon-sheen 1.4s ease-in-out infinite}
 @keyframes neon-sheen{0%,16%{background-position:100% 0}80%,100%{background-position:0 0}}
 /* Skylight and ambient contact shade span the backdrop without tinting HUD text. */
 .scene-shade{background:radial-gradient(ellipse 45% 68% at var(--key-x,32%) var(--key-y,22%),var(--key-color,#ffe5b330),transparent 85%),linear-gradient(0deg,#10112645,transparent 17%,transparent 84%,#2436501a)}

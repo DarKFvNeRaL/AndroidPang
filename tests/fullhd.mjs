@@ -36,12 +36,12 @@ try {
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
-    if(ballArt.naturalWidth!==1280||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==3960||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
+    if(ballOpacity!==.90||normalBallColors.length<6||ballArt.naturalWidth!==256*colors.length||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
-      if(frames!==120)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
+      if(frames!==Math.min(hz,100)*2)throw Error('100 FPS scheduler at '+hz+' Hz: '+frames);
     }nextRender=0;
     const random=Math.random;
     try{for(const [idx,c] of normalBallColors.entries()){
@@ -252,7 +252,7 @@ try {
   });
   await p.evaluate(()=>{
     for(stage=0;stage<10;stage++){
-      loadStage();for(let j=0;j<balls.length;j+=4){const batch=balls.slice(j,j+4);if(new Set(batch.map(b=>b.c)).size!==batch.length)throw Error('repeated palette before cycle');}if(bricks.length!==Math.round(6*brickMaps[stage].length*1.03**stage))throw Error('brick multiplier');
+      loadStage();for(let j=0;j<balls.length;j+=normalBallColors.length){const batch=balls.slice(j,j+normalBallColors.length);if(new Set(batch.map(b=>b.c)).size!==batch.length)throw Error('repeated palette before cycle');}if(bricks.length!==Math.round(6*brickMaps[stage].length*1.03**stage))throw Error('brick multiplier');
       const layout=()=>JSON.stringify(bricks.map(({wood,...geometry})=>geometry));const before=layout();planStairs();if(layout()!==before)throw Error('resize rerolled brick layout');
       if(nextGull!==10)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
       if(!gulls.length||Math.abs(gulls[0].dx)<76+5*stage)throw Error('gull speed floor');
@@ -278,7 +278,7 @@ try {
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
   await p.evaluate(()=>{
-    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,60))>1)throw Error('normal cadence at '+hz+': '+frames);}
+    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,100))>1)throw Error('normal cadence at '+hz+': '+frames);}
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0],victim=bricks.find(b=>!b.large&&b.u===deck.u);balls=[];gulls=[];
     for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<320;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
     for(const side of [-1,1]){
@@ -349,7 +349,7 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
-    if(pupAtlas.naturalWidth!==2496||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
+    if(kikaAtlas.naturalWidth!==3072||kikaAtlas.naturalHeight!==2520)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
@@ -401,7 +401,7 @@ try {
       player.x=W/2;pup.x=player.x-24;pup.dir=pup.facing=1;pup.escortSide=-1;player.face=-1;
       advanceDog(.12);if(!(pup.facing>0&&pup.facing<1&&pup.dir===-1))throw Error('missing turn into left escort');
       advanceDog(.3);player.face=1;advanceDog(.12);if(!(pup.facing<0&&pup.facing>-1&&pup.dir===1))throw Error('missing turn into right escort');
-      if(!pivotBody.naturalWidth||flightBody.naturalWidth!==1248||chompHead.naturalHeight!==576)throw Error('missing Kika action sheets');
+      if(kikaClips.length!==10||kikaLips.length!==480)throw Error('missing Kika actions or lip attachments');
       const high=newBall(pup.x,ground-kikaReach()-1,0,1,0);balls.push(high);advanceDog(.01);
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
@@ -415,15 +415,14 @@ try {
         if(x(.23)!==run||slope(.16,.23)>=slope(0,.07)*.5||pouncePoseTime(.23)>=.23)throw Error('pounce arc does not flatten toward prey');
         pup.bite=0;balls=[newBall(pup.x-dir*54,ground-12,0,0,0)];advanceDog(.001);if(pup.bite)throw Error('extended planted bite');
       }pup.bite=2;
-      // Even in Low and on a final bite, the feet stay fixed and the head grows from a fixed pivot.
-      const oldLow=lowGraphics,paint=ctx.drawImage;try{
-        for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;pup.launchX=pup.x;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
-          let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody||img===flightBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
-          if(!body||Math.abs(body.f-(ground-chompLift(.22)))>1e-4||Math.abs(body.a)!==1||!head||Math.abs(head.f-(body.f-161*dogUnit))>1e-4||(height===12?body.f!==ground:body.f>=ground))throw Error('neck or paws moved');
-          const scale=Math.hypot(head.a,head.b),lip=head.transformPoint({x:57*dogUnit,y:26*dogUnit});
-          if(height===12?scale>1.08:Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY)>sizes[0])throw Error('incorrect bite reach: '+[height,scale,Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY),sizes[0]]);
-        }
-      }finally{ctx.drawImage=paint;lowGraphics=oldLow;mode='playing';cheerTime=0;}
+      // Check the live joint palette: at the catch both forefeet reach out
+      // and both hocks fold. Ground catches don't lift the root at all.
+      const mesh=sculptKika(),mats=new Float32Array(16*mesh.joints.length);
+      for(const h of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-h;pup.launchX=pup.x;mode='clear';cheerTime=.22;
+        const o=dogPose();poseKika(mesh,o,mats);if(!mats.every(Number.isFinite)||o.gape<.9||(h===12?o.jump!==0:o.jump<.9))throw Error('invalid catch pose');
+        const pos=(id)=>{const b=mesh.joints[id],i=id*16;return [0,1].map(k=>mats[i+k]*b.x+mats[i+4+k]*b.y+mats[i+8+k]*b.z+mats[i+12+k]);};
+        if(h>30)for(const leg of mesh.legs){const [x,y]=pos(leg.paw),[hx,hy]=pos(leg.hip);if(leg.fore>0?x-hx<8:hy-y>7)throw Error('catch limb articulation');}
+      }mode='playing';cheerTime=0;
     }finally{Math.random=rng;stage=0;loadStage();}
   });
   await p.evaluate(()=>{
@@ -503,7 +502,7 @@ try {
     const floor=player.feet;player.moving=true;advanceBodyMotion(.15,1);const forward=player.lean;advanceBodyMotion(.01,-1);if(player.lean<=0||forward<=0||player.feet!==floor)throw Error('turn lost inertia or changed footing');advanceBodyMotion(.4,-1);if(player.lean>=0||player.landing)throw Error('body did not settle');
     const jam=render(1,0,2,true,0,3,false,0,0,false,[255,245,220],0,true).body.slice();if(!change(r(0,2),jam))throw Error('missing jam face texture');for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
     if(!change(r(3,0),r(3,2))||!change(r(3,2),r(3,4))||!change(r(3,2),r(1,2)))throw Error('missing pull-over poses');
-    if(sitAtlas.naturalWidth!==2496||sitAtlas.naturalHeight!==828||sitFrame(.1)>=8||sitFrame(.65)<8||sitFrame(.65)===sitFrame(.75))throw Error('missing sit/wag sequence');
+    if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale<=1||end.scale!==1.55||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');

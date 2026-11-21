@@ -20,13 +20,13 @@ with tempfile.TemporaryDirectory() as d:
     text=text.replace(old,r"if(f&&[\'playing\',\'countdown\',\'clear\'].includes(f.dataset.mode))")
     resume='invoke-super {p0}, Landroid/app/Activity;->onResume()V'
     assert text.count(resume)==1
-    text=text.replace(resume,resume+'\n    invoke-direct {p0}, Lcom/poppanic/arcade/MainActivity;->immersive()V')
+    text=text.replace(resume,resume+'\n    invoke-direct {p0}, Lcom/poppanic/arcade/MainActivity;->immersive()V\n    invoke-direct {p0}, Lcom/poppanic/arcade/MainActivity;->preferHarborRefresh()V')
     # Visible WebView keeps the display awake (Android automatically releases
     # this when the window is hidden). No system wake-lock permission needed.
     attach='invoke-virtual {p0, p1}, Lcom/poppanic/arcade/MainActivity;->setContentView(Landroid/view/View;)V'
     assert text.count(attach)==1 and 'onDestroy()V' not in text
     text=text.replace(attach,'const/4 v0, 0x1\n    invoke-virtual {p1, v0}, Landroid/view/View;->setKeepScreenOn(Z)V\n    '+attach)
-    text+='\n'+(root/'android/destroy-webview.smali.inc').read_text()
+    text+='\n'+(root/'android/destroy-webview.smali.inc').read_text()+'\n'+(root/'android/harbor-refresh.smali.inc').read_text()
     client=p.with_name('MainActivity$1.smali');shell=client.read_text();start=shell.index('.method public shouldOverrideUrlLoading');end=shell.index('.end method',start)+len('.end method');client.write_text(shell[:start]+(root/'android/quit-navigation.smali.inc').read_text()+shell[end:]);
     p.write_text(text.replace(anchor,'invoke-virtual {p1, v3}, Landroid/webkit/WebSettings;->setMediaPlaybackRequiresUserGesture(Z)V\n\n    '+anchor));apk=Path(d)/'shell.apk'
     subprocess.run([*cmd,'b',str(decoded),'-o',str(apk)],check=True)

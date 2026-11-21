@@ -74,10 +74,10 @@ function paintPopFrame(ctx,u,color){
 }
 
 
- const balls=surface(256*5,256*stages.length),pop=surface(792,792*5);
+ const balls=surface(256*colors.length,256*stages.length),pop=surface(792,792*colors.length);
  const ballG=balls.getContext('2d'),popG=pop.getContext('2d');
- for(stage=0;stage<stages.length;stage++)for(let c=0;c<5;c++)ballG.drawImage(sphere(c),256*c,256*stage);stage=0;
- for(let c=0;c<5;c++)for(let i=0;i<16;i++){popG.save();popG.scale(1.5,1.5);popG.translate(i%4*132,c*528+(i>>2)*132);paintPopFrame(popG,i/16,colors[c]);popG.restore();}
+ for(stage=0;stage<stages.length;stage++)for(let c=0;c<colors.length;c++)ballG.drawImage(sphere(c),256*c,256*stage);stage=0;
+ for(let c=0;c<colors.length;c++)for(let i=0;i<16;i++){popG.save();popG.scale(1.5,1.5);popG.translate(i%4*132,c*528+(i>>2)*132);paintPopFrame(popG,i/16,colors[c]);popG.restore();}
  return [balls,pop].map(c=>c.toDataURL('image/png').split(',')[1]);
  });
  // Pillow's lossless encoder avoids adding shimmer to transparent rim pixels.
