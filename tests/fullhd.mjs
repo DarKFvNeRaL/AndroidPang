@@ -36,12 +36,12 @@ try {
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
-    if(ballOpacity!==.90||normalBallColors.length<6||ballArt.naturalWidth!==256*colors.length||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
+    if(ballOpacity!==.98||normalBallColors.length<6||ballArt.naturalWidth!==256*colors.length||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
-      if(frames!==Math.min(hz,100)*2)throw Error('100 FPS scheduler at '+hz+' Hz: '+frames);
+      if(frames!==Math.min(hz,120)*2)throw Error('120 FPS scheduler at '+hz+' Hz: '+frames);
     }nextRender=0;
     const random=Math.random;
     try{for(const [idx,c] of normalBallColors.entries()){
@@ -278,10 +278,10 @@ try {
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
   await p.evaluate(()=>{
-    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,100))>1)throw Error('normal cadence at '+hz+': '+frames);}
+    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,120))>1)throw Error('normal cadence at '+hz+': '+frames);}
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0],victim=bricks.find(b=>!b.large&&b.u===deck.u);balls=[];gulls=[];
-    for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<320;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
-    for(const side of [-1,1]){
+    for(const side of deck.railSides){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<320;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
+    for(const side of deck.railSides){
       const x=edgeOf(deck,side),top=deck.y-brickHalf;
       if(Math.abs(x-deck.u*W)+ladderHalf>brickWidth(deck)/2+.001)throw Error('rail outside landing');
       player.x=x;player.feet=top+transferRise+1;player.deck=null;player.climb={deck,side};held.climb.add('mount');moveOnStairs(.02);held.climb.clear();
@@ -322,7 +322,7 @@ try {
         if(Math.abs(p.y-q.y)<5.95&&Math.abs(p.u-q.u)*W<(brickWidth(p)+brickWidth(q))/2)throw Error('clay overlaps beam');}
       const stands=[null];
       const limits=deck=>deck?[Math.max(15,deck.u*W-brickWidth(deck)/2),Math.min(W-15,deck.u*W+brickWidth(deck)/2)]:[15,W-15];
-      for(const from of stands)for(const to of stairDecks)for(const side of [-1,1]){
+      for(const from of stands)for(const to of stairDecks)for(const side of to.railSides){
         const [lo,hi]=limits(from);player.x=clamp(edgeOf(to,side),lo,hi);player.deck=from;player.climb=null;player.feet=from?from.y-brickHalf:ground;
         held.climb.add('probe');useStairs();while(player.climb)moveOnStairs(1/120);held.climb.clear();
         if(player.deck&&!stands.includes(player.deck))stands.push(player.deck);
@@ -445,7 +445,7 @@ try {
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
     send('pointerdown',11,rect.right-1,75);if(firePad.getBoundingClientRect().x!==fireX)throw Error('fire floated');send('pointercancel',11,rect.right-1,75);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
-    player.x=edgeOf(deck,1);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
+    player.x=edgeOf(deck,deck.railSides[0]);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
     send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
@@ -478,7 +478,7 @@ try {
     stage=1;loadStage();drawStructureShadows();const cache=structureShade;
     if(!stairDecks.length||!cache.tile.getContext('2d').getImageData(0,0,cache.tile.width,cache.tile.height).data.some((a,i)=>i%4===3&&a>0))throw Error('empty structure shadow');
     drawStructureShadows();if(cache!==structureShade)throw Error('rebuilt static shadow');bricks.splice(bricks.findIndex(b=>!b.large),1);drawStructureShadows();if(cache===structureShade)throw Error('stale brick shadow');
-    stage=0;loadStage();setMode('playing');bricks=[];lives=3;speedBoots=true;shield=true;invul=0;
+    stage=0;loadStage();setMode('playing');bricks=[];dropPlan.clear();lives=3;speedBoots=true;shield=true;invul=0;
     const incoming=()=>newBall(player.x,player.feet-20,2,0,0);balls=[incoming()];step(.001);
     if(lives!==3||!speedBoots||shield)throw Error('shield must save boots');invul=0;balls=[incoming()];step(.001);
     if(lives!==2||speedBoots||!heartTime)throw Error('unshielded hit must take boots and life');
@@ -505,7 +505,7 @@ try {
     if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
-    loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale<=1||end.scale!==1.55||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
+    loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale!==1||end.scale!==1||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
     const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;shield=speedBoots=lifeGrace=true;greenLeft=breakLeft=invul=2;clearStage();
       if(shield||greenLeft||breakLeft||speedBoots||invul||lifeGrace)throw Error('clear retained equipment');
       const draw=drawPlayer;let pose;try{drawPlayer=(...args)=>{pose=args};
@@ -617,6 +617,23 @@ try {
     for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();
       if(mode!=='countdown'||stage!==4||score!==5400||lives!==3||continuesLeft!==remaining-1||Number($('continues').textContent)!==continuesLeft)throw Error('bad continue');}
     finish('Out of lives.');if($('action').textContent!=='Play again'||$('primary').disabled||!$('main-menu').offsetWidth)throw Error('missing replay options');$('primary').click();if(mode!=='world'||continuesLeft!==3||stage||score||lives!==3)throw Error('new run');
+  });
+  await p.evaluate(()=>{
+    stage=6;loadStage();setMode('playing');const hi={u:.72,y:90,large:true,railSides:rightRail},lo={u:.72,y:240,large:true};
+    bricks=[hi,lo,{u:.72,y:66,large:false}];planStairs();
+    if(!hi.railTop||lo.railTop||lo.railSides!==hi.railSides)throw Error('duplicated stacked shaft');
+    player.x=edgeOf(hi,-1);useStairs();if(player.climb)throw Error('climbed nonexistent side');
+    player.x=edgeOf(hi,1);const travel=(down,end)=>{const key=down?'descend':'climb';held[key].add('shaft');
+      for(let i=0;i<700&&player.deck!==end;i++)moveOnStairs(1/120);held[key].clear();if(player.deck!==end)throw Error('missed shared shaft stop');};
+    travel(false,lo);travel(false,hi);travel(true,lo);
+    for(const ot of [false,true]){loadStage();setMode('playing');overtime=ot;time=20;
+      balls=Array.from({length:25},()=>newBall(40,ground-9,0,0,0));advanceDog(.01);pup.x=40;
+      const before=kikaBites;for(let n=0;n<32;n++){for(const b of balls)b.x=pup.x;advanceDog(2.1);}
+      if(before>1||kikaBites!==20||balls.length!==5)throw Error('stage bite cap');
+    }
+    loadStage();if(kikaBites!==0)throw Error('bite allowance not reset');shield=true;clearStage();if(clearAura!==1||clearAuraOpacity()!==1||shield)throw Error('clear shield snapshot');
+    advanceCheer(.9);if(Math.abs(clearAuraOpacity()-.5)>.001)throw Error('shield fade midpoint');advanceCheer(1);if(clearAuraOpacity()!==0)throw Error('shield never faded');
+    stage=0;loadStage();setMode('playing');
   });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];

@@ -1,7 +1,8 @@
 'use strict';
 // Kika, the harbor dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. She has no collision with hero, birds or loot.
-let pup=null,pupWait=0;
+let pup=null,pupWait=0,kikaBites=0;
+const stageBiteLimit=20;
 const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
@@ -15,9 +16,9 @@ function barkAtGulls(){
  flock.sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
  for(const g of flock.slice(0,2)){g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
 }
-function resetDog(){pup=null;pupWait=4+Math.random()*12;}
+function resetDog(){pup=null;kikaBites=0;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
- let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0;for(const b of balls){if(b.k!==0)continue;tinyCount++;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
+ let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0;for(const b of balls){if(b.k!==0||kikaBites>=stageBiteLimit)continue;tinyCount++;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
  const rescue=time<=30||tinyCount>=12;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
@@ -54,7 +55,7 @@ function advanceDog(dt){
    if(lift>0)pup.x+=pup.dir*Math.max(0,Math.abs(reachable.x-pup.x)-9);
 
    pup.biteX=reachable.x;pup.biteY=reachable.y;pup.bite=span;
-   pop(balls.indexOf(reachable),false,true);
+   kikaBites++;pop(balls.indexOf(reachable),false,true);
  }
 }
 // A visual-only approach: no new visit, bite, score or simulation movement.
@@ -62,8 +63,8 @@ function clearDogPose(t){
  const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
  let target=player.x+side*32;if(target<22||target>W-22)target=player.x-side*32;
  const dx=clamp(target,22,W-22)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
- const p=Math.min(1,t/duration),travel=p*(2-p),grow=p*p*(3-2*p);
- return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:1+.55*grow,
+ const p=Math.min(1,t/duration),travel=p*(2-p);
+ return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:1,
    phase:pup.t+Math.abs(dx)*travel*.58+t*22,
    sitTime:t-duration};
 }
@@ -97,7 +98,7 @@ function dogPose(){
  const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
- return {x,lift,dir,scale:(approach?approach.scale:1)*1.12,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+ return {x,lift,dir,scale:1,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }

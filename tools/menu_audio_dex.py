@@ -26,6 +26,8 @@ with tempfile.TemporaryDirectory() as d:
     attach='invoke-virtual {p0, p1}, Lcom/poppanic/arcade/MainActivity;->setContentView(Landroid/view/View;)V'
     assert text.count(attach)==1 and 'onDestroy()V' not in text
     text=text.replace(attach,'const/4 v0, 0x1\n    invoke-virtual {p1, v0}, Landroid/view/View;->setKeepScreenOn(Z)V\n    '+attach)
+    # Android 15+ also collects per-view frame-rate votes from the view tree.
+    text=text.replace(attach,attach+"\n    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I\n    const/16 v1, 0x23\n    if-lt v0, v1, :harbor_rate_done\n    const/high16 v0, 0x42f00000\n    invoke-virtual {p1, v0}, Landroid/view/View;->setRequestedFrameRate(F)V\n    :harbor_rate_done")
     text+='\n'+(root/'android/destroy-webview.smali.inc').read_text()+'\n'+(root/'android/harbor-refresh.smali.inc').read_text()
     client=p.with_name('MainActivity$1.smali');shell=client.read_text();start=shell.index('.method public shouldOverrideUrlLoading');end=shell.index('.end method',start)+len('.end method');client.write_text(shell[:start]+(root/'android/quit-navigation.smali.inc').read_text()+shell[end:]);
     p.write_text(text.replace(anchor,'invoke-virtual {p1, v3}, Landroid/webkit/WebSettings;->setMediaPlaybackRequiresUserGesture(Z)V\n\n    '+anchor));apk=Path(d)/'shell.apk'

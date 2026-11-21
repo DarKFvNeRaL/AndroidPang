@@ -291,3 +291,7 @@ body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}
 .boost-readout div:not(#bomb-readout)>span,.boost-readout b{background:linear-gradient(165deg,var(--ink) 34%,white 45%,var(--glow) 51%,var(--ink) 61%);background-size:240% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 0 var(--glow)) drop-shadow(1px 2px 0 #43243a) drop-shadow(1px 2px 1px #2b1832) drop-shadow(0 0 4px var(--glow));}
 .boost-readout b{border-color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){.boost-readout div:not(#bomb-readout)>span,.boost-readout b{animation:notice-glint .85s linear infinite}@keyframes notice-glint{from{background-position:160% 0}to{background-position:-60% 0}}}
+
+/* Magnify the ink, not the instrument housing or the pause target. */
+.circuit-bank .hud-digits{display:inline-block;transform:scale(1.06,1.32);-webkit-text-stroke:.35px currentColor;filter:brightness(1.24)}
+#fps-digits{display:inline-block;transform:scale(1.03,1.25);color:#efffe6;font-weight:800}

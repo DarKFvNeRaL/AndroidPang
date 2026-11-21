@@ -18,11 +18,11 @@ const stages=[
 const recoveryPaceScale=.85, campaignDifficultyScale=.85;
 for(const config of stages)config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale;
 const largestRadius=43.7*.95*.90;
-const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff','#ff438f','#ff8a27','#31ded4'];
+const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#fcd82e','#72c7ff','#ff438f','#ff8a27','#31ded4'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
-const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[255,206,80],[78,174,252],[249,47,132],[255,118,22],[25,213,203]];
+const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[252,216,46],[78,174,252],[249,47,132],[255,118,22],[25,213,203]];
 const ground=368, H=402;
 const maxContinues=3;let continuesLeft=maxContinues;
 const kikaHeartChance=.0005; // 0.05% per eligible stage
@@ -68,18 +68,18 @@ let lowGraphics=saved('pop-panic-low','off')==='on';
 
 let nextRender=0;
 function renderDue(now){
- const frameInterval=1000/100;
+ const frameInterval=1000/120;
  if(now+.01<nextRender)return false;
  if(!nextRender||now-nextRender>frameInterval)nextRender=now;
  nextRender+=frameInterval;return true;
 }
 const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
 let showFPS=saved('pop-panic-fps','off')==='on',fpsSince=null,fpsFrames=0;
-function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';fpsBadge.textContent='— FPS';}
+function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';$('fps-digits').textContent='— FPS';}
 function countPaint(now){
  if(fpsSince===null){fpsSince=now;return;}
  fpsFrames++;const elapsed=now-fpsSince;
- if(elapsed>=1000){fpsBadge.textContent=Math.round(fpsFrames*1000/elapsed)+' FPS';fpsSince=now;fpsFrames=0;}
+ if(elapsed>=1000){$('fps-digits').textContent=Math.round(fpsFrames*1000/elapsed)+' FPS';fpsSince=now;fpsFrames=0;}
 }
 fpsSwitch.checked=showFPS;
 fpsSwitch.onchange=()=>{showFPS=fpsSwitch.checked;save('pop-panic-fps',showFPS?'on':'off');resetFPS();};
@@ -122,11 +122,11 @@ $('confirm-quit').onclick=()=>{
 $('options').onclick=()=>{$('options-modal').showModal();syncOptionRail();};
 $('options-done').onclick=()=>$('options-modal').close();
 const shownHUD={};
-function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime){$('timer').innerHTML=n+'<span class="seconds">s</span>';$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
-  for(const [id,value] of [['score',score],['best',best]])if(shownHUD[id]!==value){$(id).textContent=num(value);shownHUD[id]=value;}
-  if(shownHUD.stage!==stage){$('stage').textContent=two(stage+1);
+function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime){$('timer-digits').textContent=n;$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
+  for(const [id,value] of [['score',score],['best',best]])if(shownHUD[id]!==value){$(id==='score'?'score-digits':id).textContent=num(value);shownHUD[id]=value;}
+  if(shownHUD.stage!==stage){$('stage-digits').textContent=two(stage+1);
     $('location').textContent=harborHours[stage];shownHUD.stage=stage;}
-  if(shownHUD.continues!==continuesLeft){$('continues').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
+  if(shownHUD.continues!==continuesLeft){$('continues-digits').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart${i>=lives?'-empty':''}"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
 const maxLives=5,lifeMilestones=[20000,100000,1000000];
@@ -172,7 +172,7 @@ function loadStage(){stageFault=false;resetGulls();resetDog();const config=stage
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
- shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
+ clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 // A thrown canvas/WebView error used to kill the only rAF callback while
 // the media player kept running. Keep the UI usable without auto-spending a continue.
@@ -326,7 +326,10 @@ function touchesHero(b){
  const x=clamp(b.x,player.x-10.8,player.x+10.8),y=clamp(b.y,player.feet-heroHeight+5,player.feet-2);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
 }
+let clearAura=0;
+function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
 function clearStage(){
+ clearAura=greenLeft>0?2:shield?1:0;
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
@@ -343,10 +346,12 @@ function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')w
    ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
    drawCrate(p);ctx.restore();
  }
- if(greenLeft||shield)drawShieldLayer(player,false);
+ const fading=clearAura&&(mode==='clear'||mode==='paused'&&pausedFrom==='clear'),opacity=fading?clearAuraOpacity():1;
+ const aura=fading?clearAura:greenLeft?2:shield?1:0;
+ if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
  if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
  if(mode==='knockout')drawCrying();else if(lives>0)drawHeroEvent();
- if(greenLeft||shield)drawShieldLayer(player,true);
+ if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
  drawStatus();drawLostHeart();drawDogPraise();
  for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
@@ -354,7 +359,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')w
 }
 let last=performance.now();function loop(now){requestAnimationFrame(loop);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
- // fractional deadline to target 100 FPS even on high-refresh displays.
+ // fractional deadline to target 120 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
  }catch(error){recoverStage(error);}}
 resize();loadStage();setMode('ready');requestAnimationFrame(loop);

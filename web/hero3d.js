@@ -253,7 +253,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     }
     if(action===4){ // Shift weight toward Kika, then stroke from crown to ear.
       const stroke=(1-wave)*.5;
-      if(i){pose(el,[8.3,23.4,2],1);pose(wr,[9+t*(3.1+2.6*stroke),18+t*(6.4-2.2*stroke),3.2],1);}
+      if(i){pose(el,[8.3,21.5,2],1);pose(wr,[9+t*(4.4+2.2*stroke),18-t*(2.9+2.2*stroke),3.2],1);}
       else{pose(el,[-6,24,.4],1);pose(wr,[-5.4,19,2],1);}
       wr.c=1;wr.s=0;
     }

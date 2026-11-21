@@ -40,6 +40,13 @@ function poseKika(m,o,out){
      out[k+c*4+row]=b<0?h[offset+row]:out[b+row]*h[offset]+out[b+4+row]*h[offset+1]+out[b+8+row]*h[offset+2]+(c===3?out[b+12+row]:0);
    }out[k+15]=1;
  }
+ // Lengthen the forelimb silhouette along the line of reach, anchored at
+ // each posed shoulder. No zoom of the head, torso or whole character.
+ if(jump)for(const leg of legs)if(leg.fore>0){
+   const h=leg.hip*16,anchor=out[h]*leg.x+out[h+4]*leg.y+out[h+8]*leg.z+out[h+12],stretch=1+.39*jump;
+   for(const id of [leg.hip,leg.knee,leg.hock,leg.paw]){const k=id*16;
+     for(const c of [0,4,8])out[k+c]*=stretch;out[k+12]=anchor+(out[k+12]-anchor)*stretch;}
+ }
 }
 function makeKikaRenderer(){
  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=336;

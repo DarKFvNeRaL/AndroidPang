@@ -1,5 +1,7 @@
 'use strict';
 let bricks=[],rubble=[],stairDecks=[];
+const leftRail=[-1],rightRail=[1],pairedRails=[-1,1];
+function rollRails(){const r=Math.random();return r<.45?leftRail:r<.90?rightRail:pairedRails;}
 // Six pieces per motif. The first is reinforced; its five companions break.
 const motifs={
  peak:[[0,-1],[-.55,0],[.55,0],[-1.1,1],[0,1],[1.1,1]],
@@ -18,12 +20,12 @@ function buildBricks(){
  bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
  // Choose once at stage load; resize only reprojects the chosen slots.
  const mirror=Math.random()<.5,shortLane=Math.floor(Math.random()*3);
+ const side=.225+Math.random()*.012,railPlan=[rollRails(),rollRails(),rollRails()];
  names.forEach((name,i)=>{const row=Math.floor(i/cols),short=row>0||(cols===1&&shortLane===1);
-   const side=.225+Math.random()*.012;
    const lane=short?(shortLane+i)%3:(i%2)*2;
    const u=lane===1?.5:lane===0?side:1-side,center=mirror?1-u:u;
    const y=short?274:names.length>2?94:143;
-   motifs[name].forEach(([x,dy],j)=>bricks.push({center,slot:x,u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
+   motifs[name].forEach(([x,dy],j)=>bricks.push({center,slot:x,u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,railSides:j===0?railPlan[lane]:undefined,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
  });
  // Relative to each map's original budget, compounded per stage; pieces
  // are indivisible. Spread the extra clay over the tops of the motifs.
@@ -39,8 +41,13 @@ function buildBricks(){
 function planStairs(){
  // Reflow from the map coordinates on resize, not from a previous correction.
  for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=clamp(p.center+p.slot*Math.min(.14/p.columns,39/W),20/W,1-20/W);}
- for(const p of bricks)if(p.large){
-   p.hasLadders=bricks.some(q=>!q.large&&q.y<=p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2);
+ // Align stacked motifs to one physical shaft. Every intercepted deck is a
+ // stop; only the top draws rails and casts their shadow. Rolls survive resize.
+ const columns=new Map();for(const p of bricks)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
+ for(const decks of columns.values()){
+   decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=top.railSides??rollRails();
+   const active=decks.some(p=>bricks.some(q=>!q.large&&q.y<=p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2));
+   for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;}
  }
  stairDecks=bricks.filter(p=>p.hasLadders);
  // Keep the clay and its loot. Lift any coincident face one course above
@@ -54,7 +61,7 @@ function useStairs(down=false){
  if(mode!=='playing'||player.climb)return;
  let best=null,distance=15;
  for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
-   for(const side of [-1,1]){const d=Math.abs(edgeOf(deck,side)-player.x);
+   for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
  if(best){if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
@@ -79,6 +86,9 @@ function moveOnStairs(dt){
    if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
      player.climb.transfer={down:false,t:0,deckX:player.x-side*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
      moveTransfer(player.climb,Math.max(0,remaining));return;}
+   if(vertical>0){const next=player.feet+vertical*speed*dt;
+     const stop=stairDecks.find(p=>p.u===deck.u&&p.y>deck.y&&player.feet<=p.y-brickHalf&&next>=p.y-brickHalf);
+     if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,side)-side*Math.min(8,coreWidth(stop)/4);player.deck=stop;player.climb=null;return;}}
    player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
@@ -104,21 +114,22 @@ function ladderMaterial(h,side){
  const quad=(color,a,b,c,d)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);for(const p of [b,c,d])g.lineTo(...p);g.closePath();g.fill();};
  const front=(t,s)=>side*(1.3+4*t)+s*(5.6+2.4*t),y=t=>4+t*(h+5),dx=3.3,dy=-3.2;
  // Standoffs bridge the visible gap to the platform. Feet project beyond its plane.
- for(const s of [-1,1]){const x=front(0,s);quad('#59462e',[x-1,-1],[x+3,-2],[x+1,7],[x-2,7]);
-   const foot=front(1,s);quad('#3a3130',[foot-2,y(1)+1],[foot+1,y(1)-3],[foot+5,y(1)-3],[foot+2,y(1)+1]);}
+ for(const s of [-1,1]){const x=front(0,s);quad('#516079',[x-1,-1],[x+3,-2],[x+1,7],[x-2,7]);
+   const foot=front(1,s);quad('#303740',[foot-2,y(1)+1],[foot+1,y(1)-3],[foot+5,y(1)-3],[foot+2,y(1)+1]);}
  const gleam=light.sky;for(let v=10;v<h+4;v+=10){const t=v/(h+5),a=front(t,-1),b=front(t,1),yy=y(t);
-   quad('#73531f',[a,yy],[b,yy],[b,yy+1.8],[a,yy+1.8]);
-   const top=g.createLinearGradient(a,yy,b,yy);top.addColorStop(0,'#8c6934');top.addColorStop(.22,'#ffd468');top.addColorStop(.73,gleam);top.addColorStop(1,'#9d7645');
-   quad(top,[a,yy],[a+dx,yy+dy],[b+dx,yy+dy],[b,yy]);g.fillStyle='#fff4b9';g.fillRect(a+.7,yy,b-a-1.4,.45);
-   for(let x=a+3;x<b;x+=2.9){g.fillStyle='#65471f99';g.fillRect(x,yy-1.4,.8,.6);}}
+   quad('#394a5c',[a,yy],[b,yy],[b,yy+1.8],[a,yy+1.8]);
+   const top=g.createLinearGradient(a,yy,b,yy);top.addColorStop(0,'#61798a');top.addColorStop(.22,'#e4f4ff');top.addColorStop(.73,gleam);top.addColorStop(1,'#8294a7');
+   quad(top,[a,yy],[a+dx,yy+dy],[b+dx,yy+dy],[b,yy]);g.fillStyle='#edfaff';g.fillRect(a+.7,yy,b-a-1.4,.45);
+   for(let x=a+3;x<b;x+=2.9){g.fillStyle='#34465599';g.fillRect(x,yy-1.4,.8,.6);}}
  for(const s of [-1,1]){const a=front(0,s),b=front(1,s),yt=y(0),yb=y(1),w=1.9;
-   quad('#725127',[a+w,yt],[a+w+dx,yt+dy],[b+w+dx,yb+dy],[b+w,yb]);
-   quad('#dfa82f',[a,yt],[a+w,yt],[b+w,yb],[b,yb]);quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
-   quad('#fff1ab',[a,yt],[a+dx,yt+dy],[a+w+dx,yt+dy],[a+w,yt]);
-   for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#4d473e';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#eff3d7';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
+   quad('#465a6e',[a+w,yt],[a+w+dx,yt+dy],[b+w+dx,yb+dy],[b+w,yb]);
+   const steel=g.createLinearGradient(0,yt,0,yb);for(const [at,c] of [[0,'#99aab8'],[.22,'#ebf9ff'],[.37,'#7791a3'],[.43,'#cedee6'],[.7,'#8098ac'],[1,'#d5e5f0']])steel.addColorStop(at,c);
+   quad(steel,[a,yt],[a+w,yt],[b+w,yb],[b,yb]);quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
+   quad('#edf7ff',[a,yt],[a+dx,yt+dy],[a+w+dx,yt+dy],[a+w,yt]);
+   for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#333f50';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#d8f4ff';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
  ladderTiles.set(key,tile);return tile;
 }
-function drawStairs(){for(const p of stairDecks){const h=ground-p.y;for(const side of [-1,1]){const tile=ladderMaterial(h,side);ctx.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
+function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=ground-p.y;for(const side of p.railSides){const tile=ladderMaterial(h,side);ctx.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
 // Static geometry projects onto a narrow strip of quay. Rebuild only when
 // the stage, viewport, or surviving brick set changes, never per actor.
 let structureShade=null;
@@ -126,7 +137,7 @@ function drawStructureShadows(){if(!bricks.length)return;
  if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
    const k=Math.min(3,4096/W),tile=surface(Math.ceil(W*k),Math.ceil(36*k)),g=tile.getContext('2d');g.scale(k,k);
    for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
-     if(p.hasLadders)for(const side of [-1,1]){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
+     if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
      g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
@@ -156,7 +167,7 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
    // Shatter the actual brick face into two courses of tumbling masonry.
    const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
      rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,wood:p.wood,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
-   burst(p.u*W,p.y,'#dfb692',5);
+   burst(p.u*W,p.y,'#ff9512',5);
  }sfx('wood');
  dropSourceLoot('brick',p.u*W,p.y);
 }
@@ -167,15 +178,15 @@ const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
  if(!large){
    // Two staggered courses of fired clay. Bake chips and pores once; debris
    // samples this same tile so broken faces retain their orange grain.
-   const tile=surface(75,24),g=tile.getContext('2d');g.fillStyle='#85492e';g.fillRect(0,1,75,23);
+   const tile=surface(75,24),g=tile.getContext('2d');g.fillStyle='#93500e';g.fillRect(0,1,75,23);
    let seed=913+k;const noise=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
    for(let row=0;row<2;row++)for(let x=1-row*13;x<75;x+=26){
      const y=1+11*row,grad=g.createLinearGradient(0,y,0,y+10);
-     grad.addColorStop(0,'#ffb26c');grad.addColorStop(.26,`hsl(${18+k},80%,${52+noise()*7}%)`);grad.addColorStop(1,'#b74d24');
+     grad.addColorStop(0,'#ffca6a');grad.addColorStop(.26,'#ff9512');grad.addColorStop(1,'#ed790c');
      g.fillStyle=grad;g.fillRect(x,y,24,10);
-     for(let i=0;i<24;i++){g.fillStyle=i%3?'#8a381b69':'#ffcd909c';g.fillRect(x+noise()*22,y+1+noise()*7,1+noise()*2,1.2);}
+     for(let i=0;i<24;i++){g.fillStyle=i%3?'#99480055':'#ffe59a88';g.fillRect(x+noise()*22,y+1+noise()*7,1+noise()*2,1.2);}
    }
-   g.strokeStyle='#74341e';g.lineWidth=1.6;g.beginPath();g.moveTo(9+k,2);g.lineTo(14+k,6);g.lineTo(12+k,8);g.lineTo(17+k,12);g.stroke();return tile;
+   g.strokeStyle='#99520f';g.lineWidth=1.6;g.beginPath();g.moveTo(9+k,2);g.lineTo(14+k,6);g.lineTo(12+k,8);g.lineTo(17+k,12);g.stroke();return tile;
  }
  light=['#514033','#49392c','#463427','#50392a','#443228','#403027'][k];mid='#2a201b';dark='#180f0d';
  const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;
@@ -200,7 +211,7 @@ function prism(p,w,start=0,end=1){
  // follow the bevel rather than ending at the silhouette.
  g.save();g.transform(1,0,-d/r,1,0,0);g.drawImage(front,srcX,0,srcW,front.height,0,-r,w,r);
  g.fillStyle=light.sky+(p.large?'65':'70');g.fillRect(0,-r,w,r);g.restore();
- const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#713527');side.addColorStop(1,p.large?'#4c3b33':'#be6744');
+ const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#aa590d');side.addColorStop(1,p.large?'#4c3b33':'#ec830e');
  g.fillStyle=side;g.beginPath();g.moveTo(w,0);g.lineTo(w+d,-r);g.lineTo(w+d,h-r);g.lineTo(w,h);g.fill();
  g.drawImage(front,srcX,0,srcW,front.height,0,0,w,h);
  const band=g.createLinearGradient(0,0,w,0);band.addColorStop(0,'#150f2425');band.addColorStop(sun,light.sky+'27');band.addColorStop(1,'#21132135');g.fillStyle=band;g.fillRect(0,0,w,h);

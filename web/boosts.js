@@ -48,19 +48,19 @@ const greenIcon=document.getElementById('green-icon');
 const greenGlow=surface(96,24);
 {const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#8dffab';g.fillRect(0,0,96,24);}
 function activeAura(){return greenLeft>0?greenIcon:auraIcon;}
-function drawShieldLayer(actor,front){
- const icon=activeAura();
+function drawShieldLayer(actor,front,aura,opacity){
+ const icon=aura===2?greenIcon:auraIcon;
  if(!icon.naturalWidth)return;
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
  const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
  const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
  ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(1.2,1.2);
- if(!front)ctx.drawImage(greenLeft?greenGlow:groundGlow,-21,-4,42,8);
+ ctx.globalAlpha=opacity;if(!front)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
- if(!front){ctx.globalAlpha=.82;ctx.drawImage(icon,-w/2,-h,w,h);}
+ if(!front){ctx.globalAlpha=.82*opacity;ctx.drawImage(icon,-w/2,-h,w,h);}
  else{
    const ih=icon.naturalHeight,frac=.14;
-   ctx.globalAlpha=.60;ctx.drawImage(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
+   ctx.globalAlpha=.60*opacity;ctx.drawImage(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
  }
  ctx.restore();
 }
