@@ -76,28 +76,34 @@ function advanceDolphins(dt){
  if(dolphinAge<0){dolphinWait-=dt;if(dolphinWait>0)return;dolphinDir=Math.random()<.5?-1:1;dolphinAge=0;}
  else if((dolphinAge+=dt)>=dolphinPass){dolphinAge=-1;dolphinWait=52+36*Math.random();}
 }
-let dolphinTile;
-function dolphinArt(){
- if(dolphinTile)return dolphinTile;
- const c=surface(204,108),g=c.getContext('2d');g.scale(4,4);g.translate(26,17);
- function fill(color,path){g.fillStyle=color;g.fill(new Path2D(path));}
- const skin=g.createLinearGradient(0,-9,0,6);for(const [at,col] of [[0,'#adcbd2'],[.2,'#748f9f'],[.49,'#496d7f'],[.72,'#79969e'],[1,'#d1dcce']])skin.addColorStop(at,col);
- fill('#47677a','M-6 -5 Q-3 -9 -4 -14 Q1 -13 4 -5Z');
- fill(skin,'M-20 6 Q-15 0 -10 -5 Q0 -12 11 -7 Q16 -6 17 -2 L22 -2 Q24 -1 20 0 L15 1 Q10 5 2 4 Q-9 2 -17 7 L-20 10 Q-21 7 -25 6 Q-22 5 -20 6Z');
- fill('#c1d3d3','M-8 1 Q3 4 12 0 Q15 -1 20 -1 Q16 1 13 2 Q4 6 -8 1Z');
- fill('#426475','M4 1 Q3 7 -4 10 Q-1 5 -1 2Z');
- fill('#b4cdd3','M-12 -3 Q0 -12 11 -6 Q2 -9 -12 -3Z');
- fill('#243b4a','M11 -3 Q12 -4 13 -3 Q12 -1 11 -3Z');dolphinTile=c;return c;
+const dolphinSheet=document.getElementById('dolphin-stroke');
+const launchTime=4.4,flightTime=1.62,breachHeight=38;
+function podX(t){return -55+(W+157)*t/dolphinPass;}
+// The nose (ahead of the body pivot) meets the surface just before the end
+// of the arc. Anchor the plume and rings there, not to the departing animal.
+const impactTime=launchTime+flightTime*.87,splashSpan=.96;
+const spraySheet=document.getElementById('dolphin-spray');
+function dolphinSplash(age){
+ if(!spraySheet.naturalWidth)return;
+ const i=Math.min(23,Math.floor(age*24/splashSpan));
+ ctx.globalAlpha=1-stage*.034;ctx.drawImage(spraySheet,i%6*304,(i/6|0)*144,304,144,-38,-31.5,76,36);
 }
 function drawDolphins(){
- if(lowGraphics||dolphinAge<0||!['playing','paused','clear'].includes(mode))return;
- const t=dolphinAge,lead=-55+(W+157)*t/dolphinPass;
- for(let j=1;j>=0;j--){const at=lead-j*48,x=dolphinDir>0?at:W-at,water=H*(j?.762:.79);
-   if(x< -30||x>W+30)continue;
-   const phase=t*3.12-j*1.45,lift=4.6*Math.sin(phase),s=j?.73:.9;
-   ctx.save();ctx.translate(x,water);ctx.scale(dolphinDir*s,s);ctx.globalAlpha=.9-stage*.034;
-   // Clip to a level surface: a submerged flank disappears before the fin.
-   ctx.save();ctx.beginPath();ctx.rect(-32,-26,64,26);ctx.clip();ctx.translate(0,3-lift);ctx.rotate(-.23*Math.cos(phase));ctx.drawImage(dolphinArt(),-26,-17,51,27);ctx.restore();
-   ctx.strokeStyle='#d5f3e8';ctx.lineWidth=.74;ctx.globalAlpha=.45+.18*Math.cos(phase);ctx.beginPath();ctx.moveTo(-29,1.5);ctx.quadraticCurveTo(-17,3,-9,.3);ctx.moveTo(6,.4);ctx.quadraticCurveTo(10,1.4,15,.3);ctx.stroke();ctx.restore();
+ if(lowGraphics||dolphinAge<0||!dolphinSheet.naturalWidth||!['playing','paused','clear'].includes(mode))return;
+ const t=dolphinAge,lead=podX(t);
+ for(let j=1;j>=0;j--){const at=lead-j*48,x=dolphinDir>0?at:W-at,water=H*(j?.762:.79),s=j?.73:.9;
+   if(x< -35||x>W+35)continue;
+   const phase=t*3.12-j*1.45,p=(t-launchTime)/flightTime;
+   let depth=3-4.6*Math.sin(phase),pitch=-.23*Math.cos(phase);
+   if(!j&&p>=-.24&&p<=1.32){const blend=clamp(Math.min((p+.24)/.24,(1.32-p)/.32),0,1),q=clamp(p,0,1);
+     depth+=(13-4*breachHeight*q*(1-q)-depth)*blend;
+     pitch+=(Math.atan2((2*q-1)*4*breachHeight/flightTime,(W+157)/dolphinPass)-pitch)*blend;}
+   ctx.save();ctx.translate(x,water);ctx.scale(dolphinDir*s,s);ctx.globalAlpha=.98-stage*.034;
+   ctx.save();ctx.beginPath();ctx.rect(-36,-72,72,72);ctx.clip();ctx.translate(0,depth);ctx.rotate(pitch);
+   const frame=Math.floor((t+j*.27)*12)%8;ctx.drawImage(dolphinSheet,frame%4*336,(frame>>2)*180,336,180,-28,-15,56,30);ctx.restore();
+   // Water shadow tightens during descent; leave no moving foam in mid-air.
+   if(depth< -8){ctx.globalAlpha=.13;ctx.fillStyle='#294f63';ctx.beginPath();ctx.ellipse(1,1,17+depth*.12,1.7,0,0,Math.PI*2);ctx.fill();}
+   else if(depth<8){ctx.strokeStyle='#d5f3e8';ctx.lineWidth=.74;ctx.globalAlpha=.45+.18*Math.cos(phase);ctx.beginPath();ctx.moveTo(-29,1.5);ctx.quadraticCurveTo(-17,3,-9,.3);ctx.moveTo(6,.4);ctx.quadraticCurveTo(10,1.4,15,.3);ctx.stroke();}ctx.restore();
  }
+ const age=t-impactTime;if(age>=0&&age<splashSpan){const at=podX(impactTime)+14;ctx.save();ctx.translate(dolphinDir>0?at:W-at,H*.79);ctx.scale(dolphinDir,1);dolphinSplash(age);ctx.restore();}
 }
