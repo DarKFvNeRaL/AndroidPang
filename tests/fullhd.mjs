@@ -348,10 +348,13 @@ try {
         overtime=ot;Math.random=()=>roll;popCount=0;dropPlan=new Map([[1,'speed']]);pickups=[];balls=[newBall(40,ground-8,0,1,0)];
         const old=score;pop(0,false,true);if(score!==old+150||popCount!==1||pickups.map(b=>b.kind).join()!==expected)throw Error('bite score/run loot');
       };
-      for(const roll of [.004999,.005]){
-        setMode('ready');activity();bite(true,0,''); // Overtime neither drops nor spends the roll.
-        stage=2;beginStage();bite(false,roll,roll<.005?'life':'');bite(false,0,'');
-        for(stage=3;stage<10;stage++){beginStage();bite(false,0,'');}
+      for(const winningStage of [0,5,9]){
+        setMode('ready');activity();
+        for(stage=0;stage<10;stage++){
+          beginStage();bite(true,0,''); // Overtime neither drops nor spends the roll.
+          bite(false,stage<winningStage?.0005:.0004999,stage===winningStage?'life':'');
+          bite(false,0,'');beginStage();bite(false,0,''); // No second bite or free retry roll.
+        }
         stage=9;setMode('over');activity();bite(true,0,'');bite(false,0,'life');bite(false,0,'');
       }overtime=false;pickups=[];setMode('playing');
       Math.random=()=>0;
