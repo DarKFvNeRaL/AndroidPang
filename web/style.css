@@ -130,7 +130,7 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline{position:relative;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
 .field:is([data-mode="paused"],[data-mode="clear"]) #headline em{color:transparent;text-shadow:none}
 @media(prefers-reduced-motion:no-preference){
- body .field:is([data-mode="ready"],[data-mode="paused"],[data-mode="clear"]) #headline::after{pointer-events:none;content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fffb 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:var(--sign-shimmer)}
+ body .field:is([data-mode="ready"],[data-mode="clear"]) #headline::after{pointer-events:none;content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fffb 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:var(--sign-shimmer)}
 }
 @keyframes neon-current{50%{filter:brightness(1.16) drop-shadow(3px 6px 3px #100d1bcc) drop-shadow(-2px 0 9px #ff69b0ac) drop-shadow(3px 0 8px #64e9ff92)}}
 :root{--sign-shimmer:neon-sheen 1.4s ease-in-out infinite}
@@ -296,3 +296,13 @@ body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}
 /* Magnify the ink, not the instrument housing or the pause target. */
 .circuit-bank .hud-digits{display:inline-block;transform:scale(1.06,1.32);-webkit-text-stroke:.35px currentColor;filter:brightness(1.24)}
 #fps-digits{display:inline-block;transform:scale(1.03,1.25);color:#efffe6;font-weight:800}
+
+/* Keep the animated mask outside the SVG-filtered artwork. Re-entering pause
+   inserts a fresh sweep, including when the previous overlay was hidden. */
+.field[data-mode="paused"] #headline{background:none;filter:none}
+.field[data-mode="paused"] #headline::before{content:'';position:absolute;inset:0;background:var(--sign) center/contain no-repeat;filter:url(#arcade-neon) drop-shadow(2px 4px 2px #100d1ba8)}
+@media(prefers-reduced-motion:no-preference){
+.pause-sweep{position:absolute;inset:0;overflow:hidden;pointer-events:none;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
+.pause-sweep::after{content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 34%,#fff9 46%,white 50%,#fff9 54%,transparent 66%);animation:pause-pass 1.4s ease-in-out -.42s infinite}
+@keyframes pause-pass{0%,12%{transform:translateX(-84%)}86%,100%{transform:translateX(84%)}}
+}

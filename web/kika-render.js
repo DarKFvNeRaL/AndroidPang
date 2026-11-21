@@ -3,7 +3,7 @@
 // passes use the same pose: the chin and lifted paws cast moving shadows.
 function poseKika(m,o,out){
  const {joints,root,chest,neck,head,jaw,tail,legs,ears}=m,T=Math.PI*2,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),blend=(a,b,t)=>a+(b-a)*t;
- const a=joints.map(()=>[0,0,0]),p=o.phase,run=o.run,move=o.move,sit=o.sit,jump=o.jump,bite=o.bite;
+ const a=joints.map(()=>[0,0,0]),p=o.phase,run=o.run,move=o.move,sit=o.sit,jump=o.jump,reach=o.longCatch===false?0:jump,bite=o.bite;
  const bob=move*blend(.32*Math.cos(p*2),.93*Math.cos(p-.8),run),rootY=bob-4.3*sit-1.4*bite*(1-jump);
  a[root][2]=.35*sit+move*run*.105*Math.sin(p)+.09*jump;
  a[chest][2]=-.17*sit-.06*run*move*Math.sin(p+.4)+.018*Math.sin(o.time*3)*(1-move);a[neck][2]=-.11*sit+.035*Math.sin(p)*move+.38*o.aim;
@@ -21,15 +21,15 @@ function poseKika(m,o,out){
    const w=step((side>0?.5:0)+(fore>0?.24:0),.69,2.5,1.45),g=step((fore>0?.48:0)+(side>0?.10:0),.31,5.15,3.8);
    let x=move*blend(w[0],g[0],run),down=13.35+rootY-move*blend(w[1],g[1],run),met=fore>0?.09:-.35;
    // Keep the near and far forepaws a little staggered at full extension.
-   x=blend(x,fore*(12.72+side*.34),jump);down=blend(down,2.55+side*.62,jump);
-   met=blend(met,fore*1.40,jump);
+   x=blend(x,fore*(12.72+side*.34),reach);down=blend(down-2.7*(jump-reach),2.55+side*.62,reach);
+   met=blend(met,fore*1.40,reach);
    x=blend(x,fore>0?3.8:3.5,sit);down=blend(down,fore>0?11:7,sit);met=blend(met,fore>0?.17:-1.08,sit);
    const X=x-1.6*Math.sin(met),Y=down-1.6*Math.cos(met),d=cl(Math.hypot(X,Y),1,11.79),sideBend=fore>0?-1:1;
    const upper=Math.atan2(X,Y)+sideBend*Math.acos(cl((6.3**2+d*d-5.5**2)/(12.6*d),-1,1));
    const lower=-sideBend*Math.acos(cl((d*d-6.3**2-5.5**2)/(2*6.3*5.5),-1,1));
    a[hip][2]=upper-a[root][2]-(fore>0?a[chest][2]:0);a[knee][2]=lower;a[hock][2]=met-upper-lower;// Point the trailing toes back, not under the ankle: at the apex
    // the entire leg, including its paw, mirrors the leading leg's reach.
-   a[paw][2]=-met-(fore>0?.27:Math.PI-.27)*jump;
+   a[paw][2]=-met-(fore>0?.27:Math.PI-.27)*reach;
  }
  // Column-major affine matrices: parent * T(pivot) * Ry * Rz * T(-pivot).
  for(let i=0;i<joints.length;i++){
@@ -44,8 +44,8 @@ function poseKika(m,o,out){
  }
  // Lengthen the forelimb silhouette along the line of reach, anchored at
  // each posed shoulder or hip. No zoom of the head, torso or whole character.
- if(jump)for(const leg of legs){
-   const h=leg.hip*16,anchor=out[h]*leg.x+out[h+4]*leg.y+out[h+8]*leg.z+out[h+12],stretch=1+.39*jump;
+ if(reach)for(const leg of legs){
+   const h=leg.hip*16,anchor=out[h]*leg.x+out[h+4]*leg.y+out[h+8]*leg.z+out[h+12],stretch=1+.39*reach;
    for(const id of [leg.hip,leg.knee,leg.hock,leg.paw]){const k=id*16;
      for(const c of [0,4,8])out[k+c]*=stretch;out[k+12]=anchor+(out[k+12]-anchor)*stretch;}
  }
@@ -103,9 +103,9 @@ function prepareKika(){if(kikaRenderer===undefined){try{kikaRenderer=makeKikaRen
 // Same sculpture, baked for WebViews without WebGL2 and the Low preset.
 // 24 samples per action, with separate gallop and four-beat walk cycles.
 const kikaAtlas=document.getElementById('kika-motions');
-const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew'];
+const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
 function kikaCell(o){let clip,t;
- if(o.chewing){clip=o.e<.46?(o.high?'highCatch':'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
+ if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
  else if(o.sit>0){clip=o.sit<1?'sitDown':'wag';t=o.sit<1?o.sit:(o.time*1.45)%1;}
  else if(o.turn>.05){clip='turn';t=o.turn;}else if(o.barking){clip='bark';t=(o.time*3)%1;}
  else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}

@@ -61,8 +61,11 @@ function advanceDog(dt){
 // A visual-only approach: no new visit, bite, score or simulation movement.
 function clearDogPose(t){
  const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
- let target=player.x+side*22;if(target<22||target>W-22)target=player.x-side*22;
- const dx=clamp(target,22,W-22)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
+ const gap=22*celebrationScale(),margin=22*1.55;
+ // Pick a side with room for the final pose so growth can't flip her path.
+ const room=side>0?W-player.x:player.x;
+ const target=player.x+(room<2*margin?-side:side)*gap;
+ const dx=clamp(target,gap,W-gap)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
  const p=Math.min(1,t/duration),travel=p*(2-p);
  return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:kikaScale,
    phase:pup.t+Math.abs(dx)*travel*.58+t*22,
@@ -87,7 +90,7 @@ function pounceX(poseTime){
 }
 // Visual pose only. The game has already accounted for a catch exactly once.
 function dogPose(){
- const clear=mode==='clear',remaining=pup.bite-(clear?cheerTime:0),chewing=remaining>1e-9;
+ const clear=clearScene(),remaining=pup.bite-(clear?cheerTime:0),chewing=remaining>1e-9;
  const e=chewing?pouncePoseTime(chompDuration*(1-remaining/(pup.biteSpan||chompDuration))):0;
  const approach=clear&&!chewing&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const sit=approach?clamp(approach.sitTime/.34,0,1):0,barking=!approach&&!chewing&&pup.bark>0;
@@ -95,10 +98,11 @@ function dogPose(){
  const bite=chewing?smooth(e/.13)*(1-smooth((e-.42)/1.4)):0;
  const gape=chewing?(e<.23?smooth(e/.18):e<.36?1-smooth((e-.23)/.13):e<1.32?(e<.84?.60:.35)*Math.sin(Math.PI*(e-.36)/.48)**2:0):barking?.4+.4*Math.sin(pup.bark*26):.05;
  const high=chewing&&pup.biteY<ground-biteHeight,jump=high?smooth(e/.18)*(1-smooth((e-.26)/.2)):0;
+ const longCatch=high&&Math.abs(pup.x-(pup.launchX??pup.x))>=30;
  const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
- return {x,lift,dir,scale:kikaScale,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+ return {x,lift,dir,longCatch,scale:kikaScale*celebrationScale(),time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }
@@ -119,7 +123,7 @@ function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika(
 function drawDogPraise(){
  if(mode!=='clear'||!pup||cheerTime<clearLeadIn)return;
  const v=Math.min(1,(cheerTime-clearLeadIn)/cheerDuration),ease=v*v*(3-2*v);
- const headY=player.feet+(ground-player.feet)*ease-54*(1+.55*ease);
+ const headY=player.feet+(ground-player.feet)*ease-54*celebrationScale();
  const side=player.x<W/2?1:-1,cx=clamp(player.x+side*48,46,W-46),cy=clamp(headY-12,16,ground-14);
  ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#fff9dd';ctx.strokeStyle='#332c40';ctx.lineWidth=1.65;
  ctx.beginPath();ctx.ellipse(0,0,43,11.5,-.04,0,Math.PI*2);ctx.fill();ctx.stroke();

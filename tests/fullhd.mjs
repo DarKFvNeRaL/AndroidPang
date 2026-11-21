@@ -276,7 +276,7 @@ try {
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
-    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows'||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
+    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows'||rubble.length!==14||!sampleBank.glass)throw Error('breakable brick loot / rubble');advanceRubble(.81);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
@@ -355,7 +355,7 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
-    if(kikaAtlas.naturalWidth!==3072||kikaAtlas.naturalHeight!==2520)throw Error('reference dog atlas missing frames');
+    if(kikaAtlas.naturalWidth!==3072||kikaAtlas.naturalHeight!==2856)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
@@ -407,7 +407,7 @@ try {
       player.x=W/2;pup.x=player.x-24;pup.dir=pup.facing=1;pup.escortSide=-1;player.face=-1;
       advanceDog(.12);if(!(pup.facing>0&&pup.facing<1&&pup.dir===-1))throw Error('missing turn into left escort');
       advanceDog(.3);player.face=1;advanceDog(.12);if(!(pup.facing<0&&pup.facing>-1&&pup.dir===1))throw Error('missing turn into right escort');
-      if(kikaClips.length!==10||kikaLips.length!==480)throw Error('missing Kika actions or lip attachments');
+      if(kikaClips.length!==11||kikaLips.length!==528)throw Error('missing Kika actions or lip attachments');
       const high=newBall(pup.x,ground-kikaReach()-1,0,1,0);balls.push(high);advanceDog(.01);
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
@@ -427,7 +427,8 @@ try {
       for(const h of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-h;pup.launchX=pup.x;mode='clear';cheerTime=.22;
         const o=dogPose();poseKika(mesh,o,mats);if(!mats.every(Number.isFinite)||o.gape<.9||(h===12?o.jump!==0:o.jump<.9))throw Error('invalid catch pose');
         const pos=(id)=>{const b=mesh.joints[id],i=id*16;return [0,1].map(k=>mats[i+k]*b.x+mats[i+4+k]*b.y+mats[i+8+k]*b.z+mats[i+12+k]);};
-        if(h>30)for(const leg of mesh.legs){const [x,y]=pos(leg.paw),[hx,hy]=pos(leg.hip);if(leg.fore>0?x-hx<8:hy-y>7)throw Error('catch limb articulation');}
+        if(o.longCatch||h>30&&kikaClips[Math.floor(kikaCell(o)/24)]!=='shortHop')throw Error('vertical hop extended');
+        if(h>30)for(const leg of mesh.legs){const [x,y]=pos(leg.paw),[hx,hy]=pos(leg.hip);if(Math.abs(x-hx)>6)throw Error('catch limb articulation');}
       }mode='playing';cheerTime=0;
     }finally{Math.random=rng;stage=0;loadStage();}
   });
@@ -511,7 +512,7 @@ try {
     if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
-    loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1.2||mid.x===start.x||mid.scale!==1.2||end.scale!==1.2||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
+    loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');cheerTime=clearLeadIn+cheerDuration;if(celebrationScale()!==1.55||dogPose().scale!==1.55*kikaScale)throw Error('paired clear size');cheerTime=0;const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1.2||mid.x===start.x||mid.scale!==1.2||end.scale!==1.2||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
     const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;shield=speedBoots=lifeGrace=true;greenLeft=breakLeft=invul=2;clearStage();
       if(shield||greenLeft||breakLeft||speedBoots||invul||lifeGrace)throw Error('clear retained equipment');
       const draw=drawPlayer;let pose;try{drawPlayer=(...args)=>{pose=args};
@@ -529,7 +530,7 @@ try {
   await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(30,120,2,0,1)];
     fire();const tip=shots[0].tip;step(.05);if(Math.abs(tip-shots[0].tip-17.28)>.00001)throw Error('arrow flight speed');shots=[];
-    beginStage();advanceCountdown(3);const heldBall=balls[0],startX=heldBall.x,startY=heldBall.y;step(.5);setMode('paused');step(.3);setMode('playing');step(.5);
+    beginStage();advanceCountdown(3);const heldBall=balls[0],startX=heldBall.x,startY=heldBall.y;step(.25);setMode('paused');step(.3);setMode('playing');step(.25);
     if(heldBall.x!==startX||heldBall.y!==startY||ballStartHold>0)throw Error('opening ball hold');step(.01);if(heldBall.x===startX)throw Error('ball never released');
     // Even the last few pixels off a stair or low ledge use the fall pose.
     player.feet=ground-3;player.climb={deck:{y:100},side:1};held.left.add('drop');moveOnStairs(.01);releaseAll();if(!player.falling||player.climb)throw Error('low stair fall');
@@ -648,6 +649,7 @@ try {
     }
     loadStage();if(kikaBites!==0)throw Error('bite allowance not reset');shield=true;clearStage();if(clearAura!==1||clearAuraOpacity()!==1||shield)throw Error('clear shield snapshot');
     advanceCheer(.9);if(Math.abs(clearAuraOpacity()-.5)>.001)throw Error('shield fade midpoint');advanceCheer(1);if(clearAuraOpacity()!==0)throw Error('shield never faded');
+    loadStage();if(celebrationScale()!==1||heroAura())throw Error('fresh round visuals');shield=true;greenLeft=.25;if(heroAura()!==3)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');shield=false;greenLeft=2;if(heroAura()!==2)throw Error('lost green aura');clearStage();cheerTime=3;if(celebrationScale()!==1)throw Error('solo clear size');
     stage=0;loadStage();setMode('playing');
   });
   const campaign=await p.evaluate(()=>{

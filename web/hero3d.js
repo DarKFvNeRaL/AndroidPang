@@ -308,7 +308,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   const d=Math.max(1,Math.round(scale*(energized?.95:.53)));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
-    const o=4*n;rgba[o]=energized?65:36;rgba[o+1]=energized===2?255:energized?185:32;rgba[o+2]=energized===2?106:energized?255:55;rgba[o+3]=255;
+    const o=4*n;rgba[o]=energized===3?255:energized?65:36;rgba[o+1]=energized===2?255:energized?185:32;rgba[o+2]=energized===3?35:energized===2?106:energized?255:55;rgba[o+3]=255;
   }
   // Resolve 3x3 coverage in premultiplied color. Native-resolution uploads
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
@@ -328,7 +328,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       if(Number.isFinite(z)){
         const span=Math.round(scale*.85),edge=Math.min(depthBuffer[center-span]??-Infinity,depthBuffer[center+span]??-Infinity,depthBuffer[center+bw*span]??-Infinity);
         const rim=Math.min(1,Math.max(0,(z-edge)/4));
-        out[n]+=5*rim;out[n+1]+=energized===2?23+84*rim:12+54*rim;out[n+2]+=energized===2?8+32*rim:24+87*rim;
+        out[n]+=energized===3?23+84*rim:5*rim;out[n+1]+=energized===2?23+84*rim:12+54*rim;out[n+2]+=energized===3?3:energized===2?8+32*rim:24+87*rim;
       }
     }
     out[n+3]=silhouette[n+3]=count*255/9;
@@ -336,7 +336,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     // it with the pose instead of applying a full-canvas blur every frame.
     if(energized&&!count){const k=(y+1)*bw+x+1;
       if(depthBuffer[k-halo]>-Infinity||depthBuffer[k+halo]>-Infinity||depthBuffer[k-bw*halo]>-Infinity||depthBuffer[k+bw*halo]>-Infinity){
-        out[n]=52;out[n+1]=energized===2?255:175;out[n+2]=energized===2?116:255;out[n+3]=72;
+        out[n]=energized===3?255:52;out[n+1]=energized===2?255:175;out[n+2]=energized===3?30:energized===2?116:255;out[n+3]=72;
       }
     }
     silhouette[n]=39;silhouette[n+1]=34;silhouette[n+2]=60;
@@ -428,10 +428,10 @@ function poseShade(level){
  return heroMips[level-1];
 }
 function drawPlayerShadow(){
- const x=player.x,h=Math.max(0,ground-player.feet),f=shadowFraction(h),slope=groundSlope(x);
- drawGroundShade(x,h,10+9*f,2.7+2*f,.58*(1-f)**2);
+ const v=clearProgress(),scale=celebrationScale(),x=player.x,h=Math.max(0,ground-player.feet)*(1-(pup?v*v*(3-2*v):0)),f=shadowFraction(h),slope=groundSlope(x);
+ drawGroundShade(x,h,(10+9*f)*scale,(2.7+2*f)*scale,.58*(1-f)**2);
  if(!heroSampleHeight)return;
- ctx.save();ctx.translate(x+h*slope,ground+1+4*f);ctx.transform(1+f*.22,0,-slope,-.16-.10*f,0,0);
+ ctx.save();ctx.translate(x+h*slope,ground+1+4*f);ctx.scale(scale,scale);ctx.transform(1+f*.22,0,-slope,-.16-.10*f,0,0);
  shadowLevels(f,(level,w)=>{ctx.globalAlpha=(.41-.23*f)*w;ctx.drawImage(poseShade(level),-22.8,-61.2,45.6,63.6);});ctx.restore();
 }
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0,pet=null){

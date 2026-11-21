@@ -44,18 +44,28 @@ const groundGlow=surface(96,24);
 const greenIcon=document.getElementById('green-icon');
 const greenGlow=surface(96,24);
 {const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#8dffab';g.fillRect(0,0,96,24);}
-function activeAura(){return greenLeft>0?greenIcon:auraIcon;}
+function heroAura(){return greenLeft>0?(shield?3:2):shield?1:0;}
+const goldIcon=document.getElementById('gold-icon');
+// Two narrow arcs travel around the silhouette, not across the face.
+function drawLightning(w,h){
+ for(const side of [-1,1]){const phase=tick*9+side*2,top=-h*(.86+.08*Math.sin(phase)),base=side*w*.42;
+   ctx.beginPath();ctx.moveTo(base*.72,top);for(let j=1;j<=6;j++){
+     const u=j/6;ctx.lineTo(base*(.68+.44*Math.sin(u*Math.PI)) +side*(j%2?3:-2)*Math.cos(phase+j*.42),top+u*h*.68);}
+   ctx.strokeStyle='#ffb91c';ctx.lineWidth=1.65;ctx.stroke();ctx.strokeStyle='#fffbd0';ctx.lineWidth=.58;ctx.stroke();
+ }
+}
 function drawShieldLayer(actor,front,aura,opacity){
- const icon=aura===2?greenIcon:auraIcon;
+ const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
  if(!icon.naturalWidth)return;
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
  const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
  const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
- ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(1.2,1.2);
- ctx.globalAlpha=opacity;if(!front)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
+ ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
+ ctx.globalAlpha=opacity;if(!front&&aura!==3)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
  if(!front){ctx.globalAlpha=.82*opacity;ctx.drawImage(icon,-w/2,-h,w,h);}
  else{
+   if(aura===3)drawLightning(w,h);
    const ih=icon.naturalHeight,frac=.14;
    ctx.globalAlpha=.60*opacity;ctx.drawImage(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
  }

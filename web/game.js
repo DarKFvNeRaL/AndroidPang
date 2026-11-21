@@ -185,7 +185,7 @@ function recoverStage(error){
 
 function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
 function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
- const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em><span class="pause-sweep" aria-hidden="true"></span>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
  if(next==='clear'||next==='won')$('life-progress-text').textContent=lifeProgress();
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
@@ -304,7 +304,7 @@ function step(dt){
   const hit=arrowContact(s);
   if(hit||s.tip<-45){
    reels.push({gold:s.gold,base:s.base,x:s.x,top:hit?.stop??Math.max(s.tip,0),age:0});shots.splice(j,1);
-   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit)hitBrick(hit.i);
+   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit)hitBrick(hit.i,s.x);
   }
  }
  collectSnacks();
@@ -330,7 +330,7 @@ function touchesHero(b){
 let clearAura=0;
 function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
 function clearStage(){
- clearAura=greenLeft>0?2:shield?1:0;
+ clearAura=heroAura();
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
@@ -348,7 +348,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
    drawCrate(p);ctx.restore();
  }
  const fading=clearAura&&(mode==='clear'||mode==='paused'&&pausedFrom==='clear'),opacity=fading?clearAuraOpacity():1;
- const aura=fading?clearAura:greenLeft?2:shield?1:0;
+ const aura=fading?clearAura:heroAura();
  if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
  if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
  if(mode==='knockout')drawCrying();else if(lives>0)drawHeroEvent();

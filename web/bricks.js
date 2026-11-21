@@ -191,13 +191,20 @@ function bounceOnBricks(b){
    else{const sign=Math.sign(dy)||-1;b.y=p.y+sign*(brickHalf+b.r);if(b.dy*sign<0)b.dy=sign*Math.max(80,Math.abs(b.dy));}
  }
 }
-function hitBrick(i){const p=bricks[i];if(p.large)return;
- bricks.splice(i,1);points(50);{labels.push({x:p.u*W,y:p.y,t:.65,text:'+50'});
-   // Shatter the actual brick face into two courses of tumbling masonry.
-   const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
-     rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,wood:p.wood,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
-   burst(p.u*W,p.y,'#87deff',5);
- }sfx('wood');
+// Triangulate the pane around the harpoon impact. Adjacent shards start at
+// shared edges, then separate, spin edge-on and catch the harbor light.
+function hitBrick(i,shotX){const p=bricks[i];if(p.large)return;
+ const cx=p.u*W,w=brickWidth(p),origin=clamp((shotX??cx)-cx,-w*.43,w*.43),impact=[origin,1.5];
+ bricks.splice(i,1);points(50);labels.push({x:cx,y:p.y,t:.65,text:'+50'});
+ const rim=[];for(const side of [-1,1])for(let j=0;j<=6;j++){
+   const t=(j+(j===0||j===6?0:(Math.random()-.5)*.55))/6;
+   rim.push([side*w*(.5-t),side*3.6]);}
+ for(let j=0;j<rim.length;j++){
+   const a=rim[j],b=rim[(j+1)%rim.length],x=(a[0]+b[0]+origin)/3,y=(a[1]+b[1]+impact[1])/3;
+   const shape=new Path2D();shape.moveTo(origin-x,impact[1]-y);shape.lineTo(a[0]-x,a[1]-y);shape.lineTo(b[0]-x,b[1]-y);shape.closePath();
+   rubble.push({shape,x:cx+x,y:p.y+y,t:0,dx:(x-origin)*5+(Math.random()-.5)*25,dy:-28-48*Math.random()+y*6,
+     spin:(Math.random()-.5)*19,roll:5+Math.random()*11,life:.48+Math.random()*.32});
+ }sfx('glass');
  dropSourceLoot('brick',p.u*W,p.y);
 }
 // Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
@@ -220,7 +227,7 @@ function glassFace(k,sky,sun){
    const glint=Math.min(1,fr+reflection*.67+skyBand*.25+caustic*.28),o=(j*128+i)*4;
    const dye=[38-19*h,164-68*h,227-47*h];
    for(let ch=0;ch<3;ch++)im.data[o+ch]=dye[ch]*(1-glint)+(.55*light[ch]+.45*255)*glint;
-   im.data[o+3]=148+90*Math.min(1,fr+reflection+caustic*.7);
+   im.data[o+3]=255;
  }g.putImageData(im,0,0);glassTiles.set(key,c);return c;
 }
 const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
@@ -249,7 +256,7 @@ function prism(p,w,start=0,end=1){
  // follow the bevel rather than ending at the silhouette.
  g.save();g.transform(1,0,-d/r,1,0,0);g.drawImage(front,srcX,0,srcW,front.height,0,-r,w,r);
  g.fillStyle=p.large?light.sky+'65':'#bdeeff70';g.fillRect(0,-r,w,r);g.restore();
- const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#18517dd1');side.addColorStop(1,p.large?'#4c3b33':'#9deeffee');
+ const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#18517d');side.addColorStop(1,p.large?'#4c3b33':'#9deeff');
  g.fillStyle=side;g.beginPath();g.moveTo(w,0);g.lineTo(w+d,-r);g.lineTo(w+d,h-r);g.lineTo(w,h);g.fill();
  g.drawImage(front,srcX,0,srcW,front.height,0,0,w,h);
  const band=g.createLinearGradient(0,0,w,0);band.addColorStop(0,'#150f2425');band.addColorStop(sun,light.sky+'27');band.addColorStop(1,'#21132135');g.fillStyle=band;g.fillRect(0,0,w,h);
@@ -268,16 +275,18 @@ function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y
 function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
  if(!transfer){if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
-   const m=p.face;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);continue;}
+   const m=p.face;ctx.save();if(!large)ctx.globalAlpha*=.98;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);ctx.restore();continue;}
  const right=climb.side>0,span=2*ladderHalf,f=span/w;
  paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);
  ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.22*Math.sin(Math.PI*transfer.t));
  paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);ctx.restore();
 }}}
-function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
-function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
- ctx.beginPath();ctx.moveTo(-f.w/2,-1.8);ctx.lineTo(f.w/2,-1.4);ctx.lineTo((f.col%2-.5)*f.w,1.8);ctx.closePath();ctx.strokeStyle='#d2f5ff';ctx.lineWidth=.42;ctx.stroke();ctx.clip();
- ctx.drawImage(glassFace(f.wood??0,stages[stage].sky,stages[stage].light[0]),f.col*32,f.row*18,32,18,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
+function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<f.life);}
+function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll),light=Math.abs(face);
+ ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+155*t*t);ctx.rotate(f.spin*t);ctx.scale(Math.max(.12,light),1);
+ ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=face<0?'#2b83bb':'#88d7f1';ctx.fill(f.shape);
+ ctx.strokeStyle=light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
+ if(light<.26){ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.moveTo(0,-2.2);ctx.lineTo(0,2.2);ctx.stroke();}ctx.restore();}}
 // A tether extends up from the floor. Resolve its lowest obstruction first so
 // it cannot destroy a bird or bubble through an indestructible platform.
 function arrowContact(s){let best=null,bottom=-Infinity;

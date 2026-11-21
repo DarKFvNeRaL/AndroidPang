@@ -27,13 +27,17 @@ function advanceBodyMotion(dt,direction){
  player.lean=target+(offset+rate*dt)*damp;player.leanRate=(player.leanRate-w*rate*dt)*damp;
  player.landing=Math.max(0,player.landing-3.8*dt);
 }
+function clearScene(){return mode==='clear'||mode==='paused'&&pausedFrom==='clear';}
+function clearProgress(){return clearScene()?clamp((cheerTime-clearLeadIn)/cheerDuration,0,1):0;}
+function celebrationScale(){const v=clearProgress();return 1+(pup ? .55 : 0)*v*v*(3-2*v);}
 function drawHeroEvent(){
- const clear=mode==='clear',v=clear?Math.min(1,Math.max(0,cheerTime-clearLeadIn)/cheerDuration):0;
+ const clear=clearScene(),v=clearProgress();
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;
  const hurt=!clear&&hitFlash>0?Math.sin(Math.PI*Math.min(1,t*2.4))*.45+Math.sin(Math.PI*t)*.55:0;
  const pet=clear&&pup&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const face=pet?pet.side:player.turn>0?player.shotFace:player.face;
  ctx.save();ctx.translate(player.x,player.feet+(pet?(ground-player.feet)*victory:0));
+ const scale=celebrationScale();ctx.scale(scale,scale);
  if(mode==='playing'&&!player.climb){
    // A low-cost display transform around the soles. Breathing does not require
    // rerasterizing an idle mesh on the worker.
@@ -43,7 +47,7 @@ function drawHeroEvent(){
  ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
- drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,greenLeft>0?2:shield?1:0,victory,hurt,pet);
+ drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,heroAura(),victory,hurt,pet);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
 }
 // Launch from the saved impact point. Arrive at center before splitting.
@@ -106,7 +110,7 @@ function beginStage(){try{entryScore=score;entryLives=lives;const fromWorld=mode
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
- if(left<=1e-9){ballStartHold=1;setMode('playing');return;}
+ if(left<=1e-9){ballStartHold=.5;setMode('playing');return;}
  const n=String(Math.ceil(left));if($('headline').textContent!==n)$('headline').textContent=n;
 }
 function advanceCheer(dt,now=performance.now()){
