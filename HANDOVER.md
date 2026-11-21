@@ -8,6 +8,13 @@ Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of th
 
 **Latest build:** normal-graphics frame pacing and renderer optimization pass targeting Galaxy S20 4G Exynos. Preserves orange fired-clay breakables, 15% slower ball motion across the campaign, 3-second dog bite interval and run-in celebration; tricolor Stage Clear, foreground screen-on and Android task removal. Retains grounded stage-lit shadows with progressive altitude detail, a 12-tiny-ball dog rescue, three same-stage continues per run and FPS in the upper-left. At full settings FX and all four tracks target the same weighted loudness; no pause ducking. The matching neon signs, mascot pair and shorter fruit bite remain unchanged.
 
+## Resume here next session — Galaxy S20 4G (Exynos)
+
+- **Build to test:** `29d9bc6` ([signed Android APK](https://github.com/DarKFvNeRaL/AndroidPang/raw/29d9bc6/Pop-Attack-Harbor-Test.apk) · [offline browser ZIP](https://github.com/DarKFvNeRaL/AndroidPang/raw/29d9bc6/Pop-Attack-browser.zip)). `192eb74` is the pre-optimization comparison build. No rebuild is needed to start the phone test.
+- **Open question:** the player saw occasional dips to ~50 FPS before the optimization. Stable 59–60 FPS on the Exynos handset **without reducing graphics quality** is the acceptance criterion, not a verified result. Desktop before/after numbers and regression checks are in “Full-quality S20 frame pacing pass” below.
+- **First action:** collect feedback on this APK with **Low graphics off** and **Show framerate on**. Compare a fresh launch with several minutes of play. If a dip remains, record the stage, the observed FPS, what was on screen, and whether the dip coincided with a first shot, split, pickup, dog arrival or stage transition. Use that scenario to profile the next change rather than changing the artwork or gameplay speculatively.
+- **Secondary handset checks:** confirm the foreground game stays awake beyond the phone’s screen timeout, and that confirming Quit removes the game from Recents and stops its audio.
+
 ## Where to edit and what to ship
 
 - `web/game.js`: input, life/score/time, stages, world geometry, collision and rebound. The arena is 402 game units tall, floor at 368. The render width adapts to aspect ratio.
