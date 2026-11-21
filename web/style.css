@@ -222,3 +222,9 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
  #cabinet .circuit-bank{--digit:15px}#cabinet .circuit-status{grid-row:2;margin:0;justify-self:start}
  #cabinet .hud-actions{grid-area:1/2;justify-self:end}
 }
+
+/* Retain the time circuit design at four fifths size without shrinking the
+   pause touch target. No WebView fullscreen toggle: the wrapper is immersive. */
+#cabinet .circuit-bank,#cabinet #fps-counter{zoom:.8}
+#cabinet .hud-actions #pause{background:transparent;border:0;box-shadow:none;width:44px;height:44px;color:white}
+#pause svg{filter:drop-shadow(0 1px 1px #111) drop-shadow(0 0 1px #111)}

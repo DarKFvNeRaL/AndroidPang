@@ -10,6 +10,7 @@ function warmMaterials(){
  // existing unlocked bus, never play a silent cue or allocate a second mixer.
  if(mode==='countdown'){
    if(mixer&&busLevel('fx')&&!sampleCache.has('balloon')){sampleBuffer(mixer.ac,'balloon');return;}
+   if(mixer&&busLevel('fx')&&!sampleCache.has('gokika')){sampleBuffer(mixer.ac,'gokika');return;}
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
  }
  if(ballArt.naturalWidth){for(let c=0;c<5;c++)if(tileStage!==stage||!ballTiles[c]){ballTile(c);return;}}

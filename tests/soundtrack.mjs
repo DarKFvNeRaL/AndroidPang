@@ -21,6 +21,8 @@ try{
  await p.click('#primary');assert.equal(await p.evaluate(()=>mode),'countdown');await p.keyboard.press('p');assert.equal(await p.evaluate(()=>mode),'paused');await p.keyboard.press('p');assert.equal(await p.evaluate(()=>mode),'countdown');
  await p.evaluate(()=>advanceCountdown(3));const vol=await p.evaluate(()=>music.volume);assert(Math.abs(vol-.529*trim)<1e-6);await p.click('#pause');await playing('play');assert(Math.abs(await p.evaluate(()=>music.volume)/vol-.6)<1e-6);
  await p.click('#primary');await playing('play');assert(Math.abs(await p.evaluate(()=>mixer.gain.gain.value/fxTrim)-1)<1e-6);assert.equal(await p.evaluate(()=>music.volume),vol);await p.evaluate(()=>{step(resumeHold);balls=[];step(.01);});await playing('clear');
+ await p.click('#pause');assert.equal(await p.evaluate(()=>[mode,pausedFrom,trackKey].join()),'paused,clear,clear');
+ const salute=await p.evaluate(()=>cheerTime);await p.evaluate(()=>advanceCheer(6));assert.equal(await p.evaluate(()=>cheerTime),salute);await p.click('#primary');await playing('clear');
  await p.evaluate(()=>advanceCheer(5));await playing('play');assert.equal(await p.evaluate(()=>stage),1);
  await p.evaluate(()=>advanceCountdown(3));await p.click('#pause');assert.equal(await p.innerText('#main-menu'),'Quit to main menu');
  await p.click('#main-menu');await playing('intro');await p.click('#quit-game');assert(await p.locator('#quit-modal').isVisible());await p.click('#cancel-quit');assert(!await p.locator('#quit-modal').isVisible());

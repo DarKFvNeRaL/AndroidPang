@@ -126,5 +126,16 @@ function arrowContact(s){let best=null,bottom=-Infinity;
  balls.forEach((b,i)=>{const r=b.r+2,dx=s.x-b.x;if(Math.abs(dx)<r){const h=Math.sqrt(r*r-dx*dx);check('ball',i,b.y-h,b.y+h);}});
  gulls.forEach((g,i)=>{const dx=(s.x-g.x)/12;if(Math.abs(dx)<1){const h=4.5*Math.sqrt(1-dx*dx);check('gull',i,g.y-h,g.y+h);}});
  snacks.forEach((p,i)=>{if(p.y<ground-snackRadius&&Math.abs(s.x-p.x)<=snackRadius+1)check('snack',i,p.y-snackRadius,p.y+snackRadius);});
- bricks.forEach((p,i)=>{if(Math.abs(s.x-p.u*W)<=brickWidth(p)/2+1)check('brick',i,p.y-brickHalf,p.y+brickHalf);});return best;
+ const inLane=p=>Math.abs(s.x-p.u*W)<=brickWidth(p)/2+1;
+ bricks.forEach((p,i)=>{
+   if(!inLane(p))return;
+   // Only a stair opening can pass the tether through its own deck, and
+   // only when aimed inside an actual breakable above. Never widen a tile.
+   if(p.large&&stairDecks.includes(p)&&bricks.some(q=>{
+     if(q.large||q.y>=p.y||!inLane(q))return false;
+     const offset=Math.abs(q.u-p.u)*W;
+     return Math.abs(offset-brickWidth(p)/2)<=8+brickWidth(q)/2;
+   }))return;
+   check('brick',i,p.y-brickHalf,p.y+brickHalf);
+ });return best;
 }

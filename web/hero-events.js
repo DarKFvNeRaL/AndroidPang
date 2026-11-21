@@ -65,7 +65,7 @@ function drawCrying(){
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
-function beginStage(){const fromTitle=mode==='ready';setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';sfx('start');}
+function beginStage(){try{entryScore=score;entryLives=lives;const fromTitle=mode==='ready';setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';sfx('start');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
@@ -82,17 +82,17 @@ function advanceCheer(dt){
 const transitionMode=()=>mode==='clear'||mode==='countdown';
 function requestAdvance(){if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
-const countdownPauseTarget=e=>mode==='countdown'&&e.target.closest?.('#pause');
+const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');
 let swallowClearClick=false;
 window.addEventListener('pointerdown',e=>{
- swallowClearClick=transitionMode()&&!countdownPauseTarget(e);if(!swallowClearClick)return;
+ swallowClearClick=transitionMode()&&!transitionPauseTarget(e);if(!swallowClearClick)return;
  e.preventDefault();e.stopImmediatePropagation();requestAdvance();
 },true);
 window.addEventListener('click',e=>{
  if(swallowClearClick){swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
- if(transitionMode()&&!countdownPauseTarget(e)){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
+ if(transitionMode()&&!transitionPauseTarget(e)){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
 },true);
 window.addEventListener('keydown',e=>{
- if(!transitionMode()||mode==='countdown'&&(['KeyP','Escape'].includes(e.code)||countdownPauseTarget(e)&&['Space','Enter'].includes(e.code)))return;
+ if(!transitionMode()||['KeyP','Escape'].includes(e.code)||transitionPauseTarget(e)&&['Space','Enter'].includes(e.code))return;
  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)requestAdvance();
 },true);

@@ -18,7 +18,7 @@ function advanceDog(dt){
  const rescue=time<=30||tinyCount>=12;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
-   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteX:0,biteY:0,bark:0,barked:false};}
+   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteX:0,biteY:0,bark:0,barked:false};sfx('gokika');}
  pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();pup.age+=dt;
  // Plant the paws for the entire gag. Its one active-time clock controls
  // both the visible recoil and eligibility for another bite.
@@ -46,21 +46,29 @@ function clearDogPose(t){
 }
 const chompHead=document.getElementById('pup-chomp'),bracedBody=document.getElementById('pup-braced');
 const dogUnit=46/360;
-function drawChomp(elapsed){
+function chompLift(elapsed){
+ // Airborne catches meet the same jaw snap at its apex. Low prey keeps
+ // the original planted bite. One parabola, no extra collision or score.
+ const height=Math.max(0,ground-pup.biteY-27),t=clamp(elapsed/.46,0,1);
+ return height*4*t*(1-t);
+}
+function drawChomp(elapsed,lift){
  // Scale and aim around the nape, not the center of the skull. At rest
  // (49,58) in the sprite is on the braced shoulders and the open jaws end
  // at (106,84). Grow just far enough for the lips to meet the tiny ball.
  const u=dogUnit,nx=50*u,ny=-161*u,muzzle=Math.hypot(57,26)*u;
  const smooth=n=>{n=clamp(n,0,1);return n*n*(3-2*n);};
  const reach=smooth(elapsed/.20)*(1-smooth((elapsed-.36)/1.44));
- const tx=(pup.biteX-pup.x)*pup.dir,ty=pup.biteY-ground;
- const dx=tx-nx,dy=ty-ny,dist=Math.hypot(dx,dy);
+ const tx=(pup.biteX-pup.x)*pup.dir,ty=pup.biteY-ground+lift;
+ const dx=tx-nx,dy=ty-ny;
+ // Size for the apex, not for the return trip: no second swell on landing.
+ const dist=Math.hypot(dx,pup.biteY-ground+chompLift(.23)-ny);
  const scale=1+(Math.max(1.04,(dist-sizes[0]*.5)/muzzle)-1)*reach;
  const angle=(Math.atan2(dy,dx)-Math.atan2(26,57))*reach;
  const gape=elapsed<.23?smooth(elapsed/.14):elapsed<.35?1-smooth((elapsed-.23)/.12):
    elapsed<1.48?.68*Math.sin(Math.PI*clamp((elapsed-.40)/1.08,0,1)*2)**2:0;
  const f=Math.round(7*gape);
- ctx.save();ctx.translate(pup.x,ground);ctx.scale(pup.dir,1);
+ ctx.save();ctx.translate(pup.x,ground-lift);ctx.scale(pup.dir,1);
  ctx.drawImage(bracedBody,-176*u,-251*u,312*u,276*u);
  // Keep a visual copy at the catch point until the jaws actually close.
  // The prey was scored and removed once, so it cannot also hit the hero.
@@ -74,7 +82,7 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  // still fits the existing five-second celebration and never delays gameplay.
  const clear=mode==='clear',remaining=pup.bite-(clear?cheerTime:0);
  if(remaining>1e-9&&bracedBody.naturalWidth&&chompHead.naturalWidth){
-   drawGroundShade(pup.x,0,11,2,.55);drawChomp(chompDuration-remaining);return;
+   const elapsed=chompDuration-remaining,lift=chompLift(elapsed);drawGroundShade(pup.x,lift,11,2,.55);drawChomp(elapsed,lift);return;
  }
  const approach=clear?clearDogPose(Math.max(0,cheerTime-pup.bite)):null;
  const sitting=approach&&approach.sitTime>=0&&sitAtlas.naturalWidth;

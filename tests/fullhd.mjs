@@ -48,7 +48,7 @@ try {
   await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.uncheck('#option-fps');await p.click('#options-done');await p.click('#primary');
   assert.equal(await p.locator('#fps-counter').isVisible(),false);
   await p.waitForFunction(()=>!resumeHold);
-  await p.click("#fullscreen");
+  assert.equal(await p.locator('#fullscreen').count(),0);
   await p.keyboard.down("ArrowLeft");
   await p.waitForTimeout(200);
   await p.keyboard.down("Space");
@@ -217,8 +217,12 @@ try {
       if(lives!==Math.min(5,hp+1)||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
     score=0;lives=3;stage=0;loadStage();setMode('playing');
     for(let i=0;i<1199;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
-    let peak=0;for(let i=0;i<14400;i++){advanceGulls(1/120);peak=Math.max(peak,gulls.length);if(gulls.length>5)throw Error('gull cap');}
-    if(peak!==5)throw Error('five gulls never reached');
+    for(stage=0;stage<10;stage++){
+      resetGulls();const cap=[2,2,2,2,4,4,4,5,5,5][stage];if(gullLimit()!==cap)throw Error('stage gull tier');
+      let peak=0;for(let i=0;i<3000;i++){advanceGulls(.04);peak=Math.max(peak,gulls.length);}if(!peak||peak>cap)throw Error('gull cap');
+      resetGulls();advanceGulls(10);scatterGull(0);advanceGulls(2.999);if(gulls.length)throw Error('instant gull replacement');
+      advanceGulls(4);if(!gulls.length)throw Error('missing delayed gull');nextGull=gullTime;advanceGulls(8);if(gulls.length||nextGull<gullTime+3)throw Error('flyaway replacement');
+    }stage=0;
     const b=newBall(50,80,0,1,0);balls=[b];gulls=[{x:55,y:80,dx:-50,phase:1,contacts:new Set()}];deflectBalls();if(b.dx>=0)throw Error('no deflection');
     if(b.dx!==-198||b.dy!==-10)throw Error('gull changed trajectory angle or speed');
     const dx=b.dx;deflectBalls();if(dx!==b.dx)throw Error('repeated contact');
@@ -260,6 +264,12 @@ try {
     for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<240;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
     player.x=deck.u*W;player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;
     if(bricks[arrowContact(shot).i]!==victim)throw Error('covered level 2 brick');
+    const sideBrick=bricks.find(p=>!p.large&&Math.abs(p.u*W-edgeOf(deck,1))<=brickWidth(p)/2);
+    bricks=[deck,sideBrick];planStairs();const range=brickWidth(sideBrick)/2+1;for(const delta of [-range+.01,0,range-.01]){
+      const x=sideBrick.u*W+delta;if(bricks[arrowContact({x,tip:sideBrick.y,base:ground}).i]!==sideBrick)throw Error('stair shaft masked brick');
+      if(bricks[arrowContact({x,tip:sideBrick.y,base:deck.y-brickHalf-1}).i]!==sideBrick)throw Error('stair brick edge clipped');
+    }
+    if(arrowContact({x:sideBrick.u*W+range+.01,tip:sideBrick.y,base:deck.y-brickHalf-1}))throw Error('expanded stair hitbox');
     player.x=30;for(let i=0;i<160;i++)moveOnStairs(1/120);if(player.feet!==ground)throw Error('cannot descend');
     stage=9;loadStage();gullTime=9.999;advanceGulls(.002);const bird=gulls[0];for(let i=0;i<958;i++)advanceGulls(1/120);if(!gulls.includes(bird))throw Error('early exit');advanceGulls(.03);if(gulls.includes(bird))throw Error('late exit');
   });
@@ -318,6 +328,7 @@ try {
         if(!!pup!==(stage>=5))throw Error('early visit stage '+(stage+1));
         balls=[];time=30;advanceDog(.001);if(!pup)throw Error('missing rescue');
       }
+      const cue=sfx,calls=[];try{sfx=k=>calls.push(k);resetDog();time=30;balls=[];advanceDog(.01);advanceDog(.01);if(calls.filter(k=>k==='gokika').length!==1||!sampleBank.gokika)throw Error('arrival cheer missing or repeated');}finally{sfx=cue;}
       // Neither the early-level ban nor the later random visit timer can delay a swarm rescue.
       for(stage=0;stage<10;stage++){
         time=80;resetDog();pupWait=100;balls=Array.from({length:11},()=>newBall(30,80,0,1,0));balls.push(newBall(60,80,1,1,1));
@@ -335,7 +346,7 @@ try {
       const oldLow=lowGraphics,paint=ctx.drawImage;try{
         for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
           let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
-          if(body?.f!==ground||Math.abs(body.a)!==1||!head||Math.abs(head.f-(ground-161*dogUnit))>1e-4)throw Error('neck or paws moved');
+          if(!body||Math.abs(body.f-(ground-chompLift(.22)))>1e-4||Math.abs(body.a)!==1||!head||Math.abs(head.f-(body.f-161*dogUnit))>1e-4||(height===12?body.f!==ground:body.f>=ground))throw Error('neck or paws moved');
           const scale=Math.hypot(head.a,head.b),lip=head.transformPoint({x:57*dogUnit,y:26*dogUnit});
           if(height===12?scale>1.08:Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY)>sizes[0])throw Error('incorrect bite reach');
         }
@@ -521,7 +532,7 @@ try {
       balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
       if(mode!=='clear')throw Error('missing celebration');
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
-      window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(4.999);
+      window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(2);togglePause();advanceCheer(6);if(mode!=='paused'||cheerTime!==2)throw Error('clear pause');activity();advanceCheer(2.999);
       if(mode!=='clear'||stage!==i||shots.length)throw Error('five-second controls lock');
       advanceCheer(.001);if(i===9){if(mode!=='won')throw Error('final victory');activity();}
       else if(stage!==i+1||mode!=='countdown')throw Error('clear did not advance');
@@ -561,6 +572,16 @@ try {
     });
   }
   await p.setViewportSize({width:390,height:844});
+  // Re-enter all ten stages through actual Continue flow, with a rendered
+  // countdown and some live simulation each time. Then recover an injected
+  // paint failure on the live RAF (no extra charge or lost checkpoint).
+  await p.evaluate(()=>{for(stage=0;stage<10;stage++){
+    score=5400;lives=0;continuesLeft=3;finish('Out of lives.');activity();draw();advanceCountdown(3);
+    for(let i=0;i<24;i++){step(1/120);draw();}if(stageFault||mode!=='playing'||continuesLeft!==2)throw Error('continue stress');
+  }stage=9;beginStage();const real=draw;draw=()=>{draw=real;throw Error('injected recovery probe');};});
+  await p.waitForFunction(()=>stageFault&&$('action').textContent==='Retry stage');await p.click('#primary');
+  await p.waitForFunction(()=>!stageFault&&mode==='countdown'&&countTime>.05&&continuesLeft===2&&stage===9&&score===5400);
+  await p.evaluate(()=>{stage=0;beginStage();advanceCountdown(3);});
   await p.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await p.locator('#harbor-motion').count(),0);
   await p.evaluate(()=>setMode('paused'));

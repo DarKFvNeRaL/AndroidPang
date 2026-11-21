@@ -14,6 +14,13 @@ with tempfile.TemporaryDirectory() as d:
     # Hardware Back cancels an open confirmation, like its Cancel button.
     target='if(h&&h.open)';assert text.count(target)==1
     text=text.replace(target,"var q=document.querySelector('dialog#quit-modal');if(q&&q.open){q.close();return true} ".replace("'", "\\'")+target)
+    # Back pauses countdown and clear, too; never toggle immersive mode off.
+    old=r"if(c&&c.classList.contains(\'maximized\')){c.classList.remove(\'maximized\');return true} if(f&&f.dataset.mode===\'playing\')"
+    assert text.count(old)==1
+    text=text.replace(old,r"if(f&&[\'playing\',\'countdown\',\'clear\'].includes(f.dataset.mode))")
+    resume='invoke-super {p0}, Landroid/app/Activity;->onResume()V'
+    assert text.count(resume)==1
+    text=text.replace(resume,resume+'\n    invoke-direct {p0}, Lcom/poppanic/arcade/MainActivity;->immersive()V')
     # Visible WebView keeps the display awake (Android automatically releases
     # this when the window is hidden). No system wake-lock permission needed.
     attach='invoke-virtual {p0, p1}, Lcom/poppanic/arcade/MainActivity;->setContentView(Landroid/view/View;)V'

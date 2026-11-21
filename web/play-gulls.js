@@ -5,14 +5,11 @@ let gulls=[],gullTime=0,nextGull=0,feathers=[],gullSlow=0;
 let nextHeroGullTouch=0;
 const firstGullTime=10,visitTime=8;
 function resetGulls(){nextHeroGullTouch=0;snacks=[];snackBreaks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
+function gullLimit(){return stage<4?2:stage<7?4:5;}
+function deferGull(){nextGull=Math.max(nextGull,gullTime+3+Math.random()*3);}
 function advanceGulls(dt){
  gullTime+=dt;
- const limit=Math.min(5,1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
- if(gullTime>=nextGull&&gulls.length<limit){
-   const dir=Math.random()<.5?-1:1,base=H*(.13+Math.random()*.60);
-   gulls.push({age:0,dropWait:.45+Math.random()*1.4,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*5+Math.random()*(24+stage*2)),vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
-   nextGull=gullTime+(2+Math.random()*3)/Math.sqrt(limit);
- }
+ const limit=Math.min(gullLimit(),1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
  for(const g of gulls){
    if(g.scared){ // Alarmed gulls bank up, beat their wings faster and never rebound at the edge.
      g.panic+=dt;g.dx=g.fleeSide*(200+Math.min(1,g.panic)*145);g.vy=-68-36*Math.sin(Math.min(1,g.panic)*Math.PI);
@@ -32,7 +29,13 @@ function advanceGulls(dt){
    tryGullDrop(g,dt);
  }
  for(const f of feathers)f.t+=dt;if(feathers.length)retain(feathers,f=>f.t<.55);
- if(gulls.length)retain(gulls,g=>g.scared?(g.x>=-18&&g.x<=W+18&&g.y>=-18):g.age<visitTime-1e-9);
+ const before=gulls.length;if(before)retain(gulls,g=>g.scared?(g.x>=-18&&g.x<=W+18&&g.y>=-18):g.age<visitTime-1e-9);
+ if(gulls.length<before)deferGull();
+ if(gullTime>=nextGull&&gulls.length<limit){
+   const dir=Math.random()<.5?-1:1,base=H*(.13+Math.random()*.60);
+   gulls.push({age:0,dropWait:.45+Math.random()*1.4,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*5+Math.random()*(24+stage*2)),vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
+   nextGull=gullTime+(2+Math.random()*3)/Math.sqrt(limit);
+ }
 }
 function deflectBalls(){
  for(const g of gulls){
@@ -51,7 +54,7 @@ function checkGullTouches(){for(const g of gulls){
  if(contact&&!g.hitHero&&gullTime>=nextHeroGullTouch){g.hitHero=true;nextHeroGullTouch=gullTime+10;gullSlow=2;sfx('hurt');}
 }}
 const gullAtlas=document.getElementById('gull-atlas');
-function scatterGull(i){const [g]=gulls.splice(i,1);points(150);dropSourceLoot('gull',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('gull');
+function scatterGull(i){const [g]=gulls.splice(i,1);deferGull();points(150);dropSourceLoot('gull',g.x,g.y);if(!lowGraphics)labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('gull');
  if(!lowGraphics)for(let n=0;n<7;n++){const a=n*.898+Math.random()*.3;feathers.push({x:g.x,y:g.y,t:0,a,dx:Math.cos(a)*49+g.dx*.22,dy:Math.sin(a)*37-10});}
 }
 const gullShadowArt=document.getElementById('gull-shadow-art');
