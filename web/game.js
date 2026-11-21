@@ -68,7 +68,7 @@ let lowGraphics=saved('pop-panic-low','off')==='on';
 
 let nextRender=0;
 function renderDue(now){
- const frameInterval=1000/120;
+ const frameInterval=1000/60;
  if(now+.01<nextRender)return false;
  if(!nextRender||now-nextRender>frameInterval)nextRender=now;
  nextRender+=frameInterval;return true;
@@ -359,7 +359,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')w
 }
 let last=performance.now();function loop(now){requestAnimationFrame(loop);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
- // fractional deadline to target 120 FPS even on high-refresh displays.
+ // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
  }catch(error){recoverStage(error);}}
 resize();loadStage();setMode('ready');requestAnimationFrame(loop);

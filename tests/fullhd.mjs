@@ -39,9 +39,9 @@ try {
     if(ballOpacity!==.98||normalBallColors.length<6||ballArt.naturalWidth!==256*colors.length||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
-    for(const hz of [60,90,120]){
+    for(const hz of [30,60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
-      if(frames!==Math.min(hz,120)*2)throw Error('120 FPS scheduler at '+hz+' Hz: '+frames);
+      if(frames!==Math.min(hz,60)*2)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
     }nextRender=0;
     const random=Math.random;
     try{for(const [idx,c] of normalBallColors.entries()){
@@ -278,7 +278,7 @@ try {
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
   await p.evaluate(()=>{
-    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,120))>1)throw Error('normal cadence at '+hz+': '+frames);}
+    for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,60))>1)throw Error('normal cadence at '+hz+': '+frames);}
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0],victim=bricks.find(b=>!b.large&&b.u===deck.u);balls=[];gulls=[];
     for(const side of deck.railSides){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<320;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
     for(const side of deck.railSides){
