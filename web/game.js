@@ -14,6 +14,8 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:0.83,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1],[0.19,226,1,1],[0.42,123,2,-1],[0.61,212,1,-1],[0.81,41,2,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:0.8525,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1],[0.18,224,1,1],[0.38,46,2,-1],[0.58,202,1,-1],[0.8,44,2,1],[0.95,219,1,-1]]}
 ];
+// Uniform time scaling preserves the stage ramp, child ratios and rebound heights.
+for(const config of stages)config.pace*=.85;
 const largestRadius=43.7;
 const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -69,13 +71,29 @@ function graphicsUI(){
 graphicsUI();
 $('option-sound').onchange=()=>$('sound').click();
 $('option-low').onchange=()=>{lowGraphics=$('option-low').checked;save('pop-panic-low',lowGraphics?'on':'off');graphicsUI();resize();};
+// Browsers may decline a screen lock (policy / battery); the Android shell
+// independently sets keepScreenOn on its visible WebView.
+let screenLock=null,requestingLock=false;
+function shouldKeepAwake(){return !document.hidden&&!document.body.classList.contains('quit-confirmed');}
+async function syncScreenLock(){
+ if(!navigator.wakeLock)return;
+ if(!shouldKeepAwake()){if(screenLock)await screenLock.release().catch(()=>{});return;}
+ if(requestingLock||(screenLock&&!screenLock.released))return;
+ requestingLock=true;
+ try{const lock=await navigator.wakeLock.request('screen');screenLock=lock;
+   lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null;});
+   if(!shouldKeepAwake())await lock.release();
+ }catch{}finally{requestingLock=false;}
+}
+window.addEventListener('pageshow',syncScreenLock);document.addEventListener('visibilitychange',syncScreenLock);
+window.addEventListener('pointerdown',syncScreenLock,{once:true});
 const quitModal=$('quit-modal');
 $('quit-game').onclick=()=>{if(mode==='ready')quitModal.showModal();};
 $('cancel-quit').onclick=()=>quitModal.close();
-quitModal.onclose=()=>{document.body.classList.remove('quit-confirmed');$('quit-title').textContent='Quit and close application?';$('cancel-quit').textContent='Cancel';$('confirm-quit').hidden=false;syncMusic();};
+quitModal.onclose=()=>{document.body.classList.remove('quit-confirmed');$('quit-title').textContent='Quit and close application?';$('cancel-quit').textContent='Cancel';$('confirm-quit').hidden=false;syncMusic();syncScreenLock();};
 $('confirm-quit').onclick=()=>{
  if(mode!=='ready'||!quitModal.open)return;
- document.body.classList.add('quit-confirmed');syncMusic();
+ document.body.classList.add('quit-confirmed');syncMusic();syncScreenLock();
  if(location.href==='file:///android_asset/index.html'){location.href='poppanic:quit';return;}
  // Browsers may refuse to close a user-opened tab. Leave it quiet and escapable.
  $('quit-title').textContent='You can now close this tab.';$('confirm-quit').hidden=true;$('cancel-quit').textContent='Return to menu';$('cancel-quit').focus();window.close();

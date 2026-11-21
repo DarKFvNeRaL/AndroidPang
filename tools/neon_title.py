@@ -30,4 +30,4 @@ def bake(words,colors,join_last=False):
 arcade_colors=[(255,194,12),(247,52,28),(29,105,247)]
 bake(['GAME','OV','ER'],arcade_colors,join_last=True)
 bake(['GAME','PAU','SED'],arcade_colors,join_last=True)
-bake(['STAGE','CLEAR'], [(92,249,182),(255,202,68)])
+bake(['STAGE','CLE','AR'],arcade_colors,join_last=True)

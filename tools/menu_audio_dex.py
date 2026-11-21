@@ -14,6 +14,12 @@ with tempfile.TemporaryDirectory() as d:
     # Hardware Back cancels an open confirmation, like its Cancel button.
     target='if(h&&h.open)';assert text.count(target)==1
     text=text.replace(target,"var q=document.querySelector('dialog#quit-modal');if(q&&q.open){q.close();return true} ".replace("'", "\\'")+target)
+    # Visible WebView keeps the display awake (Android automatically releases
+    # this when the window is hidden). No system wake-lock permission needed.
+    attach='invoke-virtual {p0, p1}, Lcom/poppanic/arcade/MainActivity;->setContentView(Landroid/view/View;)V'
+    assert text.count(attach)==1 and 'onDestroy()V' not in text
+    text=text.replace(attach,'const/4 v0, 0x1\n    invoke-virtual {p1, v0}, Landroid/view/View;->setKeepScreenOn(Z)V\n    '+attach)
+    text+='\n'+(root/'android/destroy-webview.smali.inc').read_text()
     client=p.with_name('MainActivity$1.smali');shell=client.read_text();start=shell.index('.method public shouldOverrideUrlLoading');end=shell.index('.end method',start)+len('.end method');client.write_text(shell[:start]+(root/'android/quit-navigation.smali.inc').read_text()+shell[end:]);
     p.write_text(text.replace(anchor,'invoke-virtual {p1, v3}, Landroid/webkit/WebSettings;->setMediaPlaybackRequiresUserGesture(Z)V\n\n    '+anchor));apk=Path(d)/'shell.apk'
     subprocess.run([*cmd,'b',str(decoded),'-o',str(apk)],check=True)

@@ -14,24 +14,37 @@ function advanceDog(dt){
  const rescue=time<=30||tinyCount>=12;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
-   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,lift:0,vy:0,bite:0,bark:0,barked:false};}
- pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();
+   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,lift:0,vy:0,bite:0,biteWait:0,bark:0,barked:false};}
+ pup.biteWait=Math.max(0,pup.biteWait-dt);pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();
  const d=(nearest?nearest.x:clamp(player.x-24,15,W-15))-pup.x;pup.age+=dt;pup.bite=Math.max(0,pup.bite-dt);
  if(Math.abs(d)>2)pup.dir=Math.sign(d);const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
  // Spring from the quay only for reachable tiny prey; the bite must meet it in 2D.
  const height=nearest?ground-nearest.y:0;
  if(nearest&&!pup.lift&&!pup.bite&&Math.abs(d)<47&&height>20&&height<90)pup.vy=Math.sqrt(2*690*clamp(height-10,16,75));
  if(pup.vy||pup.lift){pup.lift=Math.max(0,pup.lift+pup.vy*dt-.5*690*dt*dt);pup.vy=pup.lift?pup.vy-690*dt:0;}
- if(nearest&&!pup.bite&&Math.abs(nearest.x-(pup.x+pup.dir*7))<=12&&Math.abs(height-pup.lift-12)<=nearest.r+7){pop(balls.indexOf(nearest));pup.bite=.35;}
+ if(nearest&&pup.biteWait<=1e-9&&Math.abs(nearest.x-(pup.x+pup.dir*7))<=12&&Math.abs(height-pup.lift-12)<=nearest.r+7){pop(balls.indexOf(nearest));pup.bite=.35;pup.biteWait=3;}
 }
 const pupAtlas=document.getElementById('pup-art');
 const sitAtlas=document.getElementById('pup-sit');
 function sitFrame(t){return lowGraphics?8:t<.4?Math.min(7,Math.floor(t*20)):8+Math.floor((t-.4)*27)%16;}
+// A visual-only approach: no new visit, bite, score or simulation movement.
+function clearDogPose(t){
+ const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
+ let target=player.x+side*32;if(target<22||target>W-22)target=player.x-side*32;
+ const dx=clamp(target,22,W-22)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
+ const p=Math.min(1,t/duration),travel=p*(2-p),grow=p*p*(3-2*p);
+ return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,scale:1+.55*grow,
+   lift:pup.lift*(1-travel),phase:pup.t+Math.abs(dx)*travel*.58+t*22,
+   sitTime:t-duration};
+}
 function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
- const sitting=mode==='clear'&&sitAtlas.naturalWidth;
- const barking=!sitting&&pup.bark>0;
- const f=sitting?sitFrame(cheerTime):lowGraphics?0:barking?32+Math.floor((.6-pup.bark)*48)%16:pup.bite>0?32+Math.min(15,Math.floor((.35-pup.bite)*16/.35)):Math.floor(pup.t)%32;
- const lift=sitting?0:pup.lift;drawGroundShade(pup.x,lift,11+lift*.03,2+lift*.012,.55-lift*.003);ctx.save();ctx.translate(pup.x,ground-lift);ctx.scale(sitting?(Math.sign(player.x-pup.x)||pup.dir):pup.dir,1);
+ const approach=mode==='clear'?clearDogPose(cheerTime):null;
+ const sitting=approach&&approach.sitTime>=0&&sitAtlas.naturalWidth;
+ const barking=!approach&&pup.bark>0;
+ const f=sitting?sitFrame(approach.sitTime):approach?Math.floor(approach.phase)%32:lowGraphics?0:barking?32+Math.floor((.6-pup.bark)*48)%16:pup.bite>0?32+Math.min(15,Math.floor((.35-pup.bite)*16/.35)):Math.floor(pup.t)%32;
+ const lift=approach?approach.lift:pup.lift,x=approach?approach.x:pup.x,zoom=approach?approach.scale:1;
+ const dir=sitting?(Math.sign(player.x-x)||pup.dir):approach?approach.dir:pup.dir;
+ drawGroundShade(x,lift,(11+lift*.03)*zoom,(2+lift*.012)*zoom,.55-lift*.003);ctx.save();ctx.translate(x,ground-lift);ctx.scale(dir*zoom,zoom);
  if(lift&&!lowGraphics)ctx.rotate(clamp(-pup.vy*.00085,-.22,.22));
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  // Crop from the 360px master, anchored at the paws. A little extra display

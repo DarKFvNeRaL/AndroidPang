@@ -20,7 +20,7 @@
     move-result v0
     if-eqz v0, :blocked
     iget-object v0, p0, Lcom/poppanic/arcade/MainActivity$1;->this$0:Lcom/poppanic/arcade/MainActivity;
-    invoke-virtual {v0}, Landroid/app/Activity;->finish()V
+    invoke-virtual {v0}, Landroid/app/Activity;->finishAndRemoveTask()V
     :blocked
     const/4 v0, 0x1
     return v0
