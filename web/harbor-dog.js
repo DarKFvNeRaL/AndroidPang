@@ -29,10 +29,13 @@ function advanceDog(dt){
  const prey=reachable||nearest;
  const d=(prey?prey.x:clamp(player.x-24,15,W-15))-pup.x;
  if(Math.abs(d)>2)pup.dir=Math.sign(d);const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
- const airborne=reachable&&ground-reachable.y>27;
- if(reachable&&Math.abs(reachable.x-(pup.x+pup.dir*7))<=(airborne?32:12)){
+ const lift=reachable?Math.max(0,ground-reachable.y-27):0;
+ // Start farther out for higher prey: roughly three units of horizontal
+ // travel per unit of rise, plus the nine units the muzzle reaches forward.
+ const inRange=reachable&&(lift>0?Math.abs(reachable.x-pup.x)<=9+Math.max(56,3.2*lift):Math.abs(reachable.x-(pup.x+pup.dir*7))<=12);
+ if(inRange){
    pup.launchX=pup.x;
-   if(airborne)pup.x+=pup.dir*Math.max(0,Math.abs(reachable.x-pup.x)-9);
+   if(lift>0)pup.x+=pup.dir*Math.max(0,Math.abs(reachable.x-pup.x)-9);
 
    pup.biteX=reachable.x;pup.biteY=reachable.y;pup.biteColor=visibleBallColor(reachable);pup.bite=chompDuration;
    pop(balls.indexOf(reachable),false,true);
@@ -58,6 +61,17 @@ function chompLift(elapsed){
  // the original planted bite. One parabola, no extra collision or score.
  const height=Math.max(0,ground-pup.biteY-27),t=clamp(elapsed/.46,0,1);
  return height*4*t*(1-t);
+}
+// Keep the snap at the apex, even on a longer flight. Only stretch the
+// travel portion of the pose clock, never the two-second bite lock.
+function pouncePoseTime(elapsed){
+ const run=Math.abs(pup.x-(pup.launchX??pup.x)),peak=.23+clamp((run-30)/450,0,.26);
+ return elapsed<peak?.23*elapsed/peak:.23+(elapsed-peak)*(chompDuration-.23)/(chompDuration-peak);
+}
+function pounceX(poseTime){
+ const start=pup.launchX??pup.x,t=clamp(poseTime/.23,0,1);
+ // Carry forward as the ascent flattens, instead of easing X and Y identically.
+ return start+(pup.x-start)*(1-(1-t)**1.25);
 }
 function drawChomp(elapsed,lift,x){
  // Scale and aim around the nape, not the center of the skull. At rest
@@ -89,7 +103,7 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  // still fits the existing five-second celebration and never delays gameplay.
  const clear=mode==='clear',remaining=pup.bite-(clear?cheerTime:0);
  if(remaining>1e-9&&bracedBody.naturalWidth&&chompHead.naturalWidth){
-   const elapsed=chompDuration-remaining,lift=chompLift(elapsed);const start=pup.launchX??pup.x,t=Math.min(1,elapsed/.23),x=start+(pup.x-start)*t*(2-t);drawGroundShade(x,lift,11,2,.55);drawChomp(elapsed,lift,x);return;
+   const elapsed=pouncePoseTime(chompDuration-remaining),lift=chompLift(elapsed),x=pounceX(elapsed);drawGroundShade(x,lift,11,2,.55);drawChomp(elapsed,lift,x);return;
  }
  const approach=clear?clearDogPose(Math.max(0,cheerTime-pup.bite)):null;
  const sitting=approach&&approach.sitTime>=0&&sitAtlas.naturalWidth;

@@ -377,8 +377,15 @@ try {
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||pup.bite!==2||pup.biteY!==ground-56)throw Error('grounded midair tiny bite');
-      pup.x=100;pup.dir=1;pup.bite=0;balls=[newBall(135,ground-55,0,0,0)];advanceDog(.001);
-      if(pup.bite!==2||pup.x-pup.launchX<20||chompLift(.23)<=0)throw Error('expected forward pounce');
+      for(const dir of [-1,1]){
+        pup.x=W/2;pup.dir=dir;pup.bite=0;const launch=pup.x;
+        balls=[newBall(launch+145*dir,ground-65,0,0,0)];advanceDog(.001);if(pup.bite)throw Error('pounce started out of range');
+        balls[0].x=launch+128*dir;advanceDog(.001);const run=dir*(pup.x-pup.launchX);
+        if(pup.bite!==2||run<115||run<3*chompLift(.23))throw Error('short airborne pounce');
+        const x=t=>dir*(pounceX(t)-pup.launchX),slope=(a,b)=>(chompLift(b)-chompLift(a))/(x(b)-x(a));
+        if(x(.23)!==run||slope(.16,.23)>=slope(0,.07)*.5||pouncePoseTime(.23)>=.23)throw Error('pounce arc does not flatten toward prey');
+        pup.bite=0;balls=[newBall(pup.x-dir*54,ground-12,0,0,0)];advanceDog(.001);if(pup.bite)throw Error('extended planted bite');
+      }pup.bite=2;
       // Even in Low and on a final bite, the feet stay fixed and the head grows from a fixed pivot.
       const oldLow=lowGraphics,paint=ctx.drawImage;try{
         for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;pup.launchX=pup.x;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
