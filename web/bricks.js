@@ -10,7 +10,10 @@ const motifs={
 };
 const brickMaps=[['peak'],['cup'],['square'],['rectangle','diamond'],['cup','peak'],['diamond','square'],['peak','rectangle','cup'],['square','diamond','square'],['rectangle','peak','cup'],['cup','square','diamond','rectangle']];
 const brickHalf=2.55;
-function brickWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
+const ladderHalf=8,transferRise=29,transferTime=.46;
+function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
+// Extend only ladder decks, keeping the climb lines at the old beam ends.
+function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
 function buildBricks(){
  bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
  names.forEach((name,i)=>{const row=Math.floor(i/cols),lastSingle=row&&names.length%2===1;
@@ -22,10 +25,12 @@ function buildBricks(){
 // Only add stairs where a reinforced piece intersects an upward firing lane.
 // Their positions are derived from the fixed map, not from loot or randomness.
 function planStairs(){
- stairDecks=bricks.filter(p=>p.large&&bricks.some(q=>!q.large&&q.y<p.y&&Math.abs(q.u-p.u)*W<=(brickWidth(p)+brickWidth(q))/2+2));
-
+ for(const p of bricks)if(p.large){
+   p.hasLadders=bricks.some(q=>!q.large&&q.y<p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2);
+ }
+ stairDecks=bricks.filter(p=>p.hasLadders);
 }
-function edgeOf(p,side){return clamp(p.u*W+side*brickWidth(p)/2,15,W-15);}
+function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
 function useStairs(down=false){
  if(mode!=='playing'||player.climb)return;
  let best=null,distance=15;
@@ -33,13 +38,28 @@ function useStairs(down=false){
    for(const side of [-1,1]){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
- if(best){player.climb=best;player.falling=false;player.deck=null;player.dy=0;}
+ if(best){if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
+   player.climb=best;player.falling=false;player.deck=null;player.dy=0;}
+}
+// Both directions share the same hand-over-lip path. The last rung is
+// below the surface; the leading boot lands slightly inboard of the shaft.
+function moveTransfer(c,dt){
+ const a=c.transfer;a.t=Math.min(1,a.t+dt/transferTime);
+ const p=a.down?1-a.t:a.t,e=p*p*(3-2*p),railX=edgeOf(c.deck,c.side);
+ player.x=railX+(a.deckX-railX)*e;
+ player.feet=c.deck.y-brickHalf+a.rise*(1-e);player.face=-c.side;player.moving=true;
+ if(a.t>=1){if(a.down){delete c.transfer;}else{player.deck=c.deck;player.climb=null;}}
 }
 function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
  if(vertical&&!player.climb)useStairs(vertical>0);
+ if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
  if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;player.falling=player.feet<ground;return;}
    const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+   const rung=deck.y-brickHalf+transferRise;
+   if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
+     player.climb.transfer={down:false,t:0,deckX:player.x-side*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
+     moveTransfer(player.climb,Math.max(0,remaining));return;}
    player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
@@ -123,7 +143,17 @@ const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
  if(large)for(const x of [5,w/2,w-11]){g.fillStyle='#394752';g.fillRect(x,1,7,21);g.fillStyle='#d1c9b8';g.fillRect(x+2,4,2,2);g.fillRect(x+2,15,2,2);}
  return c;
 }));
-function drawBricks(){drawStairs();for(const p of bricks){const w=brickWidth(p);ctx.drawImage(masonry[p.wood??0][+p.large],p.u*W-w/2,p.y-brickHalf,w,5.95);}}
+function drawBricks(){drawStairs();for(const p of bricks){
+ const w=brickWidth(p),tile=masonry[p.wood??0][+p.large],x=p.u*W-w/2,y=p.y-brickHalf,h=5.95;
+ const climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
+ if(!transfer){ctx.drawImage(tile,x,y,w,h);continue;}
+ // A hinged end section briefly lifts for the hero, then sits flush with the
+ // same reinforced face. This is artwork, not a change to ball/arrow physics.
+ const side=climb.side,span=2*ladderHalf,cut=span/w*tile.width,hinge=x+(side>0?w:0);
+ const rest=side>0?0:cut;ctx.drawImage(tile,rest,0,tile.width-cut,tile.height,x+(side>0?0:span),y,w-span,h);
+ ctx.save();ctx.translate(hinge,y);ctx.rotate(side*1.22*Math.sin(Math.PI*transfer.t));
+ ctx.drawImage(tile,side>0?tile.width-cut:0,0,cut,tile.height,side>0?-span:0,0,span,h);ctx.restore();
+}}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
  ctx.drawImage(masonry[f.wood??0][0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
@@ -141,9 +171,11 @@ function arrowContact(s){let best=null,bottom=-Infinity;
    // Only a stair opening can pass the tether through its own deck, and
    // only when aimed inside an actual breakable above. Never widen a tile.
    if(p.large&&stairDecks.includes(p)&&bricks.some(q=>{
-     if(q.large||q.y>=p.y||!inLane(q))return false;
+     // Narrow worlds can put a same-height clay face over the new end
+     // section. Hit the visible clay, without changing its normal bounds.
+     if(q.large||q.y>p.y||!inLane(q))return false;
      const offset=Math.abs(q.u-p.u)*W;
-     return Math.abs(offset-brickWidth(p)/2)<=8+brickWidth(q)/2;
+     return Math.abs(offset-coreWidth(p)/2)<=ladderHalf+brickWidth(q)/2;
    }))return;
    check('brick',i,p.y-brickHalf,p.y+brickHalf);
  });return best;

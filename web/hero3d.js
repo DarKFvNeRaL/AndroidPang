@@ -172,11 +172,13 @@ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
 }
 return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), yaw=action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), mount=Math.min(1,p/4),brace=Math.sin(Math.PI*mount),yaw=action===3?Math.PI-1.75*mount:action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.69*s;ang[knee]=.16+.74*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
     if(action===1){ang[hip]=-.55+.58*s;ang[knee]=.73-.45*s;ang[ankle]=-.23;}
+    if(action===3){const lead=i?brace:Math.max(0,Math.sin(Math.PI*(mount-.28)/.72));
+      ang[hip]=-.48*(1-mount)-1.12*lead;ang[knee]=.68*(1-mount)+1.28*lead;ang[ankle]=-.32*lead;}
     ang[shoulder]=.52*s*(1-t)-(i===0?2.16:.25)*t;ang[elbow]=-.42-(i===0?.64:.2)*t;
   }
   ang[m.head]=-.25*flinch+.065*victory;
@@ -203,6 +205,9 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       if(action===1){ // Opposite hand and knee meet the next rung.
         pose(el,[side*9.0,28.5+2.6*reach,2.1],1);
         pose(wr,[side*7.0,31.0+5.3*reach,4.6],1);
+      }else if(action===3){ // Hold the lip, press down, then bring the trailing boot over.
+        pose(el,[side*(8+brace),30-6*mount+1.5*brace,2+3*brace],1);
+        pose(wr,[side*6.8,33-11*mount+(i?1:-1)*brace,5.2+3*brace],1);
       }else{ // Throw both arms out, then windmill from the shoulders.
         const a=p*Math.PI/4+(i?1.5:0);
         pose(el,[side*(8+2*Math.cos(a)),28+3.9*Math.sin(a),1.2],1);
@@ -326,8 +331,9 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(1.2*canvas.height/H)));
   const active=mode==='playing'||mode==='paused';
-  const action=active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
-  if(action){turn=kick=0;phase=lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
+  const transfer=active&&player.climb?.transfer;
+  const action=transfer?3:active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
+  if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const jammed=shotLock>0;const key=[stage,action,jammed,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}

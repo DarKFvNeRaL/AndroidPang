@@ -267,7 +267,20 @@ try {
   await p.evaluate(()=>{
     for(const hz of [60,100,120,144]){nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-2*Math.min(hz,60))>1)throw Error('normal cadence at '+hz+': '+frames);}
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0],victim=bricks.find(b=>!b.large&&b.u===deck.u);balls=[];gulls=[];
-    for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<240;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
+    for(const side of [-1,1]){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<320;i++)moveOnStairs(1/120);if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
+    for(const side of [-1,1]){
+      const x=edgeOf(deck,side),top=deck.y-brickHalf;
+      if(Math.abs(x-deck.u*W)+ladderHalf>brickWidth(deck)/2+.001)throw Error('rail outside landing');
+      player.x=x;player.feet=top+transferRise+1;player.deck=null;player.climb={deck,side};held.climb.add('mount');moveOnStairs(.02);held.climb.clear();
+      if(!player.climb.transfer||player.climb.transfer.down)throw Error('missing mount');moveOnStairs(.18);draw();
+      if(player.feet<=top||player.feet>=top+transferRise)throw Error('instant mount');
+      const freeze=player.climb.transfer.t;togglePause();step(1);if(player.climb.transfer.t!==freeze)throw Error('paused mount');setMode('playing');
+      fire();if(shots.length)throw Error('shot while hands braced');moveOnStairs(.5);
+      if(player.deck!==deck||player.climb||player.feet!==top)throw Error('missed landing');
+      held.descend.add('down');moveOnStairs(.15);held.descend.clear();draw();
+      if(!player.climb?.transfer.down||!(player.feet>top&&player.feet<top+transferRise))throw Error('instant descent');moveOnStairs(.5);
+      if(player.climb?.transfer||player.climb.deck!==deck||player.x!==x||player.feet!==top+transferRise)throw Error('missed rung');
+    }player.climb=null;player.deck=deck;player.feet=deck.y-brickHalf;
     player.x=deck.u*W;player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;
     if(bricks[arrowContact(shot).i]!==victim)throw Error('covered level 2 brick');
     const sideBrick=bricks.find(p=>!p.large&&Math.abs(p.u*W-edgeOf(deck,1))<=brickWidth(p)/2);
@@ -403,11 +416,12 @@ try {
   });
   await p.evaluate(()=>{
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0];
-    player.deck=deck;player.feet=deck.y-brickHalf;player.x=edgeOf(deck,1)+6;moveOnStairs(.02);
+    player.deck=deck;player.feet=deck.y-brickHalf;player.x=deck.u*W+brickWidth(deck)/2+6;moveOnStairs(.02);
     if(!player.falling||player.deck)throw Error('walk off high platform');
     for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.falling||player.feet!==ground)throw Error('fall pose persisted after landing');
     const render=makeHeroRenderer(heroPaint),r=(action,phase)=>render(1,0,phase,true,0,3,false,0,0,false,[255,245,220],action).body.slice();
     const change=(a,b)=>a.some((v,i)=>v!==b[i]);const jam=render(1,0,2,true,0,3,false,0,0,false,[255,245,220],0,true).body.slice();if(!change(r(0,2),jam))throw Error('missing jam face texture');for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
+    if(!change(r(3,0),r(3,2))||!change(r(3,2),r(3,4))||!change(r(3,2),r(1,2)))throw Error('missing pull-over poses');
     if(sitAtlas.naturalWidth!==2496||sitAtlas.naturalHeight!==828||sitFrame(.1)>=8||sitFrame(.65)<8||sitFrame(.65)===sitFrame(.75))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');

@@ -201,7 +201,7 @@ function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)r
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 function fire(){
  // A shot retains its slot until its own rope finishes retracting.
- if(mode!=='playing'||resumeHold>0)return;
+ if(mode!=='playing'||resumeHold>0||player.climb?.transfer)return;
  if(shotLock>0){sfx('error');return;}
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  player.kick=1;player.shotHold=.23;player.shotFace=player.face;
