@@ -144,7 +144,7 @@ function updatePickup(dt){
    const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?clockLeft>0:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
-   else if(p.kind==='life'){gainLife();updateHUD(true);}
+   else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
    else if(p.kind==='bomb')bombIn=balls.some(b=>b.k>0)?1:0;
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=0;}
@@ -152,7 +152,7 @@ function updatePickup(dt){
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
    pickups.splice(i,1);sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'engine'})[p.kind]||'start');
-   if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'MAX LIVES':p.kind==='bomb'?'BOMB':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(!lowGraphics)labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='bomb'?'BOMB':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
@@ -213,7 +213,7 @@ function burst(x,y,c,n=12){if(lowGraphics)return;for(let i=0;i<n;i++){let a=Math
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
 function pop(i,pulse=false,eaten=false){const b=balls[i];if(!lowGraphics&&!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!pulse){if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
- if(kind)dropBoost(kind,b.x,b.y);
+ if(kind&&!overtime)dropBoost(kind,b.x,b.y);
  balls.splice(i,1);
  if(b.k===0)return value;
  const child=b.k-1,r=sizes[child];

@@ -180,9 +180,15 @@ try {
     for(const level of [0,9]){
       if(planDrops(level,starters,()=>.999).size)throw Error('boost guaranteed');
       const full=planDrops(level,starters,()=>0);
-      if([...full.values()].join()!=='arrows,shield,shield,speed,green,clock'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
+      if([...full.values()].join()!=='arrows,arrows,shield,shield,speed,speed,clock,clock,bomb,bomb,green,green,life'||Math.max(...full.keys())>=15)throw Error('drop caps or slots');
     }
-    if(planDrops(0,starters,()=>.445).size!==0||planDrops(9,starters,()=>.445).size!==2)throw Error('difficulty odds');
+    for(let level=0;level<10;level++){
+      for(const [kind,lo,hi] of [['arrows',11,25],['shield',11,25],['speed',11,25],['clock',11,25],['bomb',11,25],['green',5,11],['life',1,1]]){
+        const p=(lo*9+(hi-lo)*level)/900;
+        for(const [r,n] of [[p,0],[p-1e-8,kind==='life'?1:2]])if([...planDrops(level,starters,()=>r).values()].filter(k=>k===kind).length!==n)throw Error('ball threshold '+kind+' stage '+level);
+      }
+    }
+    const rolls=[0,.2,1];if([...planDrops(0,starters,()=>rolls.shift()??.99).values()].join()!=='arrows')throw Error('conditional repeat guaranteed');
   });
   await p.evaluate(()=>{
     loadStage();setMode('playing');balls=[newBall(40,80,0,0,0)];player.x=40;
@@ -311,17 +317,20 @@ try {
     if(pupAtlas.naturalWidth!==2496||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
-      const counts={};for(let i=0;i<100;i++){pickups=[];dropSourceLoot('brick',50,120,()=>(i+.5)/100);
-        if(pickups.length>1)throw Error('multi-drop brick');const key=pickups[0]?.kind||'none';counts[key]=(counts[key]||0)+1;}
-      if(JSON.stringify(counts)!==JSON.stringify({arrows:11,shield:11,speed:11,clock:11,bomb:11,green:5,none:40}))throw Error('brick drop distribution');
-      for(const [source,roll,expected] of [['brick',.11,'shield'],['brick',.1099,'arrows'],['gull',.11,''],['gull',.1099,'bomb'],['gull',.01,'bomb'],['gull',.0099,'life,bomb']]){
-        pickups=[];Math.random=()=>roll;
-        if(source==='gull'){gulls=[{x:0,y:120,dx:1}];scatterGull(0);}else{bricks=[{u:0,y:120,large:false}];hitBrick(0);}
-        if(pickups.map(p=>p.kind).join()!==expected||new Set(pickups.map(p=>p.x)).size!==pickups.length)throw Error('bad loot at '+source+' '+roll);
-      }
+      for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
+        const counts={};for(let i=0;i<900;i++){
+          pickups=[];dropSourceLoot(source,50,120,()=>(i+.5)/900);
+          if(source==='brick'&&pickups.length>1)throw Error('multi-drop brick');
+          for(const p of pickups)counts[p.kind]=(counts[p.kind]||0)+1;
+        }
+        for(const key of ['arrows','shield','speed','clock','bomb','green','life']){
+          const expected=key==='life'?9:source==='brick'?45+10*stage:key==='green'?45+3*stage:72+7*stage;
+          if(counts[key]!==expected)throw Error('loot distribution '+source+' '+key+' stage '+stage);
+        }
+      }stage=0;
       pickups=[];overtime=true;dropSourceLoot('brick',player.x,player.feet-12,()=>0);dropSourceLoot('gull',player.x,player.feet-12,()=>0);overtime=false;
       if(pickups.map(p=>p.kind).join()!=='life')throw Error('only gull heart allowed in overtime');
-      lives=4;drawCrate(pickups[0]);const hp=lives;updatePickup(.01);if(lives!==hp+1||pickups.length||!crates.has('life'))throw Error('boxed heart collect');dropBoost('life',player.x,player.feet-18);updatePickup(0);if(lives!==5)throw Error('heart cap');
+      lives=4;drawCrate(pickups[0]);const hp=lives;updatePickup(.01);if(lives!==hp+1||pickups.length||!crates.has('life'))throw Error('boxed heart collect');const prior=score;dropBoost('life',player.x,player.feet-18);updatePickup(0);if(lives!==5||score!==prior+10000)throw Error('heart cap bonus');
       Math.random=()=>0;
       for(stage=0;stage<10;stage++){
         resetDog();pupWait=0;time=30.01;balls=[newBall(30,80,0,1,0)];advanceDog(.001);
@@ -374,7 +383,7 @@ try {
     send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
-    for(const [roll,expected] of [[.0749,true],[.075,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
+    for(const [roll,expected] of [[.0499,true],[.05,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
     balls=[newBall(player.x,ground-10,0,0,0)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();const duration=greenLeft;if(duration<2||duration>5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls[0].c!==0)throw Error('green must protect blue shield');
     setMode('paused');step(1);if(greenLeft!==duration)throw Error('paused green timer');setMode('playing');
     balls=[newBall(30,80,2,0,0)];for(let n=0;n<601;n++)step(1/120);if(greenLeft>0||visibleBallColor(balls[0])!==balls[0].c)throw Error('green did not expire');
@@ -425,7 +434,11 @@ try {
     const draws=[],paint=ctx.drawImage;try{ctx.drawImage=(img,...args)=>{if(img===gullShadowArt)draws.push(args[2]);};
       for(const y of [ground,ground*.625,0]){gulls=[{x:100,y,dx:1,vy:0,phase:0}];drawGullShadows();}
     }finally{ctx.drawImage=paint;gulls=[];}if(draws.join()!=='96,48,24,6')throw Error('altitude shadow blend');
-    try{for(const [roll,n] of [[.28,0],[.2799,1]]){snacks=[];Math.random=()=>roll;tryGullDrop({x:100,y:250,dropWait:0},.1);if(snacks.length!==n)throw Error('snack roll');}}finally{Math.random=rng;}
+    try{for(const ot of [false,true]){overtime=ot;let fruit=0,poop=0;
+      for(let i=0;i<100;i++){snacks=[];Math.random=()=>(i+.5)/100;tryGullDrop({x:100,y:250,dropWait:0},.1);
+        if(snacks.length){if(snacks[0].kind===3)poop++;else fruit++;}}
+      if(poop!==5||fruit!==(ot?0:5))throw Error('flying loot normal/overtime');}
+    }finally{overtime=false;Math.random=rng;}
     const checkScore=(n,f)=>{const old=score;f();if(score-old!==n)throw Error('snack score '+n);};
     for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-80,vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<15&&shots.length;i++)step(1/120);});if(snacks.length)throw Error('airborne hit');}
     if(snackBreaks.length!==4)throw Error('missing shot fragments');drawSnackBreaks();advanceSnackBreaks(.56);if(snackBreaks.length)throw Error('stale fragments');
@@ -472,7 +485,7 @@ try {
   await p.evaluate(()=>{
     loadStage();const style=getComputedStyle(document.querySelector('.hud'));if(style.backgroundImage!=='none'||style.backgroundColor!=='rgba(0, 0, 0, 0)')throw Error('HUD shade');
     pickups=[];dropSourceLoot('gull',40,60,()=>0);dropBoost('clock',40,60);updatePickup(.1);
-    if(Math.abs(pickups[2].dy-2*pickups[0].dy)>1e-8||pickups[0].fallFactor!==.5)throw Error('gull crate gravity');
+    if(Math.abs(pickups.at(-1).dy-2*pickups[0].dy)>1e-8||pickups[0].fallFactor!==.5)throw Error('gull crate gravity');
     snacks=[{kind:1,x:40,y:60,vy:7.5,age:0}];moveSnacks(.1);if(Math.abs(snacks[0].vy-19.25)>1e-8||snacks[0].age!==.1)throw Error('gull snack fall');
     const old=sfx;let cue;try{sfx=k=>cue=k;dropBoost('speed',player.x,ground-18);updatePickup(0);if(!speedBoots||cue!=='engine')throw Error('boots rev');}finally{sfx=old;}
     if(atob(sampleBank.shot).length/88200>.131)throw Error('long shot');

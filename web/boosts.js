@@ -1,44 +1,43 @@
 'use strict';
-// Sample distinct pop numbers across the whole split tree (not just opening
-// balls). Exclude the final pop: a pickup should still be useful when it lands.
-function planDrops(level, starters, random=Math.random){
- const difficulty=level/9;
+// Integer weights out of 900 represent every intermediate stage exactly:
+// e.g. 11% -> 25% adds 14 units per level, without rounding percentages.
+const lootKinds=['arrows','shield','speed','clock','bomb','green','life'];
+const lootCurves={ball:[11,25,5,11],gull:[8,15,5,8],brick:[5,15,5,15]};
+function lootWeight(source,kind,level){
+ if(kind==='life')return 9;
+ const rates=lootCurves[source],i=kind==='green'?2:0;
+ return rates[i]*9+(rates[i+1]-rates[i])*level;
+}
+// Plan distinct pop numbers across the split tree, excluding the stage-clear pop.
+function planDrops(level,starters,random=Math.random){
  const total=starters.reduce((sum,b)=>sum+2**(b.k+1)-1,0);
- const slots=Array.from({length:total-1},(_,i)=>i+1), plan=new Map();
- function place(kind){
-   const [index]=slots.splice(Math.floor(random()*slots.length),1);plan.set(index,kind);
+ const slots=Array.from({length:total-1},(_,i)=>i+1),plan=new Map();
+ for(const kind of lootKinds){
+   const chance=lootWeight('ball',kind,level)/900;
+   for(let n=0;n<(kind==='life'?1:2)&&slots.length;n++){
+     if(random()>=chance)break;
+     plan.set(slots.splice(Math.floor(random()*slots.length),1)[0],kind);
+   }
  }
- if(random()<.375+.10*difficulty)place('arrows');
- if(random()<.24+.21*difficulty){
-   place('shield');
-   if(random()<.08+.36*difficulty)place('shield');
- }
- // Independent roll: do not replace a shield or weapon drop.
- if(random()<.30)place('speed');
- if(random()<.075)place('green');
- if(random()<.15)place('clock');
  return plan;
 }
-// Exclusive brick slots preserve each marginal rate; gull rewards still roll independently.
-// Only gulls carry hearts. Ball-pop slots above are deliberately independent.
-const sourceLoot={
- brick:{arrows:.11,shield:.11,speed:.11,clock:.11,bomb:.11,green:.05},
- gull:{life:.01,bomb:.11}
-};
 function dropSourceLoot(source,x,y,random=Math.random){
  if(source==='brick'){
    if(overtime)return;
    const roll=random();let end=0;
-   for(const [kind,chance] of Object.entries(sourceLoot.brick)){
-     end+=chance;if(roll<end){dropBoost(kind,x,y);break;}
+   for(const kind of lootKinds){
+     end+=lootWeight('brick',kind,stage);if(roll<end/900){dropBoost(kind,x,y);break;}
    }
    return;
  }
- const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);
+ // The expanded table applies to shots. A bark still rolls its original
+ // heart and bomb independently; a normal flyaway never rolls either table.
+ const bark=source==='bark';
+ const kinds=(bark?['life','bomb']:lootKinds).filter(kind=>(!overtime||kind==='life')&&
+   random()<(bark?(kind==='life'?.01:.11):lootWeight('gull',kind,stage)/900));
  if(!kinds.length)return;
- // Keep simultaneous boxes legible, even if the source is against a wall.
  const gap=Math.min(pickupRadius*1.55,(W-2*pickupRadius)/Math.max(1,kinds.length-1)),span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
- kinds.forEach(([kind],i)=>dropBoost(kind,left+i*gap,y,source==='gull'?.5:1));
+ kinds.forEach((kind,i)=>dropBoost(kind,left+i*gap,y,.5));
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
 // near pass draws only the flame base so the face and both hands stay clear.

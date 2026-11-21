@@ -7,7 +7,9 @@ function tryGullDrop(g,dt){
  if(g.scared||g.y>H||g.y<0||g.x<0||g.x>W)return;
  g.dropWait-=dt;if(g.dropWait>0)return;
  g.dropWait=1.2+Math.random()*1.8;
- if(Math.random()<.28)snacks.push({kind:Math.floor(Math.random()*4),x:clamp(g.x,snackRadius,W-snackRadius),y:g.y,vy:7.5,age:0});
+ const roll=Math.random();
+ const kind=roll<.05?3:!overtime&&roll<.10?Math.floor(Math.random()*3):-1;
+ if(kind>=0)snacks.push({kind,x:clamp(g.x,snackRadius,W-snackRadius),y:g.y,vy:7.5,age:0});
 }
 function moveSnacks(dt){
  shotLock=Math.max(0,shotLock-dt);

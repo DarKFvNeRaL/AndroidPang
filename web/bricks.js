@@ -47,19 +47,28 @@ function moveOnStairs(dt){
  player.deck=null;if(player.feet<ground){player.dy+=650*dt;player.feet=Math.min(ground,player.feet+player.dy*dt);}else player.dy=0;
  if(player.feet===ground)player.falling=false;
 }
-// Project wedge-shaped bronze steps around a lit steel mast. Each step has a
-// top plane, a dark riser and a bright nosing; rear treads sit behind the post.
-const stairRail=surface(96,1600),rail=stairRail.getContext('2d');
-function stairFace(points,fill){rail.beginPath();points.forEach(([x,y],i)=>i?rail.lineTo(x,y):rail.moveTo(x,y));rail.closePath();rail.fillStyle=fill;rail.fill();}
-function stairTread(i){const a=i*Math.PI/4,y=i*22;
- const pt=(r,t,h)=>[48+r*Math.cos(t),y+h+(.24*r)*Math.sin(t)];
- const corners=[pt(6,a-.53,0),pt(43,a-.53,0),pt(45,a,0),pt(43,a+.53,0),pt(6,a+.53,0)];
- const light=Math.round(160+35*Math.cos(a+.6));
- for(let j=1;j<4;j++){const u=corners[j-1],v=corners[j];stairFace([u,v,[v[0],v[1]+7],[u[0],u[1]+7]],'#603e35');}
- stairFace(corners,`rgb(${light+25},${light-15},${light-62})`);rail.beginPath();rail.moveTo(...corners[1]);rail.lineTo(...corners[2]);rail.lineTo(...corners[3]);rail.strokeStyle='#ffe2a8';rail.lineWidth=2;rail.stroke();}
-for(let i=0;i<75;i++)if(Math.sin(i*Math.PI/4)<0)stairTread(i);
-const metal=rail.createLinearGradient(40,0,56,0);for(const [s,c] of [[0,'#273748'],[.32,'#b7cecf'],[.55,'#738b96'],[1,'#324354']])metal.addColorStop(s,c);
-rail.fillStyle=metal;rail.fillRect(40,0,16,1600);for(let i=0;i<75;i++)if(Math.sin(i*Math.PI/4)>=0)stairTread(i);
+// Baked yellow-enamel rescue ladder. The parallel rails straddle the same
+// vertical climb line as before; no new collision geometry or per-frame paint.
+const stairRail=surface(96,1600);
+{
+ const g=stairRail.getContext('2d'),h=stairRail.height;
+ function finish(x,y,w,v,across,stops){const grad=g.createLinearGradient(x,y,x+(across?w:0),y+(across?0:v));
+   for(const [t,c] of stops)grad.addColorStop(t,c);g.fillStyle=grad;g.fillRect(x,y,w,v);}
+ const enamel=[[0,'#493717'],[.12,'#b07712'],[.26,'#ffd135'],[.42,'#fff6ab'],[.52,'#f5c327'],[.76,'#eaa714'],[.88,'#ab761a'],[.95,'#c2c8a6'],[1,'#433d35']];
+ for(let y=16;y<h;y+=38){
+   g.fillStyle='#473e29';g.fillRect(10,y+2,76,9);
+   finish(11,y,74,9,false,[[0,'#dddfcb'],[.16,'#fff0a1'],[.35,'#edbd3b'],[.65,'#ad7e22'],[.84,'#827957'],[1,'#353b38']]);
+   // Dark serrations with a sunlit edge grip each rung.
+   for(let x=23;x<76;x+=5){g.fillStyle='#594b2c';g.fillRect(x,y+2,2,4);g.fillStyle='#ffe5a0';g.fillRect(x+2,y+1,1,3);}
+ }
+ let seed=97;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(const x of [4,77]){
+   finish(x,0,15,h,true,enamel);
+   for(let i=0;i<450;i++){g.fillStyle=i%3?'#664b282e':'#fffcce75';g.fillRect(x+2+rand()*11,rand()*h,1+rand()*3,1+rand()*3);}
+   for(let y=55;y<h;y+=152){finish(x-1,y,17,11,false,[[0,'#fff0ab'],[.2,'#b1aa82'],[.55,'#5c605c'],[1,'#333b36']]);
+     g.fillStyle='#daf0e8';g.fillRect(x+5,y+2,4,3);g.fillStyle='#484b41';g.fillRect(x+5,y+5,5,2);}
+ }
+}
 function drawStairs(){for(const p of stairDecks){const h=ground-p.y;for(const s of [-1,1])ctx.drawImage(stairRail,0,0,96,h*4,edgeOf(p,s)-8,p.y,16,h);}}
 // Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
 // find the closest safe starting point rather than deleting a brick.
