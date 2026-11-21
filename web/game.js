@@ -15,7 +15,8 @@ const stages=[
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:0.8525,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1],[0.18,224,1,1],[0.38,46,2,-1],[0.58,202,1,-1],[0.8,44,2,1],[0.95,219,1,-1]]}
 ];
 // Uniform time scaling preserves the stage ramp, child ratios and rebound heights.
-for(const config of stages)config.pace*=.85;
+const recoveryPaceScale=.85, campaignDifficultyScale=.85;
+for(const config of stages)config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale;
 const largestRadius=43.7;
 const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -32,6 +33,16 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), num=x=>String(x).padStart(6,'0')
 const saved=(key,fallback)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}};
 const save=(key,v)=>{try{localStorage.setItem(key,String(v))}catch{}};
 let best=Number(saved('pop-panic-best',0))||0, sound=saved('pop-panic-sound','on')==='on';
+// Keep the record and HUD current, but don't enter synchronous Web Storage
+// inside collision processing. Coalesce awards and flush on app backgrounding.
+let bestDirty=false,bestSaveQueued=false;
+function flushBest(){if(bestDirty){save('pop-panic-best',best);bestDirty=false;}}
+function queueBestSave(){bestDirty=true;if(bestSaveQueued)return;bestSaveQueued=true;
+ const write=()=>{bestSaveQueued=false;flushBest();};
+ if(window.requestIdleCallback)requestIdleCallback(write,{timeout:1000});else setTimeout(write,100);
+}
+window.addEventListener('pagehide',flushBest);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushBest();});
 const mixSettings={};
 for(const k of ['fx','music']){
  const level=Number(saved('pop-panic-'+k+'-level',100)),bus=mixSettings[k]={enabled:saved('pop-panic-'+k+'-enabled','on')==='on',level:Number.isFinite(level)?clamp(level,0,100):100};
@@ -111,7 +122,7 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
 const maxLives=5,extraLifeScore=30000;
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
-function points(n){const before=score;score+=n;if(before<extraLifeScore&&score>=extraLifeScore)gainLife();if(score>best){best=score;save('pop-panic-best',best)}updateHUD(true);}
+function points(n){const before=score;score+=n;if(before<extraLifeScore&&score>=extraLifeScore)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.

@@ -6,6 +6,12 @@ const sheets=[];
 function popSheet(c){return sheets[c]??=cutTile(popArt,0,528*c,528,528);}
 // Spend at most one small upload per intro frame, not on a split during play.
 function warmMaterials(){
+ // Only prepare work that could coincide with a split in this stage. Use the
+ // existing unlocked bus, never play a silent cue or allocate a second mixer.
+ if(mode==='countdown'){
+   if(mixer&&busLevel('fx')&&!sampleCache.has('balloon')){sampleBuffer(mixer.ac,'balloon');return;}
+   for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
+ }
  if(ballArt.naturalWidth){for(let c=0;c<5;c++)if(tileStage!==stage||!ballTiles[c]){ballTile(c);return;}}
  if(!lowGraphics&&popArt.naturalWidth){for(let c=0;c<5;c++)if(!sheets[c]){popSheet(c);return;}}
 }

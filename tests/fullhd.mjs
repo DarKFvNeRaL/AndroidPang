@@ -89,8 +89,9 @@ try {
     unpress('fire','test');advance(18);
     bricks=[];const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
     const start=ball.x;let lift=0;
-    for(let i=0;i<240;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
-    if(Math.abs(ball.x-start-2*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
+    const steps=Math.ceil(120*(bounce[3]/gravity+.1)/stages[stage].pace);
+    for(let i=0;i<steps;i++){step(1/120);lift=Math.max(lift,ground-ball.r-ball.y)}
+    if(Math.abs(ball.x-start-steps/120*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
     if(sizes[3]!==43.7||sizes.slice(0,3).some((r,i)=>r!==sizes[i+1]/2))throw Error('size tiers');
@@ -513,7 +514,7 @@ try {
     return {counts,paces,fastest:198*paces[9]};
   });
   assert.deepEqual(campaign.counts,[1,2,3,4,5,6,7,8,9,10]);
-  assert.deepEqual(campaign.paces,[.56,.62,.6575,.69125,.725,.75125,.7775,.80375,.83,.8525].map(n=>n*.85));
+  assert.deepEqual(campaign.paces,[.56,.62,.6575,.69125,.725,.75125,.7775,.80375,.83,.8525].map(n=>n*.85*.85));
   assert.ok(campaign.paces.every((v,i,a)=>!i||v>a[i-1]));assert.ok(campaign.fastest<190);
   await p.evaluate(async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
