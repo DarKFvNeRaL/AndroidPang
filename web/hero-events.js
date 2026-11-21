@@ -28,7 +28,7 @@ function drawHeroEvent(){
  const scale=1+.55*victory;ctx.scale(scale,scale);ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
- drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,shield,victory,hurt,pet);
+ drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,greenLeft>0?2:shield?1:0,victory,hurt,pet);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
 }
 // Anchor the lost life at the impact point, not at the moving player.
@@ -68,7 +68,11 @@ function drawCrying(){
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
-function beginStage(){try{entryScore=score;entryLives=lives;const fromTitle=mode==='ready';setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';sfx('bark');}catch(error){recoverStage(error);}}
+// A fresh run visits the Earth briefing before the regular stage countdown.
+const worldDuration=6;
+let worldTime=0;
+function advanceWorld(dt){if(mode!=='world'||document.hidden)return;worldTime+=dt;if(worldTime>=worldDuration)beginStage();}
+function beginStage(){try{entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
@@ -77,12 +81,13 @@ function advanceCountdown(dt){
 }
 function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
- cheerTime+=dt;if(cheerTime+1e-9<clearLock)return;
+ const previous=cheerTime;cheerTime+=dt;if(pup&&previous<1&&cheerTime>=1)sfx('goodkika');
+ if(cheerTime+1e-9<clearLock)return;
  if(stage===stages.length-1)setMode('won');else{stage++;beginStage();}
 }
 // Input requests the earliest safe boundary, never skips a gesture or leaks a
 // shot/click into the countdown, following stage or victory menu.
-const transitionMode=()=>mode==='clear'||mode==='countdown';
+const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
 function requestAdvance(){if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');

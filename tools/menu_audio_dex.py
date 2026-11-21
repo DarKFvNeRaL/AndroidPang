@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as d:
     # v3=false. Keep the file/content/network access restrictions untouched.
     # Hardware Back cancels an open confirmation, like its Cancel button.
     target='if(h&&h.open)';assert text.count(target)==1
-    text=text.replace(target,"var q=document.querySelector('dialog#quit-modal');if(q&&q.open){q.close();return true} ".replace("'", "\\'")+target)
+    text=text.replace(target,"var q=document.querySelector('#quit-modal[open],#return-modal[open]');if(q&&q.open){q.close();return true} ".replace("'", "\\'")+target)
     # Back pauses countdown and clear, too; never toggle immersive mode off.
     old=r"if(c&&c.classList.contains(\'maximized\')){c.classList.remove(\'maximized\');return true} if(f&&f.dataset.mode===\'playing\')"
     assert text.count(old)==1

@@ -234,3 +234,21 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 @media(max-width:355px){body:not([data-mode="ready"]) #cabinet .hud{display:flex}#cabinet .circuit-status{margin-left:auto}}
 
 #cabinet .hud-actions #pause svg{width:22px;height:22px}
+/* Mirror the left instrument inset (including the optional FPS badge and
+   the larger landscape cutout) without moving either bank as digits change. */
+#cabinet .hud{--edge:max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));padding-inline:var(--edge)}
+@media(min-width:561px){#cabinet .hud:has(#fps-counter:not([hidden]))::after{content:'60 FPS';padding:2px 4px;margin-left:3px;zoom:.48;font:600 10px/1.15 monospace;visibility:hidden}#cabinet #fps-counter{min-width:6ch;text-align:center}}
+@media(max-width:560px){#cabinet .hud{--edge:max(3px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}}
+#world-intro{display:none;position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#060b1d;color:#fff2c4;z-index:8;pointer-events:none}
+body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-mode="world"] #cabinet :is(.hud,.field,.controls){visibility:hidden}
+.world-sky{position:absolute;inset:0;z-index:-1;background:#05091a url(assets/world-3-earth.webp) center / cover no-repeat;animation:world-arrive 6s ease-out both;transform-origin:71% 49%}
+.world-copy{margin-left:9%;width:max-content;max-width:85%;animation:world-signal 1.35s ease-out both;text-shadow:0 2px 4px #101428}
+.world-code{color:#a8eafa;letter-spacing:.17em;font:700 clamp(9px,1.05vmin,16px)/1.4 monospace}
+.world-copy h2{font:900 italic clamp(50px,15vmin,142px)/.97 Barlow,system-ui,sans-serif;letter-spacing:-.045em;color:#ffdb69;margin:.15em 0;text-shadow:1px 2px #bb7829,2px 4px #854129,3px 6px #261831,0 0 .2em #e8962955}
+.world-copy h2 small{display:block;font-size:.28em;letter-spacing:.16em;color:#fff7df;text-shadow:1px 2px #654534;margin-bottom:.3em}
+.world-copy p{font:600 clamp(12px,2.6vmin,24px)/1.4 system-ui,sans-serif;color:#ffefd7}.world-copy b{font-family:monospace;color:#7eeafa;margin-left:.5em}
+.world-route{height:5px;background:repeating-linear-gradient(90deg,#7be8ff 0 8%,transparent 8% 10%);animation:world-route 4.8s steps(10,end) both}
+@keyframes world-route{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes world-arrive{from{transform:scale(1.23);opacity:.18}18%{opacity:1}to{transform:scale(1)}}@keyframes world-signal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-aspect-ratio:1/1){.world-sky{background-size:auto 65%;background-position:71% 8%}.world-copy{align-self:end;margin-bottom:12%}}
+@media(prefers-reduced-motion:reduce){.world-sky,.world-copy,.world-route{animation:none}}
+@media(min-width:561px){#cabinet #fps-counter,#cabinet .hud:has(#fps-counter:not([hidden]))::after{box-sizing:border-box;flex:none;width:calc(6ch + 8px)}}

@@ -23,6 +23,7 @@ try {
   await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-fps'),true);assert.equal(await p.isChecked('#option-sound'),false);
   await p.click('#options-done');await p.click('#primary');
   await p.evaluate(()=>{
+    if(mode!=='world')throw Error('missing Earth briefing');requestAdvance();worldTime=0;advanceWorld(5);if(mode!=='world')throw Error('briefing ended early');advanceWorld(1);
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
@@ -344,6 +345,7 @@ try {
       pickups=[];overtime=true;dropSourceLoot('brick',player.x,player.feet-12,()=>0);dropSourceLoot('gull',player.x,player.feet-12,()=>0);overtime=false;
       if(pickups.map(p=>p.kind).join()!=='life')throw Error('only gull heart allowed in overtime');
       lives=4;drawCrate(pickups[0]);const hp=lives;updatePickup(.01);if(lives!==hp+1||pickups.length||!crates.has('life'))throw Error('boxed heart collect');const prior=score;dropBoost('life',player.x,player.feet-18);updatePickup(0);if(lives!==5||score!==prior+10000)throw Error('heart cap bonus');
+      for(const roll of [0,.999]){Math.random=()=>roll;dropPlan=new Map([[1,'life']]);popCount=0;balls=[newBall(30,90,0,0,0)];pickups=[];pop(0);if(pickups.length)throw Error('tiny dropped planned loot');}
       const bite=(ot,roll,expected)=>{
         overtime=ot;Math.random=()=>roll;popCount=0;dropPlan=new Map([[1,'speed']]);pickups=[];balls=[newBall(40,ground-8,0,1,0)];
         const old=score;pop(0,false,true);if(score!==old+150||popCount!==1||pickups.map(b=>b.kind).join()!==expected)throw Error('bite score/run loot');
@@ -454,7 +456,7 @@ try {
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale<=1||end.scale!==1.55||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
-    const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;clearStage();pup={x:player.x,bite:0};clearStage();
+    const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;clearStage();pup={x:player.x,bite:0};clearStage();advanceCheer(.99);if(heard.includes('goodkika'))throw Error('early praise');togglePause();advanceCheer(2);resumeGame();advanceCheer(.02);advanceCheer(.1);
       if(heard.filter(k=>k==='goodkika').length!==1||!sampleBank.goodkika||sampleBank.start)throw Error('conditional spoken praise or coin');
     }finally{sfx=say;}
     const petPixels=phase=>render(1,1,phase,false,0,3,false,1,0,false,[255,245,220],4).body.slice();
@@ -551,7 +553,7 @@ try {
     stage=4;score=5400;continuesLeft=maxContinues;
     for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();
       if(mode!=='countdown'||stage!==4||score!==5400||lives!==3||continuesLeft!==remaining-1||Number($('continues').textContent)!==continuesLeft)throw Error('bad continue');}
-    finish('Out of lives.');if($('action').textContent!=='Play again'||$('primary').disabled||!$('main-menu').offsetWidth)throw Error('missing replay options');$('primary').click();if(mode!=='countdown'||continuesLeft!==3||stage||score||lives!==3)throw Error('new run');
+    finish('Out of lives.');if($('action').textContent!=='Play again'||$('primary').disabled||!$('main-menu').offsetWidth)throw Error('missing replay options');$('primary').click();if(mode!=='world'||continuesLeft!==3||stage||score||lives!==3)throw Error('new run');
   });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];
@@ -597,7 +599,7 @@ try {
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
       window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(2);togglePause();advanceCheer(6);if(mode!=='paused'||cheerTime!==2)throw Error('clear pause');activity();advanceCheer(2.999);
       if(mode!=='clear'||stage!==i||shots.length)throw Error('five-second controls lock');
-      advanceCheer(.001);if(i===9){if(mode!=='won')throw Error('final victory');activity();}
+      advanceCheer(.001);if(i===9){if(mode!=='won')throw Error('final victory');activity();advanceWorld(6);}
       else if(stage!==i+1||mode!=='countdown')throw Error('clear did not advance');
       advanceCountdown(2.99);if(mode!=='countdown'||shots.length)throw Error('short stage intro');advanceCountdown(.011);
     }
@@ -630,6 +632,8 @@ try {
       if(labels.join()!=='SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
       for(const visible of [false,true]){
         fpsBadge.hidden=!visible;
+        const fieldRect=$('cabinet').getBoundingClientRect(),left=document.querySelector('.circuit-flight').getBoundingClientRect(),right=document.querySelector('.circuit-status').getBoundingClientRect();
+        if(Math.abs((left.left-fieldRect.left)-(fieldRect.right-right.right))>2)throw Error('asymmetric HUD '+innerWidth+' '+[left.left-fieldRect.left,fieldRect.right-right.right]);
         const boxes=[...document.querySelectorAll('.circuit-bank, #fps-counter:not([hidden])')].map(n=>n.getBoundingClientRect());
         if(boxes.some((r,i)=>r.left<0||r.right>innerWidth+.5||boxes.slice(i+1).some(b=>Math.min(r.right,b.right)-Math.max(r.left,b.left)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)))throw Error('HUD overflow or overlap');
       }fpsBadge.hidden=!showFPS;

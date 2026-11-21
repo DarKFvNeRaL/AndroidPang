@@ -100,7 +100,7 @@ async function syncScreenLock(){
 }
 window.addEventListener('pageshow',syncScreenLock);document.addEventListener('visibilitychange',syncScreenLock);
 window.addEventListener('pointerdown',syncScreenLock,{once:true});
-const quitModal=$('quit-modal');
+const quitModal=$('quit-modal'),returnModal=$('return-modal');
 $('quit-game').onclick=()=>{if(mode==='ready')quitModal.showModal();};
 $('cancel-quit').onclick=()=>quitModal.close();
 quitModal.onclose=()=>{document.body.classList.remove('quit-confirmed');$('quit-title').textContent='Quit and close application?';$('cancel-quit').textContent='Cancel';$('confirm-quit').hidden=false;syncMusic();syncScreenLock();};
@@ -172,22 +172,27 @@ function recoverStage(error){
 }
 
 function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
-function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
+function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
  const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
 function activity(){
- if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+ if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
  if(mode==='paused'){resumeGame();return;}
- if(mode==='over'&&continuesLeft)continuesLeft--;
+ const continuing=mode==='over'&&continuesLeft>0;
+ if(continuing)continuesLeft--;
  else if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;}
  else return;
  // A fresh run or continue also renews the roll for the starting stage.
- kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;beginStage();
+ kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
+ if(continuing)beginStage();else{worldTime=0;last=performance.now();setMode('world');sfx('bark');}
 }
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
-function togglePause(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
-$('main-menu').onclick=()=>{if(mode!=='over'&&mode!=='paused')return;continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();};
+function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
+function returnToTitle(){continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();}
+$('main-menu').onclick=()=>{if(mode==='paused')returnModal.showModal();else if(mode==='over')returnToTitle();};
+$('cancel-return').onclick=()=>returnModal.close();
+$('confirm-return').onclick=()=>{if(mode==='paused'&&returnModal.open){returnModal.close();returnToTitle();}};
 $('primary').onclick=activity;$('pause').onclick=togglePause;
 $('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(canPause())setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
 $('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open')};
@@ -201,7 +206,7 @@ $('primary').addEventListener('click',enterFullscreen);
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'fire',KeyW:'fire',ArrowUp:'climb',KeyE:'climb',ArrowDown:'descend',KeyS:'descend'};
 const pressed=(axis,id)=>{held[axis].add(id);if(axis==='fire')fire();else if(axis==='climb'&&!resumeHold)useStairs()};
 const unpress=(axis,id)=>{held[axis].delete(id);};
-window.addEventListener('keydown',e=>{if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
  if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();activity()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
  const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
 window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});
@@ -233,7 +238,7 @@ function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:
      if(Math.random()<kikaHeartChance){kikaHeartDropped=true;dropBoost('life',b.x,b.y);}
    }
  }
- else if(kind&&!overtime)dropBoost(kind,b.x,b.y);
+ else if(b.k>0&&kind&&!overtime)dropBoost(kind,b.x,b.y);
  balls.splice(i,1);
  if(b.k===0)return value;
  // Screen Y increases downward. Both children launch upward regardless of
@@ -308,8 +313,8 @@ function touchesHero(b){
  const x=clamp(b.x,player.x-10.8,player.x+10.8),y=clamp(b.y,player.feet-heroHeight+5,player.feet-2);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
 }
-function clearStage(){if(pup)sfx('goodkika');points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
-function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+function clearStage(){points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
+function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
@@ -332,7 +337,7 @@ function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTra
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}

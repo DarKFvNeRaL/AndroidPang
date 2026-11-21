@@ -268,16 +268,17 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     const shade=.68+.35*Math.max(0,Math.sign(nz)*(-.4*nx+.75*ny+.52*nz)/(Math.hypot(nx,ny,nz)||1));
     for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light,jammed&&tex===heroPaint[0]?dirtyFace:tex);
   }
-  const d=Math.max(1,Math.round(scale*.53));
+  const d=Math.max(1,Math.round(scale*(energized?.95:.53)));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
-    const o=4*n;rgba[o]=energized?65:36;rgba[o+1]=energized?175:32;rgba[o+2]=energized?255:55;rgba[o+3]=255;
+    const o=4*n;rgba[o]=energized?65:36;rgba[o+1]=energized===2?255:energized?185:32;rgba[o+2]=energized===2?106:energized?255:55;rgba[o+3]=255;
   }
   // Resolve 3x3 coverage in premultiplied color. Native-resolution uploads
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
   const out=resolved, silhouette=mask;
   out.fill(0);silhouette.fill(0);
-  const left=Math.max(0,3*Math.floor((minX-d)/3)),right=Math.min(bw,3*Math.ceil((maxX+d)/3));
+  const halo=energized?Math.round(scale*2.15):d;
+  const left=Math.max(0,3*Math.floor((minX-halo)/3)),right=Math.min(bw,3*Math.ceil((maxX+halo)/3));
   for(let y=0;y<bh;y+=3)for(let x=left,n=4*(y/3*(bw/3)+left/3);x<right;x+=3,n+=4){
     let count=0,r=0,g=0,b=0;
     for(let dy=0;dy<3;dy++){let k=((y+dy)*bw+x)*4;for(let dx=0;dx<3;dx++,k+=4)if(rgba[k+3]){
@@ -290,10 +291,17 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       if(Number.isFinite(z)){
         const span=Math.round(scale*.85),edge=Math.min(depthBuffer[center-span]??-Infinity,depthBuffer[center+span]??-Infinity,depthBuffer[center+bw*span]??-Infinity);
         const rim=Math.min(1,Math.max(0,(z-edge)/4));
-        out[n]+=4*rim;out[n+1]+=3+41*rim;out[n+2]+=7+63*rim;
+        out[n]+=5*rim;out[n+1]+=energized===2?23+84*rim:12+54*rim;out[n+2]+=energized===2?8+32*rim:24+87*rim;
       }
     }
     out[n+3]=silhouette[n+3]=count*255/9;
+    // A translucent second rim lights the air outside the silhouette. Bake
+    // it with the pose instead of applying a full-canvas blur every frame.
+    if(energized&&!count){const k=(y+1)*bw+x+1;
+      if(depthBuffer[k-halo]>-Infinity||depthBuffer[k+halo]>-Infinity||depthBuffer[k-bw*halo]>-Infinity||depthBuffer[k+bw*halo]>-Infinity){
+        out[n]=52;out[n+1]=energized===2?255:175;out[n+2]=energized===2?116:255;out[n+3]=72;
+      }
+    }
     silhouette[n]=39;silhouette[n+1]=34;silhouette[n+2]=60;
   }
   return {width:bw/3,height:bh/3,body:resolved,shadow:mask};

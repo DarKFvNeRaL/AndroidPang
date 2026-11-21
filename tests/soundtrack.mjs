@@ -14,7 +14,7 @@ try{
  await p.locator('#music-level').fill('68');await p.locator('#fx-level').fill('43');await p.reload();await p.click('#options');await playing('intro');assert.equal(await p.inputValue('#music-level'),'68');assert.equal(await p.inputValue('#fx-level'),'43');
  const trim=10**(-4/20);await p.locator('#music-level').fill('100');assert(Math.abs(await p.evaluate(()=>music.volume)-.499)<1e-6);
  await p.locator('#fx-level').fill('100');assert(Math.abs(await p.evaluate(()=>music.volume)-.499*trim)<1e-6);
- await p.click('#options-done');await p.click('#primary');await playing('play');
+ await p.click('#options-done');await p.click('#primary');await playing('play');await p.evaluate(()=>advanceWorld(6));
  await p.click('#pause');assert.equal(await p.evaluate(()=>mode),'paused');
  const frozen=await p.evaluate(()=>[countTime,countEnd,time]);await p.evaluate(()=>advanceCountdown(5));assert.deepEqual(await p.evaluate(()=>[countTime,countEnd,time]),frozen);
  assert(Math.abs(await p.evaluate(()=>mixer.gain.gain.value/fxTrim)-.6)<1e-6);assert(Math.abs(await p.evaluate(()=>music.volume)-.529*trim*.6)<1e-6);
@@ -25,6 +25,6 @@ try{
  const salute=await p.evaluate(()=>cheerTime);await p.evaluate(()=>advanceCheer(6));assert.equal(await p.evaluate(()=>cheerTime),salute);await p.click('#primary');await playing('clear');
  await p.evaluate(()=>advanceCheer(5));await playing('play');assert.equal(await p.evaluate(()=>stage),1);
  await p.evaluate(()=>advanceCountdown(3));await p.click('#pause');assert.equal(await p.innerText('#main-menu'),'Quit to main menu');
- await p.click('#main-menu');await playing('intro');await p.click('#quit-game');assert(await p.locator('#quit-modal').isVisible());await p.click('#cancel-quit');assert(!await p.locator('#quit-modal').isVisible());
+ await p.click('#main-menu');assert(await p.locator('#return-modal').isVisible());await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>mode),'paused');await p.click('#main-menu');await p.click('#cancel-return');assert.equal(await p.evaluate(()=>mode),'paused');await p.click('#main-menu');await p.click('#confirm-return');await playing('intro');await p.click('#quit-game');assert(await p.locator('#quit-modal').isVisible());await p.click('#cancel-quit');assert(!await p.locator('#quit-modal').isVisible());
  await p.evaluate(()=>window.close=()=>{});await p.click('#quit-game');await p.click('#confirm-quit');assert(await p.evaluate(()=>music.paused&&$('cancel-quit').textContent==='Return to menu'));await p.click('#cancel-quit');await playing('intro');await p.evaluate(()=>{setMode('knockout');sfx('gameover');syncMusic();});assert.equal(await p.evaluate(()=>trackKey),null);await playing('loss');await p.evaluate(()=>finish('Out of lives.'));assert.equal(await p.evaluate(()=>music.loop),false);await p.click('#main-menu');await playing('intro');assert.deepEqual(errors,[]);console.log('Offline soundtrack: menu, mute, start, pause/resume, clear, next stage and main menu passed.');
 }finally{await b.close();}
