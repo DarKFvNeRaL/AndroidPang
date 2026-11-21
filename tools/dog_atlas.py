@@ -160,8 +160,6 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
     coat[nose]=sample(leather,(.5-fz*.46)[nose],(.46-(fy+.46)*.70)[nose])*1.35+[12,10,9]
     nostril=nose*np.exp(-((abs(fz)-.57)/.22)**2-((fy+.48)/.13)**2)*np.clip(nl[:,0],0,1);coat*=1-.76*nostril[:,None]
     if bite_layer=='head':
-        skin=~(eyes|nose|ids_for('socket')|ids_for('ivory')|ids_for('tongue'))
-        coat[skin]=coat[skin]*[.52,1.20,.42]+[12,22,4]
         coat[ids_for('ivory')]=[255,245,207];coat[ids_for('tongue')]=[219,78,95]
     lam=np.maximum(0,n@sun);lit=coat*(.65+.43*lam)[:,None]+(n@half).clip(0,1)[:,None]**25*(5+30*(eyes|nose)[:,None])
     # Soft cel-shaded contour echoes the reference's ink without tracing
