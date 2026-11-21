@@ -22,12 +22,13 @@ function drawHeroEvent(){
  const clear=mode==='clear',v=clear?Math.min(1,cheerTime/cheerDuration):0;
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;
  const hurt=!clear&&hitFlash>0?Math.sin(Math.PI*Math.min(1,t*2.4))*.45+Math.sin(Math.PI*t)*.55:0;
- const face=player.turn>0?player.shotFace:player.face;
- ctx.save();ctx.translate(player.x,player.feet);
+ const pet=clear&&pup?clearDogPose(Math.max(0,cheerTime-pup.bite)):null;
+ const face=pet?pet.side:player.turn>0?player.shotFace:player.face;
+ ctx.save();ctx.translate(player.x,player.feet+(pet?(ground-player.feet)*victory:0));
  const scale=1+.55*victory;ctx.scale(scale,scale);ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
- drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,shield,victory,hurt);
+ drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,shield,victory,hurt,pet);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
 }
 // Anchor the lost life at the impact point, not at the moving player.

@@ -6,11 +6,14 @@ const chompDuration=2;
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
 const kikaReach=()=>reboundHeight[0]+sizes[0];
-// One bark per visit, on the first encounter. Each scared gull rolls for a heart once, without awarding kill points.
+// One warning to a flock of five on-screen gameplay gulls per visit.
 function barkAtGulls(){
- if(pup.barked)return;const nearby=gulls.filter(g=>!g.scared).sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
- if(!nearby.length)return;pup.barked=true;pup.bark=.6;sfx('bark');
- for(const g of nearby.slice(0,2)){dropSourceLoot('bark',g.x,g.y);g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
+ if(pup.barked||gulls.length<5)return;
+ const flock=gulls.filter(g=>!g.scared&&g.x>=0&&g.x<=W&&g.y>=0&&g.y<=H);
+ if(flock.length<5)return;
+ pup.barked=true;pup.bark=.6;sfx('bark');
+ flock.sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
+ for(const g of flock.slice(0,2)){g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
 }
 function resetDog(){pup=null;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
@@ -40,7 +43,7 @@ function clearDogPose(t){
  let target=player.x+side*32;if(target<22||target>W-22)target=player.x-side*32;
  const dx=clamp(target,22,W-22)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
  const p=Math.min(1,t/duration),travel=p*(2-p),grow=p*p*(3-2*p);
- return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,scale:1+.55*grow,
+ return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:1+.55*grow,
    phase:pup.t+Math.abs(dx)*travel*.58+t*22,
    sitTime:t-duration};
 }
@@ -99,7 +102,8 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
 // Comic balloon stays inside the field even on a narrow deck or at the edge.
 function drawDogPraise(){
  if(mode!=='clear'||!pup)return;
- const headY=player.feet-(lowGraphics?53:54*(1+.55*Math.min(1,cheerTime/cheerDuration)));
+ const v=Math.min(1,cheerTime/cheerDuration),ease=v*v*(3-2*v);
+ const headY=player.feet+(ground-player.feet)*ease-54*(1+.55*ease);
  const side=player.x<W/2?1:-1,cx=clamp(player.x+side*48,46,W-46),cy=clamp(headY-12,16,ground-14);
  ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#fff9dd';ctx.strokeStyle='#332c40';ctx.lineWidth=1.65;
  ctx.beginPath();ctx.ellipse(0,0,43,11.5,-.04,0,Math.PI*2);ctx.fill();ctx.stroke();

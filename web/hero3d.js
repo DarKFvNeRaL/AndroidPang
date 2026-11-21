@@ -102,12 +102,24 @@ const heroModel=(()=>{
   block('#233749',1.7,-5.7,0,1.1,2.7,1.55);
   solid(grip,'#243646',-.55,.1,-1.7,[[-1.1,1.7,.88],[.95,1.7,.88]]);
   for(const y of [-.55,.35])gem(grip,'#d69a77',-.75,y,-2.3,.9,.28,.22);
-  // Two extended fingertips on the free glove. Pose-only geometry; the
-  // normal running and firing meshes retain their original closed hands.
-  const fingerStart=polys.length;
-  for(const side of [-1,1])solid(arms[1][2],skin,side*.70,.7,.8,
-    [[0,.72,.75],[1.9,.67,.65,side*.8],[3.9,.55,.55,side*1.62],[4.3,.30,.36,side*1.69]],8);
+  // Camera-facing fingerless glove: a broad palm, two separate raised
+  // fingers, two curled knuckles and the thumb crossing their lower joints.
+  const fingerStart=polys.length,hand=arms[1][2];
+  solid(hand,skin,0,0,1.55,[[-1.15,1.2,.56],[-.3,1.94,.8],[1.5,2.1,.84],[2.05,1.65,.64]],10);
+  for(const [x,spread,h] of [[-.96,-1.25,4.1],[.22,1.12,4.65]])
+    solid(hand,skin,x,1.4,1.65,[[0,.67,.61],[1.4,.65,.64,spread*.36],[h-.45,.52,.55,spread],[h,.28,.31,spread]],10);
+  for(const [x,y] of [[.87,1.77],[1.97,1.35]]){
+    solid(hand,'#d88d68',x,y,2.21,[[-.95,.48,.48],[.42,.54,.64],[.86,.38,.49]],8);
+    gem(hand,'#ffcb9e',x,y+.25,2.81,.40,.55,.32);
+  }
+  solid(hand,skin,-1.34,-.52,2.2,[[0,.62,.52],[.57,.67,.68,.47,.3],[1.15,.57,.6,1.37,.43],[1.43,.28,.38,1.66,.44]],10);
   for(const f of polys.slice(fingerStart))f.peace=true;
+  const petStart=polys.length;
+  // Palm down, relaxed fingertips emerging from the dark glove.
+  for(const [z,length] of [[-1.1,1.55],[-.35,2.05],[.45,1.96],[1.2,1.62]])
+    solid(hand,skin,1.05,-.35,z,[[-1.25,.31,.25,length],[-.81,.58,.36,length-.35],[0,.79,.44,.42]],8);
+  gem(hand,skin,.1,-.7,1.45,.66,.75,.45);
+  for(const f of polys.slice(petStart))f.pet=true;
   return {bones,polys,legs,arms,head,grip};
 })();
 
@@ -116,7 +128,7 @@ const heroModel=(()=>{
 // Index shared vertices once. A tiny depth buffer handles overlapping hands,
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
 const meshPoints=[], pointIds=new Map(),texUV=[];
-const facets=heroModel.polys.map(f=>({shoe:f.shoe,stain:f.stain,peace:f.peace,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
+const facets=heroModel.polys.map(f=>({shoe:f.shoe,stain:f.stain,peace:f.peace,pet:f.pet,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
   const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(127,Math.max(0,n*127))):[0,0]));}return pointIds.get(key);
 })}));
 // Average the adjacent side normals once in bind space. Keep hard caps,
@@ -129,6 +141,8 @@ for(const {smooth,ids} of facets){if(!smooth)continue;
   for(const i of ids){normals[i*3]+=nx/len;normals[i*3+1]+=ny/len;normals[i*3+2]+=nz/len;}
 }
 for(let i=0;i<normals.length;i+=3){const l=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;for(let k=0;k<3;k++)normals[i+k]/=l;}
+// Pose-only vertices are appended to the mesh. Skip them on play frames.
+const peaceStart=Math.min(...facets.find(f=>f.peace).ids),petStart=Math.min(...facets.find(f=>f.pet).ids);
 const projected=new Float32Array(meshPoints.length*3);
 let depthBuffer,rgba,resolved,mask,scale=0,bw,bh;
 function setHeroResolution(s){
@@ -172,7 +186,7 @@ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
 }
 return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false){
   setHeroResolution(s);
-  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), mount=Math.min(1,p/4),brace=Math.sin(Math.PI*mount),yaw=action===3?Math.PI-1.75*mount:action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
+  const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), mount=Math.min(1,p/4),brace=Math.sin(Math.PI*mount),yaw=action===4?.62:action===3?Math.PI-1.75*mount:action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.69*s;ang[knee]=.16+.74*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
@@ -181,7 +195,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       ang[hip]=-.48*(1-mount)-1.12*lead;ang[knee]=.68*(1-mount)+1.28*lead;ang[ankle]=-.32*lead;}
     ang[shoulder]=.52*s*(1-t)-(i===0?2.16:.25)*t;ang[elbow]=-.42-(i===0?.64:.2)*t;
   }
-  ang[m.head]=-.25*flinch+.065*victory;
+  ang[m.head]=-.25*flinch+.065*victory+(action===4?.16*t:0);
   ang[m.legs[0][1]]+=.65*flinch;ang[m.legs[1][0]]-=.45*flinch;
   ang[m.grip]=-ang[m.arms[0][0]]-ang[m.arms[0][1]];
   const joints=[];
@@ -200,7 +214,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     const elbow=i?[3.9,22.8+bob,4.1]:[-8.9,23.3+bob,1.7];
     [wr.x,wr.y,wr.z]=wrist;[el.x,el.y,el.z]=elbow;
     const pose=(node,target,f)=>{node.x+=(target[0]-node.x)*f;node.y+=(target[1]-node.y)*f;node.z+=(target[2]-node.z)*f;};
-    if(action){
+    if(action&&action!==4){
       const side=i?1:-1,reach=i?-wave:wave;
       if(action===1){ // Opposite hand and knee meet the next rung.
         pose(el,[side*9.0,28.5+2.6*reach,2.1],1);
@@ -215,8 +229,14 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       }
       wr.c=1;wr.s=0;
     }
-    if(i&&victory>0){const lift=Math.max(0,(victory-.2)/.8);
-      pose(el,[11,26,2],lift);pose(wr,[12,34,4],lift);
+    if(action===4){ // Shift weight toward Kika, then stroke from crown to ear.
+      const stroke=(1-wave)*.5;
+      if(i){pose(el,[8.3,23.4,2],1);pose(wr,[9+t*(3.1+2.6*stroke),18+t*(4.6-2.2*stroke),3.2],1);}
+      else{pose(el,[-6,24,.4],1);pose(wr,[-5.4,19,2],1);}
+      wr.c=1;wr.s=0;
+    }
+    if(i&&victory>0&&action!==4){const lift=Math.max(0,(victory-.2)/.8);
+      pose(el,[11,26,2],lift);pose(wr,[10.7,34,6],lift);
       wr.c+=(1-wr.c)*lift;wr.s*=1-lift;
     }
     for(const [node,end,length] of [[sh,el,4.8],[el,wr,4.3]]){
@@ -229,15 +249,18 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   }
   const cy=Math.cos(yaw),sy=Math.sin(yaw);
   let minX=bw,maxX=0;
-  for(let i=0;i<meshPoints.length;i++){
-    const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
+  const salute=victory>=.6&&action!==4,pointCount=action===4?meshPoints.length:salute?petStart:peaceStart;
+  const reach=salute?1+.65*Math.min(1,(victory-.6)/.4):1;
+  for(let i=0;i<pointCount;i++){
+    if(action===4&&i===peaceStart)i=petStart;
+    const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:bi===m.arms[1][2]?reach:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
     const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=48*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
     minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);
     const n=i*3,nx=normals[n],ny=normals[n+1]*j.c-normals[n+2]*j.s,nz=normals[n+1]*j.s+normals[n+2]*j.c;
     diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
-  for(const {ids,color,smooth,tex,peace,shoe,stain} of facets){if(stain&&!jammed)continue;if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
+  for(const {ids,color,smooth,tex,peace,pet,shoe,stain} of facets){if(pet&&action!==4)continue;if(stain&&!jammed)continue;if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&!salute)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
     const ux=(v[b]-v[a])/scale,uy=(v[a+1]-v[b+1])/scale,uz=v[b+2]-v[a+2];
     const vx=(v[c]-v[a])/scale,vy=(v[a+1]-v[c+1])/scale,vz=v[c+2]-v[a+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
@@ -327,13 +350,14 @@ if(typeof Worker!=='undefined'){
     };heroWorker.postMessage({paint:heroPaint});
   }catch{heroWorker=null;}finally{if(url)URL.revokeObjectURL(url);}
 }
-function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
+function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet){
   if(busy)return;
   const s=3*Math.min(4,Math.max(1,Math.ceil(1.2*canvas.height/H)));
   const active=mode==='playing'||mode==='paused';
   const transfer=active&&player.climb?.transfer;
-  const action=transfer?3:active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
-  if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
+  const action=pet?4:transfer?3:active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
+  if(pet){turn=clamp((pet.sitTime+.28)/.55,0,1);phase=Math.round(Math.max(0,pet.sitTime)*12)%16/2;kick=0;moving=false;}
+  else if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const jammed=shotLock>0;const key=[stage,action,jammed,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
@@ -360,8 +384,8 @@ function drawPlayerShadow(){
  ctx.save();ctx.translate(x+h*slope,ground+1+4*f);ctx.transform(1+f*.22,0,-slope,-.16-.10*f,0,0);
  shadowLevels(f,(level,w)=>{ctx.globalAlpha=(.41-.23*f)*w;ctx.drawImage(poseShade(level),-22.8,-57.6,45.6,60);});ctx.restore();
 }
-function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0){
-  requestPose(facing,turn,phase,moving,kick,energized,victory,flinch);
+function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0,pet=null){
+  requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet);
   if(!heroSampleHeight)return;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
   ctx.drawImage(bodySource,x-22.8,player.feet-57.6,45.6,60);ctx.restore();

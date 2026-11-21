@@ -30,11 +30,8 @@ function dropSourceLoot(source,x,y,random=Math.random){
    }
    return;
  }
- // The expanded table applies to shots. A bark still rolls its original
- // heart and bomb independently; a normal flyaway never rolls either table.
- const bark=source==='bark';
- const kinds=(bark?['life','bomb']:lootKinds).filter(kind=>(!overtime||kind==='life')&&
-   random()<(bark?(kind==='life'?.01:.11):lootWeight('gull',kind,stage)/900));
+ if(source!=='gull')return;
+ const kinds=lootKinds.filter(kind=>(!overtime||kind==='life')&&random()<lootWeight('gull',kind,stage)/900);
  if(!kinds.length)return;
  const gap=Math.min(pickupRadius*1.55,(W-2*pickupRadius)/Math.max(1,kinds.length-1)),span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
  kinds.forEach((kind,i)=>dropBoost(kind,left+i*gap,y,.5));
