@@ -545,6 +545,22 @@ try {
         .height,
     })),
   );
+  // All five labeled instruments and both controls must fit with a full
+  // health bar, maximum three-digit timer and optional FPS on small phones.
+  for(const width of [320,390,844]){
+    await p.setViewportSize({width,height:width===844?390:844});
+    await p.evaluate(async()=>{setMode('paused');lives=5;time=135;updateHUD(true);await document.fonts.ready;
+      if(!document.fonts.check('16px QuayCircuit','0123456789'))throw Error('missing circuit digits');
+      const labels=Array.from(document.querySelectorAll('.circuit-bank .stat>span'),n=>n.textContent);
+      if(labels.join()!=='SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
+      for(const visible of [false,true]){
+        fpsBadge.hidden=!visible;
+        const boxes=[...document.querySelectorAll('.circuit-bank, .hud-actions, #fps-counter:not([hidden])')].map(n=>n.getBoundingClientRect());
+        if(boxes.some((r,i)=>r.left<0||r.right>innerWidth+.5||boxes.slice(i+1).some(b=>Math.min(r.right,b.right)-Math.max(r.left,b.left)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)))throw Error('HUD overflow or overlap');
+      }fpsBadge.hidden=!showFPS;
+    });
+  }
+  await p.setViewportSize({width:390,height:844});
   await p.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await p.locator('#harbor-motion').count(),0);
   await p.evaluate(()=>setMode('paused'));

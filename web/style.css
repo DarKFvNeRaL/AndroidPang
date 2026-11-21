@@ -91,7 +91,7 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 
 #fps-counter{flex:none;white-space:nowrap;padding:4px 7px;border-radius:4px;background:#132336ce;color:#e4f8dc;font:600 12px/1.15 monospace;font-variant-numeric:tabular-nums;pointer-events:none}
 
-@media(max-width:540px){.hud:has(#fps-counter:not([hidden])) .stat{padding-inline:4px;min-width:0}.hud #fps-counter{font-size:10px;padding:2px}}
+@media(max-width:540px){.hud #fps-counter{font-size:10px;padding:2px}}
 
 /* The thumb strip is outside the canvas: the harbor, floor, hero and scenery
    resize together. Reserve its space during pauses/transitions (no camera jump). */
@@ -183,3 +183,42 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #cabinet #fps-counter{align-self:flex-start;margin-right:3px}
 .field[data-mode="over"] #primary:disabled{opacity:.48;cursor:default}
 @media(max-width:560px){#cabinet #fps-counter{position:absolute;left:max(3px,env(safe-area-inset-left));top:env(safe-area-inset-top,0px)}#cabinet .hud:has(#fps-counter:not([hidden])){height:calc(49px + env(safe-area-inset-top,0px));padding-top:calc(15px + env(safe-area-inset-top,0px))}}
+
+/* Twin time-circuit instruments. Only these two islands cover the scene;
+   the score values are still live DOM text and the hearts are the original SVGs. */
+@font-face{font-family:QuayCircuit;src:url(assets/quay-circuit.ttf) format('truetype');font-display:swap}
+#cabinet .hud{height:auto;align-items:flex-start;gap:4px;padding-top:calc(env(safe-area-inset-top,0px) + 4px)}
+#cabinet .circuit-bank{
+ --digit:clamp(18px,1.45vw,27px);--lamp:#ff733e;
+ position:relative;display:flex;align-items:stretch;flex:none;gap:4px;padding:4px 9px 5px;
+ border:1px solid #272a2c;border-radius:4px;background-image:url(assets/circuit-metal.webp),linear-gradient(172deg,#a5a29b,#767773 24%,#515453 55%,#858680);
+ box-shadow:inset 0 1px #e6e3dace,inset 0 -2px #393d3b,0 1px 2px #10171bd9;
+}
+#cabinet .circuit-bank::before,#cabinet .circuit-bank::after{content:'';position:absolute;top:50%;width:4px;height:4px;border-radius:50%;background:linear-gradient(130deg,transparent 37%,#282b29 40% 56%,transparent 60%),linear-gradient(#c5c5ba,#696c68);box-shadow:0 1px 1px #282c29}
+#cabinet .circuit-bank::before{left:2px}#cabinet .circuit-bank::after{right:2px}
+#cabinet .circuit-status{margin-left:auto}
+#cabinet .circuit-bank .stat{margin:0;padding:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;text-shadow:none}
+#cabinet .circuit-bank .stat>span{align-self:center;background:linear-gradient(#913328,#69221d);border-radius:1px;padding:1px 4px 0;color:#fff6e6;text-align:center;font:800 clamp(9px,.65vw,11px)/1.05 system-ui,sans-serif;letter-spacing:.06em;box-shadow:0 1px #312f2c}
+#cabinet .circuit-bank :is(strong,#lives){height:calc(var(--digit) + 5px);min-width:0;border:1px solid #262924;border-radius:2px;background:linear-gradient(168deg,#211e1a 0%,#100f0e 55%,#171615);box-shadow:0 1px #cccbc094,inset 1px 2px 3px #000;display:flex;align-items:center;justify-content:center;padding:1px 5px}
+#cabinet .circuit-bank strong{font:normal var(--digit)/1 QuayCircuit,monospace;letter-spacing:.02em;color:var(--lamp);text-shadow:0 0 3px color-mix(in srgb,var(--lamp) 50%,transparent)}
+#cabinet .circuit-bank #score{min-width:6.6ch}#cabinet .circuit-bank #stage{--lamp:#a6f172}#cabinet .circuit-bank #timer{--lamp:#ffc453;min-width:3.4ch}#cabinet .circuit-bank #timer.urgent{--lamp:#ff5446}#cabinet .circuit-bank #continues{--lamp:#ffc453}
+#cabinet .circuit-bank #stage small,#cabinet .circuit-bank .seconds{margin-left:2px;font:700 .57em/1 Mono,monospace;color:#c7c2af;letter-spacing:0}
+#cabinet .circuit-bank #lives{gap:3px}#cabinet .circuit-bank #lives svg{flex:none}
+#cabinet .hud-actions{align-self:center}
+#cabinet .hud-actions .icon-btn{border-radius:4px;background:linear-gradient(#555954,#272a28);color:#fff1d5;border:1px solid #323532;box-shadow:inset 0 1px #aaa99f,inset 0 -2px #1b1e1c,0 1px 2px #16251d88}
+#cabinet .hud-actions .icon-btn:active{background:#303330;box-shadow:inset 0 2px 3px #111}
+@media(max-width:560px){
+ #cabinet .hud{gap:3px;padding-inline:max(3px,env(safe-area-inset-left,0px)) max(3px,env(safe-area-inset-right,0px))}
+ #cabinet .hud:has(#fps-counter:not([hidden])){height:auto;padding-top:calc(env(safe-area-inset-top,0px) + 15px)}
+ #cabinet .circuit-bank{--digit:16px;gap:3px;padding:3px 4px 4px}#cabinet .circuit-bank::before,#cabinet .circuit-bank::after{display:none}
+ #cabinet .circuit-bank .stat>span{font-size:8px;padding-inline:2px;letter-spacing:.02em}
+ #cabinet .circuit-bank :is(strong,#lives){padding-inline:3px}#cabinet .circuit-bank #lives{gap:1px}
+}
+/* Wrap the controls to the right below the meters if five hearts or a long
+   score need the entire row. At pocket widths stack the two banks instead. */
+@media(max-width:500px){#cabinet .hud{flex-wrap:wrap}#cabinet .hud-actions{margin-left:auto}}
+@media(max-width:355px){
+ body:not([data-mode="ready"]) #cabinet .hud{display:grid;grid-template-columns:max-content 1fr;gap:2px}
+ #cabinet .circuit-bank{--digit:15px}#cabinet .circuit-status{grid-row:2;margin:0;justify-self:start}
+ #cabinet .hud-actions{grid-area:1/2;justify-self:end}
+}
