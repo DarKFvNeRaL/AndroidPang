@@ -129,7 +129,7 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline{position:relative;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #100d1bc9) drop-shadow(-2px 0 6px #f9679761) drop-shadow(2px 0 5px #59e9ff65)}
 .field:is([data-mode="paused"],[data-mode="clear"]) #headline em{color:transparent;text-shadow:none}
 @media(prefers-reduced-motion:no-preference){
- body:not(.low-graphics) .field:is([data-mode="paused"],[data-mode="clear"]) #headline{animation:neon-current 1.8s ease-in-out infinite}
+ body:not(.low-graphics) .field[data-mode="clear"] #headline{animation:neon-current 1.8s ease-in-out infinite}
  body:not(.low-graphics) .field:is([data-mode="over"],[data-mode="paused"],[data-mode="clear"]) #headline::after{content:'';position:absolute;inset:0;background:linear-gradient(108deg,transparent 40%,#fffb 48%,transparent 55%) 100% 0/300% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:neon-sheen 2.8s ease-in-out infinite}
 }
 @keyframes neon-current{50%{filter:brightness(1.16) drop-shadow(3px 6px 3px #100d1bcc) drop-shadow(-2px 0 9px #ff69b0ac) drop-shadow(3px 0 8px #64e9ff92)}}
@@ -144,6 +144,7 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field[data-mode="ready"]{--sign:url(assets/pop-attack.webp)}
 .field[data-mode="ready"] :is(#eyebrow,#message){display:none}
 .field[data-mode="ready"] #headline{position:relative;display:block;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;font-size:0;filter:drop-shadow(2px 4px 2px #121426a6)}
+.field:is([data-mode="ready"],[data-mode="paused"],[data-mode="over"]) #headline{filter:url(#arcade-neon) drop-shadow(2px 4px 2px #100d1ba8)}
 .field[data-mode="ready"] #headline{width:min(62vw,75vh,850px);height:min(19vw,23vh,245px);margin:0 auto}
 .field[data-mode="ready"] #headline em{color:transparent;text-shadow:none}
 .field[data-mode="ready"] #options{margin-top:8px}
