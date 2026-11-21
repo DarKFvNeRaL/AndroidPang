@@ -7,13 +7,13 @@ function tryGullDrop(g,dt){
  if(g.scared||g.y>H||g.y<0||g.x<0||g.x>W)return;
  g.dropWait-=dt;if(g.dropWait>0)return;
  g.dropWait=1.2+Math.random()*1.8;
- const roll=Math.random();
- const kind=roll<.05?3:!overtime&&roll<.10?Math.floor(Math.random()*3):-1;
- if(kind>=0)snacks.push({kind,x:clamp(g.x,snackRadius,W-snackRadius),y:g.y,vy:7.5,age:0});
+ const roll=Math.random(),chance=.05*1.03;
+ const kind=roll<chance?3:!overtime&&roll<2*chance?Math.floor(Math.random()*3):-1;
+ if(kind>=0)snacks.push({kind,x:clamp(g.x,snackRadius,W-snackRadius),y:g.y,vy:7.5*.65,age:0});
 }
 function moveSnacks(dt){
  shotLock=Math.max(0,shotLock-dt);
- for(const p of snacks){p.age+=dt;p.vy+=117.5*dt;p.y=Math.min(ground-snackRadius,p.y+dt*p.vy);}
+ for(const p of snacks){p.age+=dt;p.vy+=117.5*.65*dt;p.y=Math.min(ground-snackRadius,p.y+dt*p.vy);}
  if(snacks.length)retain(snacks,p=>p.age+1e-9<5);
 }
 function resolveSnack(i,shot){

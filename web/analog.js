@@ -20,7 +20,7 @@ function bindAnalog(area){
    analog.x=engaged&&!vertical?Math.sign(dx):0;
    analog.y=engaged&&vertical?Math.sign(dy):0;
    stick.hidden=false;
-   stick.firstElementChild.style.transform=`translate(${analog.x*6}px,${analog.y*6}px)`;
+   stick.firstElementChild.style.transform=`translate(${analog.x*4.2}px,${analog.y*4.2}px)`;
  }
  area.addEventListener('pointermove',move);
  function fireIndicator(){area.classList.toggle('fire-held',[...analog.touches.values()].some(p=>!p.left&&!p.drag));}

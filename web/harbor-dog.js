@@ -31,17 +31,24 @@ function advanceDog(dt){
  if(pup.bite>0&&pup.biteSpan&&pup.biteSpan!==span)pup.bite*=span/pup.biteSpan;
  pup.biteSpan=span;pup.bite=Math.max(0,pup.bite-dt);if(pup.bite>1e-9)return;
  const prey=reachable||nearest;
- const d=(prey?prey.x:clamp(player.x-24,15,W-15))-pup.x;
- if(Math.abs(d)>2)pup.dir=Math.sign(d);const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
+ // With no prey, keep station beside the hero. At a reversal turn with
+ // them instead of crossing through them to chase a fixed left offset.
+ if(prey)pup.escortSide=0;
+ else pup.escortSide ||= Math.sign(pup.x-player.x)||-player.face;
+ const d=(prey?prey.x:clamp(player.x+24*pup.escortSide,15,W-15))-pup.x;
+ const heading=!prey&&Math.abs(d)<12?player.face:Math.abs(d)>2?Math.sign(d):pup.dir;
+ pup.facing??=pup.dir;pup.dir=heading;
+ pup.facing+=clamp(heading-pup.facing,-dt*6.25,dt*6.25);
+ const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
  const lift=reachable?Math.max(0,ground-reachable.y-biteHeight):0;
  // Start farther out for higher prey: roughly three units of horizontal
  // travel per unit of rise, plus the nine units the muzzle reaches forward.
  const inRange=reachable&&(lift>0?Math.abs(reachable.x-pup.x)<=9+Math.max(56,3.2*(ground-reachable.y-27)):Math.abs(reachable.x-(pup.x+pup.dir*7))<=12);
  if(inRange){
-   pup.launchX=pup.x;
+   pup.launchX=pup.x;pup.facing=pup.dir;
    if(lift>0)pup.x+=pup.dir*Math.max(0,Math.abs(reachable.x-pup.x)-9);
 
-   pup.biteX=reachable.x;pup.biteY=reachable.y;pup.biteColor=visibleBallColor(reachable);pup.bite=span;
+   pup.biteX=reachable.x;pup.biteY=reachable.y;pup.bite=span;
    pop(balls.indexOf(reachable),false,true);
  }
 }
@@ -59,6 +66,7 @@ function clearDogPose(t){
    sitTime:t-duration};
 }
 const chompHead=document.getElementById('pup-chomp'),bracedBody=document.getElementById('pup-braced');
+const pivotBody=document.getElementById('pup-pivot'),flightBody=document.getElementById('pup-flight');
 const dogUnit=1.10**2*46/360;
 function chompLift(elapsed){
  // Airborne catches meet the same jaw snap at its apex. Low prey keeps
@@ -88,17 +96,23 @@ function drawChomp(elapsed,lift,x){
  const dx=tx-nx,dy=ty-ny;
  // Size for the apex, not for the return trip: no second swell on landing.
  const dist=Math.hypot((pup.biteX-pup.x)*pup.dir-nx,pup.biteY-ground+chompLift(.23)-ny);
- const scale=1+(Math.max(1.04,(dist-sizes[0]*.5)/muzzle)-1)*reach;
+ const scale=1+(Math.max(1,(dist-sizes[0]*.56)/muzzle)-1)*reach;
  const angle=(Math.atan2(dy,dx)-Math.atan2(26,57))*reach;
- const gape=elapsed<.23?smooth(elapsed/.14):elapsed<.35?1-smooth((elapsed-.23)/.12):
-   elapsed<1.48?.68*Math.sin(Math.PI*clamp((elapsed-.40)/1.08,0,1)*2)**2:0;
- const f=Math.round(7*gape);
+ // Lead with an opening jaw, close rapidly through the catch, then two
+ // smaller, diminishing chews. Tongue and lower teeth follow the hinge.
+ const gape=elapsed<.23?smooth((elapsed-.015)/.18):elapsed<.36?1-smooth((elapsed-.23)/.13):
+   elapsed<.84?.64*Math.sin(Math.PI*(elapsed-.36)/.48)**2:
+   elapsed<1.32?.38*Math.sin(Math.PI*(elapsed-.84)/.48)**2:0;
+ const f=Math.round(15*gape);
  ctx.save();ctx.translate(x,ground-lift);ctx.scale(pup.dir,1);
- ctx.drawImage(bracedBody,-176*u,-251*u,312*u,276*u);
+ if(pup.biteY<ground-biteHeight&&elapsed<.46&&flightBody.naturalWidth){
+   const k=Math.round(15*elapsed/.46);
+   ctx.drawImage(flightBody,k%4*312,(k>>2)*276,312,276,-176*u,-251*u,312*u,276*u);
+ }else ctx.drawImage(bracedBody,-176*u,-251*u,312*u,276*u);
  // Keep a visual copy at the catch point until the jaws actually close.
  // The prey was scored and removed once, so it cannot also hit the hero.
- if(elapsed<.34&&ballArt.naturalWidth){const r=sizes[0]*(1-smooth((elapsed-.20)/.14));
-   ctx.drawImage(ballTile(pup.biteColor,0),tx-r,ty-r,2*r,2*r);}
+ if(elapsed<.34&&ballArt.naturalWidth){const r=sizes[0]*(1-smooth((elapsed-.23)/.11));ctx.globalAlpha=ballOpacity;
+   ctx.drawImage(ballTile(visibleBallColor({k:0}),0),tx-r,ty-r,2*r,2*r);ctx.globalAlpha=1;}
  ctx.translate(nx,ny);ctx.rotate(angle);ctx.scale(scale,scale);
  ctx.drawImage(chompHead,(f%4)*144,(f>>2)*144,144,144,-49*u,-58*u,144*u,144*u);ctx.restore();
 }
@@ -114,10 +128,13 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  const barking=!approach&&pup.bark>0;
  const f=sitting?sitFrame(approach.sitTime):approach?Math.floor(approach.phase)%32:barking?32+Math.floor((.6-pup.bark)*48)%16:Math.floor(pup.t)%32;
  const x=approach?approach.x:pup.x,zoom=approach?approach.scale:1;
- const dir=sitting?(Math.sign(player.x-x)||pup.dir):approach?approach.dir:pup.dir;
+ const turning=!approach&&!barking&&Math.abs(pup.facing??1)<.999&&pivotBody.naturalWidth;
+ const dir=turning?(Math.sign(pup.facing)||1):sitting?(Math.sign(player.x-x)||pup.dir):approach?approach.dir:pup.dir;
  drawGroundShade(x,0,11*zoom,2*zoom,.55);ctx.save();ctx.translate(x,ground);ctx.scale(dir*zoom,zoom);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.drawImage(sitting?sitAtlas:pupAtlas,f%8*312,(f/8|0)*276,312,276,-176*dogUnit,-251*dogUnit,312*dogUnit,276*dogUnit);ctx.restore();
+ if(turning){const k=Math.round(8*(1-Math.abs(pup.facing)));
+   ctx.drawImage(pivotBody,(k%3)*312,Math.floor(k/3)*276,312,276,-176*dogUnit,-251*dogUnit,312*dogUnit,276*dogUnit);
+ }else ctx.drawImage(sitting?sitAtlas:pupAtlas,f%8*312,(f/8|0)*276,312,276,-176*dogUnit,-251*dogUnit,312*dogUnit,276*dogUnit);ctx.restore();
  if(barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(pup.x+pup.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-30);ctx.fillText('Woof!',x,ground-30);ctx.restore();}
 }
 

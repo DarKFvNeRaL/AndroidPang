@@ -75,7 +75,7 @@ try {
   );
   assert.deepEqual(
     await p.evaluate(() => [canvas.width, canvas.height]),
-    [1920, 1002],
+    [1920, 1025],
   );
   // The mesh raster must resolve at least three samples per display pixel
   // in HD (not merely scale up an old sprite).
@@ -84,7 +84,7 @@ try {
   await p.keyboard.up("Space");
   // Every launch requires a fresh press and an empty flight AND reel lane.
   await p.evaluate(()=>{
-    loadStage();bricks=[];setMode('playing');balls=[newBall(35,80,0,0,0)];
+    loadStage();bricks=[];dropPlan.clear();setMode('playing');balls=[newBall(35,80,0,0,0)];
     const advance=n=>{for(let i=0;i<n;i++)step(1/120)};
     pressed('fire','test');advance(18);
     if(player.turn!==1 || shots.length!==1)throw Error('first shot / rear turn');
@@ -104,7 +104,7 @@ try {
     if(Math.abs(ball.x-start-steps/120*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
-    if(sizes[3]!==43.7*.95||sizes.slice(0,3).some((r,i)=>r!==sizes[i+1]/2))throw Error('size tiers');
+    if(sizes[3]!==43.7*.95*.90||sizes.slice(0,3).some((r,i)=>r!==sizes[i+1]/2))throw Error('size tiers');
     for(let k=0;k<4;k++){
       const b=newBall(50,ground-sizes[k]-.1,k,1,0,80);
       moveBall(b,1/240);
@@ -252,8 +252,8 @@ try {
   });
   await p.evaluate(()=>{
     for(stage=0;stage<10;stage++){
-      loadStage();for(let j=0;j<balls.length;j+=4){const batch=balls.slice(j,j+4);if(new Set(batch.map(b=>b.c)).size!==batch.length)throw Error('repeated palette before cycle');}if(bricks.length!==[6,6,6,12,12,12,18,18,18,24][stage])throw Error('brick multiplier');
-      const layout=()=>JSON.stringify(bricks.map(({wood,...geometry})=>geometry));const before=layout();buildBricks();if(layout()!==before)throw Error('random brick layout');
+      loadStage();for(let j=0;j<balls.length;j+=4){const batch=balls.slice(j,j+4);if(new Set(batch.map(b=>b.c)).size!==batch.length)throw Error('repeated palette before cycle');}if(bricks.length!==Math.round(6*brickMaps[stage].length*1.03**stage))throw Error('brick multiplier');
+      const layout=()=>JSON.stringify(bricks.map(({wood,...geometry})=>geometry));const before=layout();planStairs();if(layout()!==before)throw Error('resize rerolled brick layout');
       if(nextGull!==10)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
       if(!gulls.length||Math.abs(gulls[0].dx)<76+5*stage)throw Error('gull speed floor');
     }
@@ -317,6 +317,7 @@ try {
     // landscape HD and ultrawide. Don't assume every planned stair is usable.
     for(const width of [160,175,186,201,226,268,302,402,536,603,714,842,900,1000,1190])for(stage=0;stage<10;stage++){
       W=width;loadStage();setMode('playing');balls=[];gulls=[];
+      if(stairDecks.some(p=>ground-p.y>130&&Math.abs(p.u-.5)<.25))throw Error('tall central ladder');
       for(const p of bricks.filter(p=>p.large))for(const q of bricks.filter(q=>!q.large)){
         if(Math.abs(p.y-q.y)<5.95&&Math.abs(p.u-q.u)*W<(brickWidth(p)+brickWidth(q))/2)throw Error('clay overlaps beam');}
       const stands=[null];
@@ -397,6 +398,10 @@ try {
       if(balls.length!==1||balls[0].k!==1||!pup||score!==before+150)throw Error('dog ate wrong ball or score');const visitor=pup;balls.push(newBall(pup.x,ground-8,0,1,0));advanceDog(1.999);if(balls.length!==2||pup.bite<=0)throw Error('dog ate again before 2s');advanceDog(.001);if(balls.length!==1)throw Error('dog cooldown did not expire');advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
       const rem=balls.slice();balls=Array.from({length:13},()=>newBall(pup.x,ground-12,1,0,0));for(let n=0;n<3;n++)balls.push(newBall(pup.x,ground-12,0,0,0));
       advanceDog(.001);if(pup.bite!==1||balls.length!==15)throw Error('crowd bite rate');advanceDog(.999);if(balls.length!==15)throw Error('early crowd bite');advanceDog(.001);if(balls.length!==14)throw Error('15-ball bite rate');advanceDog(1.999);if(balls.length!==14)throw Error('early 14-ball bite');advanceDog(.001);if(balls.length!==13||pup.bite!==2)throw Error('14-ball bite rate');balls=rem;pup.bite=0;
+      player.x=W/2;pup.x=player.x-24;pup.dir=pup.facing=1;pup.escortSide=-1;player.face=-1;
+      advanceDog(.12);if(!(pup.facing>0&&pup.facing<1&&pup.dir===-1))throw Error('missing turn into left escort');
+      advanceDog(.3);player.face=1;advanceDog(.12);if(!(pup.facing<0&&pup.facing>-1&&pup.dir===1))throw Error('missing turn into right escort');
+      if(!pivotBody.naturalWidth||flightBody.naturalWidth!==1248||chompHead.naturalHeight!==576)throw Error('missing Kika action sheets');
       const high=newBall(pup.x,ground-kikaReach()-1,0,1,0);balls.push(high);advanceDog(.01);
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
@@ -413,7 +418,7 @@ try {
       // Even in Low and on a final bite, the feet stay fixed and the head grows from a fixed pivot.
       const oldLow=lowGraphics,paint=ctx.drawImage;try{
         for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;pup.launchX=pup.x;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
-          let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
+          let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody||img===flightBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
           if(!body||Math.abs(body.f-(ground-chompLift(.22)))>1e-4||Math.abs(body.a)!==1||!head||Math.abs(head.f-(body.f-161*dogUnit))>1e-4||(height===12?body.f!==ground:body.f>=ground))throw Error('neck or paws moved');
           const scale=Math.hypot(head.a,head.b),lip=head.transformPoint({x:57*dogUnit,y:26*dogUnit});
           if(height===12?scale>1.08:Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY)>sizes[0])throw Error('incorrect bite reach: '+[height,scale,Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY),sizes[0]]);
@@ -428,6 +433,7 @@ try {
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:99,clientX:rect.right-20,clientY:rect.top-20,button:0}));
     if(shots.length!==1||analog.touches.size)throw Error('right field tap');shots=[];
     const base=document.querySelector('.stick-base'),firePad=document.querySelector('.fire-symbol'),baseX=base.getBoundingClientRect().x,fireX=firePad.getBoundingClientRect().x;send('pointerdown',1,210,200);
+    if(Math.abs(base.offsetWidth-22)>1||Math.abs(firePad.offsetWidth-22)>1)throw Error('fixed indicator sizes');
     if(base.getBoundingClientRect().x!==baseX)throw Error('stick floated');
     for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
@@ -444,6 +450,11 @@ try {
     send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
+    // The visual override follows the aura, including tiny prey, without
+    // mutating its underlying red tile. The bomb has priority only over text.
+    const prey=newBall(24,52,0,1,0);greenLeft=1;bombIn=1;
+    if(visibleBallColor(prey)!==auraBallColor||prey.c!==0)throw Error('tiny aura tile');greenLeft=bombIn=0;
+    if(visibleBallColor(prey)!==0)throw Error('tiny stayed green');
     for(const [roll,expected] of [[.0499,true],[.05,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
     balls=[newBall(player.x,ground-10,0,0,0),newBall(player.x,ground-18,2,0,1)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();const duration=greenLeft;if(duration<2||duration>5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls.length!==1||balls[0].k!==2)throw Error('green tiny contact / shield');
     setMode('paused');step(1);if(greenLeft!==duration)throw Error('paused green timer');setMode('playing');
@@ -529,10 +540,11 @@ try {
       for(const y of [ground,ground*.625,0]){gulls=[{x:100,y,dx:1,vy:0,phase:0}];drawGullShadows();}
     }finally{ctx.drawImage=paint;gulls=[];}if(draws.join()!=='96,48,24,6')throw Error('altitude shadow blend');
     try{for(const ot of [false,true]){overtime=ot;let fruit=0,poop=0;
-      for(let i=0;i<100;i++){snacks=[];Math.random=()=>(i+.5)/100;tryGullDrop({x:100,y:250,dropWait:0},.1);
+      for(let i=0;i<2000;i++){snacks=[];Math.random=()=>(i+.5)/2000;tryGullDrop({x:100,y:250,dropWait:0},.1);
         if(snacks.length){if(snacks[0].kind===3)poop++;else fruit++;}}
-      if(poop!==5||fruit!==(ot?0:5))throw Error('flying loot normal/overtime');}
+      if(poop!==103||fruit!==(ot?0:103))throw Error('flying loot normal/overtime');}
     }finally{overtime=false;Math.random=rng;}
+    bricks=[];balls=[newBall(30,120,2,0,1)]; // Isolate snack shots from the rolled course.
     const checkScore=(n,f)=>{const old=score;f();if(score-old!==n)throw Error('snack score '+n);};
     for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-80,vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<15&&shots.length;i++)step(1/120);});if(snacks.length)throw Error('airborne hit');}
     if(snackBreaks.length!==4)throw Error('missing shot fragments');drawSnackBreaks();advanceSnackBreaks(.56);if(snackBreaks.length)throw Error('stale fragments');
@@ -552,13 +564,15 @@ try {
       for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
       for(const y of [ground-snackRadius,ground-heroHeight/2]){snacks=[{x:player.x,y,kind:3}];collectSnacks();}
       for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
-      if(shotLock||balls.some(b=>visibleBallColor(b)!==0))throw Error('aura jam / bomb color');
+      if(shotLock||balls.some(b=>visibleBallColor(b)!==auraBallColor))throw Error('aura jam / bomb color');
       if(cues.join()!=='yeah,alright,reload,blast')throw Error('wrong pickup cues');
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
       advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==0||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
       advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==250)throw Error('first wave');
       for(let wave=1;wave<=3;wave++){
         drawStatus();if($('bomb-readout').hidden||bombFlash!==.42)throw Error('wave had no PopATTACK');
+        const notice=$('bomb-readout').getBoundingClientRect(),bay=field.getBoundingClientRect();
+        if(notice.top<bay.top||notice.bottom>bay.top+bay.height/3||Math.abs(notice.left+notice.width/2-bay.left-bay.width/2)>1)throw Error('bomb outside upper center');
         advanceBomb(.43);drawStatus();if(!$('bomb-readout').hidden)throw Error('sign visible between waves');
         advanceBomb(.57);
       }
@@ -587,8 +601,8 @@ try {
   await p.evaluate(()=>{
     loadStage();const style=getComputedStyle(document.querySelector('.hud'));if(style.backgroundImage!=='none'||style.backgroundColor!=='rgba(0, 0, 0, 0)')throw Error('HUD shade');
     pickups=[];dropSourceLoot('gull',40,60,()=>0);dropBoost('clock',40,60);updatePickup(.1);
-    if(Math.abs(pickups.at(-1).dy-2*pickups[0].dy)>1e-8||pickups[0].fallFactor!==.5)throw Error('gull crate gravity');
-    snacks=[{kind:1,x:40,y:60,vy:7.5,age:0}];moveSnacks(.1);if(Math.abs(snacks[0].vy-19.25)>1e-8||snacks[0].age!==.1)throw Error('gull snack fall');
+    if(Math.abs(pickups.at(-1).dy*.325-pickups[0].dy)>1e-8||pickups[0].fallFactor!==.325||pickups.find(p=>p.kind==='life').fallFactor!==.5)throw Error('gull crate gravity');
+    snacks=[{kind:1,x:40,y:60,vy:7.5*.65,age:0}];moveSnacks(.1);if(Math.abs(snacks[0].vy-19.25*.65)>1e-8||snacks[0].age!==.1)throw Error('gull snack fall');
     const old=sfx;let cue;try{sfx=k=>cue=k;dropBoost('speed',player.x,ground-18);updatePickup(0);if(!speedBoots||cue!=='engine')throw Error('boots rev');}finally{sfx=old;}
     if(atob(sampleBank.shot).length/88200>.131)throw Error('long shot');
   });
@@ -612,7 +626,7 @@ try {
       if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
       if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows||speedBoots)throw Error('stage setup / upgrade reset');
-      if(i===9 && balls.filter(b=>b.k===3&&b.r===43.7*.95).length!==5)throw Error('finale must start with five large balls');
+      if(i===9 && balls.filter(b=>b.k===3&&b.r===43.7*.95*.90).length!==5)throw Error('finale must start with five large balls');
       // Deterministic integration scenario, independent of the natural rolls.
       dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
       invul=10;pop(0);pop(0);pop(0);

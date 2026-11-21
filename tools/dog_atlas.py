@@ -3,15 +3,15 @@ Pillow + NumPy; source cutouts exclude people, backgrounds and screenshot UI.
 """
 from dog_ink import outlined
 from pathlib import Path
-from math import sin,cos,pi
+from math import sin,cos,pi,atan2
+import sys
 import numpy as np
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]; ART=ROOT/'art/harbor-dog'
 N=450; SCALE=N/144; V=lambda *v:np.array(v,dtype=float)
 def unit(v):return v/np.linalg.norm(v)
-view=unit(V(.38,.16,.91));right=unit(np.cross(V(0,1,0),view));up=np.cross(view,right)
-y,x=np.indices((N,N));plane=(x[:,:,None]-(N-1)/2)*right/(4*SCALE)+((N-1)/2-y[:,:,None])*up/(4*SCALE)
-sun=unit(V(-.36,.87,.53));half=unit(view+sun)
+grid_y,grid_x=np.indices((N,N))
+sun=unit(V(-.36,.87,.53))
 # Dog-only material swatches: exact brow stripe, iris and leather from the
 # close-up, dorsal guard hairs from the standing photograph. Bilinear sampling
 # keeps the pigment fixed to the face through its turn and bite.
@@ -24,7 +24,13 @@ def sample(im,u,v):
 
 def mirror(x):return 1-np.abs(x%2-1)
 
-def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
+def frame(i, sit=0., wag=0., bite_layer=None, gape=0., pivot=0., flight=None):
+    # Orbit around the planted paws for the side-to-front half of a turn.
+    # Mirror the strip to complete the pivot toward the opposite side.
+    az=atan2(.91,.38)*(1-pivot);radius=np.hypot(.38,.91)
+    view=unit(V(radius*cos(az),.16,radius*sin(az)))
+    right=unit(np.cross(V(0,1,0),view));up=np.cross(view,right);half=unit(view+sun)
+    plane=(grid_x[:,:,None]-(N-1)/2)*right/(4*SCALE)+((N-1)/2-grid_y[:,:,None])*up/(4*SCALE)
     bite=i>=32;ph=i*pi/16;chomp=sin(pi*(i-32)/15) if bite else 0
     gait=0.32 if bite else 1;bob=.45*cos(ph*2)*gait*(1-sit)
     # Smooth-union distance field: the knees, chest, neck and tail flow into
@@ -37,6 +43,13 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
             a=ph+(0 if fore==1 else 2.7)+side*.72;stride=sin(a)*gait;lift=max(0,cos(a))*1.9*gait
             root=V(fore*4.9,.4+bob,side*1.65);knee=root+V(-fore*1.4+stride*1.1,-4.1,.36*side)
             ankle=V(fore*4.95+stride*3,-8.8+lift,side*2.08)
+            if flight is not None:
+                # Gather, drive off the hocks, tuck the wrists under the chest,
+                # then reach with the forefeet and compress on touchdown.
+                keys=[(0,0,0,0),(.13,-1,2,0),(.32,2.6,4,-3.6),(.52,1,5,1.8),(.78,3.4,2,2),(.92,-.6,1.6,0),(1,0,0,0)]
+                reach,tuck,kick=[np.interp(flight,[k[0] for k in keys],[k[j] for k in keys]) for j in (1,2,3)]
+                knee+=V(-fore*tuck*.46,tuck*.25,0)
+                ankle+=V((reach if fore>0 else kick)+side*.14*tuck,tuck,0)
             if sit:
                 # Haunches sink, hocks fold forward and forepaws brace.
                 def mix(a,b):return a+(b-a)*sit
@@ -68,6 +81,7 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
     # Forward, up and cheek axes rotate together about the top of the neck.
     # The nose follows the skull during a bite; the lower jaw hinges separately.
     yaw=.92+.06*sin(ph)*gait;pitch=-.25+.045*sin(ph)*gait-.40*chomp
+    yaw*=1-pivot
     if bite_layer: yaw=.30;pitch=.08
     fwd=V(cos(pitch)*cos(yaw),sin(pitch),cos(pitch)*sin(yaw));side=V(-sin(yaw),0,cos(yaw));vert=np.cross(side,fwd)
     basis=np.array([fwd,vert,side]).T;origin=neck+V(.24,.37,.04);head_scale=1.16
@@ -204,14 +218,24 @@ if __name__=='__main__':
             assert l>=bounds[0] and t>=bounds[1] and r<=bounds[2] and b<=bounds[3],(i,im.getbbox())
             atlas.paste(outlined(im.crop(bounds)),(i%cols*w,i//cols*h))
         atlas.save(ROOT/'web/assets'/name,lossless=True)
-    import sys
+    if '--action-only' in sys.argv:
+        def sheet(name,n,cols,size,box,render):
+            w,h=size;out=Image.new('RGBA',(cols*w,((n+cols-1)//cols)*h))
+            for i in range(n):
+                cell=outlined(render(i).crop(box));out.paste(cell,(i%cols*w,i//cols*h))
+            out.save(ROOT/'web/assets'/name,lossless=True)
+        full=(4,30,316,306)
+        sheet('dog-pivot.webp',9,3,(312,276),full,lambda i:frame(i,pivot=i/8))
+        sheet('dog-flight.webp',16,4,(312,276),full,lambda i:frame(32,bite_layer='body',flight=i/15))
+        sheet('dog-chomp.webp',16,4,(144,144),(181,62,325,206),lambda i:frame(32,bite_layer='head',gape=i/15))
+        sys.exit()
     if '--chomp-only' in sys.argv:
         # Fixed registration across bites: original master origin (180,281)
         # is at the paws, (229,133) at the neck. No full-frame canvas copies
         # or runtime mesh work when an airborne ball is eaten.
-        out=Image.new('RGBA',(4*144,2*144))
-        for i in range(8):
-            head=frame(32,bite_layer='head',gape=i/7);box=(181,62,325,206)
+        out=Image.new('RGBA',(4*144,4*144))
+        for i in range(16):
+            head=frame(32,bite_layer='head',gape=i/15);box=(181,62,325,206)
             l,t,r,b=head.getbbox();assert l>=box[0] and t>=box[1] and r<=box[2] and b<=box[3],head.getbbox()
             out.paste(outlined(head.crop(box)),(i%4*144,i//4*144))
         out.save(ROOT/'web/assets/dog-chomp.webp',lossless=True)

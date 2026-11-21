@@ -34,7 +34,7 @@ function dropSourceLoot(source,x,y,random=Math.random){
  const kinds=lootKinds.filter(kind=>(!overtime||kind==='life')&&random()<lootWeight('gull',kind,stage)/900);
  if(!kinds.length)return;
  const gap=Math.min(pickupRadius*1.55,(W-2*pickupRadius)/Math.max(1,kinds.length-1)),span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
- kinds.forEach((kind,i)=>dropBoost(kind,left+i*gap,y,.5));
+ kinds.forEach((kind,i)=>dropBoost(kind,left+i*gap,y,kind==='life'?.5:.5*.65));
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
 // near pass draws only the flame base so the face and both hands stay clear.

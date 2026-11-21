@@ -16,17 +16,29 @@ function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Ma
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
 function buildBricks(){
  bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
- names.forEach((name,i)=>{const row=Math.floor(i/cols),lastSingle=row&&names.length%2===1;
-   const center=cols===1||lastSingle?.5:(i%2?.72:.28),y=names.length>2?94+row*109:143;
+ // Choose once at stage load; resize only reprojects the chosen slots.
+ const mirror=Math.random()<.5,shortLane=Math.floor(Math.random()*3);
+ names.forEach((name,i)=>{const row=Math.floor(i/cols),short=row>0||(cols===1&&shortLane===1);
+   const side=.225+Math.random()*.012;
+   const lane=short?(shortLane+i)%3:(i%2)*2;
+   const u=lane===1?.5:lane===0?side:1-side,center=mirror?1-u:u;
+   const y=short?274:names.length>2?94:143;
    motifs[name].forEach(([x,dy],j)=>bricks.push({center,slot:x,u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
  });
+ // Relative to each map's original budget, compounded per stage; pieces
+ // are indivisible. Spread the extra clay over the tops of the motifs.
+ const base=bricks.length,total=Math.round(base*1.03**stage);
+ for(let i=0;i<total-base;i++){
+   const root=bricks[(i%names.length)*6],slot=(i%3-1)*.7;
+   bricks.push({...root,large:false,slot,y:root.y-49-12*Math.floor(i/names.length)});
+ }
  planStairs();
 }
 // Only add stairs where a reinforced piece intersects an upward firing lane.
-// Their positions are derived from the fixed map, not from loot or randomness.
+// Climb lines follow the rolled motif; no independent ladder or loot roll.
 function planStairs(){
  // Reflow from the map coordinates on resize, not from a previous correction.
- for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=p.center+p.slot*Math.min(.14/p.columns,39/W);}
+ for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=clamp(p.center+p.slot*Math.min(.14/p.columns,39/W),20/W,1-20/W);}
  for(const p of bricks)if(p.large){
    p.hasLadders=bricks.some(q=>!q.large&&q.y<=p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2);
  }

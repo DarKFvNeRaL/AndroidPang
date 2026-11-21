@@ -41,17 +41,18 @@ function sunSpot() {
   g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
 }
 // A display-only override: children still inherit the original palette.
-function visibleBallColor(b){return !b.k||bombIn>0?0:greenLeft>0?auraBallColor:b.c;}
+const ballOpacity=.97*.85;
+function visibleBallColor(b){return greenLeft>0?auraBallColor:!b.k||bombIn>0?0:b.c;}
 // Two synchronized soft flashes; balls stay visible and green throughout.
 function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;}
 function drawBall(b,warning) {
   const color=visibleBallColor(b);
   // Lighting and reflection were baked at the higher 256px sampling size.
-  ctx.globalAlpha=.97;
+  ctx.globalAlpha=ballOpacity;
   if(ballArt.naturalWidth)ctx.drawImage(ballTile(color,b.k),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
   else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
   ctx.globalAlpha=1;
-  if(warning>0&&b.k&&bombIn<=0){ctx.save();ctx.globalAlpha=.55*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
+  if(warning>0){ctx.save();ctx.globalAlpha=.55*.85*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
   const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
   ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
