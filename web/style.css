@@ -90,9 +90,7 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 
 .controls #climb[hidden]{display:none}
 
-#fps-counter{flex:none;white-space:nowrap;padding:4px 7px;border-radius:4px;background:#132336ce;color:#e4f8dc;font:600 12px/1.15 monospace;font-variant-numeric:tabular-nums;pointer-events:none}
 
-@media(max-width:540px){.hud #fps-counter{font-size:10px;padding:2px}}
 
 /* The thumb strip is outside the canvas: the harbor, floor, hero and scenery
    resize together. Reserve its space during pauses/transitions (no camera jump). */
@@ -108,7 +106,7 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #cabinet .stat:first-child{padding-left:0}#cabinet .stat>span{font-size:8px}#cabinet .stat strong{font-size:15px}#cabinet .stat strong small,#cabinet .seconds{font-size:10px}
 #cabinet .life-stat{align-items:center}#cabinet #lives{height:auto;gap:3px}#cabinet #lives svg{width:13px;height:13px}
 #cabinet .hud-actions{gap:4px}#cabinet .hud button{width:34px;height:32px;pointer-events:auto}#cabinet .hud button svg{width:14px;height:14px}
-#cabinet #fps-counter{font-size:10px;padding:2px 4px}#cabinet .location{bottom:4px}
+#cabinet .location{bottom:4px}
 @media(max-width:560px){#cabinet .stat{flex-direction:column;align-items:flex-start;gap:1px;padding-inline:5px}#cabinet .stat strong{font-size:14px}#cabinet .hud button{width:30px}#cabinet .life-stat{gap:2px}}
 
 .field[data-mode="playing"][data-twin="true"] .location::after{content:' ×2';color:#ffe198}
@@ -180,7 +178,6 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #quit-modal [hidden]{display:none}
 
 #cabinet .life-stat{margin-left:auto}#cabinet .hud-actions{margin-left:0}
-#cabinet #fps-counter{align-self:flex-start;margin-right:3px}
 .field[data-mode="over"] #primary:disabled{opacity:.48;cursor:default}
 
 /* Twin time-circuit instruments. Only these two islands cover the scene;
@@ -249,8 +246,6 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 @media(max-aspect-ratio:1/1){.world-sky{background-size:auto 65%;background-position:71% 8%}.world-copy{align-self:end;margin-bottom:12%}}
 @media(prefers-reduced-motion:reduce){.world-sky,.world-copy,.world-route{animation:none}}
 
-#cabinet .circuit-flight #fps-counter{align-self:center;margin:0;font-size:10px;padding:2px 4px;border-radius:2px;background:#182722;color:#d7f2d9;box-shadow:inset 0 1px 2px #101711,0 1px #c7c6bc88}
-@media(min-width:561px){#cabinet .circuit-flight #fps-counter{box-sizing:border-box;width:calc(6ch + 8px);text-align:center}}
 /* A fresh tap unlocks the next stage; keep the stage-clear sign above it. */
 #next-stage.menu-options{display:none;position:static;margin:4px auto 0;min-height:30px;pointer-events:auto;white-space:nowrap}
 .field[data-mode="clear"] #next-stage:not([hidden]){display:block}
@@ -269,7 +264,7 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
    pause sits directly on the scene, with ink shadows for daylight contrast. */
 .field:not([data-mode="paused"]) :is(.overlay-content,.menu-options,.return-menu,#menu-music){background:transparent;text-shadow:0 1px 3px #181425}
 .field[data-mode="clear"] .overlay-content{border-color:transparent}
-body:not([data-mode="paused"]) #cabinet .circuit-bank :is(strong,#lives,#fps-counter){background:transparent;box-shadow:none;text-shadow:0 1px 2px #261912}
+body:not([data-mode="paused"]) #cabinet .circuit-bank :is(strong,#lives){background:transparent;box-shadow:none;text-shadow:0 1px 2px #261912}
 
 body:not([data-mode="paused"]) dialog{background:transparent;text-shadow:0 1px 3px #121426}
 body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}
@@ -285,7 +280,6 @@ body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}
 
 /* Magnify the ink, not the instrument housing or the pause target. */
 .circuit-bank .hud-digits{display:inline-block;transform:scale(1.06,1.32);-webkit-text-stroke:.35px currentColor;filter:brightness(1.24)}
-#fps-digits{display:inline-block;transform:scale(1.03,1.25);color:#efffe6;font-weight:800}
 
 /* Static bloom and moving ink are separate layers. Keep the painter out of
    SVG filters and avoid rebuilding an expensive blur for every glint step. */
@@ -303,3 +297,7 @@ body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[dat
    the game clock and Android's animation-duration setting. Keep the original
    wordmark and its static bloom beneath this transparent, pre-clipped loop. */
 .field[data-mode="ready"] #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/title-glint.webp) center/contain no-repeat}
+
+#cabinet #fps-counter{--lamp:#a6f172;pointer-events:none}
+#cabinet #fps-counter[hidden]{display:none}
+#cabinet #fps-counter strong{min-width:2.5ch}

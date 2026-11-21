@@ -40,7 +40,7 @@ try {
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
     if(ballOpacity!==.98||normalBallColors.length<6||ballArt.naturalWidth!==256*colors.length||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
-    resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
+    resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||$('fps-digits').textContent!=='50')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [30,60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
@@ -652,7 +652,7 @@ try {
     }
     loadStage();if(kikaBites!==0)throw Error('bite allowance not reset');shield=true;clearStage();if(clearAura!==1||clearAuraOpacity()!==1||shield)throw Error('clear shield snapshot');
     advanceCheer(.9);if(Math.abs(clearAuraOpacity()-.5)>.001)throw Error('shield fade midpoint');advanceCheer(1);if(clearAuraOpacity()!==0)throw Error('shield never faded');
-    loadStage();if(celebrationScale()!==1||heroAura())throw Error('fresh round visuals');shield=true;greenLeft=.25;if(heroAura()!==3)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');shield=false;greenLeft=2;if(heroAura()!==2)throw Error('lost green aura');clearStage();cheerTime=3;if(celebrationScale()!==1)throw Error('solo clear size');
+    loadStage();if(celebrationScale()!==1||heroAura())throw Error('fresh round visuals');shield=true;greenLeft=.25;if(heroAura()!==3)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');shield=false;greenLeft=2;if(heroAura()!==2)throw Error('lost green aura');clearStage();cheerTime=3;if(celebrationScale()!==1.55)throw Error('solo clear size');
     stage=0;loadStage();setMode('playing');
   });
   const campaign=await p.evaluate(()=>{
@@ -731,11 +731,11 @@ try {
       if(!document.fonts.check('16px QuayCircuit','0123456789'))throw Error('missing circuit digits');
       const labels=Array.from(document.querySelectorAll('.circuit-bank .stat>span'),n=>n.textContent);
       if(!fpsBadge.closest('.circuit-flight')||!$('pause').closest('.circuit-status')||$('stage').textContent!==two(stage+1))throw Error('stage or integrated pause');
-      if(labels.join()!=='SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
+      if(labels.join()!=='FPS,SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
       for(const visible of [false,true]){
         fpsBadge.hidden=!visible;
         const fieldRect=$('cabinet').getBoundingClientRect(),left=document.querySelector('.circuit-flight').getBoundingClientRect(),right=document.querySelector('.circuit-status').getBoundingClientRect();
-        if(visible){const badge=fpsBadge.getBoundingClientRect(),score=document.querySelector('.circuit-flight .stat').getBoundingClientRect();if(badge.width<=0||badge.left<left.left||badge.top<left.top||badge.bottom>left.bottom||badge.right>score.left+.5)throw Error('FPS over instrument');}
+        if(visible){const badge=fpsBadge.getBoundingClientRect(),score=$('score').parentElement.getBoundingClientRect();if(badge.width<=0||badge.left<left.left||badge.top<left.top||badge.bottom>left.bottom||badge.right>score.left+.5)throw Error('FPS over instrument');}
         if(Math.abs((left.left-fieldRect.left)-(fieldRect.right-right.right))>2)throw Error('asymmetric HUD '+innerWidth+' '+[left.left-fieldRect.left,fieldRect.right-right.right]);
         const boxes=[...document.querySelectorAll('.circuit-bank')].map(n=>n.getBoundingClientRect());
         if(boxes.some((r,i)=>r.left<0||r.right>innerWidth+.5||boxes.slice(i+1).some(b=>Math.min(r.right,b.right)-Math.max(r.left,b.left)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)))throw Error('HUD overflow or overlap');

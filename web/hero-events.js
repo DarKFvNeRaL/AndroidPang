@@ -29,7 +29,7 @@ function advanceBodyMotion(dt,direction){
 }
 function clearScene(){return mode==='clear'||mode==='paused'&&pausedFrom==='clear';}
 function clearProgress(){return clearScene()?clamp((cheerTime-clearLeadIn)/cheerDuration,0,1):0;}
-function celebrationScale(){const v=clearProgress();return 1+(pup ? .55 : 0)*v*v*(3-2*v);}
+function celebrationScale(){const v=clearProgress();return 1+.55*v*v*(3-2*v);}
 function drawHeroEvent(){
  const clear=clearScene(),v=clearProgress();
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;

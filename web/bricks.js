@@ -16,6 +16,8 @@ const ladderHalf=8,transferRise=29,transferTime=.46;
 function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
 // Extend only ladder decks, keeping the climb lines at the old beam ends.
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
+// Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
+const temporaryRule1=true;
 function buildBricks(){
  bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
  // Choose once at stage load; resize only reprojects the chosen slots.
@@ -35,6 +37,10 @@ function buildBricks(){
    bricks.push({...root,large:false,slot,y:root.y-49-12*Math.floor(i/names.length)});
  }
  planStairs();
+ if(temporaryRule1&&stage===0){
+   const glass=bricks.filter(p=>!p.large).sort((a,b)=>a.u-b.u);
+   glass[0].testDrop='shield';glass[glass.length-1].testDrop='green';
+ }
 }
 // Only add stairs where a reinforced piece intersects an upward firing lane.
 // Climb lines follow the rolled motif; no independent ladder or loot roll.
@@ -210,7 +216,7 @@ function hitBrick(i,shotX){const p=bricks[i];if(p.large)return;
    rubble.push({shape,x:cx+x,y:p.y+y,t:0,dx:(x-origin)*5+(Math.random()-.5)*25,dy:-28-48*Math.random()+y*6,
      spin:(Math.random()-.5)*19,roll:5+Math.random()*11,life:.48+Math.random()*.32});
  }sfx('glass');
- dropSourceLoot('brick',p.u*W,p.y);
+ if(p.testDrop&&!overtime)dropBoost(p.testDrop,cx,p.y);else dropSourceLoot('brick',cx,p.y);
 }
 // Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
 // never per draw; long decks keep their steel bands across all species.

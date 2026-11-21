@@ -82,11 +82,11 @@ function renderDue(now){
 }
 const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
 let showFPS=saved('pop-panic-fps','off')==='on',fpsSince=null,fpsFrames=0;
-function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';$('fps-digits').textContent='— FPS';}
+function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';$('fps-digits').textContent='—';}
 function countPaint(now){
  if(fpsSince===null){fpsSince=now;return;}
  fpsFrames++;const elapsed=now-fpsSince;
- if(elapsed>=1000){$('fps-digits').textContent=Math.round(fpsFrames*1000/elapsed)+' FPS';fpsSince=now;fpsFrames=0;}
+ if(elapsed>=1000){$('fps-digits').textContent=Math.round(fpsFrames*1000/elapsed);fpsSince=now;fpsFrames=0;}
 }
 fpsSwitch.checked=showFPS;
 fpsSwitch.onchange=()=>{showFPS=fpsSwitch.checked;save('pop-panic-fps',showFPS?'on':'off');resetFPS();};
