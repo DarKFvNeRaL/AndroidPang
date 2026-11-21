@@ -7,7 +7,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:
 try{
  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:844,height:390}});
  await page.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Attack.html')).href);
- const shimmer=async()=>{const ink=page.locator('.sign-sweep');const initial=await ink.evaluate(el=>el.style.backgroundPositionX);assert(initial);await page.waitForFunction(x=>document.querySelector('.sign-sweep')?.style.backgroundPositionX!==x,initial);};
+ const shimmer=async()=>{if(await page.evaluate(()=>mode==='ready')){
+   // Isolate the ink: no rocking logo, moving background or animated mascots.
+   const style=await page.addStyleTag({content:'.field[data-mode="ready"] #headline{animation:none!important;background:#262626!important}'});
+   try{const heading=page.locator('#headline');const first=await heading.screenshot();await page.waitForTimeout(280);assert(!first.equals(await heading.screenshot()),'static title pixels');}finally{await style.evaluate(el=>el.remove());}return;}
+   const ink=page.locator('.sign-sweep');const initial=await ink.evaluate(el=>el.style.backgroundPositionX);assert(initial);await page.waitForFunction(x=>document.querySelector('.sign-sweep')?.style.backgroundPositionX!==x,initial);};
  await shimmer();await page.evaluate(()=>{beginStage();advanceCountdown(3);togglePause()});await shimmer();
  await page.evaluate(()=>{setMode('clear')});await shimmer();
  await page.evaluate(()=>{setMode('playing');balls=[newBall(32,70,0,1,0)];bricks=[];window.shotPresses=0;const shoot=fire;fire=()=>{window.shotPresses++;shoot()}});

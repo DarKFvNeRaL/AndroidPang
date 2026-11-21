@@ -153,12 +153,12 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field[data-mode="ready"] .menu-mascot{display:flex;position:absolute;inset:auto 0 10%;justify-content:space-between;align-items:flex-end;padding-inline:6.6% 9%;filter:drop-shadow(0 5px 5px #17273899)}
 .menu-mascot::before,.menu-mascot::after{content:"";aspect-ratio:1;background-position:center;background-size:contain;background-repeat:no-repeat}
 .menu-mascot::before{width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-hero-wave.webp)}
-.menu-mascot::after{width:min(15vw,30vh);background-image:url(assets/title-dog-wag.webp)}
+.menu-mascot::after{width:min(11.25vw,22.5vh);background-image:url(assets/title-dog-wag.webp)}
 
 
 .recovery .menu-mascot::before{background-image:url(assets/title-hero-still.webp)}.recovery .menu-mascot::after{background-image:url(assets/title-dog-still.webp)}
 @media(prefers-reduced-motion:reduce){.menu-mascot::before{background-image:url(assets/title-hero-still.webp)}.menu-mascot::after{background-image:url(assets/title-dog-still.webp)}}
-@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:4%;bottom:12%}.menu-mascot::before{width:min(43vw,27vh);transform:none}.menu-mascot::after{width:min(26vw,16vh)}}
+@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:4%;bottom:12%}.menu-mascot::before{width:min(43vw,27vh);transform:none}.menu-mascot::after{width:min(19.5vw,12vh)}}
 #menu-music{position:absolute;left:50%;transform:translateX(-50%);margin-top:8px;white-space:nowrap;background:#102235df;color:#dcf8ff;border:1px solid #84b0c0;border-radius:18px;padding:6px 12px}
 .field:not([data-mode="ready"]) #menu-music{display:none}
 .field[data-mode="paused"] .return-menu{display:block;margin-top:8px}
@@ -298,3 +298,8 @@ body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[dat
 #touch-strip.reversed .fire-zone{border-left:0;border-right:1px solid #393940}
 #life-progress svg{animation:life-beat 1.1s ease-in-out infinite;transform-origin:center}
 @keyframes life-beat{0%,42%,100%{transform:scale(1)}13%{transform:scale(1.24)}24%{transform:scale(1.04)}32%{transform:scale(1.13)}}
+
+/* Title only: animate the reflection as image pixels, independent of CSS masks,
+   the game clock and Android's animation-duration setting. Keep the original
+   wordmark and its static bloom beneath this transparent, pre-clipped loop. */
+.field[data-mode="ready"] #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/title-glint.webp) center/contain no-repeat}
