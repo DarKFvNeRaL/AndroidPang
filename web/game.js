@@ -143,6 +143,7 @@ function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rat
 const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
 const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.54;
+let greenCycle=0; // A fresh green pickup opens a new contact-split window.
 let resumeHold=0,bombIn=0,bombFlash=0,ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
 function setTwinArrows(active){
@@ -161,7 +162,7 @@ function updatePickup(dt){
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
    else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;}
    else if(p.kind==='clock')clockLeft=boostSeconds();
-   else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=shotLock=0;}
+   else if(p.kind==='green'){greenCycle++;greenLeft=boostSeconds();gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
@@ -173,7 +174,7 @@ function loadStage(){stageFault=false;resetGulls();resetDog();const config=stage
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
- clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
+ arrowBreaks.length=0;clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 // A thrown canvas/WebView error used to kill the only rAF callback while
 // the media player kept running. Keep the UI usable without auto-spending a continue.
@@ -258,7 +259,8 @@ function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:
  // the parent velocity or whether an arrow, bomb, or body hit caused the split.
  const child=b.k-1,r=sizes[child],launchY=-bounce[child]*.63;
  for(const dir of [-1,1]){
-   balls.push(newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,launchY,b.rate*.97,b.stride));
+   const piece=newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,launchY,b.rate*.97,b.stride);
+   piece.goldCycle=b.goldCycle;balls.push(piece);
  }
  return value;
 }
@@ -281,10 +283,20 @@ function advanceBomb(dt){
 }
 // Compact short-lived sprites in place; keep their ordering for blending.
 function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[i]))list[w++]=list[i];list.length=w;}
+function resolveAuraContact(){
+ if(!greenLeft)return;
+ // Work backwards over original balls only. Descendants inherit the stamp
+ // even through a later arrow/bomb split; independent balls stay eligible.
+ for(let i=balls.length-1;i>=0;i--){const b=balls[i];
+   if((shield?b.goldCycle!==greenCycle:b.k===0)&&touchesHero(b)){
+     if(shield)b.goldCycle=greenCycle;pop(i);
+   }
+ }
+}
 function step(dt){
  if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
  tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
- if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);}
+ if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);advanceArrowBreaks(dt);}
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);const previous=cryTime;cryTime+=dt;if(previous<.42&&cryTime>=.42)sfx('gameover');if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
@@ -304,11 +316,11 @@ function step(dt){
   const hit=arrowContact(s);
   if(hit||s.tip<-45){
    reels.push({gold:s.gold,base:s.base,x:s.x,top:hit?.stop??Math.max(s.tip,0),age:0});shots.splice(j,1);
-   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit)hitBrick(hit.i,s.x);
+   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit){if(bricks[hit.i].large)breakArrow(s,hit.stop);else hitBrick(hit.i,s.x);}
   }
  }
  collectSnacks();
- if(greenLeft)for(let i=balls.length-1;i>=0;i--)if(balls[i].k===0&&touchesHero(balls[i]))pop(i);
+ resolveAuraContact();
  if(balls.length)advanceDog(dt);
  if(!balls.length){clearStage();return}
  if(!greenLeft)checkGullTouches();
@@ -330,7 +342,7 @@ function touchesHero(b){
 let clearAura=0;
 function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
 function clearStage(){
- clearAura=heroAura();
+ clearAura=heroAura()===3?0:heroAura();
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
@@ -340,7 +352,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  if(!lowGraphics){if(lives>0||mode==='knockout')drawPlayerShadow();
  drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
  drawBricks();drawRubble();for(const r of reels)drawReel(r);
- for(const s of shots)drawHarpoon(s);
+ for(const s of shots)drawHarpoon(s);drawArrowBreaks();
  const warning=auraWarning(greenLeft);for(const b of balls)drawBall(b,warning);drawGulls();drawSnacks();drawSnackBreaks();drawDog();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){

@@ -124,7 +124,7 @@ function moveOnStairs(dt){
 
 }
 // A tapered pair of channel rails projects forward from the mounting bolts.
-// Draw back brackets, tread tops/risers, then rails in depth order. Cache the
+// Draw back brackets, rails, then front-mounted treads in depth order. Cache the
 // finished projection at 3x resolution. The shaft/collision center is unchanged.
 let ladderKey='',ladderTiles=new Map();
 function ladderMaterial(h,side){
@@ -136,11 +136,7 @@ function ladderMaterial(h,side){
  // Standoffs bridge the visible gap to the platform. Feet project beyond its plane.
  for(const s of [-1,1]){const x=front(0,s);quad('#516079',[x-1,-1],[x+3,-2],[x+1,7],[x-2,7]);
    const foot=front(1,s);quad('#303740',[foot-2,y(1)+1],[foot+1,y(1)-3],[foot+5,y(1)-3],[foot+2,y(1)+1]);}
- const gleam=light.sky;for(let v=10;v<h+4;v+=10){const t=v/(h+5),a=front(t,-1),b=front(t,1),yy=y(t);
-   quad('#394a5c',[a,yy],[b,yy],[b,yy+1.8],[a,yy+1.8]);
-   const top=g.createLinearGradient(a,yy,b,yy);top.addColorStop(0,'#61798a');top.addColorStop(.22,'#e4f4ff');top.addColorStop(.73,gleam);top.addColorStop(1,'#8294a7');
-   quad(top,[a,yy],[a+dx,yy+dy],[b+dx,yy+dy],[b,yy]);g.fillStyle='#edfaff';g.fillRect(a+.7,yy,b-a-1.4,.45);
-   for(let x=a+3;x<b;x+=2.9){g.fillStyle='#34465599';g.fillRect(x,yy-1.4,.8,.6);}}
+ const gleam=light.sky;
  for(const s of [-1,1]){const a=front(0,s),b=front(1,s),yt=y(0),yb=y(1),w=1.9;
    quad('#465a6e',[a+w,yt],[a+w+dx,yt+dy],[b+w+dx,yb+dy],[b+w,yb]);
    const steel=g.createLinearGradient(0,yt,0,yb);for(const [at,c] of [[0,'#99aab8'],[.22,'#ebf9ff'],[.37,'#7791a3'],[.43,'#cedee6'],[.7,'#8098ac'],[1,'#d5e5f0']])steel.addColorStop(at,c);
@@ -156,6 +152,15 @@ function ladderMaterial(h,side){
    }g.globalAlpha=1;quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
    quad('#edf7ff',[a,yt],[a+dx,yt+dy],[a+w+dx,yt+dy],[a+w,yt]);
    for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#333f50';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#d8f4ff';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
+ // Steps bolt onto the near faces, then project towards the player's boots
+ // (opposite the receding dx/dy used for the rail sidewalls).
+ for(let v=10;v<h+4;v+=10){const t=v/(h+5),a=front(t,-1)-.35,b=front(t,1)+1.95,yy=y(t),lipY=yy-dy;
+   const top=g.createLinearGradient(a,yy,b,lipY);top.addColorStop(0,'#778c9b');top.addColorStop(.28,'#edfaff');top.addColorStop(.76,gleam);top.addColorStop(1,'#97acb9');
+   quad(top,[a,yy],[b,yy],[b-dx,lipY],[a-dx,lipY]);
+   quad('#485b69',[a-dx,lipY],[b-dx,lipY],[b-dx,lipY+1.65],[a-dx,lipY+1.65]);
+   for(let x=a+2;x<b-1;x+=2.5){g.fillStyle='#506475';g.fillRect(x-dx*.52,yy+1.35,1,.52);}
+   g.fillStyle='#f3fbff';g.fillRect(a-dx,lipY,b-a,.48);
+ }
  ladderTiles.set(key,tile);return tile;
 }
 function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=ground-p.y;for(const side of p.railSides){const tile=ladderMaterial(h,side);ctx.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}

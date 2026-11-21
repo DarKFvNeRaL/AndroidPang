@@ -45,12 +45,35 @@ def shattering_glass():
         crack[round(at*rate):] += .45*np.exp(-6*at)*strike
     return crack
 
+def plate_strike():
+    # A hard tick, ringing inharmonic plate modes and a falling ricochet.
+    rng=np.random.default_rng(101);t=np.arange(round(rate*.48))/rate
+    attack=rng.normal(size=len(t))*np.exp(-420*t)
+    ring=sum(a*np.exp(-d*t)*np.sin(2*np.pi*f*t) for f,d,a in
+             [(932,18,.57),(1657,21,.62),(2579,23,.41),(3951,37,.26),(5440,58,.13)])
+    return attack+ring+.36*np.sin(2*np.pi*(1190*t+105*(1-np.exp(-18*t))))*np.exp(-13*t)
+
+def twin_acceleration():
+    # Original uneven-fire V-twin. Raise engine speed continuously; the short
+    # and long exhaust intervals stay audible on small speakers, not just bass.
+    rng=np.random.default_rng(45);t=np.arange(round(1.48*rate))/rate
+    rise=np.clip((t-.12)/1.13,0,1);rpm=980+3370*rise**1.3
+    phase=np.cumsum(rpm/(120*rate))%1
+    exhaust=np.zeros_like(t)
+    for offset,weight in [(0,1),(.4375,.84)]:
+        age=(phase-offset)%1*120/rpm
+        exhaust+=weight*np.exp(-age*(175+65*rise))*(.68*np.cos(2*np.pi*99*age)+.52*np.cos(2*np.pi*295*age)+.32*np.cos(2*np.pi*596*age))
+    rasp=sosfilt(butter(2,[320,1900],fs=rate,btype='bandpass',output='sos'),rng.normal(size=len(t)))
+    return (.58+.42*rise)*np.tanh(2.9*(exhaust+rasp*(.07+.21*np.abs(exhaust))))
+
 bank = {}
 sources = {p.stem:p for p in (root/'art/audio-sources').iterdir()
            if p.suffix in {'.mp3','.wav','.ogg'} and p.stem not in {'wood','start'}}
-sources['glass'] = None  # synthesized, no recording needed
+sources['glass'] = sources['metal'] = None  # synthesized, no recording needed
 for key,p in sorted(sources.items()):
     if key=='glass': x=shattering_glass()
+    elif key=='metal': x=plate_strike()
+    elif key=='engine': x=twin_acceleration()
     elif key=='reload': x=pump_rack()
     else: x=np.array(ma.decode_file(str(p), output_format=ma.SampleFormat.FLOAT32,
                      nchannels=1, sample_rate=rate).samples, dtype=float)

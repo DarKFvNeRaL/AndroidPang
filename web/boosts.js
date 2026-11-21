@@ -46,13 +46,22 @@ const greenGlow=surface(96,24);
 {const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#8dffab';g.fillRect(0,0,96,24);}
 function heroAura(){return greenLeft>0?(shield?3:2):shield?1:0;}
 const goldIcon=document.getElementById('gold-icon');
-// Two narrow arcs travel around the silhouette, not across the face.
+// A small cached loop: paired forked discharges orbit the flame at different
+// heights. No blur filter, random path building or full-screen flash per frame.
+let goldArcs;
 function drawLightning(w,h){
- for(const side of [-1,1]){const phase=tick*9+side*2,top=-h*(.86+.08*Math.sin(phase)),base=side*w*.42;
-   ctx.beginPath();ctx.moveTo(base*.72,top);for(let j=1;j<=6;j++){
-     const u=j/6;ctx.lineTo(base*(.68+.44*Math.sin(u*Math.PI)) +side*(j%2?3:-2)*Math.cos(phase+j*.42),top+u*h*.68);}
-   ctx.strokeStyle='#ffb91c';ctx.lineWidth=1.65;ctx.stroke();ctx.strokeStyle='#fffbd0';ctx.lineWidth=.58;ctx.stroke();
- }
+ if(!goldArcs)goldArcs=Array.from({length:12},(_,i)=>{
+   const arc=new Path2D();for(const side of [-1,1]){
+     const a=i*Math.PI/6+(side>0?0:2.4),x=side*(15.8+3*Math.cos(a)),y=-47+9*Math.sin(a);
+     arc.moveTo(x-side*6,y-9);arc.lineTo(x+side*3,y-3);arc.lineTo(x-side*1.5,y);
+     arc.lineTo(x+side*4,y+7);arc.lineTo(x,y+6);arc.lineTo(x-side*2,y+15);arc.lineTo(x-side*7,y+20);
+     arc.moveTo(x+side*2,y+4);arc.lineTo(x+side*6,y+2);arc.lineTo(x+side*4,y-2);
+   }
+   return arc;
+ });
+ const arc=goldArcs[Math.floor(tick*12)%12];ctx.save();ctx.scale(w/34,h/54);
+ ctx.lineJoin='miter';ctx.strokeStyle='#ffce28';ctx.lineWidth=2.2;ctx.stroke(arc);
+ ctx.strokeStyle='#ffffd9';ctx.lineWidth=.84;ctx.stroke(arc);ctx.restore();
 }
 function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
@@ -63,7 +72,7 @@ function drawShieldLayer(actor,front,aura,opacity){
  ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
  ctx.globalAlpha=opacity;if(!front&&aura!==3)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
- if(!front){ctx.globalAlpha=.82*opacity;ctx.drawImage(icon,-w/2,-h,w,h);}
+ if(!front){ctx.globalAlpha=(aura===3?1:.82)*opacity;ctx.drawImage(icon,-w/2,-h,w,h);}
  else{
    if(aura===3)drawLightning(w,h);
    const ih=icon.naturalHeight,frac=.14;

@@ -66,13 +66,15 @@ function drawLostHeart(){if(!heartTime)return;
 const timerRow=id=>{const row=document.getElementById(id),digits=row.querySelector('b');let last=-1;
  return seconds=>{const n=Math.ceil(seconds);if(n===last)return;last=n;row.hidden=!n;if(n)digits.textContent=n;};};
 const showGreen=timerRow('green-readout'),showClock=timerRow('clock-readout'),showJam=timerRow('jam-readout'),showSlow=timerRow('slow-readout');
-function updateBoostReadout(){const priority=bombIn>0||bombFlash>0;showGreen(priority?0:greenLeft);showClock(priority?0:clockLeft);showJam(priority?0:shotLock);showSlow(priority?0:gullSlow);
+let readoutGold=false;
+function updateBoostReadout(){const gold=heroAura()===3;if(gold!==readoutGold){readoutGold=gold;const row=$('green-readout');row.classList.toggle('fused',gold);row.firstElementChild.textContent=gold?'Lightning aura':'Invencible';}
+ const priority=bombIn>0||bombFlash>0;showGreen(priority?0:greenLeft);showClock(priority?0:clockLeft);showJam(priority?0:shotLock);showSlow(priority?0:gullSlow);
  const bomb=document.getElementById('bomb-readout'),off=bombFlash<=0;if(bomb.hidden!==off)bomb.hidden=off;
 }
 function drawStatus(){
  if(mode!=='playing'&&mode!=='paused')return;
  updateBoostReadout();
- if(lifeGrace&&invul>0){const a=(2.15-invul)*4;
+ if(lifeGrace&&invul>0&&heroAura()!==3){const a=(2.15-invul)*4;
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}

@@ -62,3 +62,29 @@ function drawHarpoon(s){
   if(s.tip>=-18)ctx.drawImage(arrowFrames[Math.floor(age*26)%24],s.x-7,s.tip-10,14,28);
 }
 function drawReel(r){const f=Math.min(1,r.age/reelTime);cable(r.x,r.top+(r.base-r.top)*f*f,r.age,1-f,r.base,r.gold);}
+
+// Reinforced deck impact: faceted head petals and broken shaft bands fly
+// apart below the contact point. The intact tether still uses its normal reel.
+const arrowBreaks=[],breakSpan=.48;
+const headChips=Array.from({length:6},(_,n)=>{
+ const c=surface(36,64),g=c.getContext('2d');g.scale(4,4);g.translate(4.5,8);
+ const head=n<3,tip=n%3-1,metal=g.createLinearGradient(-2,0,2,0);
+ metal.addColorStop(0,head?'#835328':'#384851');metal.addColorStop(.46,head?'#f6bd60':'#9aafb9');metal.addColorStop(.65,'#fff8cc');metal.addColorStop(1,head?'#bc8741':'#536675');
+ g.beginPath();g.moveTo(-1.7,-3);g.lineTo(tip,head?-6.8:-4);g.lineTo(2.2,2);g.lineTo(.4,head?4:5.8);g.lineTo(-1.8,2.6);g.closePath();g.fillStyle=metal;g.fill();g.strokeStyle='#544640';g.lineWidth=.32;g.stroke();g.beginPath();g.moveTo(tip,-4);g.lineTo(.4,2.8);g.strokeStyle='#fff8d5';g.stroke();return c;
+});
+function breakArrow(s,stop){
+ if(arrowBreaks.length>=4)arrowBreaks.shift();
+ arrowBreaks.push({x:s.x,y:stop,t:0,twist:Math.random()*.8+.6,gold:s.gold});sfx('metal');
+}
+function advanceArrowBreaks(dt){for(const f of arrowBreaks)f.t+=dt;if(arrowBreaks.length)retain(arrowBreaks,f=>f.t<breakSpan);}
+function drawArrowBreaks(){for(const f of arrowBreaks){const t=f.t,p=t/breakSpan;
+ ctx.save();ctx.translate(f.x,f.y);ctx.globalAlpha=Math.min(1,(1-p)*3);
+ // A very short contact star gives way to outward streaks, then falling metal.
+ if(t<.11){const size=8*(1-t/.11);ctx.fillStyle='#ffe39a';ctx.beginPath();ctx.moveTo(-size,0);ctx.lineTo(-1,-1);ctx.lineTo(0,-size*.45);ctx.lineTo(1,-1);ctx.lineTo(size,0);ctx.lineTo(1,1.5);ctx.lineTo(0,size);ctx.lineTo(-1,1.5);ctx.closePath();ctx.fill();}
+ if(t<.26){ctx.strokeStyle=t<.1?'#fff5b7':'#ffbf4f';ctx.lineWidth=.85;ctx.beginPath();for(let i=0;i<7;i++){
+   const a=(i+.22)*Math.PI/7,r=(57+(i%3)*32)*t+2,tail=Math.max(0,r-5*(1-t/.26));ctx.moveTo(Math.cos(a)*tail,Math.sin(a)*tail);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+ }ctx.stroke();}
+ for(let i=0;i<(lowGraphics?4:6);i++){const side=i%2?1:-1,rate=(24+(i*11)%31)*f.twist;
+   ctx.save();ctx.translate(side*(.4+rate*t),3+i*1.5+(13-i*4)*t+128*t*t);ctx.rotate(side*t*(6+i));ctx.scale(.48+.52*Math.abs(Math.cos((9+i)*t)),1);
+   ctx.drawImage(headChips[f.gold&&i===4?2:i],-4.5,-8,9,16);ctx.restore();}
+ ctx.restore();}}

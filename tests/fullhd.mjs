@@ -274,6 +274,8 @@ try {
     balls=[newBall(W*.5,90,3,1,4)];gulls=[];const s={x:W*.5,tip:80};
     if(arrowContact(s).kind!=='brick'||arrowContact(s).i!==0)throw Error('large brick failed to obstruct');
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
+    const fx=sfx,heard=[];try{sfx=k=>heard.push(k);shots=[{x:s.x,tip:rock.y+8,base:ground,age:0,gold:true}];step(.001);drawArrowBreaks();
+      if(heard.join()!=='metal'||shots.length||arrowBreaks.length!==1||!sampleBank.metal||!reels[0].gold||bricks[0]!==rock)throw Error('reinforced impact');advanceArrowBreaks(.49);if(arrowBreaks.length)throw Error('stale arrow fragments');}finally{sfx=fx;}
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
     if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows'||rubble.length!==14||!sampleBank.glass)throw Error('breakable brick loot / rubble');advanceRubble(.81);if(rubble.length)throw Error('stale rubble');
@@ -462,7 +464,8 @@ try {
     if(visibleBallColor(prey)!==auraBallColor||prey.c!==0)throw Error('tiny aura tile');greenLeft=bombIn=0;
     if(visibleBallColor(prey)!==0)throw Error('tiny stayed green');
     for(const [roll,expected] of [[.0499,true],[.05,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
-    balls=[newBall(player.x,ground-10,0,0,0),newBall(player.x,ground-18,2,0,1)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();const duration=greenLeft;if(duration<2||duration>5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls.length!==1||balls[0].k!==2)throw Error('green tiny contact / shield');
+    balls=[newBall(player.x,ground-10,0,0,0),newBall(player.x,ground-18,2,0,1)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();const duration=greenLeft;if(duration<2||duration>5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls.length!==2||balls.some(b=>b.k!==1))throw Error('gold contact must split one and pop tiny');
+    resolveAuraContact();if(balls.length!==2)throw Error('chain split');pop(0);resolveAuraContact();if(balls.length!==3)throw Error('lost lineage after arrow');
     setMode('paused');step(1);if(greenLeft!==duration)throw Error('paused green timer');setMode('playing');
     balls=[newBall(30,80,2,0,0)];for(let n=0;n<601;n++)step(1/120);if(greenLeft>0||visibleBallColor(balls[0])!==balls[0].c)throw Error('green did not expire');
     time=30.001;resetDog();step(.01);if(!pup||balls[0].k!==2)throw Error('no rescue without tiny prey');
