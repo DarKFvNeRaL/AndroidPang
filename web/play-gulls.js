@@ -58,7 +58,7 @@ const gullShadowArt=document.getElementById('gull-shadow-art');
 function gullFrame(g){return lowGraphics||g.vy>45?6:Math.floor(g.phase*24/(2*Math.PI))%24;}
 function drawGullShadows(){if(!gullShadowArt.naturalWidth)return;
  for(const g of gulls){const altitude=clamp((ground-g.y)/ground,0,1),lod=altitude*4,lo=Math.floor(lod),f=gullFrame(g);
-   ctx.save();ctx.translate(g.x-(ground-g.y)*.16,ground+1+3*altitude);ctx.scale(Math.sign(g.dx)||1,1);
+   ctx.save();ctx.translate(g.x+(ground-g.y)*groundSlope(g.x),ground+1+3*altitude);ctx.scale(Math.sign(g.dx)||1,1);
    const w=37+19*altitude,h=10+12*altitude;
    for(let i=lo;i<=Math.min(4,lo+1);i++){const weight=1-Math.abs(lod-i);if(!weight)continue;
      const n=96>>i,top=768*(1-1/2**i);ctx.globalAlpha=(.54-.24*altitude)*weight;

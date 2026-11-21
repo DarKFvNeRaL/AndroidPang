@@ -59,19 +59,28 @@ const penumbra=surface(96,96), pg=penumbra.getContext('2d');
 const fade=pg.createRadialGradient(48,48,0,48,48,48);
 fade.addColorStop(0,'#252137');fade.addColorStop(.47,'#29243cce');fade.addColorStop(1,'#31294700');
 pg.fillStyle=fade;pg.fillRect(0,0,96,96);
-function drawGroundShade(x,y,rx,ry,opacity){
-  ctx.save();ctx.globalAlpha=opacity;ctx.drawImage(penumbra,x-rx,y-ry,2*rx,2*ry);ctx.restore();
+// Flat quay receiver. Both coordinates of the current sun/moon matter:
+// a low dusk light gives a longer cast, directed away from its screen X.
+function groundSlope(x){
+ const [u,v]=stages[stage].light, lightX=narrowHarbor.matches?u*1.16-.09:u;
+ return (x/W-lightX)*.38/(.90-v);
 }
-// Like the gulls, blend neighboring resolution levels rather than swapping
-// abruptly at height thresholds. Build these five little kernels only once.
-const ballShadeMips=[penumbra];
-for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(ballShadeMips[ballShadeMips.length-1],0,0,n,n);ballShadeMips.push(tile);}
+function shadowFraction(height){return Math.min(1,Math.max(0,height)/ground);}
+// Mix adjacent mip resolutions to avoid steps as an object rises or falls.
+function shadowLevels(f,draw){
+ const lod=4*f,lo=Math.floor(lod),t=lod-lo;draw(lo,1-t);if(t)draw(lo+1,t);
+}
+const shadeMips=[penumbra];
+for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(shadeMips[shadeMips.length-1],0,0,n,n);shadeMips.push(tile);}
+function drawGroundShade(x,height,rx,ry,opacity){
+ const f=shadowFraction(height),cx=x+groundSlope(x)*height,cy=ground+1+4*f;
+ ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();
+}
 function drawBallShadow(b){
- const h=Math.max(0,ground-b.r-b.y),f=Math.min(1,h/ground),lod=f*4,lo=Math.floor(lod);
- const x=b.x+(b.x/W-stages[stage].light[0])*h*.28,y=ground+1+f*4,rx=b.r*(.9+.65*f),ry=b.r*(.14+.13*f);
- ctx.save();for(let i=lo;i<=Math.min(lo+1,4);i++){const w=1-Math.abs(lod-i);if(!w)continue;ctx.globalAlpha=(.68-.41*f)*w;ctx.drawImage(ballShadeMips[i],x-rx,y-ry,2*rx,2*ry);}ctx.restore();
+ const h=Math.max(0,ground-b.r-b.y),f=shadowFraction(h);
+ drawGroundShade(b.x,h,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);
 }
-
-// Contact shadows tighten and darken as falling pickups meet the quay.
-function drawItemShadow(p,r){const h=Math.max(0,ground-p.y-r),near=Math.max(0,1-h/85);if(!near)return;
- drawGroundShade(p.x-h*.12,ground+1,r*(.84+.14*near),r*(.30-.11*near),near*.62);}
+function drawItemShadow(p,r){
+ const h=Math.max(0,ground-p.y-r),f=shadowFraction(h);
+ drawGroundShade(p.x,h,r*(.95+.5*f),r*(.19+.14*f),.62-.44*f);
+}

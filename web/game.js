@@ -21,6 +21,7 @@ const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
 const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[255,206,80],[78,174,252]];
 const ground=368, H=402;
+const maxContinues=3;let continuesLeft=maxContinues;
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
 let cheerTime=0,hurtSide=1;
 const harborHours=['EARLY MORNING','LATE MORNING','HIGH SUN','MIDDAY','AFTERNOON','GOLDEN HOUR','SUNSET','TWILIGHT','MOONRISE','MIDNIGHT'];
@@ -86,6 +87,7 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   for(const [id,value] of [['score',score],['best',best]])if(shownHUD[id]!==value){$(id).textContent=num(value);shownHUD[id]=value;}
   if(shownHUD.stage!==stage){$('stage').innerHTML=two(stage+1)+'<small> / '+two(stages.length)+'</small>';
     $('location').textContent=harborHours[stage];shownHUD.stage=stage;}
+  if(shownHUD.continues!==continuesLeft){$('continues').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
 const maxLives=5,extraLifeScore=30000;
@@ -127,14 +129,14 @@ function updatePickup(dt){
 function loadStage(){resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
  shownHUD.stage=-1;pickups=[];resumeHold=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
-function setMode(next){mode=next;syncMusic();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
- const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Final score: ${num(score)}.`,'PLAY AGAIN'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
+function setMode(next){mode=next;syncMusic();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');$('primary').disabled=next==='over'&&!continuesLeft;if(next==='playing'||next==='knockout')return;
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,'Continue?'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
-function activity(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='paused'){resumeGame();return}if(['ready','over','won'].includes(mode)){score=0;stage=0;lives=3;beginStage();}}
+function activity(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='paused'){resumeGame();return}if(mode==='over'){if(!continuesLeft)return;continuesLeft--;lives=3;beginStage();return;}if(mode==='ready'||mode==='won'){continuesLeft=maxContinues;score=0;stage=0;lives=3;beginStage();}}
 function resumeGame(){resumeHold=1;setMode('playing');}
 function togglePause(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='playing')setMode('paused');else if(mode==='paused')resumeGame();}
-$('main-menu').onclick=()=>{if(mode!=='over'&&mode!=='paused')return;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();};
+$('main-menu').onclick=()=>{if(mode!=='over'&&mode!=='paused')return;continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();};
 $('primary').onclick=activity;$('pause').onclick=togglePause;
 $('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(mode==='playing')setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
 $('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open')};
@@ -239,6 +241,7 @@ function draw(){if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTra
  if(!lowGraphics)drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics)for(const b of balls)drawBallShadow(b);
+ if(lives>0||mode==='knockout')drawPlayerShadow();
  drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);
  drawBricks();if(!lowGraphics)drawRubble();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);

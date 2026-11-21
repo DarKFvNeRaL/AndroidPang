@@ -42,8 +42,8 @@ function syncMusic(){
  if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}
  const level=busLevel('music'),hint=document.getElementById('menu-music');
  if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}
- // Relative to matched FX: -6 dB across the slider, another -5 dB on pause.
- music.volume={intro:.499,play:.529,clear:.780,loss:.820}[key]*level*10**((mode==='paused'?-11:-6)/20);
+ // Match each recording to the same .070 weighted level as FX, including pause.
+ music.volume={intro:.499,play:.529,clear:.780,loss:.820}[key]*level;
  if(key!=='intro')hint.hidden=true;
  if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{
    if(e.name==='NotAllowedError'&&trackKey==='intro'&&mode==='ready'&&busLevel('music')&&music.paused)hint.hidden=false;

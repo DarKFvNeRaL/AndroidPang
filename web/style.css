@@ -179,3 +179,8 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .quit-actions{display:flex;gap:12px;justify-content:center}.quit-actions .menu-options{display:inline-block;margin:12px 0 0}
 
 #quit-modal [hidden]{display:none}
+
+#cabinet .life-stat{margin-left:auto}#cabinet .hud-actions{margin-left:0}
+#cabinet #fps-counter{align-self:flex-start;margin-right:3px}
+.field[data-mode="over"] #primary:disabled{opacity:.48;cursor:default}
+@media(max-width:560px){#cabinet #fps-counter{position:absolute;left:max(3px,env(safe-area-inset-left));top:env(safe-area-inset-top,0px)}#cabinet .hud:has(#fps-counter:not([hidden])){height:calc(49px + env(safe-area-inset-top,0px));padding-top:calc(15px + env(safe-area-inset-top,0px))}}

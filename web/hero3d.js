@@ -277,7 +277,7 @@ let bodySource=resolvedHero, shadowSource=heroShadow, transient=false;
 const poseCache=new Map();
 function selectPose(body,shadow,temporary=false){
   if(transient){bodySource.close();shadowSource.close();}
-  bodySource=body;shadowSource=shadow;transient=temporary;heroSampleHeight=body.height*3;
+  heroMipCount=0;bodySource=body;shadowSource=shadow;transient=temporary;heroSampleHeight=body.height*3;
 }
 let heroWorker, busy=false, poseKey='', syncRenderer, heroSampleHeight=0;
 function rememberPose(key,body,shadow){
@@ -334,12 +334,29 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args),(turn===0||turn===1)&&key);}
 }
+// Scratch levels are reused; refresh only when a different pose is uploaded.
+const heroMips=[];let heroMipCount=0;
+function poseShade(level){
+ if(!level)return shadowSource;
+ while(heroMipCount<level){
+   const i=heroMipCount++,src=i?heroMips[i-1]:shadowSource;
+   const w=Math.max(2,Math.ceil(src.width/2)),h=Math.max(2,Math.ceil(src.height/2));
+   const tile=heroMips[i]||(heroMips[i]=surface(w,h));
+   if(tile.width!==w||tile.height!==h){tile.width=w;tile.height=h;}
+   const g=tile.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(src,0,0,w,h);
+ }
+ return heroMips[level-1];
+}
+function drawPlayerShadow(){
+ const x=player.x,h=Math.max(0,ground-player.feet),f=shadowFraction(h),slope=groundSlope(x);
+ drawGroundShade(x,h,10+9*f,2.7+2*f,.58*(1-f)**2);
+ if(!heroSampleHeight)return;
+ ctx.save();ctx.translate(x+h*slope,ground+1+4*f);ctx.transform(1+f*.22,0,-slope,-.16-.10*f,0,0);
+ shadowLevels(f,(level,w)=>{ctx.globalAlpha=(.41-.23*f)*w;ctx.drawImage(poseShade(level),-22.8,-57.6,45.6,60);});ctx.restore();
+}
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0){
   requestPose(facing,turn,phase,moving,kick,energized,victory,flinch);
   if(!heroSampleHeight)return;
-  ctx.save();ctx.translate(x,player.feet);ctx.transform(1,0,.52,-.13,0,0);ctx.globalAlpha=.33;
-  ctx.drawImage(shadowSource,-22.8,-57.6,45.6,60);ctx.restore();
-  drawGroundShade(x,player.feet,10,2.7,.59);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
   ctx.drawImage(bodySource,x-22.8,player.feet-57.6,45.6,60);ctx.restore();
 }

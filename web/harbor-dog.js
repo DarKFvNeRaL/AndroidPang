@@ -11,7 +11,7 @@ function barkAtGulls(){
 function resetDog(){pup=null;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
  let nearest=null,dist=Infinity,tinyCount=0;for(const b of balls){if(b.k!==0)continue;tinyCount++;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}}
- const rescue=time<=30||tinyCount>=10;
+ const rescue=time<=30||tinyCount>=12;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
    const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,lift:0,vy:0,bite:0,bark:0,barked:false};}
@@ -31,7 +31,7 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  const sitting=mode==='clear'&&sitAtlas.naturalWidth;
  const barking=!sitting&&pup.bark>0;
  const f=sitting?sitFrame(cheerTime):lowGraphics?0:barking?32+Math.floor((.6-pup.bark)*48)%16:pup.bite>0?32+Math.min(15,Math.floor((.35-pup.bite)*16/.35)):Math.floor(pup.t)%32;
- const lift=sitting?0:pup.lift;drawGroundShade(pup.x,ground,11+lift*.03,2,.55-lift*.003);ctx.save();ctx.translate(pup.x,ground-lift);ctx.scale(sitting?(Math.sign(player.x-pup.x)||pup.dir):pup.dir,1);
+ const lift=sitting?0:pup.lift;drawGroundShade(pup.x,lift,11+lift*.03,2+lift*.012,.55-lift*.003);ctx.save();ctx.translate(pup.x,ground-lift);ctx.scale(sitting?(Math.sign(player.x-pup.x)||pup.dir):pup.dir,1);
  if(lift&&!lowGraphics)ctx.rotate(clamp(-pup.vy*.00085,-.22,.22));
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  // Crop from the 360px master, anchored at the paws. A little extra display

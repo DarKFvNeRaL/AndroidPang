@@ -317,7 +317,7 @@ try {
       }
       // Neither the early-level ban nor the later random visit timer can delay a swarm rescue.
       for(stage=0;stage<10;stage++){
-        time=80;resetDog();pupWait=100;balls=Array.from({length:9},()=>newBall(30,80,0,1,0));balls.push(newBall(60,80,1,1,1));
+        time=80;resetDog();pupWait=100;balls=Array.from({length:11},()=>newBall(30,80,0,1,0));balls.push(newBall(60,80,1,1,1));
         advanceDog(.01);if(pup)throw Error('non-tiny counted toward rescue');balls.push(newBall(90,80,0,1,0));advanceDog(.01);if(!pup)throw Error('tiny swarm ignored');
       }
       if(auraWarning(1.01)||auraWarning(0)||auraWarning(.75)<.99||auraWarning(.5)>.001||auraWarning(.25)<.99)throw Error('aura warning timing');
@@ -447,6 +447,19 @@ try {
     snacks=[{kind:1,x:40,y:60,vy:7.5,age:0}];moveSnacks(.1);if(Math.abs(snacks[0].vy-19.25)>1e-8||snacks[0].age!==.1)throw Error('gull snack fall');
     const old=sfx;let cue;try{sfx=k=>cue=k;dropBoost('speed',player.x,ground-18);updatePickup(0);if(!speedBoots||cue!=='engine')throw Error('boots rev');}finally{sfx=old;}
     if(atob(sampleBank.shot).length/88200>.131)throw Error('long shot');
+  });
+  await p.evaluate(()=>{
+    // Inspect the silhouette's draw transform without the body's stairs/hurt transforms.
+    const original=ctx.drawImage,oldFeet=player.feet,samples=[];ctx.save();ctx.resetTransform();
+    try{ctx.drawImage=(img,x)=>{if(x===-22.8)samples.push([img.width,ctx.getTransform().e,ctx.getTransform().f]);};
+      player.feet=ground;drawPlayerShadow();player.feet=ground*.625;drawPlayerShadow();
+    }finally{ctx.drawImage=original;ctx.restore();player.feet=oldFeet;}
+    if(samples.length!==3||!(samples[0][0]>samples[1][0]&&samples[1][0]>samples[2][0])||samples.some(s=>s[2]<ground||s[2]>ground+5))throw Error('hero floor projection/mips');
+    if(groundSlope(W*.05)>=0||groundSlope(W*.95)<=0)throw Error('cast towards light');
+    stage=4;score=5400;continuesLeft=maxContinues;
+    for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();
+      if(mode!=='countdown'||stage!==4||score!==5400||lives!==3||continuesLeft!==remaining-1||Number($('continues').textContent)!==continuesLeft)throw Error('bad continue');}
+    finish('Out of lives.');activity();if(mode!=='over'||!$('primary').disabled)throw Error('unlimited continues');$('main-menu').click();activity();if(continuesLeft!==3||stage||score)throw Error('new run');
   });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];
