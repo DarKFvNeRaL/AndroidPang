@@ -18,6 +18,15 @@ function drawHurt(actor,remaining,side){
    const d=8+15*f;ctx.beginPath();ctx.moveTo(Math.cos(a)*d,Math.sin(a)*d);ctx.lineTo(Math.cos(a)*(d+5),Math.sin(a)*(d+5));ctx.stroke();
  }ctx.restore();
 }
+// Secondary motion only: movement and the contact box still obey input immediately.
+function advanceBodyMotion(dt,direction){
+ const target=player.moving&&!player.climb&&!player.falling?direction:0;
+ // Exact critically damped spring. A reversal briefly leaves the shoulders
+ // behind the feet; returning to idle does not slide the collision capsule.
+ const w=14,offset=player.lean-target,rate=player.leanRate+w*offset,damp=Math.exp(-w*dt);
+ player.lean=target+(offset+rate*dt)*damp;player.leanRate=(player.leanRate-w*rate*dt)*damp;
+ player.landing=Math.max(0,player.landing-3.8*dt);
+}
 function drawHeroEvent(){
  const clear=mode==='clear',v=clear?Math.min(1,Math.max(0,cheerTime-clearLeadIn)/cheerDuration):0;
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;
@@ -25,6 +34,12 @@ function drawHeroEvent(){
  const pet=clear&&pup&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const face=pet?pet.side:player.turn>0?player.shotFace:player.face;
  ctx.save();ctx.translate(player.x,player.feet+(pet?(ground-player.feet)*victory:0));
+ if(mode==='playing'&&!player.climb){
+   // A low-cost display transform around the soles. Breathing does not require
+   // rerasterizing an idle mesh on the worker.
+   const breath=player.moving||player.falling?0:.008*Math.sin(tick*2.8),load=player.landing;
+   ctx.transform(1+.045*load,0,-.094*player.lean+.032*player.face*player.kick,1+breath-.064*load,0,0);
+ }
  const scale=1+.55*victory;ctx.scale(scale,scale);ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);

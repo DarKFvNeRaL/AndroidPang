@@ -220,8 +220,10 @@ try {
     step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='knockout')throw Error('cry cut short');draw();step(.66);if(mode!=='over')throw Error('missing game over after broken heart');
   });
   await p.evaluate(()=>{
-    for(const hp of [1,2,3,4,5]){lives=hp;score=29998;points(1);if(lives!==hp)throw Error('early threshold life');points(1);points(20000);
+    for(const mark of lifeMilestones)for(const hp of [1,2,3,4,5]){lives=hp;score=mark-2;points(1);if(lives!==hp)throw Error('early threshold life');points(1);points(20000);
       if(lives!==Math.min(5,hp+1)||$('lives').children.length!==5||$('lives').querySelectorAll('.lost').length!==5-lives)throw Error('threshold life');}
+    score=19990;lives=1;time=1;clearStage();if(lives!==2||$('life-progress-text').textContent!=='80,000 points to next extra life')throw Error('clear bonus milestone');
+    points(980000);if(lives!==4||lifeProgress()!=='All 3 score milestones reached')throw Error('multiple thresholds');points(1000000);if(lives!==4)throw Error('fourth score life');
     score=0;lives=3;stage=0;loadStage();setMode('playing');
     for(let i=0;i<1199;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
     for(stage=0;stage<10;stage++){
@@ -445,7 +447,7 @@ try {
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(40,100,1,1,2)];const b=balls[0];
     dropBoost('clock',player.x,player.feet-12);updatePickup(0);draw();const duration=clockLeft;if(duration<2||duration>5||!$('clock-icon').naturalWidth)throw Error('clock pickup');
     setMode('paused');step(.2);if(clockLeft!==duration)throw Error('paused clock');setMode('playing');
-    const oldGreen=greenLeft;greenLeft=3.1;bombFlash=3;bombIn=1;drawStatus();if([...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|')!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|BOOOM!!`)throw Error('combined boost labels');greenLeft=oldGreen;bombIn=0;
+    const oldGreen=greenLeft;greenLeft=3.1;bombFlash=3;bombIn=1;drawStatus();if([...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|')!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|PopATTACK`)throw Error('combined boost labels');greenLeft=oldGreen;bombIn=0;
     const rate=stages[0].pace*b.dx,start=time;step(.1);if(Math.abs(b.x-40-rate*.05)>.0001||Math.abs(start-time-.1)>.0001)throw Error('clock scaled wrong timer');
     pop(0);const child=balls[0],x=child.x;step(.1);if(Math.abs(child.x-x-child.rate*child.dx*stages[0].pace*.05)>.001)throw Error('split not slowed');
     for(let n=0;n<(duration-.2)*120+1;n++)step(1/120);if(clockLeft>0)throw Error('clock duration');const x2=child.x;step(.001);if(Math.abs(child.x-x2-child.rate*child.dx*stages[0].pace*.001)>.001)throw Error('speed not restored');
@@ -463,7 +465,10 @@ try {
     if(!player.falling||player.deck)throw Error('walk off high platform');
     for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.falling||player.feet!==ground)throw Error('fall pose persisted after landing');
     const render=makeHeroRenderer(heroPaint),r=(action,phase)=>render(1,0,phase,true,0,3,false,0,0,false,[255,245,220],action).body.slice();
-    const change=(a,b)=>a.some((v,i)=>v!==b[i]);const jam=render(1,0,2,true,0,3,false,0,0,false,[255,245,220],0,true).body.slice();if(!change(r(0,2),jam))throw Error('missing jam face texture');for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
+    const change=(a,b)=>a.some((v,i)=>v!==b[i]);
+    if(!change(r(0,0),r(0,1.5))||!change(render(1,0,0,false,0,3,false,0,0,false,[255,245,220]).body.slice(),render(1,0,0,false,0,3,false,0,0,false,[255,245,220],0,false,1).body))throw Error('missing gait/landing pose');
+    const floor=player.feet;player.moving=true;advanceBodyMotion(.15,1);const forward=player.lean;advanceBodyMotion(.01,-1);if(player.lean<=0||forward<=0||player.feet!==floor)throw Error('turn lost inertia or changed footing');advanceBodyMotion(.4,-1);if(player.lean>=0||player.landing)throw Error('body did not settle');
+    const jam=render(1,0,2,true,0,3,false,0,0,false,[255,245,220],0,true).body.slice();if(!change(r(0,2),jam))throw Error('missing jam face texture');for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
     if(!change(r(3,0),r(3,2))||!change(r(3,2),r(3,4))||!change(r(3,2),r(1,2)))throw Error('missing pull-over poses');
     if(sitAtlas.naturalWidth!==2496||sitAtlas.naturalHeight!==828||sitFrame(.1)>=8||sitFrame(.65)<8||sitFrame(.65)===sitFrame(.75))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
@@ -528,11 +533,15 @@ try {
       if(shotLock||balls.some(b=>visibleBallColor(b)!==0))throw Error('aura jam / bomb color');
       if(cues.join()!=='yeah,alright,reload,blast')throw Error('wrong pickup cues');
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
-      advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==3||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
+      advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==0||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
       advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==250)throw Error('first wave');
-      advanceBomb(1);advanceBomb(1);advanceBomb(1);if(bombIn||!balls.includes(tiny)||balls.length!==11||balls.some(b=>b.k))throw Error('tiny survivors');
-      // The visual lasts three active seconds even after the cascade is over.
-      balls=[newBall(20,70,1,0,0)];ballStartHold=4;for(let n=0;n<299;n++)step(.01);drawStatus();if($('bomb-readout').hidden)throw Error('short bomb sign');step(.011);drawStatus();if(!$('bomb-readout').hidden)throw Error('late bomb sign');
+      for(let wave=1;wave<=3;wave++){
+        drawStatus();if($('bomb-readout').hidden||bombFlash!==.42)throw Error('wave had no PopATTACK');
+        advanceBomb(.43);drawStatus();if(!$('bomb-readout').hidden)throw Error('sign visible between waves');
+        advanceBomb(.57);
+      }
+      if(bombFlash||bombIn||!balls.includes(tiny)||balls.length!==11||balls.some(b=>b.k))throw Error('cascade did not finish');
+      catchBox('bomb');drawStatus();if(bombIn||bombFlash||!$('bomb-readout').hidden)throw Error('phantom tiny-only explosion');
     }finally{sfx=play;}
     const a=new OfflineAudioContext(1,48000,48000);for(const name of Object.keys(sampleBank)){const wave=sampleBuffer(a,name).getChannelData(0);if(!wave.some(n=>Math.abs(n)>.02)||wave.some(n=>!Number.isFinite(n)||Math.abs(n)>1))throw Error('invalid cue '+name);}
   });

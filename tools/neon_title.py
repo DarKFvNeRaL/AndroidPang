@@ -5,8 +5,8 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter
 import numpy as np
 root=Path(__file__).resolve().parents[1]/'web/assets'
 font=ImageFont.truetype(str(root/'barlow.ttf'),204)
-def bake(words,colors,join_last=False,compact=False):
- boxes=[font.getbbox(w) for w in words];gap=0 if compact else 28;pad=56
+def bake(words,colors,join_last=False):
+ boxes=[font.getbbox(w) for w in words];gap=28;pad=56
  W=sum(b[2]-b[0] for b in boxes)+gap+pad*2+10;H=max(b[3]-b[1] for b in boxes)+pad*2+20
  canvas=Image.new('RGBA',(W,H));x=pad
  for word,box,tint in zip(words,boxes,colors):
@@ -24,11 +24,10 @@ def bake(words,colors,join_last=False,compact=False):
   # A fine internal groove carries a pale neon filament around the glossy face.
   dist=distance_transform_edt(np.asarray(mask)>128);face+=np.exp(-((dist-4)/1.65)**2)[:,:,None]*112
   im=Image.fromarray(face.clip(0,255).astype('uint8'));im.putalpha(mask);canvas.alpha_composite(im);x+=box[2]-box[0]+(0 if join_last and word==words[1] else gap)
- name=''.join(words).rstrip('!') if compact else words[0]+'-'+''.join(words[1:])
+ name=words[0]+'-'+''.join(words[1:])
  canvas.save(root/('neon-'+name.lower()+'.webp'),lossless=True)
 
 arcade_colors=[(255,194,12),(247,52,28),(29,105,247)]
 bake(['GAME','OV','ER'],arcade_colors,join_last=True)
 bake(['GAME','PAU','SED'],arcade_colors,join_last=True)
 bake(['STAGE','CLE','AR'],arcade_colors,join_last=True)
-bake(['B','OO','OM!!'],arcade_colors,join_last=True,compact=True)

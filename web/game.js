@@ -121,10 +121,13 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   if(shownHUD.continues!==continuesLeft){$('continues').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart${i>=lives?'-empty':''}"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
-const maxLives=5,extraLifeScore=30000;
+const maxLives=5,lifeMilestones=[20000,100000,1000000];
+function lifeProgress(){const next=lifeMilestones.find(mark=>mark>score);
+ return next?`${(next-score).toLocaleString('en-US')} points to next extra life`:'All 3 score milestones reached';
+}
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
-function points(n){const before=score;score+=n;if(before<extraLifeScore&&score>=extraLifeScore)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
+function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 const auraBallColor=2,normalBallColors=[0,1,3,4],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
@@ -147,7 +150,7 @@ function updatePickup(dt){
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
-   else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;bombFlash=3;}
+   else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;}
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
@@ -157,7 +160,7 @@ function updatePickup(dt){
    if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
+function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,lean:0,leanRate:0,landing:0,turn:0,shotHold:0,kick:0,shotFace:1};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
@@ -174,6 +177,7 @@ function recoverStage(error){
 function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
 function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
  const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
+ if(next==='clear'||next==='won')$('life-progress-text').textContent=lifeProgress();
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
 function activity(){
@@ -259,25 +263,26 @@ function moveBall(b,dt){
 function finish(reason){finalMessage=reason;setMode('over');}
 // Work backwards over the original balls: children join the *next* wave.
 function advanceBomb(dt){
+ bombFlash=Math.max(0,bombFlash-dt);
  if(!bombIn)return;
  if(!balls.some(b=>b.k>0)){bombIn=0;return;}
  bombIn-=dt;if(bombIn>1e-9)return;
  let award=0;for(let i=balls.length-1;i>=0;i--)if(balls[i].k>0)award+=pop(i,true);
- points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+bombIn:0;
+ bombFlash=popDuration;points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+bombIn:0;
 }
 // Compact short-lived sprites in place; keep their ordering for blending.
 function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[i]))list[w++]=list[i];list.length=w;}
 function step(dt){
  if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
- tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<.42);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
+ tick+=dt;if(!lowGraphics)bayTime+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);}
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);const previous=cryTime;cryTime+=dt;if(previous<.42&&cryTime>=.42)sfx('gameover');if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
- bombFlash=Math.max(0,bombFlash-dt);time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
+ time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
  const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);player.moving=!!n;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
- player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;moveOnStairs(dt);advanceBomb(dt);updatePickup(dt);
+ player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/56)%8;player.x=nextX;moveOnStairs(dt);advanceBodyMotion(dt,n);advanceBomb(dt);updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);

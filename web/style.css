@@ -260,7 +260,7 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 .boost-readout>div:not([hidden]){display:flex;align-items:center;gap:.5em;padding:.08em .45em;border-radius:.2em;background:transparent;color:var(--ink);opacity:.86;text-shadow:0 1px 2px #242037,1px 0 2px #242037,-1px 0 2px #242037,0 0 .14em var(--glow),0 0 .4em var(--glow),0 0 .68em var(--glow)}
 .boost-readout b{font:inherit;font-variant-numeric:tabular-nums;border-left:1px solid currentColor;padding-left:.4em}
 #green-readout{--ink:#bdffbb;--glow:#3dff64}#clock-readout{--ink:#ffea98;--glow:#ffbb21}#jam-readout{--ink:#ffab45;--glow:#ff6900}
-#bomb-readout:not([hidden]){--sign:url(assets/neon-booom.webp);width:clamp(100px,25vmin,220px);aspect-ratio:747/279;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;padding:0;filter:url(#arcade-neon)}
+#bomb-readout:not([hidden]){--sign:url(assets/pop-attack.webp);width:clamp(100px,25vmin,220px);aspect-ratio:1225/370;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;padding:0;filter:url(#arcade-neon)}
 .field[data-mode="won"]{--sign:url(assets/world-clear.webp)}
 .field[data-mode="won"] #headline{position:relative;width:min(86vw,125vh,850px);aspect-ratio:1309/277;margin:6px auto 8px;background:var(--sign) center/contain no-repeat;color:transparent;font-size:0;text-shadow:none;filter:url(#arcade-neon) drop-shadow(2px 4px 2px #100d1ba8)}
 @media(prefers-reduced-motion:no-preference){#bomb-readout:not([hidden]){animation:bomb-thump .19s ease-in-out infinite alternate}@keyframes bomb-thump{from{transform:scale(.98);filter:drop-shadow(0 0 2px #ffbc42)}to{transform:scale(1.035);filter:brightness(1.15) drop-shadow(0 0 9px #ff9c26)}}
@@ -277,3 +277,7 @@ body:not([data-mode="paused"]) #cabinet .circuit-bank :is(strong,#lives,#fps-cou
 
 body:not([data-mode="paused"]) dialog{background:transparent;text-shadow:0 1px 3px #121426}
 body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}
+
+#life-progress{display:none}
+.field:is([data-mode="clear"],[data-mode="won"]) #life-progress{display:flex;gap:.55em;align-items:center;justify-content:center;margin:.55em 0;color:#fff3c7;font-weight:700;text-shadow:0 1px 3px #201629,0 0 5px #312142}
+#life-progress svg{width:1em;height:1em;color:#ff8397;filter:drop-shadow(0 1px 1px #53233d)}

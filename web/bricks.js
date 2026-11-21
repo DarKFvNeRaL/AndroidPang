@@ -78,7 +78,7 @@ function moveOnStairs(dt){
  for(const p of bricks){const top=p.y-brickHalf;
    if(p.large&&from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
  player.feet=Math.min(ground,to);
- if(land||player.feet===ground){player.deck=land;player.falling=false;player.dy=0;}
+ if(land||player.feet===ground){player.landing=Math.min(1,player.dy/520);player.deck=land;player.falling=false;player.dy=0;}
 
 }
 // Baked yellow-enamel rescue ladder. The parallel rails straddle the same

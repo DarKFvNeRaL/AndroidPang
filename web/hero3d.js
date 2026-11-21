@@ -185,32 +185,48 @@ for(let j=0;j<256;j++)for(let i=0;i<256;i++){
  const ink=Math.min(1,edge*7)*.96,shine=13*Math.max(0,1-Math.abs(edge-.22)*7)+4*Math.sin(x*.31+y*.43);
  const px=3*(256*j+i);for(let k=0;k<3;k++)dirtyFace[px+k]=dirtyFace[px+k]*(1-ink)+([103,60,33][k]+shine)*ink;
 }
-return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false){
+return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false,landing=0){
   setHeroResolution(s);
   const m=heroModel, ang=m.bones.map(()=>0),wave=Math.sin(p*Math.PI/4), mount=Math.min(1,p/4),brace=Math.sin(Math.PI*mount),yaw=action===4?.62:action===3?Math.PI-1.75*mount:action===1?Math.PI:action===2?.33:jammed?.36:(.88+(2.40-.88)*t+(moving?.07*wave:0))*(1-Math.abs(victory));
+  const groundPose=!action&&!victory&&!flinch,run=groundPose&&moving;
+  const rootY=groundPose?(run?-1.85+.75*Math.cos(p*Math.PI/2):0)-2.35*landing-.45*kick:(moving?.8*wave*wave:0);
+  const carry=run?Math.sin(p*Math.PI/4-.5):0;
   for(let i=0;i<2;i++){
     const s=moving?(i?-wave:wave):0,[hip,knee,ankle]=m.legs[i],[shoulder,elbow]=m.arms[i];
     ang[hip]=-.69*s;ang[knee]=.16+.74*Math.max(0,s);ang[ankle]=-.45*(ang[knee]+ang[hip]);
+    if(groundPose&&(moving||landing||kick)){
+      // Plant -> roll off the toe -> recover -> reach for the next contact.
+      // Solve both leg segments to the boot, so loading the hips bends the
+      // knees instead of pushing the soles through the platform.
+      const phase=(p/8+i*.5)%1,swing=Math.max(0,(phase-.58)/.42),arc=Math.sin(Math.PI*swing);
+      const stride=moving?(phase<.58?1-2*phase/.58:-Math.cos(Math.PI*swing)):0;
+      const reach=5.8*stride,lift=moving?4.8*arc*arc:0,down=17.6+rootY-3.3-lift;
+      const length=Math.min(14.19,Math.hypot(down,reach));
+      ang[hip]=-Math.atan2(reach,down)-Math.acos((7.2**2+length**2-7**2)/(14.4*length));
+      ang[knee]=Math.PI-Math.acos((7.2**2+7**2-length**2)/(2*7.2*7));
+      ang[ankle]=-(ang[hip]+ang[knee])+(moving?.38*arc-.13*stride:0);
+    }
     if(action===1){ang[hip]=-.55+.58*s;ang[knee]=.73-.45*s;ang[ankle]=-.23;}
+    if(action===2){ang[hip]=(i?-.57:.28)+.24*s;ang[knee]=(i?.86:.43)-.22*s;ang[ankle]=.22-.27*s;}
     if(action===3){const lead=i?brace:Math.max(0,Math.sin(Math.PI*(mount-.28)/.72));
       ang[hip]=-.48*(1-mount)-1.12*lead;ang[knee]=.68*(1-mount)+1.28*lead;ang[ankle]=-.32*lead;}
     ang[shoulder]=.52*s*(1-t)-(i===0?2.16:.25)*t;ang[elbow]=-.42-(i===0?.64:.2)*t;
   }
-  ang[m.head]=-.25*flinch+.065*victory+(action===4?.16*t:0);
+  ang[m.head]=-.06*carry-.09*kick-.12*landing-.25*flinch+.065*victory+(action===4?.16*t:0);
   ang[m.legs[0][1]]+=.65*flinch;ang[m.legs[1][0]]-=.45*flinch;
   ang[m.grip]=-ang[m.arms[0][0]]-ang[m.arms[0][1]];
   const joints=[];
   for(const b of m.bones){const j=joints[b.parent],i=joints.length;
-    const a=(j?j.a:0)+ang[i];joints.push({a,c:Math.cos(a),s:Math.sin(a),x:(j?j.x:0)+b.x,
-      y:j?j.y+b.y*j.c-b.z*j.s:(moving?.8*wave*wave:0),z:j?j.z+b.y*j.s+b.z*j.c:0});}
+    const a=(j?j.a:0)+ang[i];joints.push({a,c:Math.cos(a),s:Math.sin(a),x:(j?j.x:action===1?.9*wave:0)+b.x,
+      y:j?j.y+b.y*j.c-b.z*j.s:rootY,z:j?j.z+b.y*j.s+b.z*j.c:0});}
   // Aim targets in model space. Blend from the normal swing to a two-handed
   // brace. Orient and stretch each sleeve between its actual joint endpoints.
   for(let i=0;i<2;i++){
     const [sh,el,wr]=m.arms[i].map(n=>joints[n]);
     // Both wrists share the carry frame, including bob and recoil. The off
     // hand sits on the shroud rather than swinging free between shots.
-    const angle=.98*(1-t)+.10*t, sn=Math.sin(angle),cs=Math.cos(angle);
-    const bob=moving?.68*wave*wave:0, grip=[-5.8-1.6*t,24.5+4*t+bob-kick+Math.min(0,victory)*4,4.4];
+    const angle=.98*(1-t)+.10*t+.085*carry-.15*kick, sn=Math.sin(angle),cs=Math.cos(angle);
+    const bob=groundPose?rootY+(run?.44*Math.sin(p*Math.PI/2-.7):0):moving?.68*wave*wave:0, grip=[-5.8-1.6*t+.55*carry,24.5+4*t+bob-1.65*kick+Math.min(0,victory)*4,4.4+1.15*carry-.75*kick];
     const wrist=i?[grip[0]+1.65,grip[1]+4.4*cs,grip[2]+4.4*sn]:grip;
     const elbow=i?[3.9,22.8+bob,4.1]:[-8.9,23.3+bob,1.7];
     [wr.x,wr.y,wr.z]=wrist;[el.x,el.y,el.z]=elbow;
@@ -244,7 +260,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       node.lean=(node.x-end.x)/length;node.c=(node.y-end.y)/length;node.s=(node.z-end.z)/length;
     }
   }
-  const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;const pitch=.98*(1-t)+.10*t;gun.c=Math.cos(pitch);gun.s=Math.sin(pitch);
+  const front=joints[m.arms[0][2]],gun=joints[m.grip];gun.x=front.x+.6;gun.y=front.y-.15;gun.z=front.z+.9;const pitch=.98*(1-t)+.10*t+.085*carry-.15*kick;gun.c=Math.cos(pitch);gun.s=Math.sin(pitch);
   if(action){ // Sling the same launcher across the jacket's leather strap.
     gun.x=-1.4;gun.y=22.2;gun.z=-5.15;gun.c=.93;gun.s=-.07;gun.lean=.39;
   }
@@ -370,7 +386,7 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet)
   if(pet){turn=clamp((pet.sitTime+.28)/.55,0,1);phase=Math.round(Math.max(0,pet.sitTime)*48)%64/8;kick=0;moving=false;}
   else if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:action===2?player.dy*.025:player.phase;moving=true;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
-  const jammed=shotLock>0;const key=[stage,action,jammed,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed);
+  const jammed=shotLock>0,landing=active&&!action?Math.round(player.landing*6)/6:0;const key=[stage,action,jammed,landing,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed,landing);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}
   else{syncRenderer??=makeHeroRenderer(heroPaint);uploadPose(syncRenderer(...args),(turn===0||turn===1)&&key);}
