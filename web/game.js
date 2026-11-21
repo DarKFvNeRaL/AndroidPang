@@ -67,6 +67,12 @@ $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');so
 const androidGame=['file:///android_asset/index.html','file:///android_asset/index.html#recovery'].includes(location.href);
 let lowGraphics=location.hash==='#recovery'||saved('pop-panic-low','off')==='on';
 
+let reverseControls=saved('pop-panic-reverse','off')==='on';
+function touchLayout(){
+ $('option-reverse').checked=reverseControls;$('touch-strip').classList.toggle('reversed',reverseControls);
+ $('move-side').textContent=reverseControls?'right':'left';$('fire-side').textContent=reverseControls?'left':'right';
+}
+touchLayout();$('option-reverse').onchange=()=>{clearAnalog();reverseControls=$('option-reverse').checked;save('pop-panic-reverse',reverseControls?'on':'off');touchLayout();};
 let nextRender=0;
 function renderDue(now){
  const frameInterval=1000/60;
@@ -185,10 +191,10 @@ function recoverStage(error){
 }
 
 function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
-function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
- const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em><span class="pause-sweep" aria-hidden="true"></span>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
+function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;signSweep=null;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
  if(next==='clear'||next==='won')$('life-progress-text').textContent=lifeProgress();
- $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
+ $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];signSweep=null;if(next!=='countdown'){signSweep=document.createElement('span');signSweep.className='sign-sweep';signSweep.ariaHidden='true';$('headline').append(signSweep);paintShimmer(performance.now(),true);}$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
 function activity(){
  if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
@@ -243,7 +249,7 @@ function fire(){
 }
 function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
-function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[250,170,120,80][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
+function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[80,120,170,250][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
  // The bite consumes its pop slot but never awards the planned arrow/bomb reward.
  if(eaten){
@@ -362,7 +368,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  const fading=clearAura&&(mode==='clear'||mode==='paused'&&pausedFrom==='clear'),opacity=fading?clearAuraOpacity():1;
  const aura=fading?clearAura:heroAura();
  if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
- if(breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
+ if(!aura&&breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
  if(mode==='knockout')drawCrying();else if(lives>0)drawHeroEvent();
  if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
  drawStatus();drawLostHeart();drawDogPraise();
@@ -370,7 +376,19 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+// Drive the ink from presentation time, not simulation time or the WebView's
+// CSS animation setting. Tiled highlights keep moving letters under the band
+// even at the loop boundary. Touch only visible surfaces and cap DOM paints.
+let signSweep=null,lastGlint=-Infinity;
+const notices=document.querySelector('.boost-readout');
+function paintShimmer(now,force=false){
+ if(!force&&now-lastGlint<32)return;
+ const notice=mode==='playing'&&(greenLeft>0||clockLeft>0||gullSlow>0||shotLock>0)&&!bombIn&&!bombFlash;
+ if(!signSweep&&!notice)return;lastGlint=now;
+ if(signSweep)signSweep.style.backgroundPositionX=(now%1400)*112/1400+'px';
+ if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
+}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);paintShimmer(now);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}

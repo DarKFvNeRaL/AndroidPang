@@ -308,7 +308,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   const d=Math.max(1,Math.round(scale*(energized?.95:.53)));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
-    const o=4*n;rgba[o]=energized===3?255:energized?65:36;rgba[o+1]=energized===2?255:energized?185:32;rgba[o+2]=energized===3?35:energized===2?106:energized?255:55;rgba[o+3]=255;
+    const o=4*n;rgba[o]=energized===3?255:energized?65:36;rgba[o+1]=energized===2?255:energized?185:32;rgba[o+2]=energized===3?35:energized===2?46:energized?255:55;rgba[o+3]=255;
   }
   // Resolve 3x3 coverage in premultiplied color. Native-resolution uploads
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
@@ -328,7 +328,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
       if(Number.isFinite(z)){
         const span=Math.round(scale*.85),edge=Math.min(depthBuffer[center-span]??-Infinity,depthBuffer[center+span]??-Infinity,depthBuffer[center+bw*span]??-Infinity);
         const rim=Math.min(1,Math.max(0,(z-edge)/4));
-        out[n]+=energized===3?23+84*rim:5*rim;out[n+1]+=energized===2?23+84*rim:12+54*rim;out[n+2]+=energized===3?3:energized===2?8+32*rim:24+87*rim;
+        out[n]+=energized===3?23+84*rim:5*rim;out[n+1]+=energized===2?23+84*rim:12+54*rim;out[n+2]+=energized===3?3:energized===2?3+6*rim:24+87*rim;
       }
     }
     out[n+3]=silhouette[n+3]=count*255/9;
@@ -336,7 +336,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     // it with the pose instead of applying a full-canvas blur every frame.
     if(energized&&!count){const k=(y+1)*bw+x+1;
       if(depthBuffer[k-halo]>-Infinity||depthBuffer[k+halo]>-Infinity||depthBuffer[k-bw*halo]>-Infinity||depthBuffer[k+bw*halo]>-Infinity){
-        out[n]=energized===3?255:52;out[n+1]=energized===2?255:175;out[n+2]=energized===3?30:energized===2?116:255;out[n+3]=72;
+        out[n]=energized===3?255:52;out[n+1]=energized===2?255:175;out[n+2]=energized===3?30:energized===2?46:255;out[n+3]=72;
       }
     }
     silhouette[n]=39;silhouette[n+1]=34;silhouette[n+2]=60;

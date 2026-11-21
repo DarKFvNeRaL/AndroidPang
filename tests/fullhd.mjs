@@ -498,7 +498,7 @@ try {
     snacks=[{x:player.x,y:ground-10,kind:3,age:0,vy:0}];step(.001);if(lives!==2||!speedBoots||!shield||!twinArrows||shotLock||gullSlow)throw Error('invincible loadout or debuff');
     for(const shielded of [false,true])for(const tier of [0,1,2,3]){
       stage=0;loadStage();setMode('playing');bricks=[];lives=3;shield=shielded;invul=0;balls=[newBall(player.x,ground-25,tier,-1,1,100)];const old=score;dropPlan.clear();
-      step(.001);if(lives!==(shielded?3:2)||shield||popCount!==1||score<old+[250,170,120,80][tier])throw Error('impact cost or pop');
+      step(.001);if(lives!==(shielded?3:2)||shield||popCount!==1||score<old+[80,120,170,250][tier])throw Error('impact cost or pop');
       if(tier){if(balls.length!==2||balls.some(b=>b.k!==tier-1||b.dy>=0))throw Error('downward body split');const y=balls[0].y;ballStartHold=0;step(.001);if(balls.some(b=>b.y>=y))throw Error('child did not rise');}
       else if(balls.length||mode!=='clear')throw Error('survived final body hit without clear');
     }
@@ -577,7 +577,7 @@ try {
       if(cues.join()!=='yeah,alright,reload,blast')throw Error('wrong pickup cues');
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
       advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==0||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
-      advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==250)throw Error('first wave');
+      advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==370)throw Error('first wave');
       for(let wave=1;wave<=3;wave++){
         drawStatus();if($('bomb-readout').hidden||bombFlash!==.42)throw Error('wave had no PopATTACK');
         const notice=$('bomb-readout').getBoundingClientRect(),bay=field.getBoundingClientRect();

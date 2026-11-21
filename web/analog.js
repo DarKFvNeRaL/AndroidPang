@@ -10,7 +10,7 @@ function bindAnalog(area){
  area.addEventListener('pointerdown',e=>{
    if(mode!=='playing'||e.button!==0||e.target.closest('button,dialog,input'))return;
    const id=e.pointerId,box=area.getBoundingClientRect();e.preventDefault();
-   if(e.clientX<box.left+box.width/2){
+   if((e.clientX<box.left+box.width/2)!==reverseControls){
      if(analog.owner!==null)return;
      analog.owner=id;analog.startX=e.clientX;analog.startY=e.clientY;
    }else{

@@ -74,7 +74,7 @@ function updateBoostReadout(){const gold=heroAura()===3;if(gold!==readoutGold){r
 function drawStatus(){
  if(mode!=='playing'&&mode!=='paused')return;
  updateBoostReadout();
- if(lifeGrace&&invul>0&&heroAura()!==3){const a=(2.15-invul)*4;
+ if(lifeGrace&&invul>0&&!heroAura()){const a=(2.15-invul)*4;
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}

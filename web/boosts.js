@@ -43,7 +43,7 @@ const groundGlow=surface(96,24);
 }
 const greenIcon=document.getElementById('green-icon');
 const greenGlow=surface(96,24);
-{const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#8dffab';g.fillRect(0,0,96,24);}
+{const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#59ff41';g.fillRect(0,0,96,24);}
 function heroAura(){return greenLeft>0?(shield?3:2):shield?1:0;}
 const goldIcon=document.getElementById('gold-icon');
 // A small cached loop: paired forked discharges orbit the flame at different

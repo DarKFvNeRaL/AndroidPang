@@ -7,10 +7,9 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:
 try{
  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:844,height:390}});
  await page.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Attack.html')).href);
- const sheen=()=>page.locator('#headline').evaluate(el=>{const css=getComputedStyle(el,'::after');return [css.animationName,css.animationDuration,css.animationTimingFunction]});
- const title=await sheen();assert.deepEqual(title,['neon-sheen','1.4s','ease-in-out']);
- await page.evaluate(()=>{beginStage();advanceCountdown(3);togglePause()});assert.deepEqual(await sheen(),title);
- await page.evaluate(()=>{setMode('clear')});assert.deepEqual(await sheen(),title);
+ const shimmer=async()=>{const ink=page.locator('.sign-sweep');const initial=await ink.evaluate(el=>el.style.backgroundPositionX);assert(initial);await page.waitForFunction(x=>document.querySelector('.sign-sweep')?.style.backgroundPositionX!==x,initial);};
+ await shimmer();await page.evaluate(()=>{beginStage();advanceCountdown(3);togglePause()});await shimmer();
+ await page.evaluate(()=>{setMode('clear')});await shimmer();
  await page.evaluate(()=>{setMode('playing');balls=[newBall(32,70,0,1,0)];bricks=[];window.shotPresses=0;const shoot=fire;fire=()=>{window.shotPresses++;shoot()}});
  const cdp=await page.context().newCDPSession(page);
  const touch=async(type,...touchPoints)=>{await cdp.send('Input.dispatchTouchEvent',{type,touchPoints});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));};
@@ -22,6 +21,8 @@ try{
  // Fire first, then steer back and forth while it stays held.
  await touch('touchStart',b);await touch('touchStart',b,a);await touch('touchMove',b,moving);assert.deepEqual(await state(),[1,true,1,2]);
  await touch('touchMove',b,{...a,x:130});assert.deepEqual(await state(),[-1,true,1,2]);await touch('touchCancel');
- assert.deepEqual(await state(),[0,false,0,2]);await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>setMode('ready'));
- assert.equal((await sheen())[0],'none');console.log('Two trusted contacts, both press orders, hold, drift, cancellation and title shimmer passed.');
+ assert.deepEqual(await state(),[0,false,0,2]);
+ await page.evaluate(()=>{$('option-reverse').click()});await touch('touchStart',b);await touch('touchMove',{...b,x:680});await touch('touchStart',{...b,x:680},a);assert.deepEqual(await state(),[-1,true,1,3]);await touch('touchCancel');
+ await page.reload();assert(await page.locator('#option-reverse').isChecked());await page.emulateMedia({reducedMotion:'reduce'});for(const mode of ['paused','clear','over','won','ready','paused']){await page.evaluate(m=>setMode(m),mode);await shimmer();}
+ console.log('Trusted two-thumb default and reversed, persistence, and repeated visible sign shimmer passed.');
 }finally{await browser.close()}
