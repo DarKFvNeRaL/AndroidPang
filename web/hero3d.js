@@ -129,7 +129,7 @@ const heroModel=(()=>{
 // hair and cloth without sorting paths or allocating thousands of canvas calls.
 const meshPoints=[], pointIds=new Map(),texUV=[];
 const facets=heroModel.polys.map(f=>({shoe:f.shoe,stain:f.stain,peace:f.peace,pet:f.pet,color:f.color,smooth:f.smooth,tex:f.paint&&heroPaint[f.paint.tex],ids:f.vertices.map(p=>{
-  const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(127,Math.max(0,n*127))):[0,0]));}return pointIds.get(key);
+  const key=[f.b,f.paint?f.paint.tex:-1,...p].join('/');if(!pointIds.has(key)){pointIds.set(key,meshPoints.length);meshPoints.push([f.b,...p]);texUV.push(...(f.paint?f.paint.uv(p).map(n=>Math.min(255,Math.max(0,n*255))):[0,0]));}return pointIds.get(key);
 })}));
 // Average the adjacent side normals once in bind space. Keep hard caps,
 // fabric decals and the swept hair tips sharp; shade rounded parts per vertex.
@@ -170,19 +170,20 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
     let z=v[i+2]+u*dz1+w*dz2,sh=si+u*ds1+w*ds2,tx=tu+u*du+w*eu,ty=tv+u*dv+w*ev;
     for(let n=sy*bw+sx;sx<=xmax&&u>=0&&w>=0&&u+w<=1;sx++,n++,u+=iu,w+=iv,z+=stepZ,sh+=stepS,tx+=stepU,ty+=stepV){
       if(z<depthBuffer[n])continue;depthBuffer[n]=z;
-      if(tex){const px=3*((((ty+.5)|0)<<7)+((tx+.5)|0));r=tex[px];g=tex[px+1];b=tex[px+2];}
+      if(tex){const px=3*((((ty+.5)|0)<<8)+((tx+.5)|0));r=tex[px];g=tex[px+1];b=tex[px+2];}
       const o=n*4;rgba[o]=r*sh+lr;rgba[o+1]=g*sh+lg;rgba[o+2]=b*sh+lb;rgba[o+3]=255;
     }
   }
 }
 // UV-space splatter: the smudge follows both cheeks through every turn.
 const dirtyFace=heroPaint[0].slice();
-for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+ const x=i/2,y=j/2;
  const ell=(a,b,w,h)=>1-((x-a)/w)**2-((y-b)/h)**2;
  const blob=Math.max(ell(78,62,38,15),ell(93,70,15,21),ell(99,83,5,21),ell(63,73,8,13),ell(45,50,9,6),ell(32,70,6,5),ell(82,36,8,6),ell(52,87,4,4));
  const edge=blob+.12*Math.sin(x*.30+y*.11)+.08*Math.cos(y*.43-x*.22);if(edge<=0)continue;
  const ink=Math.min(1,edge*7)*.96,shine=13*Math.max(0,1-Math.abs(edge-.22)*7)+4*Math.sin(x*.31+y*.43);
- const px=3*(128*y+x);for(let k=0;k<3;k++)dirtyFace[px+k]=dirtyFace[px+k]*(1-ink)+([103,60,33][k]+shine)*ink;
+ const px=3*(256*j+i);for(let k=0;k<3;k++)dirtyFace[px+k]=dirtyFace[px+k]*(1-ink)+([103,60,33][k]+shine)*ink;
 }
 return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boots,light,action=0,jammed=false){
   setHeroResolution(s);
@@ -360,7 +361,9 @@ if(typeof Worker!=='undefined'){
 }
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet){
   if(busy)return;
-  const s=3*Math.min(6,Math.max(2,Math.ceil(1.55*canvas.height/H)));
+  // The clear/cry close-up is larger on screen than an ordinary live pose.
+  const zoom=1+Math.abs(victory)*.8;
+  const s=3*Math.min(7,Math.max(2,Math.ceil(1.55*zoom*canvas.height/H)));
   const active=mode==='playing'||mode==='paused';
   const transfer=active&&player.climb?.transfer;
   const action=pet?4:transfer?3:active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;

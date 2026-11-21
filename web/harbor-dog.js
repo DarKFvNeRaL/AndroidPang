@@ -94,7 +94,7 @@ function drawChomp(elapsed,lift,x){
  // Keep a visual copy at the catch point until the jaws actually close.
  // The prey was scored and removed once, so it cannot also hit the hero.
  if(elapsed<.34&&ballArt.naturalWidth){const r=sizes[0]*(1-smooth((elapsed-.20)/.14));
-   ctx.drawImage(ballTile(pup.biteColor),tx-r,ty-r,2*r,2*r);}
+   ctx.drawImage(ballTile(pup.biteColor,0),tx-r,ty-r,2*r,2*r);}
  ctx.translate(nx,ny);ctx.rotate(angle);ctx.scale(scale,scale);
  ctx.drawImage(chompHead,(f%4)*144,(f>>2)*144,144,144,-49*u,-58*u,144*u,144*u);ctx.restore();
 }
@@ -105,7 +105,7 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  if(remaining>1e-9&&bracedBody.naturalWidth&&chompHead.naturalWidth){
    const elapsed=pouncePoseTime(chompDuration-remaining),lift=chompLift(elapsed),x=pounceX(elapsed);drawGroundShade(x,lift,11,2,.55);drawChomp(elapsed,lift,x);return;
  }
- const approach=clear?clearDogPose(Math.max(0,cheerTime-pup.bite)):null;
+ const approach=clear&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const sitting=approach&&approach.sitTime>=0&&sitAtlas.naturalWidth;
  const barking=!approach&&pup.bark>0;
  const f=sitting?sitFrame(approach.sitTime):approach?Math.floor(approach.phase)%32:barking?32+Math.floor((.6-pup.bark)*48)%16:Math.floor(pup.t)%32;
@@ -119,8 +119,8 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
 
 // Comic balloon stays inside the field even on a narrow deck or at the edge.
 function drawDogPraise(){
- if(mode!=='clear'||!pup)return;
- const v=Math.min(1,cheerTime/cheerDuration),ease=v*v*(3-2*v);
+ if(mode!=='clear'||!pup||cheerTime<clearLeadIn)return;
+ const v=Math.min(1,(cheerTime-clearLeadIn)/cheerDuration),ease=v*v*(3-2*v);
  const headY=player.feet+(ground-player.feet)*ease-54*(1+.55*ease);
  const side=player.x<W/2?1:-1,cx=clamp(player.x+side*48,46,W-46),cy=clamp(headY-12,16,ground-14);
  ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#fff9dd';ctx.strokeStyle='#332c40';ctx.lineWidth=1.65;

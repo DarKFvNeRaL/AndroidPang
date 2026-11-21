@@ -1,5 +1,5 @@
 'use strict';
-const cheerDuration=1.15, clearLock=5, hurtDuration=.46;
+const clearLeadIn=1,cheerDuration=1.15, clearLock=5, hurtDuration=.46;
 const easeOut=t=>1-(1-t)**3;
 // Local, directional ink-and-light impact. The collision circle never moves;
 // only the visible pose recoils. No full-screen flash or vanishing sprite.
@@ -19,10 +19,10 @@ function drawHurt(actor,remaining,side){
  }ctx.restore();
 }
 function drawHeroEvent(){
- const clear=mode==='clear',v=clear?Math.min(1,cheerTime/cheerDuration):0;
+ const clear=mode==='clear',v=clear?Math.min(1,Math.max(0,cheerTime-clearLeadIn)/cheerDuration):0;
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;
  const hurt=!clear&&hitFlash>0?Math.sin(Math.PI*Math.min(1,t*2.4))*.45+Math.sin(Math.PI*t)*.55:0;
- const pet=clear&&pup?clearDogPose(Math.max(0,cheerTime-pup.bite)):null;
+ const pet=clear&&pup&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const face=pet?pet.side:player.turn>0?player.shotFace:player.face;
  ctx.save();ctx.translate(player.x,player.feet+(pet?(ground-player.feet)*victory:0));
  const scale=1+.55*victory;ctx.scale(scale,scale);ctx.translate(-hurtSide*hurt*3,-hurt*2);
@@ -81,7 +81,7 @@ function advanceCountdown(dt){
 }
 function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
- const previous=cheerTime;cheerTime+=dt;if(pup&&previous<1&&cheerTime>=1)sfx('goodkika');
+ const previous=cheerTime;cheerTime+=dt;if(previous<clearLeadIn&&cheerTime>=clearLeadIn){syncMusic();if(pup)sfx('goodkika');}
  if(cheerTime+1e-9<clearLock)return;
  if(stage===stages.length-1)setMode('won');else{stage++;beginStage();}
 }

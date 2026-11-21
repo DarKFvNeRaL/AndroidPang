@@ -6,7 +6,7 @@ from math import sin,cos,pi
 import numpy as np
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]; ART=ROOT/'art/harbor-dog'
-N=360; SCALE=N/144; V=lambda *v:np.array(v,dtype=float)
+N=450; SCALE=N/144; V=lambda *v:np.array(v,dtype=float)
 def unit(v):return v/np.linalg.norm(v)
 view=unit(V(.38,.16,.91));right=unit(np.cross(V(0,1,0),view));up=np.cross(view,right)
 y,x=np.indices((N,N));plane=(x[:,:,None]-(N-1)/2)*right/(4*SCALE)+((N-1)/2-y[:,:,None])*up/(4*SCALE)
@@ -137,7 +137,7 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
     X,Y,Z=q.T;Y=Y-bob
     # Let the short hair follow the flank; do not tile the reference photo as
     # flat screen noise. Countershade from a sable spine to an ochre belly.
-    flank=sample(sable,mirror((Y*.31+Z*.18)),mirror(-X*.22+Y*.08));hair=(flank-flank.mean(axis=0))*.50
+    flank=sample(sable,mirror((Y*.31+Z*.18)),mirror(-X*.22+Y*.08));hair=(flank-flank.mean(axis=0))*.60
     saddle=np.clip((Y-.15)*.24-(X+.6)**2*.004,0,.93)
     coat=np.array([195,139,79])-saddle[:,None]*[52,46,30]+hair
     painted=sample(honey,mirror(Y*.23+Z*.17),mirror(X*.13-Y*.12))
@@ -188,7 +188,9 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
     # polygons or flattening the glossy eyes and nose.
     rim=(1-np.clip(n@view,0,1))**5;lit*=1-.26*rim[:,None]
     img=np.zeros((N*N,4),np.uint8);img[ids,:3]=lit.clip(0,255);img[ids,3]=255;img=img.reshape(N,N,4)
-    return Image.fromarray(img)
+    # Supersample the silhouette and resolve in premultiplied alpha; keep the
+    # existing atlas layout and avoid inflating decoded memory on the handset.
+    return Image.fromarray(img).resize((360,360),Image.Resampling.BOX)
 
 if __name__=='__main__':
     # Trim transparent margins to keep decoded memory under 16 MiB.

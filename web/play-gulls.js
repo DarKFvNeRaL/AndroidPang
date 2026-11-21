@@ -71,4 +71,4 @@ function drawGulls(){for(const f of feathers){const t=f.t;ctx.save();ctx.transla
  ctx.fillStyle='#f7f4df';ctx.strokeStyle='#677c90';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-4,0);ctx.quadraticCurveTo(0,-4,5,0);ctx.quadraticCurveTo(0,3,-4,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(3,0);ctx.stroke();ctx.restore();}
  for(const g of gulls){ctx.save();ctx.translate(g.x,g.y);if(g.scared&&g.panic<.65){ctx.font='bold 10px sans-serif';ctx.fillStyle='#ffe984';ctx.strokeStyle='#482f35';ctx.lineWidth=2;ctx.strokeText('!',4,-8);ctx.fillText('!',4,-8);}
  ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=gullFrame(g);
- if(gullAtlas.naturalWidth)ctx.drawImage(gullAtlas,(f%6)*144,Math.floor(f/6)*144,144,144,-18,-18,36,36);ctx.restore();}}
+ if(gullAtlas.naturalWidth)ctx.drawImage(gullAtlas,(f%6)*192,Math.floor(f/6)*192,192,192,-18,-18,36,36);ctx.restore();}}

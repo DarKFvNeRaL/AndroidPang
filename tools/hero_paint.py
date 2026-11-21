@@ -4,17 +4,17 @@ software texture sampling available in file:// browsers without canvas CORS.
 """
 import base64, sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image,ImageFilter
 import numpy as np
 ref = Image.open(sys.argv[1]).convert('RGB').resize((1568,1568),Image.Resampling.LANCZOS)
-N=128
+N=256
 
 def panel(im, bounds):
     ys,left,right=map(np.array,zip(*bounds)); rows=[]
     for y in np.linspace(ys[0],ys[-1],N):
         lo=np.interp(y,ys,left);hi=np.interp(y,ys,right)
         rows.append(np.asarray(im.crop((int(lo),int(y),int(hi)+1,int(y)+1)).resize((N,1),Image.Resampling.LANCZOS)))
-    return base64.b64encode(np.vstack(rows).tobytes()).decode()
+    return base64.b64encode(Image.fromarray(np.vstack(rows)).filter(ImageFilter.UnsharpMask(.8,65,3)).tobytes()).decode()
 
 portrait=ref.crop((32,1210,272,1480))
 textures=[panel(portrait,[(83,44,196),(140,48,203),(180,60,201),(211,68,194),(236,78,180),(260,119,148)]),

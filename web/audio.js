@@ -38,7 +38,8 @@ let trackKey=null;
 function syncMusic(){
  if(mode!=='over'&&mode!=='knockout'){lineFinished=false;endingVoice=null;}
  const ending=(mode==='knockout'&&lineFinished)||(mode==='over'&&!endingVoice);
- const key=ending?'loss':mode==='ready'?'intro':mode==='clear'||mode==='won'||(mode==='paused'&&pausedFrom==='clear')?'clear':['world','countdown','playing','paused'].includes(mode)?'play':null;
+ const clearing=mode==='clear'||(mode==='paused'&&pausedFrom==='clear');
+ const key=ending?'loss':mode==='ready'?'intro':clearing?(cheerTime>=clearLeadIn?'clear':null):mode==='won'?'clear':['world','countdown','playing','paused'].includes(mode)?'play':null;
  if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}
  const level=busLevel('music'),hint=document.getElementById('menu-music');
  if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}

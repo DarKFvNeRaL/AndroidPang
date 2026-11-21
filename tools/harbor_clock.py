@@ -1,7 +1,7 @@
 """Bake ten harbor light keys. Requires numpy and Pillow; no runtime pixel filters."""
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from harbor_village import harbor_village
 
 root=Path(__file__).resolve().parents[1]/'web/assets'
@@ -51,4 +51,5 @@ for i,(body,cx,cy,warm,dark) in enumerate(keys,1):
     glints=(.5+.5*np.sin(y*798+2*np.sin(x*75+y*72)))**6
     frame=mix(frame,color,water*(.06+.27*glints)*np.clip(.4+luma,0,1))
     harbor_village(frame,base,cx,cy,color,dark,moon or warm>=.67)
-    Image.fromarray(np.uint8(np.clip(frame,0,1)*255)).save(root/f'harbor-{i:02}.webp',quality=86,method=5)
+    plate_hd=Image.fromarray(np.uint8(np.clip(frame,0,1)*255)).resize((1920,1080),Image.Resampling.LANCZOS)
+    plate_hd.filter(ImageFilter.UnsharpMask(radius=1.2,percent=115,threshold=3)).save(root/f'harbor-{i:02}.webp',quality=93,method=5)

@@ -9,12 +9,21 @@ function surface(w, h) {
 function channels(hex) {
   return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 }
-// Only upload the 160px cells actually used. Some Canvas2D backends rescale
+// Only upload the 256px cells actually used. Some Canvas2D backends rescale
 // the whole multi-megabyte source even when drawing a tiny atlas subrect.
 function cutTile(img,x,y,w,h){const c=surface(w,h);c.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);return c;}
 let tileStage=-1,ballTiles=[];
-function ballTile(c){if(tileStage!==stage){ballTiles=[];tileStage=stage;}
- return ballTiles[c]??=cutTile(ballArt,c*160,stage*160,160,160);}
+function ballTile(c,tier=3){
+ if(tileStage!==stage){ballTiles=[];tileStage=stage;}
+ if(!ballTiles[c]){
+   // Filter once per stage/color rather than resampling a 256px sphere into
+   // a ~25px tiny sprite on every paint. Ready/countdown warms these chains.
+   const mips=[];mips[3]=cutTile(ballArt,c*256,stage*256,256,256);
+   for(let k=2;k>=0;k--){const n=32<<k,t=surface(n,n),g=t.getContext('2d');
+     g.imageSmoothingQuality='high';g.drawImage(mips[k+1],0,0,n,n);mips[k]=t;}
+   ballTiles[c]=mips;
+ }return ballTiles[c][tier];
+}
 // Project the painted harbor sun onto a convex surface. The half-vector
 // between the sun and camera slides across the glass as the object moves.
 function sunNormal(x,y) {
@@ -37,9 +46,9 @@ function visibleBallColor(b){return !b.k||bombIn>0?0:greenLeft>0?auraBallColor:b
 function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;}
 function drawBall(b,warning) {
   const color=visibleBallColor(b);
-  // Lighting and reflection were baked at the original 160px sampling size.
+  // Lighting and reflection were baked at the higher 256px sampling size.
   ctx.globalAlpha=.97;
-  if(ballArt.naturalWidth)ctx.drawImage(ballTile(color),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+  if(ballArt.naturalWidth)ctx.drawImage(ballTile(color,b.k),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
   else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
   ctx.globalAlpha=1;
   if(warning>0&&b.k&&bombIn<=0){ctx.save();ctx.globalAlpha=.55*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}

@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 from math import sin, cos, pi
 
-N=144
+N=384; CELL=192
 V=lambda *xyz:np.array(xyz,dtype=float)
 def unit(v):return v/np.linalg.norm(v)
 # Slightly head-on view: far and near wing silhouettes separate in glide.
@@ -35,7 +35,7 @@ def frame(phase):
         egg(*wrist,1.6,.78,1.45,(192,204,214))
         for j in range(7):
             f=j/6;p=wrist+V(-1.95*f,.1,-s*.45*f);q=p+V(-1.8-4*f,(8.4-3*f)*sin(bend),s*(8.4-3*f)*cos(bend));feather(p,q,.82,(89+12*j,105+11*j,122+11*j));feather(p+(q-p)*.50,q,.66,(42,51,64));feather(p+(q-p)*.83,q,.41,(239,242,236),.33)
-    return Image.fromarray(img)
-atlas=Image.new('RGBA',(6*N,4*N))
-for i in range(24):atlas.paste(frame(i*pi/12),(i%6*N,i//6*N))
+    return Image.fromarray(img).resize((CELL,CELL),Image.Resampling.LANCZOS)
+atlas=Image.new('RGBA',(6*CELL,4*CELL))
+for i in range(24):atlas.paste(frame(i*pi/12),(i%6*CELL,i//6*CELL))
 atlas.save(Path(__file__).resolve().parents[1]/'web/assets/gull-flight.webp',lossless=True)

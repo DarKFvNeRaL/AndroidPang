@@ -86,7 +86,7 @@ const crates=new Map();
 function crateTile(kind){
  const icon=kind==='bomb'?$('bomb-icon'):kind==='clock'?$('clock-icon'):kind==='green'?greenIcon:kind==='shield'?auraIcon:kind==='speed'?bootsIcon:upgradeIcon;
  let c=crates.get(kind);if(!c&&(kind==='life'||icon.naturalWidth)){
-   c=surface(96,96);const g=c.getContext('2d');
+   c=surface(192,192);const g=c.getContext('2d');g.scale(2,2);g.imageSmoothingQuality='high';
    const ink='#d3b784';
    function panel(path,...colors){const grad=g.createLinearGradient(10,5,73,88);colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));g.fillStyle=grad;g.fill(new Path2D(path));}
    panel('M4 12L8 9 92 13 88 16Z','#fff2be',ink,'#a97441');panel('M88 16L92 13 92 88 88 91Z','#8f9ba2','#34485d','#233042');
@@ -97,5 +97,5 @@ function crateTile(kind){
  return c;
 }
 function drawCrate(p){const c=crates.get(p.kind)||crateTile(p.kind);
- if(c){const d=pickupRadius*.95*1.15*.85*.60*1.30;ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);}
+ if(c){const d=pickupRadius*.95*1.15*.85*.60*1.30;ctx.save();ctx.imageSmoothingQuality='high';ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);ctx.restore();}
 }

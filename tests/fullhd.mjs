@@ -27,7 +27,7 @@ try {
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
-    if(ballArt.naturalWidth!==800||ballArt.naturalHeight!==1600||popArt.naturalWidth!==528||popArt.naturalHeight!==2640)throw Error('incomplete material atlas');
+    if(ballArt.naturalWidth!==1280||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==3960||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||fpsBadge.textContent!=='50 FPS')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [60,90,120]){
@@ -456,7 +456,11 @@ try {
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale<=1||end.scale!==1.55||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
-    const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;clearStage();pup={x:player.x,bite:0};clearStage();advanceCheer(.99);if(heard.includes('goodkika'))throw Error('early praise');togglePause();advanceCheer(2);resumeGame();advanceCheer(.02);advanceCheer(.1);
+    const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;shield=speedBoots=lifeGrace=true;greenLeft=breakLeft=invul=2;clearStage();
+      if(shield||greenLeft||breakLeft||speedBoots||invul||lifeGrace)throw Error('clear retained equipment');
+      const draw=drawPlayer;let pose;try{drawPlayer=(...args)=>{pose=args};
+        for(const dog of [null,{x:player.x,bite:0}]){pup=dog;clearStage();advanceCheer(.99);drawHeroEvent();if(pose[7]||pose[9]||trackKey)throw Error('early clear pose/music');}
+      }finally{drawPlayer=draw;}if(heard.includes('goodkika'))throw Error('early praise');togglePause();advanceCheer(2);resumeGame();advanceCheer(.02);advanceCheer(.1);
       if(heard.filter(k=>k==='goodkika').length!==1||!sampleBank.goodkika||sampleBank.start)throw Error('conditional spoken praise or coin');
     }finally{sfx=say;}
     const petPixels=phase=>render(1,1,phase,false,0,3,false,1,0,false,[255,245,220],4).body.slice();
@@ -628,13 +632,14 @@ try {
     await p.evaluate(async()=>{setMode('paused');lives=5;time=135;updateHUD(true);await document.fonts.ready;
       if(!document.fonts.check('16px QuayCircuit','0123456789'))throw Error('missing circuit digits');
       const labels=Array.from(document.querySelectorAll('.circuit-bank .stat>span'),n=>n.textContent);
-      if(!$('pause').closest('.circuit-status')||$('stage').textContent!==two(stage+1))throw Error('stage or integrated pause');
+      if(!fpsBadge.closest('.circuit-flight')||!$('pause').closest('.circuit-status')||$('stage').textContent!==two(stage+1))throw Error('stage or integrated pause');
       if(labels.join()!=='SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
       for(const visible of [false,true]){
         fpsBadge.hidden=!visible;
         const fieldRect=$('cabinet').getBoundingClientRect(),left=document.querySelector('.circuit-flight').getBoundingClientRect(),right=document.querySelector('.circuit-status').getBoundingClientRect();
+        if(visible){const badge=fpsBadge.getBoundingClientRect(),score=document.querySelector('.circuit-flight .stat').getBoundingClientRect();if(badge.width<=0||badge.left<left.left||badge.top<left.top||badge.bottom>left.bottom||badge.right>score.left+.5)throw Error('FPS over instrument');}
         if(Math.abs((left.left-fieldRect.left)-(fieldRect.right-right.right))>2)throw Error('asymmetric HUD '+innerWidth+' '+[left.left-fieldRect.left,fieldRect.right-right.right]);
-        const boxes=[...document.querySelectorAll('.circuit-bank, #fps-counter:not([hidden])')].map(n=>n.getBoundingClientRect());
+        const boxes=[...document.querySelectorAll('.circuit-bank')].map(n=>n.getBoundingClientRect());
         if(boxes.some((r,i)=>r.left<0||r.right>innerWidth+.5||boxes.slice(i+1).some(b=>Math.min(r.right,b.right)-Math.max(r.left,b.left)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)))throw Error('HUD overflow or overlap');
       }fpsBadge.hidden=!showFPS;
     });

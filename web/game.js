@@ -313,7 +313,9 @@ function touchesHero(b){
  const x=clamp(b.x,player.x-10.8,player.x+10.8),y=clamp(b.y,player.feet-heroHeight+5,player.feet-2);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
 }
-function clearStage(){points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
+function clearStage(){
+ shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
+ points(Math.ceil(time)*10);cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  drawHarborLife();
  if(mode==='ready')return;

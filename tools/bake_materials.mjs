@@ -21,7 +21,7 @@ function sphere(color) {
 
 
   // One supersampled material per hue serves every split size.
-  const n = 160, c = surface(n, n), g = c.getContext('2d');
+  const n = 256, c = surface(n, n), g = c.getContext('2d');
   const pixels = g.createImageData(n, n), dye = ballPalettes[color], sky = channels(stages[stage].sky);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = (2*i+1)/n-1, y = (2*j+1)/n-1, r2 = x*x+y*y;
@@ -74,10 +74,10 @@ function paintPopFrame(ctx,u,color){
 }
 
 
- const balls=surface(160*5,160*stages.length),pop=surface(528,528*5);
+ const balls=surface(256*5,256*stages.length),pop=surface(792,792*5);
  const ballG=balls.getContext('2d'),popG=pop.getContext('2d');
- for(stage=0;stage<stages.length;stage++)for(let c=0;c<5;c++)ballG.drawImage(sphere(c),160*c,160*stage);stage=0;
- for(let c=0;c<5;c++)for(let i=0;i<16;i++){popG.save();popG.translate(i%4*132,c*528+(i>>2)*132);paintPopFrame(popG,i/16,colors[c]);popG.restore();}
+ for(stage=0;stage<stages.length;stage++)for(let c=0;c<5;c++)ballG.drawImage(sphere(c),256*c,256*stage);stage=0;
+ for(let c=0;c<5;c++)for(let i=0;i<16;i++){popG.save();popG.scale(1.5,1.5);popG.translate(i%4*132,c*528+(i>>2)*132);paintPopFrame(popG,i/16,colors[c]);popG.restore();}
  return [balls,pop].map(c=>c.toDataURL('image/png').split(',')[1]);
  });
  // Pillow's lossless encoder avoids adding shimmer to transparent rim pixels.

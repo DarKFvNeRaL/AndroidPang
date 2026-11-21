@@ -3,7 +3,7 @@ const popArt=document.getElementById('pop-art');
 // Decode once before play instead of building sixteen frames on the first hit.
 for(const image of [ballArt,popArt])if(image.decode)image.decode().catch(()=>{});
 const sheets=[];
-function popSheet(c){return sheets[c]??=cutTile(popArt,0,528*c,528,528);}
+function popSheet(c){return sheets[c]??=cutTile(popArt,0,792*c,792,792);}
 // Spend at most one small upload per intro frame, not on a split during play.
 function warmMaterials(){
  // Only prepare work that could coincide with a split in this stage. Use the
@@ -20,5 +20,5 @@ function drawBubblePop(f){
  if(!popArt.naturalWidth)return;
  const i=Math.min(15,Math.floor(f.age/.42*16)),size=132*f.r/32;
  const sheet=popSheet(f.c);
- ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(sheet,(i%4)*132,(i>>2)*132,132,132,-size/2,-size/2,size,size);ctx.restore();
+ ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(sheet,(i%4)*198,(i>>2)*198,198,198,-size/2,-size/2,size,size);ctx.restore();
 }
