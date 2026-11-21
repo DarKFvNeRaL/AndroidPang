@@ -344,10 +344,16 @@ try {
       pickups=[];overtime=true;dropSourceLoot('brick',player.x,player.feet-12,()=>0);dropSourceLoot('gull',player.x,player.feet-12,()=>0);overtime=false;
       if(pickups.map(p=>p.kind).join()!=='life')throw Error('only gull heart allowed in overtime');
       lives=4;drawCrate(pickups[0]);const hp=lives;updatePickup(.01);if(lives!==hp+1||pickups.length||!crates.has('life'))throw Error('boxed heart collect');const prior=score;dropBoost('life',player.x,player.feet-18);updatePickup(0);if(lives!==5||score!==prior+10000)throw Error('heart cap bonus');
-      for(stage=0;stage<10;stage++)for(const ot of [false,true])for(const roll of [.004999,.005]){
+      const bite=(ot,roll,expected)=>{
         overtime=ot;Math.random=()=>roll;popCount=0;dropPlan=new Map([[1,'speed']]);pickups=[];balls=[newBall(40,ground-8,0,1,0)];
-        const old=score;pop(0,false,true);if(score!==old+150||popCount!==1||pickups.map(b=>b.kind).join()!==(roll<.005?'life':''))throw Error('bite score/loot threshold');
-      }overtime=false;pickups=[];
+        const old=score;pop(0,false,true);if(score!==old+150||popCount!==1||pickups.map(b=>b.kind).join()!==expected)throw Error('bite score/run loot');
+      };
+      for(const roll of [.004999,.005]){
+        setMode('ready');activity();bite(true,0,''); // Overtime neither drops nor spends the roll.
+        stage=2;beginStage();bite(false,roll,roll<.005?'life':'');bite(false,0,'');
+        for(stage=3;stage<10;stage++){beginStage();bite(false,0,'');}
+        stage=9;setMode('over');activity();bite(true,0,'');bite(false,0,'life');bite(false,0,'');
+      }overtime=false;pickups=[];setMode('playing');
       Math.random=()=>0;
       for(stage=0;stage<10;stage++){
         resetDog();pupWait=0;time=30.01;balls=[newBall(30,80,0,1,0)];advanceDog(.001);

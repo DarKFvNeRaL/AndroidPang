@@ -24,7 +24,7 @@ const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
 const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[255,206,80],[78,174,252]];
 const ground=368, H=402;
-const maxContinues=3;let continuesLeft=maxContinues;
+const maxContinues=3;let continuesLeft=maxContinues,kikaHeartRollAvailable=true;
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
 let cheerTime=0,hurtSide=1;
 const harborHours=['EARLY MORNING','LATE MORNING','HIGH SUN','MIDDAY','AFTERNOON','GOLDEN HOUR','SUNSET','TWILIGHT','MOONRISE','MIDNIGHT'];
@@ -171,7 +171,15 @@ function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;
  const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
-function activity(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='paused'){resumeGame();return}if(mode==='over'&&continuesLeft){continuesLeft--;lives=3;beginStage();return;}if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;lives=3;beginStage();}}
+function activity(){
+ if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+ if(mode==='paused'){resumeGame();return;}
+ if(mode==='over'&&continuesLeft)continuesLeft--;
+ else if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;}
+ else return;
+ // New run or paid continue only. Stage entry/retry must not renew the roll.
+ kikaHeartRollAvailable=true;lives=3;beginStage();
+}
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
 function togglePause(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
 $('main-menu').onclick=()=>{if(mode!=='over'&&mode!=='paused')return;continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();};
@@ -214,7 +222,12 @@ function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pick
 function pop(i,pulse=false,eaten=false){const b=balls[i];if(!lowGraphics&&!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[250,170,120,80][b.k];if(!pulse){if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
  // The bite consumes its pop slot but never awards the planned arrow/bomb reward.
- if(eaten){if(Math.random()<.005)dropBoost('life',b.x,b.y);}
+ if(eaten){
+   if(!overtime&&kikaHeartRollAvailable){
+     kikaHeartRollAvailable=false; // A miss spends the chance too.
+     if(Math.random()<.005)dropBoost('life',b.x,b.y);
+   }
+ }
  else if(kind&&!overtime)dropBoost(kind,b.x,b.y);
  balls.splice(i,1);
  if(b.k===0)return value;
