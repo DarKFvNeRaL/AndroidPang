@@ -42,13 +42,16 @@ function drawLostHeart(){if(!heartTime)return;
  ctx.globalAlpha=Math.min(1,heartTime*2.4);ctx.fillStyle='#ff4560';ctx.strokeStyle='#702738';ctx.lineWidth=1.15;
  const shape=side<0?heartHalf:otherHalf;ctx.fill(shape);ctx.stroke(shape);ctx.fillStyle='#ffd6bf';ctx.beginPath();ctx.ellipse(side*5,-3,1.8,.85,side*.4,0,7);ctx.fill();ctx.restore();}
 }
+// Only update DOM when a displayed second or effect changes, not every paint.
+const timerRow=id=>{const row=document.getElementById(id),digits=row.querySelector('b');let last=-1;
+ return seconds=>{const n=Math.ceil(seconds);if(n===last)return;last=n;row.hidden=!n;if(n)digits.textContent=n;};};
+const showGreen=timerRow('green-readout'),showClock=timerRow('clock-readout'),showJam=timerRow('jam-readout');
+function updateBoostReadout(){showGreen(greenLeft);showClock(clockLeft);showJam(shotLock);
+ const bomb=document.getElementById('bomb-readout'),off=!(bombIn||bombFlash);if(bomb.hidden!==off)bomb.hidden=off;
+}
 function drawStatus(){
  if(mode!=='playing'&&mode!=='paused')return;
- if(greenLeft||clockLeft||shotLock){
-   const active=[[greenLeft,'#a6ffc1','#174a36'],[clockLeft,'#ffe396','#60422b'],[shotLock,'#ffab85','#532d29']].filter(v=>v[0]>0);
-   ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 34px sans-serif';ctx.lineWidth=2.4;
-   active.forEach(([t,fill,stroke],i)=>{const x=W/2+(i-(active.length-1)/2)*36,n=String(Math.ceil(t));ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.strokeText(n,x,H/2);ctx.fillText(n,x,H/2);});ctx.restore();
- }
+ updateBoostReadout();
  if(lifeGrace&&invul>0){const a=(2.15-invul)*4;
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
@@ -83,24 +86,28 @@ function advanceCheer(dt){
  if(mode!=='clear'||document.hidden||$('help-modal').open)return;
  const previous=cheerTime;cheerTime+=dt;if(previous<clearLeadIn&&cheerTime>=clearLeadIn){syncMusic();if(pup)sfx('goodkika');}
  if(cheerTime+1e-9<clearLock)return;
- if(stage===stages.length-1)setMode('won');else{stage++;beginStage();}
+ if(stage===stages.length-1)setMode('won');else if($('next-stage').hidden)$('next-stage').hidden=false;
 }
 // Input requests the earliest safe boundary, never skips a gesture or leaks a
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
-function requestAdvance(){if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
+function canEnterNextStage(){return mode==='clear'&&cheerTime+1e-9>=clearLock&&stage<stages.length-1;}
+function requestAdvance(){if(canEnterNextStage()){stage++;last=performance.now();beginStage();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');
 let swallowClearClick=false;
 window.addEventListener('pointerdown',e=>{
- swallowClearClick=transitionMode()&&!transitionPauseTarget(e);if(!swallowClearClick)return;
- e.preventDefault();e.stopImmediatePropagation();requestAdvance();
+ swallowClearClick=false;if(!transitionMode()||transitionPauseTarget(e))return;
+ // Commit the next stage on click (after release). A press that began
+ // before unlock is consumed even if its release lands after the deadline.
+ swallowClearClick=!canEnterNextStage();e.preventDefault();e.stopImmediatePropagation();
+ if(mode==='countdown')requestAdvance();
 },true);
 window.addEventListener('click',e=>{
  if(swallowClearClick){swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
  if(transitionMode()&&!transitionPauseTarget(e)){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
 },true);
 window.addEventListener('keydown',e=>{
- if(!transitionMode()||['KeyP','Escape'].includes(e.code)||transitionPauseTarget(e)&&['Space','Enter'].includes(e.code))return;
- e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)requestAdvance();
+ if(!transitionMode()||['KeyP','Escape','Tab'].includes(e.code)||transitionPauseTarget(e)&&['Space','Enter'].includes(e.code))return;
+ e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&(mode!=='clear'||(e.target.id==='next-stage'&&['Enter','Space'].includes(e.code))))requestAdvance();
 },true);

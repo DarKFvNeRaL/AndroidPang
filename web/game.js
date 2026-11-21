@@ -52,7 +52,7 @@ for(const k of ['fx','music']){
  toggle.onchange=()=>{bus.enabled=toggle.checked;save('pop-panic-'+k+'-enabled',bus.enabled?'on':'off');syncAudio();};
  slider.oninput=()=>{bus.level=Number(slider.value);out.value=bus.level+'%';save('pop-panic-'+k+'-level',bus.level);syncAudio();};
 }
-function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100*(mode==='paused'?.6:1):0;}
+function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100*(mode==='paused'?.6*(key==='music'?10**(-2/20):1):1):0;}
 function sfx(key){playSample(key);}
 function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
@@ -119,7 +119,7 @@ function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTi
   if(shownHUD.stage!==stage){$('stage').textContent=two(stage+1);
     $('location').textContent=harborHours[stage];shownHUD.stage=stage;}
   if(shownHUD.continues!==continuesLeft){$('continues').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
-  if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:Math.max(3,lives)},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
+  if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart${i>=lives?'-empty':''}"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
 const maxLives=5,extraLifeScore=30000;
 function gainLife(){lives=Math.min(maxLives,lives+1);}
@@ -131,7 +131,7 @@ function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rat
 const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
 const bootsIcon=$('boots-icon'), auraIcon=$('aura-icon'), breakTime=.54;
-let resumeHold=0,bombIn=0,ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
+let resumeHold=0,bombIn=0,bombFlash=0,ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
 function setTwinArrows(active){
  twinArrows=active;field.dataset.twin=String(active);
@@ -147,21 +147,21 @@ function updatePickup(dt){
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
-   else if(p.kind==='bomb')bombIn=balls.some(b=>b.k>0)?1:0;
+   else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;bombFlash=.6;}
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
    pickups.splice(i,1);if(!duplicate)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'engine'})[p.kind]||'bark');
-   if(duplicate||p.kind!=='clock')labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='bomb'?'BOMB':p.kind==='life'?'+1 LIFE':p.kind==='clock'?'½ BALL SPEED':p.kind==='green'?'INVINCIBLE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
- shownHUD.stage=-1;pickups=[];resumeHold=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
+ shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 // A thrown canvas/WebView error used to kill the only rAF callback while
 // the media player kept running. Keep the UI usable without auto-spending a continue.
@@ -172,8 +172,8 @@ function recoverStage(error){
 }
 
 function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
-function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
- const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
+function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
 function activity(){
@@ -274,7 +274,7 @@ function step(dt){
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);const previous=cryTime;cryTime+=dt;if(previous<.42&&cryTime>=.42)sfx('gameover');if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
- time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
+ bombFlash=Math.max(0,bombFlash-dt);time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
  const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);player.moving=!!n;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
  player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/88)%8;player.x=nextX;moveOnStairs(dt);advanceBomb(dt);updatePickup(dt);

@@ -221,7 +221,7 @@ try {
   });
   await p.evaluate(()=>{
     for(const hp of [1,2,3,4,5]){lives=hp;score=29998;points(1);if(lives!==hp)throw Error('early threshold life');points(1);points(20000);
-      if(lives!==Math.min(5,hp+1)||$('lives').children.length!==Math.max(3,lives))throw Error('threshold life');}
+      if(lives!==Math.min(5,hp+1)||$('lives').children.length!==5||$('lives').querySelectorAll('.lost').length!==5-lives)throw Error('threshold life');}
     score=0;lives=3;stage=0;loadStage();setMode('playing');
     for(let i=0;i<1199;i++)advanceGulls(1/120);if(gulls.length)throw Error('early gull');
     for(stage=0;stage<10;stage++){
@@ -433,6 +433,7 @@ try {
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(40,100,1,1,2)];const b=balls[0];
     dropBoost('clock',player.x,player.feet-12);updatePickup(0);draw();const duration=clockLeft;if(duration<2||duration>5||!$('clock-icon').naturalWidth)throw Error('clock pickup');
     setMode('paused');step(.2);if(clockLeft!==duration)throw Error('paused clock');setMode('playing');
+    const oldGreen=greenLeft;greenLeft=3.1;bombIn=1;drawStatus();if([...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|')!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|BOOOM`)throw Error('combined boost labels');greenLeft=oldGreen;bombIn=0;
     const rate=stages[0].pace*b.dx,start=time;step(.1);if(Math.abs(b.x-40-rate*.05)>.0001||Math.abs(start-time-.1)>.0001)throw Error('clock scaled wrong timer');
     pop(0);const child=balls[0],x=child.x;step(.1);if(Math.abs(child.x-x-child.rate*child.dx*stages[0].pace*.05)>.001)throw Error('split not slowed');
     for(let n=0;n<(duration-.2)*120+1;n++)step(1/120);if(clockLeft>0)throw Error('clock duration');const x2=child.x;step(.001);if(Math.abs(child.x-x2-child.rate*child.dx*stages[0].pace*.001)>.001)throw Error('speed not restored');
@@ -604,7 +605,9 @@ try {
       window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(2);togglePause();advanceCheer(6);if(mode!=='paused'||cheerTime!==2)throw Error('clear pause');activity();advanceCheer(2.999);
       if(mode!=='clear'||stage!==i||shots.length)throw Error('five-second controls lock');
       advanceCheer(.001);if(i===9){if(mode!=='won')throw Error('final victory');activity();advanceWorld(6);}
-      else if(stage!==i+1||mode!=='countdown')throw Error('clear did not advance');
+      else{advanceCheer(10);if(mode!=='clear'||$('next-stage').hidden)throw Error('not waiting for fresh tap');
+        window.dispatchEvent(new MouseEvent('click'));if(mode!=='clear')throw Error('held early tap leaked');
+        window.dispatchEvent(new PointerEvent('pointerdown'));window.dispatchEvent(new MouseEvent('click'));if(stage!==i+1||mode!=='countdown'||countEnd!==3)throw Error('next stage tap leaked');}
       advanceCountdown(2.99);if(mode!=='countdown'||shots.length)throw Error('short stage intro');advanceCountdown(.011);
     }
     if(stage!==0||balls.length!==1)throw Error('restart did not reset campaign');
