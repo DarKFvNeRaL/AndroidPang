@@ -50,7 +50,7 @@ for(const k of ['fx','music']){
  toggle.onchange=()=>{bus.enabled=toggle.checked;save('pop-panic-'+k+'-enabled',bus.enabled?'on':'off');syncAudio();};
  slider.oninput=()=>{bus.level=Number(slider.value);out.value=bus.level+'%';save('pop-panic-'+k+'-level',bus.level);syncAudio();};
 }
-function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100:0;}
+function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100*(mode==='paused'?.6:1):0;}
 function sfx(key){playSample(key);}
 function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
@@ -158,16 +158,18 @@ function updatePickup(dt){
 function loadStage(){resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,turn:0,shotHold:0,kick:0,shotFace:1};balls=config.balls.map(([x,y,k,d])=>newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d));buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
  shownHUD.stage=-1;pickups=[];resumeHold=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
-function setMode(next){mode=next;syncMusic();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');$('primary').disabled=next==='over'&&!continuesLeft;if(next==='playing'||next==='knockout')return;
- const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,'Continue?'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
+let pausedFrom='playing';
+function canPause(){return mode==='playing'||mode==='countdown';}
+function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout')return;
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['TAKE A BREATHER','GAME <em>PAUSED</em>','Ready to get back to the bubbles?','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','YOU <em>WIN!</em>',`Final score: ${num(score)}. Can you beat it?`,'PLAY AGAIN']}[next];
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
-function activity(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='paused'){resumeGame();return}if(mode==='over'){if(!continuesLeft)return;continuesLeft--;lives=3;beginStage();return;}if(mode==='ready'||mode==='won'){continuesLeft=maxContinues;score=0;stage=0;lives=3;beginStage();}}
-function resumeGame(){resumeHold=1;setMode('playing');}
-function togglePause(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='playing')setMode('paused');else if(mode==='paused')resumeGame();}
+function activity(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(mode==='paused'){resumeGame();return}if(mode==='over'&&continuesLeft){continuesLeft--;lives=3;beginStage();return;}if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;lives=3;beginStage();}}
+function resumeGame(){if(pausedFrom==='countdown'){last=performance.now();setMode('countdown');advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
+function togglePause(){if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
 $('main-menu').onclick=()=>{if(mode!=='over'&&mode!=='paused')return;continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();};
 $('primary').onclick=activity;$('pause').onclick=togglePause;
-$('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(mode==='playing')setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
+$('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(canPause())setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
 $('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open')};
 $('help-modal').onclick=e=>{if(e.target===$('help-modal'))$('close').click()};
 $('fullscreen').onclick=async()=>{const c=$('cabinet');if(document.fullscreenElement){await document.exitFullscreen();return}if(c.classList.contains('maximized')){c.classList.remove('maximized');return}try{if(!c.requestFullscreen)throw Error();await c.requestFullscreen()}catch{c.classList.add('maximized')}};
@@ -176,12 +178,12 @@ const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'
 const pressed=(axis,id)=>{held[axis].add(id);if(axis==='fire')fire();else if(axis==='climb'&&!resumeHold)useStairs()};
 const unpress=(axis,id)=>{held[axis].delete(id);};
 window.addEventListener('keydown',e=>{if($('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
- if(e.code==='Escape'&&$('cabinet').classList.contains('maximized')){$('cabinet').classList.remove('maximized');return}
- if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();activity()}}else if(mode==='paused'||mode==='playing'){e.preventDefault();togglePause()}return;}
+ if(e.code==='Escape'&&!canPause()&&mode!=='paused'&&$('cabinet').classList.contains('maximized')){$('cabinet').classList.remove('maximized');return}
+ if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();activity()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
  const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
 window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});
 bindAnalog($('cabinet'));
-function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
+function autoPause(){if(canPause())setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;

@@ -81,15 +81,18 @@ function advanceCheer(dt){
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown';
 function requestAdvance(){if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
+// Countdown consumes play gestures, not a deliberate press on the HUD pause control.
+const countdownPauseTarget=e=>mode==='countdown'&&e.target.closest?.('#pause');
 let swallowClearClick=false;
 window.addEventListener('pointerdown',e=>{
- swallowClearClick=transitionMode();if(!swallowClearClick)return;
+ swallowClearClick=transitionMode()&&!countdownPauseTarget(e);if(!swallowClearClick)return;
  e.preventDefault();e.stopImmediatePropagation();requestAdvance();
 },true);
 window.addEventListener('click',e=>{
  if(swallowClearClick){swallowClearClick=false;e.preventDefault();e.stopImmediatePropagation();return;}
- if(transitionMode()){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
+ if(transitionMode()&&!countdownPauseTarget(e)){e.preventDefault();e.stopImmediatePropagation();requestAdvance();}
 },true);
 window.addEventListener('keydown',e=>{
- if(!transitionMode())return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)requestAdvance();
+ if(!transitionMode()||mode==='countdown'&&(['KeyP','Escape'].includes(e.code)||countdownPauseTarget(e)&&['Space','Enter'].includes(e.code)))return;
+ e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)requestAdvance();
 },true);

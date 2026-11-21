@@ -42,7 +42,7 @@ function syncMusic(){
  if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}
  const level=busLevel('music'),hint=document.getElementById('menu-music');
  if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}
- // Match each recording to the same .070 weighted level as FX, including pause.
+ // Match each recording to the same .070 weighted level as FX. busLevel applies the shared pause attenuation.
  music.volume={intro:.499,play:.529,clear:.780,loss:.820}[key]*level;
  if(key!=='intro')hint.hidden=true;
  if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{

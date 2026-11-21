@@ -250,7 +250,7 @@ try {
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
-    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows,shield,speed,clock,bomb,green'||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
+    if(score!==brickScore+50||bricks.length!==1||pickups.map(p=>p.kind).join()!=='arrows'||rubble.length!==8)throw Error('breakable brick loot / rubble');advanceRubble(.6);if(rubble.length)throw Error('stale rubble');
     bricks=[];gulls=[{x:s.x,y:150,dx:50,phase:1,vy:12}];if(arrowContact(s).kind!=='gull')throw Error('gull target');
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
@@ -301,8 +301,10 @@ try {
     if(pupAtlas.naturalWidth!==2304||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
-      const common='arrows,shield,speed,clock,bomb',all=common+',green';
-      for(const [source,roll,expected] of [['brick',.11,''],['brick',.1099,common],['brick',.05,common],['brick',.0499,all],['gull',.11,''],['gull',.1099,'bomb'],['gull',.01,'bomb'],['gull',.0099,'life,bomb']]){
+      const counts={};for(let i=0;i<100;i++){pickups=[];dropSourceLoot('brick',50,120,()=>(i+.5)/100);
+        if(pickups.length>1)throw Error('multi-drop brick');const key=pickups[0]?.kind||'none';counts[key]=(counts[key]||0)+1;}
+      if(JSON.stringify(counts)!==JSON.stringify({arrows:11,shield:11,speed:11,clock:11,bomb:11,green:5,none:40}))throw Error('brick drop distribution');
+      for(const [source,roll,expected] of [['brick',.11,'shield'],['brick',.1099,'arrows'],['gull',.11,''],['gull',.1099,'bomb'],['gull',.01,'bomb'],['gull',.0099,'life,bomb']]){
         pickups=[];Math.random=()=>roll;
         if(source==='gull'){gulls=[{x:0,y:120,dx:1}];scatterGull(0);}else{bricks=[{u:0,y:120,large:false}];hitBrick(0);}
         if(pickups.map(p=>p.kind).join()!==expected||new Set(pickups.map(p=>p.x)).size!==pickups.length)throw Error('bad loot at '+source+' '+roll);
@@ -467,7 +469,7 @@ try {
     stage=4;score=5400;continuesLeft=maxContinues;
     for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();
       if(mode!=='countdown'||stage!==4||score!==5400||lives!==3||continuesLeft!==remaining-1||Number($('continues').textContent)!==continuesLeft)throw Error('bad continue');}
-    finish('Out of lives.');activity();if(mode!=='over'||!$('primary').disabled)throw Error('unlimited continues');$('main-menu').click();activity();if(continuesLeft!==3||stage||score)throw Error('new run');
+    finish('Out of lives.');if($('action').textContent!=='Play again'||$('primary').disabled||!$('main-menu').offsetWidth)throw Error('missing replay options');$('primary').click();if(mode!=='countdown'||continuesLeft!==3||stage||score||lives!==3)throw Error('new run');
   });
   const campaign=await p.evaluate(()=>{
     stage=0;lives=3;loadStage();setMode('playing');const counts=[],paces=[];

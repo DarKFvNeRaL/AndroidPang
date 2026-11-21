@@ -19,13 +19,21 @@ function planDrops(level, starters, random=Math.random){
  if(random()<.15)place('clock');
  return plan;
 }
-// Each eligible item rolls once per destruction (not 28% / pool size).
+// Exclusive brick slots preserve each marginal rate; gull rewards still roll independently.
 // Only gulls carry hearts. Ball-pop slots above are deliberately independent.
 const sourceLoot={
  brick:{arrows:.11,shield:.11,speed:.11,clock:.11,bomb:.11,green:.05},
  gull:{life:.01,bomb:.11}
 };
 function dropSourceLoot(source,x,y,random=Math.random){
+ if(source==='brick'){
+   if(overtime)return;
+   const roll=random();let end=0;
+   for(const [kind,chance] of Object.entries(sourceLoot.brick)){
+     end+=chance;if(roll<end){dropBoost(kind,x,y);break;}
+   }
+   return;
+ }
  const kinds=Object.entries(sourceLoot[source]).filter(([kind,chance])=>(!overtime||kind==='life')&&random()<chance);
  if(!kinds.length)return;
  // Keep simultaneous boxes legible, even if the source is against a wall.

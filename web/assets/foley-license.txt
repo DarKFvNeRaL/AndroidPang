@@ -17,4 +17,4 @@ CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 Hero lines: generated with the voice selected for this game. Soundtrack: three user-supplied MP3s from AndroidPang main, 81f588a.
 Jammed trigger error: buzz_two.ogg, /tg/station via space-wizards/space-station-14 Resources/Audio/Effects/Cargo, CC BY-SA 3.0; loudness-matched adaptation under the same license. https://github.com/tgstation/tgstation/tree/d6f15fb717e7c047f8befefabb4b7735b3c39a84/sound
-Speed boots: short trackside Formula 1 V8 excerpt, Ears68, CC0, Freesound #150337 (Melbourne practice, 2012), via jrusso2/PixelGP sounds/f1_v8_trackside_cc0.wav. Trimmed and faded. https://freesound.org/people/Ears68/sounds/150337/
+Speed boots: short trackside Formula 1 V8 excerpt, Ears68, CC0, Freesound #150337 (Melbourne practice, 2012), via jrusso2/PixelGP sounds/f1_v8_single_cc0.wav. Single-car transient edited into a short acceleration, ignition cut and passing tail. https://freesound.org/people/Ears68/sounds/150337/
