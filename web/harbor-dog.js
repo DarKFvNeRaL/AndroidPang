@@ -111,7 +111,7 @@ function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika(
  if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
    const i=kikaCell(o)*2,lip=o.lip||[kikaLips[i],kikaLips[i+1]],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
    const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
- if(sprite)ctx.drawImage(sprite,0,0,320,280,-24,-37,48,42);else drawKikaAtlas(o);
+ if(sprite)ctx.drawImage(sprite,0,0,320,280,-28,-37,56,42);else drawKikaAtlas(o);
  ctx.restore();
  if(o.barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(o.x+o.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-36);ctx.fillText('Woof!',x,ground-36);ctx.restore();}
 }

@@ -21,13 +21,15 @@ function poseKika(m,o,out){
    const w=step((side>0?.5:0)+(fore>0?.24:0),.69,2.5,1.45),g=step((fore>0?.48:0)+(side>0?.10:0),.31,5.15,3.8);
    let x=move*blend(w[0],g[0],run),down=13.35+rootY-move*blend(w[1],g[1],run),met=fore>0?.09:-.35;
    // Keep the near and far forepaws a little staggered at full extension.
-   x=blend(x,fore>0?12.72+side*.34:-11.45+side*.55,jump);down=blend(down,fore>0?2.55+side*.62:4.6,jump);
-   met=blend(met,fore>0?1.40:-.93,jump);
+   x=blend(x,fore*(12.72+side*.34),jump);down=blend(down,2.55+side*.62,jump);
+   met=blend(met,fore*1.40,jump);
    x=blend(x,fore>0?3.8:3.5,sit);down=blend(down,fore>0?11:7,sit);met=blend(met,fore>0?.17:-1.08,sit);
    const X=x-1.6*Math.sin(met),Y=down-1.6*Math.cos(met),d=cl(Math.hypot(X,Y),1,11.79),sideBend=fore>0?-1:1;
    const upper=Math.atan2(X,Y)+sideBend*Math.acos(cl((6.3**2+d*d-5.5**2)/(12.6*d),-1,1));
    const lower=-sideBend*Math.acos(cl((d*d-6.3**2-5.5**2)/(2*6.3*5.5),-1,1));
-   a[hip][2]=upper-a[root][2]-(fore>0?a[chest][2]:0);a[knee][2]=lower;a[hock][2]=met-upper-lower;a[paw][2]=-met-.27*jump;
+   a[hip][2]=upper-a[root][2]-(fore>0?a[chest][2]:0);a[knee][2]=lower;a[hock][2]=met-upper-lower;// Point the trailing toes back, not under the ankle: at the apex
+   // the entire leg, including its paw, mirrors the leading leg's reach.
+   a[paw][2]=-met-(fore>0?.27:Math.PI-.27)*jump;
  }
  // Column-major affine matrices: parent * T(pivot) * Ry * Rz * T(-pivot).
  for(let i=0;i<joints.length;i++){
@@ -62,7 +64,7 @@ function makeKikaRenderer(){
  void main(){mat4 m=bones[int(joint+.5)];P=(m*vec4(point,1)).xyz;N=normalize(mat3(m)*normal);C=pigment;B=point;G=gloss;
  vec3 p=P-vec3(0.,16.,0.);vec3 r=normalize(cross(vec3(0,1,0),key)),u=cross(key,r);
  S=vec3(dot(p,r)/25.,dot(p,u)/25.,-dot(p,key)/35.);
- gl_Position=vec4(onQuay?vec3((dot(P,right)+P.y*slope)/30.,(.12*P.y+.12*dot(P,eye)-2.)/6.,0.):shadow?S:vec3(dot(P,right)/24.,(dot(P,up)-16.)/21.,-dot(P,eye)/48.),1.);}`;
+ gl_Position=vec4(onQuay?vec3((dot(P,right)+P.y*slope)/30.,(.12*P.y+.12*dot(P,eye)-2.)/6.,0.):shadow?S:vec3(dot(P,right)/28.,(dot(P,up)-16.)/21.,-dot(P,eye)/48.),1.);}`;
  const prog=program(vert,`precision highp float;in vec3 N,P,C,B,S;in float G;uniform vec3 key,eye,sky;uniform bool shadow,onQuay;uniform sampler2D furMap,depthMap;out vec4 frag;
  void main(){if(onQuay){frag=vec4(.065,.046,.09,.33);return;}if(shadow){frag=vec4(1);return;}vec3 n=normalize(N);float nl=dot(n,key),vis=0.;vec3 uv=S*.5+.5;
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float d=texture(depthMap,uv.xy+vec2(i,j)/256.).r;vis+=step(uv.z-.004-.004*(1.-max(0.,nl)),d)/9.;}
@@ -109,4 +111,4 @@ function kikaCell(o){let clip,t;
  else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
  return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
 function drawKikaAtlas(o){if(!kikaAtlas.naturalWidth)return;const i=kikaCell(o);
- ctx.drawImage(kikaAtlas,i%16*192,Math.floor(i/16)*168,192,168,-24,-37,48,42);}
+ ctx.drawImage(kikaAtlas,i%16*192,Math.floor(i/16)*168,192,168,-28,-37,56,42);}

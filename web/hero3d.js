@@ -24,7 +24,7 @@ const heroModel=(()=>{
     }face(b,color,rows[rows.length-1]);
   }
   function gem(b,col,x,y,z,w,h,d){solid(b,col,x,y,z,[[-h,w*.55,d*.55],[0,w,d],[h,w*.62,d*.62]]);}
-  const body=bone(-1,0,0,0),head=bone(body,0,37.8,0),legs=[],arms=[];
+  const body=bone(-1,0,0,0),head=bone(body,0,37.1,0),legs=[],arms=[];
   const navy='#273952',red='#c93f30',blue='#294d7c',gold='#ffc944',skin='#ffb888';
   const jacket=(tex,direction)=>({tex,uv:([x,y])=>[.5+direction*x/12,(30-y)/13]});
   // Tailored jacket: fitted ribbed hem, full chest, recessed waist and a
@@ -281,7 +281,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   const reach=salute?1+.40*Math.min(1,(victory-.6)/.4):1;
   for(let i=0;i<pointCount;i++){
     if(action===4&&i===peaceStart)i=petStart;
-    const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:bi===m.arms[1][2]?reach:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
+    const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?.96:bi===m.arms[1][2]?reach:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
     const [cy,sy]=rot[bi===m.head?2:legsSet.has(bi)||bi===0&&vv<20?0:1];
     const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=51*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
     minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);

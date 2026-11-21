@@ -92,7 +92,7 @@ function drawCrying(){
  const sob=t<.6?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
  ctx.save();ctx.translate(x,player.feet);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-player.feet);
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- if(front>.94){ctx.translate(x,player.feet-45);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
+ if(front>.94){ctx.translate(x,player.feet-44.2);ctx.scale(.96/1.12,.96/1.12);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,-.4);ctx.quadraticCurveTo(side*2,-2,side*.8,-.4);ctx.stroke();
      for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;const w=2.1+q*1.6,h=w*(1.12+q*.35);ctx.save();ctx.translate(side*(3+q*8),.6-4*Math.sin(Math.PI*q)+q*q*13);ctx.rotate(side*(.9-q*1.3));ctx.drawImage(tearSprite(),-w/2,-h/2,w,h);ctx.restore();}}
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}

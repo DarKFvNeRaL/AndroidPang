@@ -196,7 +196,7 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
    // Shatter the actual brick face into two courses of tumbling masonry.
    const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
      rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,wood:p.wood,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}
-   burst(p.u*W,p.y,'#ff9512',5);
+   burst(p.u*W,p.y,'#87deff',5);
  }sfx('wood');
  dropSourceLoot('brick',p.u*W,p.y);
 }
@@ -204,7 +204,7 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
 // never per draw; long decks keep their steel bands across all species.
 const woodShades=[['#f4ca8d','#c38e52','#815133'],['#edb474','#c07d3d','#7c4829'],['#d9a464','#9f6b3c','#694328'],['#ce8958','#a45b36','#683b28'],['#c47c56','#924a36','#5c3027'],['#aa7c58','#75513a','#483024']];
 // Software surface shader. A rounded bevel bends the reflected sky/horizon
-// around an amber-glass core; thickness controls transmission and edge color.
+// around an blue-glass core; thickness controls transmission and edge color.
 // Small material swatches are cached, not evaluated in the gameplay loop.
 const glassTiles=new Map();
 function glassFace(k,sky,sun){
@@ -218,7 +218,7 @@ function glassFace(k,sky,sun){
    const skyBand=h<.30?.68:h<.43?.10:.31+.11*Math.cos(25*h),caustic=Math.exp(-((h-.69)**2)/.003);
    const streak=u+.21*v+.32*rx-sun*.33-k*.019,reflection=Math.exp(-((streak-.20)**2)/.0007)+.47*Math.exp(-((streak-.28)**2)/.00010);
    const glint=Math.min(1,fr+reflection*.67+skyBand*.25+caustic*.28),o=(j*128+i)*4;
-   const dye=[244-62*h,129-75*h,22+13*skyBand];
+   const dye=[38-19*h,164-68*h,227-47*h];
    for(let ch=0;ch<3;ch++)im.data[o+ch]=dye[ch]*(1-glint)+(.55*light[ch]+.45*255)*glint;
    im.data[o+3]=148+90*Math.min(1,fr+reflection+caustic*.7);
  }g.putImageData(im,0,0);glassTiles.set(key,c);return c;
@@ -248,19 +248,19 @@ function prism(p,w,start=0,end=1){
  // Reproject the front texture across the top: reflections and steel bands
  // follow the bevel rather than ending at the silhouette.
  g.save();g.transform(1,0,-d/r,1,0,0);g.drawImage(front,srcX,0,srcW,front.height,0,-r,w,r);
- g.fillStyle=light.sky+(p.large?'65':'70');g.fillRect(0,-r,w,r);g.restore();
- const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#80472dd1');side.addColorStop(1,p.large?'#4c3b33':'#ffe0a8ee');
+ g.fillStyle=p.large?light.sky+'65':'#bdeeff70';g.fillRect(0,-r,w,r);g.restore();
+ const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#18517dd1');side.addColorStop(1,p.large?'#4c3b33':'#9deeffee');
  g.fillStyle=side;g.beginPath();g.moveTo(w,0);g.lineTo(w+d,-r);g.lineTo(w+d,h-r);g.lineTo(w,h);g.fill();
  g.drawImage(front,srcX,0,srcW,front.height,0,0,w,h);
  const band=g.createLinearGradient(0,0,w,0);band.addColorStop(0,'#150f2425');band.addColorStop(sun,light.sky+'27');band.addColorStop(1,'#21132135');g.fillStyle=band;g.fillRect(0,0,w,h);
  g.fillStyle=light.sky+'c9';g.fillRect(0,0,w,.38);g.fillStyle='#1914228a';g.fillRect(0,h-.55,w,.55);
  if(!p.large){
-   // Back bevel seen through the amber body, bright waterline caustic and
+   // Back bevel seen through the blue body, bright waterline caustic and
    // a split reflection carried from the crown onto the front face.
-   g.strokeStyle='#fff3ccc4';g.lineWidth=.34;g.strokeRect(.75,.72,w-1.5,h-1.5);
-   const refract=g.createLinearGradient(0,0,w,0);refract.addColorStop(0,'#ffb32600');refract.addColorStop(.4,'#ffc637f0');refract.addColorStop(.77,'#bcf3ffde');refract.addColorStop(1,'#78c8eb33');
+   g.strokeStyle='#dcf9ffc4';g.lineWidth=.34;g.strokeRect(.75,.72,w-1.5,h-1.5);
+   const refract=g.createLinearGradient(0,0,w,0);refract.addColorStop(0,'#22baff00');refract.addColorStop(.4,'#65d7fff0');refract.addColorStop(.77,'#bcf3ffde');refract.addColorStop(1,'#78c8eb33');
    g.fillStyle=refract;g.fillRect(1,h-1.35,w-2,.62);
-   const x=w*(.2+.33*sun+.019*(p.wood??0));g.fillStyle='#fff9d9b8';g.beginPath();g.moveTo(x+d,-r);g.lineTo(x+d+w*.064,-r);g.lineTo(x+w*.064,0);g.lineTo(x-w*.12,h-.8);g.lineTo(x-w*.135,h-.8);g.lineTo(x,0);g.fill();
+   const x=w*(.2+.33*sun+.019*(p.wood??0));g.fillStyle='#effeffca';g.beginPath();g.moveTo(x+d,-r);g.lineTo(x+d+w*.064,-r);g.lineTo(x+w*.064,0);g.lineTo(x-w*.12,h-.8);g.lineTo(x-w*.135,h-.8);g.lineTo(x,0);g.fill();
  }
  const mat={tile,w:tile.width/k,h:tile.height/k,r};prisms.set(key,mat);return mat;
 }
@@ -276,7 +276,7 @@ function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();fo
 }}}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
- ctx.beginPath();ctx.moveTo(-f.w/2,-1.8);ctx.lineTo(f.w/2,-1.4);ctx.lineTo((f.col%2-.5)*f.w,1.8);ctx.closePath();ctx.strokeStyle='#fff2be';ctx.lineWidth=.42;ctx.stroke();ctx.clip();
+ ctx.beginPath();ctx.moveTo(-f.w/2,-1.8);ctx.lineTo(f.w/2,-1.4);ctx.lineTo((f.col%2-.5)*f.w,1.8);ctx.closePath();ctx.strokeStyle='#d2f5ff';ctx.lineWidth=.42;ctx.stroke();ctx.clip();
  ctx.drawImage(glassFace(f.wood??0,stages[stage].sky,stages[stage].light[0]),f.col*32,f.row*18,32,18,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
 // A tether extends up from the floor. Resolve its lowest obstruction first so
 // it cannot destroy a bird or bubble through an indestructible platform.
