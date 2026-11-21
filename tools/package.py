@@ -21,6 +21,14 @@ def add(archive, name, data, compression):
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sculpt-test", action="store_true", help="build the separate mobile sculpt variant")
+    overlay = {}
+    if parser.parse_args().sculpt_test:
+        from sculpt_variant import sculpt_assets
+        overlay = sculpt_assets(ROOT)
+        OUT = ROOT / "build/sculpt-test-unsigned.apk"
     OUT.parent.mkdir(exist_ok=True)
     with ZipFile(ROOT / 'Pop-Panic.apk') as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
@@ -34,7 +42,12 @@ if __name__ == '__main__':
                 add(out, item.filename, data, item.compress_type)
         for path in sorted(WEB.rglob('*')):
             if path.is_file():
-                name = 'assets/' + path.relative_to(WEB).as_posix()
+                relative = path.relative_to(WEB).as_posix()
+                if relative in overlay:
+                    continue
+                name = 'assets/' + relative
                 # Android's media loader can seek directly within uncompressed assets.
                 add(out, name, path.read_bytes(), ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
+        for name, data in sorted(overlay.items()):
+            add(out, "assets/" + name, data, ZIP_DEFLATED)
     print(OUT)

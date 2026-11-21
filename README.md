@@ -1,5 +1,7 @@
 # POP ATTACK — AndroidPang
 
+**Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK. [testbuild.apk](testbuild.apk) uses the painted Hero and Kika mobile meshes during gameplay. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data. The title art and the hero’s bespoke stage-clear gestures remain unchanged.
+
 Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 
 A ten-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the original Android WebView game. `Pop-Attack-Harbor-Test.apk` is the separately test-signed texture and lighting edition. It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score).
