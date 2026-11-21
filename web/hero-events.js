@@ -47,7 +47,7 @@ const timerRow=id=>{const row=document.getElementById(id),digits=row.querySelect
  return seconds=>{const n=Math.ceil(seconds);if(n===last)return;last=n;row.hidden=!n;if(n)digits.textContent=n;};};
 const showGreen=timerRow('green-readout'),showClock=timerRow('clock-readout'),showJam=timerRow('jam-readout');
 function updateBoostReadout(){showGreen(greenLeft);showClock(clockLeft);showJam(shotLock);
- const bomb=document.getElementById('bomb-readout'),off=!(bombIn||bombFlash);if(bomb.hidden!==off)bomb.hidden=off;
+ const bomb=document.getElementById('bomb-readout'),off=bombFlash<=0;if(bomb.hidden!==off)bomb.hidden=off;
 }
 function drawStatus(){
  if(mode!=='playing'&&mode!=='paused')return;

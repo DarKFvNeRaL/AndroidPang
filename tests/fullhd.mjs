@@ -95,7 +95,7 @@ try {
     if(Math.abs(ball.x-start-steps/120*ball.dx*stages[stage].pace)>.01 || Math.abs(lift-249)>3)throw Error('slower pace / large rebound regression');
   });
   await p.evaluate(()=>{
-    if(sizes[3]!==43.7||sizes.slice(0,3).some((r,i)=>r!==sizes[i+1]/2))throw Error('size tiers');
+    if(sizes[3]!==43.7*.95||sizes.slice(0,3).some((r,i)=>r!==sizes[i+1]/2))throw Error('size tiers');
     for(let k=0;k<4;k++){
       const b=newBall(50,ground-sizes[k]-.1,k,1,0,80);
       moveBall(b,1/240);
@@ -286,11 +286,17 @@ try {
     if(bricks[arrowContact(shot).i]!==victim)throw Error('covered level 2 brick');
     const sideBrick=bricks.find(p=>!p.large&&Math.abs(p.u*W-edgeOf(deck,1))<=brickWidth(p)/2);
     bricks=[deck,sideBrick];planStairs();const range=brickWidth(sideBrick)/2+1;for(const delta of [-range+.01,0,range-.01]){
-      const x=sideBrick.u*W+delta;if(bricks[arrowContact({x,tip:sideBrick.y,base:ground}).i]!==sideBrick)throw Error('stair shaft masked brick');
+      const x=sideBrick.u*W+delta;if(bricks[arrowContact({x,tip:sideBrick.y,base:ground}).i]!== (Math.abs(x-deck.u*W)<=brickWidth(deck)/2+4.2?deck:sideBrick))throw Error('stair hatch passed arrow');
       if(bricks[arrowContact({x,tip:sideBrick.y,base:deck.y-brickHalf-1}).i]!==sideBrick)throw Error('stair brick edge clipped');
     }
     if(arrowContact({x:sideBrick.u*W+range+.01,tip:sideBrick.y,base:deck.y-brickHalf-1}))throw Error('expanded stair hitbox');
     player.x=30;for(let i=0;i<160;i++)moveOnStairs(1/120);if(player.feet!==ground)throw Error('cannot descend');
+    // A fast drop crosses the *first* top in its path, regardless of array
+    // order or ladders. Leaving a ledge starts a fresh progressive fall.
+    const lower={u:.5,y:240,large:true},upper={u:.5,y:125,large:true};bricks=[lower,upper];player.x=W/2;player.feet=60;player.deck=null;player.falling=false;
+    moveOnStairs(.08);const a1=player.dy/.08;moveOnStairs(.08);if((player.dy-a1*.08)/.08<=a1)throw Error('constant fall acceleration');
+    moveOnStairs(1);if(player.deck!==upper||player.dy||player.feet!==125-brickHalf)throw Error('skipped upper deck');
+    player.deck=null;player.feet=130;moveOnStairs(1);if(player.deck!==lower||player.falling||player.dy)throw Error('missed lower deck');
     stage=9;loadStage();gullTime=9.999;advanceGulls(.002);const bird=gulls[0];for(let i=0;i<958;i++)advanceGulls(1/120);if(!gulls.includes(bird))throw Error('early exit');advanceGulls(.03);if(gulls.includes(bird))throw Error('late exit');
   });
   await p.evaluate(()=>{
@@ -299,6 +305,8 @@ try {
     // landscape HD and ultrawide. Don't assume every planned stair is usable.
     for(const width of [160,175,186,201,226,268,302,402,536,603,714,842,900,1000,1190])for(stage=0;stage<10;stage++){
       W=width;loadStage();setMode('playing');balls=[];gulls=[];
+      for(const p of bricks.filter(p=>p.large))for(const q of bricks.filter(q=>!q.large)){
+        if(Math.abs(p.y-q.y)<5.95&&Math.abs(p.u-q.u)*W<(brickWidth(p)+brickWidth(q))/2)throw Error('clay overlaps beam');}
       const stands=[null];
       const limits=deck=>deck?[Math.max(15,deck.u*W-brickWidth(deck)/2),Math.min(W-15,deck.u*W+brickWidth(deck)/2)]:[15,W-15];
       for(const from of stands)for(const to of stairDecks)for(const side of [-1,1]){
@@ -375,6 +383,8 @@ try {
       stage=5;time=40;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||!pup||score!==before+150)throw Error('dog ate wrong ball or score');const visitor=pup;balls.push(newBall(pup.x,ground-8,0,1,0));advanceDog(1.999);if(balls.length!==2||pup.bite<=0)throw Error('dog ate again before 2s');advanceDog(.001);if(balls.length!==1)throw Error('dog cooldown did not expire');advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
+      const rem=balls.slice();balls=Array.from({length:13},()=>newBall(pup.x,ground-12,1,0,0));for(let n=0;n<3;n++)balls.push(newBall(pup.x,ground-12,0,0,0));
+      advanceDog(.001);if(pup.bite!==1||balls.length!==15)throw Error('crowd bite rate');advanceDog(.999);if(balls.length!==15)throw Error('early crowd bite');advanceDog(.001);if(balls.length!==14)throw Error('15-ball bite rate');advanceDog(1.999);if(balls.length!==14)throw Error('early 14-ball bite');advanceDog(.001);if(balls.length!==13||pup.bite!==2)throw Error('14-ball bite rate');balls=rem;pup.bite=0;
       const high=newBall(pup.x,ground-kikaReach()-1,0,1,0);balls.push(high);advanceDog(.01);
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
@@ -394,7 +404,7 @@ try {
           let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
           if(!body||Math.abs(body.f-(ground-chompLift(.22)))>1e-4||Math.abs(body.a)!==1||!head||Math.abs(head.f-(body.f-161*dogUnit))>1e-4||(height===12?body.f!==ground:body.f>=ground))throw Error('neck or paws moved');
           const scale=Math.hypot(head.a,head.b),lip=head.transformPoint({x:57*dogUnit,y:26*dogUnit});
-          if(height===12?scale>1.08:Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY)>sizes[0])throw Error('incorrect bite reach');
+          if(height===12?scale>1.08:Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY)>sizes[0])throw Error('incorrect bite reach: '+[height,scale,Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY),sizes[0]]);
         }
       }finally{ctx.drawImage=paint;lowGraphics=oldLow;mode='playing';cheerTime=0;}
     }finally{Math.random=rng;stage=0;loadStage();}
@@ -406,6 +416,7 @@ try {
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:99,clientX:rect.right-20,clientY:rect.top-20,button:0}));
     if(shots.length!==1||analog.touches.size)throw Error('right field tap');shots=[];
     send('pointerdown',1,210,200);
+    const initialPad=pads[0].getBoundingClientRect();if(Math.abs(initialPad.left+initialPad.width/2-210)>1||!pads[0].classList.contains('floating'))throw Error('stick did not float');
     for(const [dx,dy,dir] of [[7,0,0],[8,0,1],[24,15,1],[96,0,1],[-9,0,-1],[0,0,0],[26,0,1]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
       if(!stick.hidden){const r=stick.getBoundingClientRect(),strip=area.getBoundingClientRect();if(r.top<strip.top||r.bottom>strip.bottom)throw Error('stick escaped thumb strip');}
@@ -415,6 +426,7 @@ try {
     send('pointerdown',9,200,200);send('pointerup',9,200,200);if(shots.length)throw Error('left tap fired');
     send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length||analog.owner!==1)throw Error('right drag fired/stole stick');
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
+    send('pointerdown',11,rect.right-1,75);const fireBox=pads[1].getBoundingClientRect();if(Math.abs(fireBox.right-rect.right)>1||fireBox.top<rect.top||fireBox.bottom>rect.bottom)throw Error('fire not clamped to strip');send('pointercancel',11,rect.right-1,75);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
     player.x=edgeOf(deck,1);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
     send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
@@ -433,7 +445,7 @@ try {
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(40,100,1,1,2)];const b=balls[0];
     dropBoost('clock',player.x,player.feet-12);updatePickup(0);draw();const duration=clockLeft;if(duration<2||duration>5||!$('clock-icon').naturalWidth)throw Error('clock pickup');
     setMode('paused');step(.2);if(clockLeft!==duration)throw Error('paused clock');setMode('playing');
-    const oldGreen=greenLeft;greenLeft=3.1;bombIn=1;drawStatus();if([...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|')!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|BOOOM`)throw Error('combined boost labels');greenLeft=oldGreen;bombIn=0;
+    const oldGreen=greenLeft;greenLeft=3.1;bombFlash=3;bombIn=1;drawStatus();if([...document.querySelectorAll('.boost-readout>div:not([hidden])')].map(e=>e.textContent.trim()).join('|')!==`Invencible 4|Time manipulation ${Math.ceil(clockLeft)}|BOOOM!!`)throw Error('combined boost labels');greenLeft=oldGreen;bombIn=0;
     const rate=stages[0].pace*b.dx,start=time;step(.1);if(Math.abs(b.x-40-rate*.05)>.0001||Math.abs(start-time-.1)>.0001)throw Error('clock scaled wrong timer');
     pop(0);const child=balls[0],x=child.x;step(.1);if(Math.abs(child.x-x-child.rate*child.dx*stages[0].pace*.05)>.001)throw Error('split not slowed');
     for(let n=0;n<(duration-.2)*120+1;n++)step(1/120);if(clockLeft>0)throw Error('clock duration');const x2=child.x;step(.001);if(Math.abs(child.x-x2-child.rate*child.dx*stages[0].pace*.001)>.001)throw Error('speed not restored');
@@ -516,9 +528,11 @@ try {
       if(shotLock||balls.some(b=>visibleBallColor(b)!==0))throw Error('aura jam / bomb color');
       if(cues.join()!=='yeah,alright,reload,blast')throw Error('wrong pickup cues');
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
-      advanceBomb(.75);setMode('paused');step(1);if(bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
+      advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==3||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
       advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==250)throw Error('first wave');
       advanceBomb(1);advanceBomb(1);advanceBomb(1);if(bombIn||!balls.includes(tiny)||balls.length!==11||balls.some(b=>b.k))throw Error('tiny survivors');
+      // The visual lasts three active seconds even after the cascade is over.
+      balls=[newBall(20,70,1,0,0)];ballStartHold=4;for(let n=0;n<299;n++)step(.01);drawStatus();if($('bomb-readout').hidden)throw Error('short bomb sign');step(.011);drawStatus();if(!$('bomb-readout').hidden)throw Error('late bomb sign');
     }finally{sfx=play;}
     const a=new OfflineAudioContext(1,48000,48000);for(const name of Object.keys(sampleBank)){const wave=sampleBuffer(a,name).getChannelData(0);if(!wave.some(n=>Math.abs(n)>.02)||wave.some(n=>!Number.isFinite(n)||Math.abs(n)>1))throw Error('invalid cue '+name);}
   });
@@ -567,7 +581,7 @@ try {
       if($('scenery').dataset.clock!==String(i+1)||getComputedStyle(document.querySelector('.coastal-art')).backgroundImage==='none')throw Error('missing stage artwork');
       counts.push(balls.length);paces.push(stages[i].pace);draw();
       if(!balls.some(b=>b.k===3)||pickups.length||shield||breakLeft||twinArrows||speedBoots)throw Error('stage setup / upgrade reset');
-      if(i===9 && balls.filter(b=>b.k===3&&b.r===43.7).length!==5)throw Error('finale must start with five large balls');
+      if(i===9 && balls.filter(b=>b.k===3&&b.r===43.7*.95).length!==5)throw Error('finale must start with five large balls');
       // Deterministic integration scenario, independent of the natural rolls.
       dropPlan=new Map([[1,'arrows'],[2,'shield'],[3,'shield']]);
       invul=10;pop(0);pop(0);pop(0);

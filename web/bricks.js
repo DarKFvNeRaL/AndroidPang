@@ -18,17 +18,24 @@ function buildBricks(){
  bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
  names.forEach((name,i)=>{const row=Math.floor(i/cols),lastSingle=row&&names.length%2===1;
    const center=cols===1||lastSingle?.5:(i%2?.72:.28),y=names.length>2?94+row*109:143;
-   motifs[name].forEach(([x,dy],j)=>bricks.push({u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
+   motifs[name].forEach(([x,dy],j)=>bricks.push({center,slot:x,u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
  });
  planStairs();
 }
 // Only add stairs where a reinforced piece intersects an upward firing lane.
 // Their positions are derived from the fixed map, not from loot or randomness.
 function planStairs(){
+ // Reflow from the map coordinates on resize, not from a previous correction.
+ for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=p.center+p.slot*Math.min(.14/p.columns,39/W);}
  for(const p of bricks)if(p.large){
-   p.hasLadders=bricks.some(q=>!q.large&&q.y<p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2);
+   p.hasLadders=bricks.some(q=>!q.large&&q.y<=p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2);
  }
  stairDecks=bricks.filter(p=>p.hasLadders);
+ // Keep the clay and its loot. Lift any coincident face one course above
+ // the solid beam (including its rail caps), clear of other clay courses.
+ const occupied=bricks.filter(b=>b.large);
+ for(const b of bricks)if(!b.large){while(occupied.some(p=>Math.abs(p.y-b.y)<8&&Math.abs(p.u-b.u)*W<(brickWidth(b)+brickWidth(p))/2+1))b.y-=10;occupied.push(b);}
+
 }
 function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
 function useStairs(down=false){
@@ -54,7 +61,7 @@ function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
  if(vertical&&!player.climb)useStairs(vertical>0);
  if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
- if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;player.falling=player.feet<ground;return;}
+ if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;return;}
    const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
    const rung=deck.y-brickHalf+transferRise;
    if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
@@ -63,9 +70,16 @@ function moveOnStairs(dt){
    player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
- player.falling=player.feet<ground;
- player.deck=null;if(player.feet<ground){player.dy+=650*dt;player.feet=Math.min(ground,player.feet+player.dy*dt);}else player.dy=0;
- if(player.feet===ground)player.falling=false;
+ player.deck=null;if(player.feet>=ground){player.falling=false;player.dy=0;return;}
+ if(!player.falling){player.dropStart=player.feet;player.dy=0;player.falling=true;}
+ const from=player.feet,drop=Math.max(0,from-(player.dropStart??from));
+ player.dy+=Math.min(1250,470+4*drop)*dt;
+ let to=from+player.dy*dt,land=null;
+ for(const p of bricks){const top=p.y-brickHalf;
+   if(p.large&&from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
+ player.feet=Math.min(ground,to);
+ if(land||player.feet===ground){player.deck=land;player.falling=false;player.dy=0;}
+
 }
 // Baked yellow-enamel rescue ladder. The parallel rails straddle the same
 // vertical climb line as before; no new collision geometry or per-frame paint.
@@ -165,18 +179,14 @@ function arrowContact(s){let best=null,bottom=-Infinity;
  balls.forEach((b,i)=>{const r=b.r+2,dx=s.x-b.x;if(Math.abs(dx)<r){const h=Math.sqrt(r*r-dx*dx);check('ball',i,b.y-h,b.y+h);}});
  gulls.forEach((g,i)=>{const dx=(s.x-g.x)/12;if(Math.abs(dx)<1){const h=4.5*Math.sqrt(1-dx*dx);check('gull',i,g.y-h,g.y+h);}});
  snacks.forEach((p,i)=>{if(p.y<ground-snackRadius&&Math.abs(s.x-p.x)<=snackRadius+1)check('snack',i,p.y-snackRadius,p.y+snackRadius);});
- const inLane=p=>Math.abs(s.x-p.u*W)<=brickWidth(p)/2+1;
+ const inLane=p=>Math.abs(s.x-p.u*W)<=brickWidth(p)/2+(p.large?4.2:1);
  bricks.forEach((p,i)=>{
    if(!inLane(p))return;
-   // Only a stair opening can pass the tether through its own deck, and
-   // only when aimed inside an actual breakable above. Never widen a tile.
-   if(p.large&&stairDecks.includes(p)&&bricks.some(q=>{
-     // Narrow worlds can put a same-height clay face over the new end
-     // section. Hit the visible clay, without changing its normal bounds.
-     if(q.large||q.y>p.y||!inLane(q))return false;
-     const offset=Math.abs(q.u-p.u)*W;
-     return Math.abs(offset-coreWidth(p)/2)<=ladderHalf+brickWidth(q)/2;
-   }))return;
-   check('brick',i,p.y-brickHalf,p.y+brickHalf);
+   // The head projects eight units above its shaft. Stop at the underside
+   // rather than letting a substep (or a muzzle close to a beam) pierce it.
+   if(p.large&&base>=p.y-brickHalf&&s.tip-8<=p.y-brickHalf+5.95){
+     const y=Math.min(base,p.y-brickHalf+5.95);if(y>=bottom){bottom=y;best={kind:'brick',i,stop:y};}return;
+   }
+   check('brick',i,p.y-brickHalf,p.y-brickHalf+5.95);
  });return best;
 }

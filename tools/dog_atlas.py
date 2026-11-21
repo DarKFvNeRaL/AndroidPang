@@ -55,13 +55,14 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
         t=j/(len(tail)-1);point[1]-=sit*(6.9+5*t);point[0]+=sit*t*(2+1.5*(1-cos(wag)));point[2]+=sit*t*5.7*sin(wag)
     # Kika's brush tail: a full middle, fine tip and overlapping feathering
     # following the same wag path in run, sit and braced poses.
-    # Runtime draws the dog 10% larger: preserve the original brush length and girth.
-    tail=[tail[0]+(p-tail[0])/1.10 for p in tail]
-    plume=np.array([1.05,1.48,1.72,1.43,.76,.10])/1.10
+    # Runtime body scale includes two 10% increases. Invert the extra scale
+    # about the tail root so the brush still has its former world dimensions.
+    tail=[tail[0]+(p-tail[0])/(1.10**2) for p in tail]
+    plume=np.array([1.05,1.48,1.72,1.43,.76,.10])/(1.10**2)
     for j in range(len(plume)-1):
         a,b=tail[j:j+2];tube(a,b,plume[j],plume[j+1])
         t=.58;c=a+(b-a)*t;fringe=(1-(j+t)/(len(plume)-1))*.55+.45
-        tube(c,c+(b-a)*.69+V(-.55*j,-1.95*fringe,.24*cos(j+t)),1.12*fringe,.1)
+        tube(c,c+(b-a)*.69+V(-.55*j,-1.95*fringe,.24*cos(j+t))/1.10,1.12*fringe/1.10,.1/1.10)
     dip=chomp*2.6;neck=V(5.8,5.6+bob-dip*.4,.1);tube(V(3.5,.6+bob,0),neck,2.77,2.06)
     # Forward, up and cheek axes rotate together about the top of the neck.
     # The nose follows the skull during a bite; the lower jaw hinges separately.

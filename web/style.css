@@ -257,11 +257,23 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 #cabinet #lives .lost{color:#a66577;filter:none}
 .boost-readout{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);display:none;justify-items:center;gap:3px;pointer-events:none;text-align:center;font:700 clamp(15px,3.8vmin,36px)/1.1 Barlow,sans-serif;white-space:nowrap}
 .field[data-mode="playing"] .boost-readout{display:grid}
-.boost-readout>div:not([hidden]){display:flex;align-items:center;gap:.5em;padding:.08em .45em;border-radius:.2em;background:#0e1726de;color:var(--ink);text-shadow:0 0 .25em var(--glow)}
+.boost-readout>div:not([hidden]){display:flex;align-items:center;gap:.5em;padding:.08em .45em;border-radius:.2em;background:transparent;color:var(--ink);opacity:.86;text-shadow:0 1px 2px #242037,1px 0 2px #242037,-1px 0 2px #242037,0 0 .14em var(--glow),0 0 .4em var(--glow),0 0 .68em var(--glow)}
 .boost-readout b{font:inherit;font-variant-numeric:tabular-nums;border-left:1px solid currentColor;padding-left:.4em}
-#green-readout{--ink:#bdffbb;--glow:#3dff64}#clock-readout{--ink:#ffea98;--glow:#ffbb21}#jam-readout{--ink:#ffc2a9;--glow:#ff774e}
-#bomb-readout:not([hidden]){--sign:url(assets/neon-booom.webp);width:clamp(100px,25vmin,220px);aspect-ratio:636/279;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;padding:0;filter:url(#arcade-neon)}
+#green-readout{--ink:#bdffbb;--glow:#3dff64}#clock-readout{--ink:#ffea98;--glow:#ffbb21}#jam-readout{--ink:#ffab45;--glow:#ff6900}
+#bomb-readout:not([hidden]){--sign:url(assets/neon-booom.webp);width:clamp(100px,25vmin,220px);aspect-ratio:747/279;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;padding:0;filter:url(#arcade-neon)}
 .field[data-mode="won"]{--sign:url(assets/world-clear.webp)}
 .field[data-mode="won"] #headline{position:relative;width:min(86vw,125vh,850px);aspect-ratio:1309/277;margin:6px auto 8px;background:var(--sign) center/contain no-repeat;color:transparent;font-size:0;text-shadow:none;filter:url(#arcade-neon) drop-shadow(2px 4px 2px #100d1ba8)}
-@media(prefers-reduced-motion:no-preference){#bomb-readout:not([hidden]){animation:bomb-thump .65s ease-out infinite alternate}@keyframes bomb-thump{from{transform:scale(.93) rotate(-2deg)}to{transform:scale(1.04) rotate(1deg)}}
+@media(prefers-reduced-motion:no-preference){#bomb-readout:not([hidden]){animation:bomb-thump .19s ease-in-out infinite alternate}@keyframes bomb-thump{from{transform:scale(.98);filter:drop-shadow(0 0 2px #ffbc42)}to{transform:scale(1.035);filter:brightness(1.15) drop-shadow(0 0 9px #ff9c26)}}
 .field[data-mode="won"] #headline::after{content:'';position:absolute;inset:0;background:linear-gradient(103deg,transparent 41%,#fff 49%,transparent 57%) 100% 0/260% 100%;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat;animation:letter-wave 1.35s linear infinite}}
+
+#touch-strip .zone-hint{position:relative;min-width:0}
+#touch-strip .floating{position:absolute;left:clamp(16px,var(--pad-x),calc(100% - 16px));top:clamp(16px,var(--pad-y),calc(100% - 16px));transform:translate(-50%,-50%)}
+#touch-strip .zone-hint:has(.floating){color:transparent}
+/* Leave the physical metal instruments and pause menu intact. Text outside
+   pause sits directly on the scene, with ink shadows for daylight contrast. */
+.field:not([data-mode="paused"]) :is(.overlay-content,.menu-options,.return-menu,#menu-music){background:transparent;text-shadow:0 1px 3px #181425}
+.field[data-mode="clear"] .overlay-content{border-color:transparent}
+body:not([data-mode="paused"]) #cabinet .circuit-bank :is(strong,#lives,#fps-counter){background:transparent;box-shadow:none;text-shadow:0 1px 2px #261912}
+
+body:not([data-mode="paused"]) dialog{background:transparent;text-shadow:0 1px 3px #121426}
+body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}

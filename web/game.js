@@ -17,7 +17,7 @@ const stages=[
 // Uniform time scaling preserves the stage ramp, child ratios and rebound heights.
 const recoveryPaceScale=.85, campaignDifficultyScale=.85;
 for(const config of stages)config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale;
-const largestRadius=43.7;
+const largestRadius=43.7*.95;
 const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#ffe066','#72c7ff'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
@@ -147,7 +147,7 @@ function updatePickup(dt){
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
-   else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;bombFlash=.6;}
+   else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;bombFlash=3;}
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenLeft=boostSeconds();gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
@@ -289,7 +289,7 @@ function step(dt){
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=arrowSpeed*dt;
   const hit=arrowContact(s);
   if(hit||s.tip<-45){
-   reels.push({gold:s.gold,base:s.base,x:s.x,top:Math.max(s.tip,0),age:0});shots.splice(j,1);
+   reels.push({gold:s.gold,base:s.base,x:s.x,top:hit?.stop??Math.max(s.tip,0),age:0});shots.splice(j,1);
    if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit)hitBrick(hit.i);
   }
  }

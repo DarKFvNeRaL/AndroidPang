@@ -2,7 +2,7 @@
 // Kika, the harbor dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. She has no collision with hero, birds or loot.
 let pup=null,pupWait=0;
-const chompDuration=2;
+const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
 const kikaReach=()=>reboundHeight[0]+sizes[0];
@@ -25,19 +25,23 @@ function advanceDog(dt){
  pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();pup.age+=dt;
  // One active-time clock for the grounded snap or the airborne pounce controls
  // both the visible recoil and eligibility for another bite.
- pup.bite=Math.max(0,pup.bite-dt);if(pup.bite>1e-9)return;
+ const span=balls.length>=15?1:chompDuration;
+ // A split or pop can cross the threshold mid-chomp. Change playback speed
+ // without skipping a pose, and use that same clock for bite eligibility.
+ if(pup.bite>0&&pup.biteSpan&&pup.biteSpan!==span)pup.bite*=span/pup.biteSpan;
+ pup.biteSpan=span;pup.bite=Math.max(0,pup.bite-dt);if(pup.bite>1e-9)return;
  const prey=reachable||nearest;
  const d=(prey?prey.x:clamp(player.x-24,15,W-15))-pup.x;
  if(Math.abs(d)>2)pup.dir=Math.sign(d);const dx=Math.sign(d)*Math.min(Math.abs(d),dt*162);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
- const lift=reachable?Math.max(0,ground-reachable.y-27):0;
+ const lift=reachable?Math.max(0,ground-reachable.y-biteHeight):0;
  // Start farther out for higher prey: roughly three units of horizontal
  // travel per unit of rise, plus the nine units the muzzle reaches forward.
- const inRange=reachable&&(lift>0?Math.abs(reachable.x-pup.x)<=9+Math.max(56,3.2*lift):Math.abs(reachable.x-(pup.x+pup.dir*7))<=12);
+ const inRange=reachable&&(lift>0?Math.abs(reachable.x-pup.x)<=9+Math.max(56,3.2*(ground-reachable.y-27)):Math.abs(reachable.x-(pup.x+pup.dir*7))<=12);
  if(inRange){
    pup.launchX=pup.x;
    if(lift>0)pup.x+=pup.dir*Math.max(0,Math.abs(reachable.x-pup.x)-9);
 
-   pup.biteX=reachable.x;pup.biteY=reachable.y;pup.biteColor=visibleBallColor(reachable);pup.bite=chompDuration;
+   pup.biteX=reachable.x;pup.biteY=reachable.y;pup.biteColor=visibleBallColor(reachable);pup.bite=span;
    pop(balls.indexOf(reachable),false,true);
  }
 }
@@ -55,11 +59,11 @@ function clearDogPose(t){
    sitTime:t-duration};
 }
 const chompHead=document.getElementById('pup-chomp'),bracedBody=document.getElementById('pup-braced');
-const dogUnit=1.10*46/360;
+const dogUnit=1.10**2*46/360;
 function chompLift(elapsed){
  // Airborne catches meet the same jaw snap at its apex. Low prey keeps
  // the original planted bite. One parabola, no extra collision or score.
- const height=Math.max(0,ground-pup.biteY-27),t=clamp(elapsed/.46,0,1);
+ const height=Math.max(0,ground-pup.biteY-biteHeight),t=clamp(elapsed/.46,0,1);
  return height*4*t*(1-t);
 }
 // Keep the snap at the apex, even on a longer flight. Only stretch the
@@ -103,7 +107,7 @@ function drawDog(){if(!pup||!pupAtlas.naturalWidth)return;
  // still fits the existing five-second celebration and never delays gameplay.
  const clear=mode==='clear',remaining=pup.bite-(clear?cheerTime:0);
  if(remaining>1e-9&&bracedBody.naturalWidth&&chompHead.naturalWidth){
-   const elapsed=pouncePoseTime(chompDuration-remaining),lift=chompLift(elapsed),x=pounceX(elapsed);drawGroundShade(x,lift,11,2,.55);drawChomp(elapsed,lift,x);return;
+   const elapsed=pouncePoseTime(chompDuration*(1-remaining/(pup.biteSpan||chompDuration))),lift=chompLift(elapsed),x=pounceX(elapsed);drawGroundShade(x,lift,11,2,.55);drawChomp(elapsed,lift,x);return;
  }
  const approach=clear&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const sitting=approach&&approach.sitTime>=0&&sitAtlas.naturalWidth;

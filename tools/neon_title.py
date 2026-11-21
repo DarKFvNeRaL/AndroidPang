@@ -24,11 +24,11 @@ def bake(words,colors,join_last=False,compact=False):
   # A fine internal groove carries a pale neon filament around the glossy face.
   dist=distance_transform_edt(np.asarray(mask)>128);face+=np.exp(-((dist-4)/1.65)**2)[:,:,None]*112
   im=Image.fromarray(face.clip(0,255).astype('uint8'));im.putalpha(mask);canvas.alpha_composite(im);x+=box[2]-box[0]+(0 if join_last and word==words[1] else gap)
- name=''.join(words) if compact else words[0]+'-'+''.join(words[1:])
+ name=''.join(words).rstrip('!') if compact else words[0]+'-'+''.join(words[1:])
  canvas.save(root/('neon-'+name.lower()+'.webp'),lossless=True)
 
 arcade_colors=[(255,194,12),(247,52,28),(29,105,247)]
 bake(['GAME','OV','ER'],arcade_colors,join_last=True)
 bake(['GAME','PAU','SED'],arcade_colors,join_last=True)
 bake(['STAGE','CLE','AR'],arcade_colors,join_last=True)
-bake(['B','OO','OM'],arcade_colors,join_last=True,compact=True)
+bake(['B','OO','OM!!'],arcade_colors,join_last=True,compact=True)
