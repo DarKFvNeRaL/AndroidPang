@@ -55,7 +55,9 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
         t=j/(len(tail)-1);point[1]-=sit*(6.9+5*t);point[0]+=sit*t*(2+1.5*(1-cos(wag)));point[2]+=sit*t*5.7*sin(wag)
     # Kika's brush tail: a full middle, fine tip and overlapping feathering
     # following the same wag path in run, sit and braced poses.
-    plume=[1.05,1.48,1.72,1.43,.76,.10]
+    # Runtime draws the dog 10% larger: preserve the original brush length and girth.
+    tail=[tail[0]+(p-tail[0])/1.10 for p in tail]
+    plume=np.array([1.05,1.48,1.72,1.43,.76,.10])/1.10
     for j in range(len(plume)-1):
         a,b=tail[j:j+2];tube(a,b,plume[j],plume[j+1])
         t=.58;c=a+(b-a)*t;fringe=(1-(j+t)/(len(plume)-1))*.55+.45
@@ -152,6 +154,8 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
             tip[keep]=along/(len(tail)-1)
         brush=np.clip((-X-7)*.6,0,1)*np.clip((7-near)*.8,0,1)
         coat+=brush[:,None]*(grain[:,None]*[14,11,7]+tip[:,None]*[34,27,14])
+        charcoal=np.clip((tip-.71)*9+grain*.19,0,1)*brush
+        coat+=(np.array([31,28,29])+grain[:,None]*3-coat)*charcoal[:,None]
     bib=np.clip((X-4.28)*.76,0,1)*np.clip(1-abs(Y-.42)/3.2,0,1)
     coat+=bib[:,None]*[42,56,65]; toes=(Y<-8.65)&(X>2.8);coat[toes]+=[25,28,27]
     loc=(q-origin)@basis/head_scale;fx,fy,fz=loc.T;labels=field(q,True)

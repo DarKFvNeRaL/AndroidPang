@@ -10,6 +10,10 @@ rgb=np.array(Image.open(root/'art/harbor-dog/title-sculpt.png').convert('RGB'),f
 r,g,b=rgb.transpose(2,0,1); spill=g-np.maximum(r,b)
 alpha=np.clip((36-spill)/34,0,1)
 rgb[:,:,1]=np.minimum(g,np.maximum(r,b)+2)
+# Dye the last tuft in source space so its charcoal guard hairs wag with it.
+Y,X=np.indices(alpha.shape);u=X/alpha.shape[1];v=Y/alpha.shape[0]
+edge=np.clip((.809-u)*84+np.sin(v*550)*.22,0,1)*np.clip((.715-v)*80,0,1)*np.clip((u-.70)*90,0,1)
+rgb+=(rgb*.22+np.array([4,5,7])-rgb)*edge[:,:,None]
 dog=Image.fromarray(np.dstack([rgb,255*alpha]).astype('uint8')).resize((S,S),Image.Resampling.LANCZOS)
 # Warp the keyed portrait rather than translating the whole dog: paws stay
 # planted, ears tilt with the head and wag amplitude grows toward the tail tip.
@@ -17,6 +21,10 @@ frames=[]
 for i in range(64):
     t=math.tau*i/64
     def inverse(x,y):
+        # Enlarge the body around the tail root and planted paws. Keep the
+        # exposed brush unscaled, blending only at the root.
+        tail_weight=np.clip((x/S-.678)/.05,0,1)*np.clip((y/S-.55)/.05,0,1)
+        k=1+.10*(1-tail_weight);x=.69*S+(x-.69*S)/k;y=.94*S+(y-.94*S)/k
         u,v=x/S,y/S
         head=np.clip((.49-v)/.16,0,1)*np.clip((.72-u)/.16,0,1)
         tail=np.clip((u-.685)/.085,0,1)*np.clip((v-.46)/.10,0,1)

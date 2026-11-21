@@ -231,7 +231,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     }
     if(action===4){ // Shift weight toward Kika, then stroke from crown to ear.
       const stroke=(1-wave)*.5;
-      if(i){pose(el,[8.3,23.4,2],1);pose(wr,[9+t*(3.1+2.6*stroke),18+t*(4.6-2.2*stroke),3.2],1);}
+      if(i){pose(el,[8.3,23.4,2],1);pose(wr,[9+t*(3.1+2.6*stroke),18+t*(6.4-2.2*stroke),3.2],1);}
       else{pose(el,[-6,24,.4],1);pose(wr,[-5.4,19,2],1);}
       wr.c=1;wr.s=0;
     }
@@ -268,7 +268,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     const shade=.68+.35*Math.max(0,Math.sign(nz)*(-.4*nx+.75*ny+.52*nz)/(Math.hypot(nx,ny,nz)||1));
     for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light,jammed&&tex===heroPaint[0]?dirtyFace:tex);
   }
-  const d=Math.max(1,Math.round(scale*.27));
+  const d=Math.max(1,Math.round(scale*.53));
   for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
     const o=4*n;rgba[o]=energized?65:36;rgba[o+1]=energized?175:32;rgba[o+2]=energized?255:55;rgba[o+3]=255;
@@ -352,12 +352,12 @@ if(typeof Worker!=='undefined'){
 }
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet){
   if(busy)return;
-  const s=3*Math.min(4,Math.max(1,Math.ceil(1.2*canvas.height/H)));
+  const s=3*Math.min(6,Math.max(2,Math.ceil(1.55*canvas.height/H)));
   const active=mode==='playing'||mode==='paused';
   const transfer=active&&player.climb?.transfer;
   const action=pet?4:transfer?3:active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
-  if(pet){turn=clamp((pet.sitTime+.28)/.55,0,1);phase=Math.round(Math.max(0,pet.sitTime)*12)%16/2;kick=0;moving=false;}
-  else if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
+  if(pet){turn=clamp((pet.sitTime+.28)/.55,0,1);phase=Math.round(Math.max(0,pet.sitTime)*48)%64/8;kick=0;moving=false;}
+  else if(action){turn=kick=0;phase=transfer?Math.round((transfer.down?1-transfer.t:transfer.t)*12)/3:action===2?player.dy*.025:player.phase;moving=true;}
   const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const jammed=shotLock>0;const key=[stage,action,jammed,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
@@ -387,6 +387,6 @@ function drawPlayerShadow(){
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0,pet=null){
   requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet);
   if(!heroSampleHeight)return;
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(bodySource,x-22.8,player.feet-57.6,45.6,60);ctx.restore();
 }

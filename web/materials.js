@@ -32,7 +32,7 @@ function sunSpot() {
   g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
 }
 // A display-only override: children still inherit the original palette.
-function visibleBallColor(b){return greenLeft>0?auraBallColor:b.c;}
+function visibleBallColor(b){return !b.k||bombIn>0?0:greenLeft>0?auraBallColor:b.c;}
 // Two synchronized soft flashes; balls stay visible and green throughout.
 function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;}
 function drawBall(b,warning) {
@@ -42,7 +42,7 @@ function drawBall(b,warning) {
   if(ballArt.naturalWidth)ctx.drawImage(ballTile(color),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
   else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
   ctx.globalAlpha=1;
-  if(warning>0){ctx.save();ctx.globalAlpha=.55*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
+  if(warning>0&&b.k&&bombIn<=0){ctx.save();ctx.globalAlpha=.55*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
   const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
   ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
@@ -72,7 +72,7 @@ function shadowLevels(f,draw){
 }
 const shadeMips=[penumbra];
 for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(shadeMips[shadeMips.length-1],0,0,n,n);shadeMips.push(tile);}
-function drawGroundShade(x,height,rx,ry,opacity){
+function drawGroundShade(x,height,rx,ry,opacity){if(lowGraphics)return;
  const f=shadowFraction(height),cx=x+groundSlope(x)*height,cy=ground+1+4*f;
  ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();
 }

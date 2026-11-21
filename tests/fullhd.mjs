@@ -40,9 +40,9 @@ try {
     }}finally{Math.random=random;loadStage();}
     const old=drawPlayer;let pose;drawPlayer=(...args)=>{pose=args;};
     try{player.moving=true;player.turn=1;draw();}finally{drawPlayer=old;}
-    if(!pose||pose[2]||pose[3]||pose[4]||pose[5])throw Error('animated low setting hero');
+    if(!pose||!pose[2]||!pose[3])throw Error('static low setting hero');
     balls=[newBall(80,100,3,1,2)];pop(0);burst(80,100,'#fff');
-    if(pops.length||bits.length||labels.length||balls.length!==2)throw Error('low setting split effects');
+    if(!pops.length||!bits.length||!labels.length||balls.length!==2)throw Error('low setting split effects');
     loadStage();
   });
   await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.uncheck('#option-fps');await p.click('#options-done');await p.click('#primary');
@@ -239,7 +239,7 @@ try {
   });
   await p.evaluate(()=>{
     for(stage=0;stage<10;stage++){
-      loadStage();if(bricks.length!==[6,6,6,12,12,12,18,18,18,24][stage])throw Error('brick multiplier');
+      loadStage();for(let j=0;j<balls.length;j+=4){const batch=balls.slice(j,j+4);if(new Set(batch.map(b=>b.c)).size!==batch.length)throw Error('repeated palette before cycle');}if(bricks.length!==[6,6,6,12,12,12,18,18,18,24][stage])throw Error('brick multiplier');
       const layout=()=>JSON.stringify(bricks.map(({wood,...geometry})=>geometry));const before=layout();buildBricks();if(layout()!==before)throw Error('random brick layout');
       if(nextGull!==10)throw Error('gull delay');gullTime=nextGull-.005;advanceGulls(.01);
       if(!gulls.length||Math.abs(gulls[0].dx)<76+5*stage)throw Error('gull speed floor');
@@ -377,9 +377,11 @@ try {
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||pup.bite!==2||pup.biteY!==ground-56)throw Error('grounded midair tiny bite');
+      pup.x=100;pup.dir=1;pup.bite=0;balls=[newBall(135,ground-55,0,0,0)];advanceDog(.001);
+      if(pup.bite!==2||pup.x-pup.launchX<20||chompLift(.23)<=0)throw Error('expected forward pounce');
       // Even in Low and on a final bite, the feet stay fixed and the head grows from a fixed pivot.
       const oldLow=lowGraphics,paint=ctx.drawImage;try{
-        for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
+        for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;pup.launchX=pup.x;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
           let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
           if(!body||Math.abs(body.f-(ground-chompLift(.22)))>1e-4||Math.abs(body.a)!==1||!head||Math.abs(head.f-(body.f-161*dogUnit))>1e-4||(height===12?body.f!==ground:body.f>=ground))throw Error('neck or paws moved');
           const scale=Math.hypot(head.a,head.b),lip=head.transformPoint({x:57*dogUnit,y:26*dogUnit});
@@ -410,7 +412,7 @@ try {
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
     for(const [roll,expected] of [[.0499,true],[.05,false]])if([...planDrops(0,[{k:3}],()=>roll).values()].includes('green')!==expected)throw Error('green drop threshold');
-    balls=[newBall(player.x,ground-10,0,0,0)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();const duration=greenLeft;if(duration<2||duration>5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls[0].c!==0)throw Error('green must protect blue shield');
+    balls=[newBall(player.x,ground-10,0,0,0),newBall(player.x,ground-18,2,0,1)];dropBoost('green',player.x,ground-12);shield=true;step(1/120);draw();const duration=greenLeft;if(duration<2||duration>5||!shield||visibleBallColor(balls[0])!==auraBallColor||balls.length!==1||balls[0].k!==2)throw Error('green tiny contact / shield');
     setMode('paused');step(1);if(greenLeft!==duration)throw Error('paused green timer');setMode('playing');
     balls=[newBall(30,80,2,0,0)];for(let n=0;n<601;n++)step(1/120);if(greenLeft>0||visibleBallColor(balls[0])!==balls[0].c)throw Error('green did not expire');
     time=30.001;resetDog();step(.01);if(!pup||balls[0].k!==2)throw Error('no rescue without tiny prey');
@@ -445,6 +447,9 @@ try {
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale<=1||end.scale!==1.55||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
+    const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;clearStage();pup={x:player.x,bite:0};clearStage();
+      if(heard.filter(k=>k==='goodkika').length!==1||!sampleBank.goodkika||sampleBank.start)throw Error('conditional spoken praise or coin');
+    }finally{sfx=say;}
     const petPixels=phase=>render(1,1,phase,false,0,3,false,1,0,false,[255,245,220],4).body.slice();
     if(!change(petPixels(2),petPixels(6))||!change(petPixels(2),render(1,0,0,false,0,3,false,1,0,false,[255,245,220]).body))throw Error('missing pet stroke / solo salute');
     const text=ctx.fillText,companion=pup,lines=[];try{
@@ -493,7 +498,9 @@ try {
       const catchBox=kind=>{dropBoost(kind,player.x,ground-18);updatePickup(0);};
       for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
       for(const y of [ground-snackRadius,ground-heroHeight/2]){snacks=[{x:player.x,y,kind:3}];collectSnacks();}
-      if(cues.join()!=='yeah,alright,reload,blast,fart,fart')throw Error('wrong pickup cues');
+      for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
+      if(shotLock||balls.some(b=>visibleBallColor(b)!==0))throw Error('aura jam / bomb color');
+      if(cues.join()!=='yeah,alright,reload,blast')throw Error('wrong pickup cues');
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
       advanceBomb(.75);setMode('paused');step(1);if(bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
       advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==250)throw Error('first wave');
@@ -612,10 +619,11 @@ try {
     await p.evaluate(async()=>{setMode('paused');lives=5;time=135;updateHUD(true);await document.fonts.ready;
       if(!document.fonts.check('16px QuayCircuit','0123456789'))throw Error('missing circuit digits');
       const labels=Array.from(document.querySelectorAll('.circuit-bank .stat>span'),n=>n.textContent);
+      if(!$('pause').closest('.circuit-status')||$('stage').textContent!==two(stage+1))throw Error('stage or integrated pause');
       if(labels.join()!=='SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
       for(const visible of [false,true]){
         fpsBadge.hidden=!visible;
-        const boxes=[...document.querySelectorAll('.circuit-bank, .hud-actions, #fps-counter:not([hidden])')].map(n=>n.getBoundingClientRect());
+        const boxes=[...document.querySelectorAll('.circuit-bank, #fps-counter:not([hidden])')].map(n=>n.getBoundingClientRect());
         if(boxes.some((r,i)=>r.left<0||r.right>innerWidth+.5||boxes.slice(i+1).some(b=>Math.min(r.right,b.right)-Math.max(r.left,b.left)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)))throw Error('HUD overflow or overlap');
       }fpsBadge.hidden=!showFPS;
     });

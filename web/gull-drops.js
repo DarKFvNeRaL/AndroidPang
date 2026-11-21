@@ -18,12 +18,13 @@ function moveSnacks(dt){
 }
 function resolveSnack(i,shot){
  const [p]=snacks.splice(i,1),poop=p.kind===3,value=poop?(shot?1000:0):75;
+ if(!shot&&poop&&greenLeft)return;
  if(value)points(value);else shotLock=2;
- if(!lowGraphics){labels.push({x:p.x,y:p.y-snackRadius,t:.85,text:value?'+'+value:'JAMMED'});if(shot)snackBreaks.push({x:p.x,y:p.y,k:p.kind,t:0,spin:Math.random()*Math.PI*2});}
+ if(value)labels.push({x:p.x,y:p.y-snackRadius,t:.85,text:'+'+value});if(shot)snackBreaks.push({x:p.x,y:p.y,k:p.kind,t:0,spin:Math.random()*Math.PI*2});
  sfx(shot?'balloon':poop?'fart':'crunch');
 }
 function collectSnacks(){for(let i=snacks.length-1;i>=0;i--){const p=snacks[i];if(Math.abs(p.x-player.x)<=9+snackRadius&&p.y+snackRadius>=player.feet-heroHeight&&p.y-snackRadius<=player.feet)resolveSnack(i,false);}}
-function drawSnacks(){if(!snackArt.naturalWidth)return;for(const p of snacks){ctx.save();ctx.translate(p.x,p.y);if(!lowGraphics&&p.y<ground-snackRadius)ctx.rotate(.16*Math.sin(p.age*6));ctx.drawImage(snackArt,p.kind*128,0,128,128,-9,-9,18,18);ctx.restore();}}
+function drawSnacks(){if(!snackArt.naturalWidth)return;for(const p of snacks){ctx.save();ctx.translate(p.x,p.y);if(p.y<ground-snackRadius)ctx.rotate(.16*Math.sin(p.age*6));ctx.drawImage(snackArt,p.kind*128,0,128,128,-9,-9,18,18);ctx.restore();}}
 
 // Material-specific cut surfaces: citrus pulp/rind, a pale berry core,
 // crescent peel and sticky brown clumps. Draw the detail once, not per hit.

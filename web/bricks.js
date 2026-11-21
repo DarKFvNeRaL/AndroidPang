@@ -109,7 +109,7 @@ function bounceOnBricks(b){
  }
 }
 function hitBrick(i){const p=bricks[i];if(p.large)return;
- bricks.splice(i,1);points(50);if(!lowGraphics){labels.push({x:p.u*W,y:p.y,t:.65,text:'+50'});
+ bricks.splice(i,1);points(50);{labels.push({x:p.u*W,y:p.y,t:.65,text:'+50'});
    // Shatter the actual brick face into two courses of tumbling masonry.
    const w=brickWidth(p);for(let n=0;n<8;n++){const col=n%4,row=n>>2;
      rubble.push({x:p.u*W+(col-1.5)*w/4,y:p.y+(row-.5)*3,t:0,col,row,wood:p.wood,w:w/4,dx:(col-1.5)*(17+Math.random()*12),dy:-30-Math.random()*50,spin:(col-1.4)*6});}

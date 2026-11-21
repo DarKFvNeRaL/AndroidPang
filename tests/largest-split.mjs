@@ -17,7 +17,7 @@ try{for(const low of [false,true]){
    try{const before=performance.now();pop(0);draw();const cpuMs=performance.now()-before;
      return {hadCue,hadCrate,saves,cpuMs,score,best,children:balls.map(b=>b.k),drop:pickups[0]?.kind,pops:pops.length,played:lastCue.has('balloon')};
    }finally{Storage.prototype.setItem=set;}
- });console.log({low,...result});assert.deepEqual(result.children,[2,2]);assert.equal(result.drop,'shield');assert.equal(result.pops,low?0:1);assert.equal(result.score,80);assert.equal(result.best,80);assert.ok(result.played);
+ });console.log({low,...result});assert.deepEqual(result.children,[2,2]);assert.equal(result.drop,'shield');assert.equal(result.pops,1);assert.equal(result.score,80);assert.equal(result.best,80);assert.ok(result.played);
  if(!process.env.BASELINE){assert.ok(result.hadCue&&result.hadCrate);assert.equal(result.saves,0);}
  await p.waitForFunction(()=>localStorage.getItem('pop-panic-best')==='80');await p.close();
 }}finally{await browser.close();}

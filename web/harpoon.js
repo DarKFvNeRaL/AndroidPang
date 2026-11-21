@@ -57,8 +57,8 @@ function cable(x,top,age,alpha,base,gold){
   ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(gold?goldStrip:ropeStrip,0,Math.floor(age*170)%wirePeriod,wireWidth,length*4,x-5,top,10,length);ctx.restore();
 }
 function drawHarpoon(s){
-  const age=lowGraphics?0:s.age;
+  const age=s.age;
   cable(s.x,Math.max(0,s.tip+11),age,1,s.base,s.gold);
   if(s.tip>=-18)ctx.drawImage(arrowFrames[Math.floor(age*26)%24],s.x-7,s.tip-10,14,28);
 }
-function drawReel(r){if(lowGraphics){cable(r.x,r.top,0,.55,r.base,r.gold);return;}const f=Math.min(1,r.age/reelTime);cable(r.x,r.top+(r.base-r.top)*f*f,r.age,1-f,r.base,r.gold);}
+function drawReel(r){const f=Math.min(1,r.age/reelTime);cable(r.x,r.top+(r.base-r.top)*f*f,r.age,1-f,r.base,r.gold);}
