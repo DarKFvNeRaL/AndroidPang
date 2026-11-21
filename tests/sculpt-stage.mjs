@@ -19,7 +19,17 @@ try{
   await p.waitForFunction(()=>{joinStageMusic();return music!==window.oldDeck&&!music.paused&&music.currentTime>1;},null,{polling:40,timeout:12000});
  }
  await p.evaluate(()=>{setMode('clear');cheerTime=3;syncMusic();});assert.equal(await p.evaluate(()=>trackKey==='clear'&&!joining&&standby.paused),true);
+ // Feed the real large-deck transfer path in both directions; the pose
+ // samples the same normalized choreography in reverse on descent.
+ const mantle=await p.evaluate(()=>{
+  const saved=Sculpt.render,seen=[];Sculpt.render=(k,o)=>{if(k==='hero'&&o.arm==='hatch')seen.push(o.mount);return saved(k,o);};
+  try{setMode('playing');pup=null;const deck=bricks.find(b=>b.large);for(const down of [false,true]){
+    const c={deck,side:down?-1:1,transfer:{down,t:0,rise:transferRise,deckX:deck.u*W}};player.climb=c;
+    for(let i=0;i<3;i++){moveTransfer(c,transferTime/4);draw();}
+  }}finally{player.climb=null;player.feet=ground;Sculpt.render=saved;setMode('clear');cheerTime=4;}
+  return seen;
+ });assert.deepEqual(mantle,[.25,.5,.75,.75,.5,.25]);
  const poses=await p.evaluate(()=>{const seen=[];const render=Sculpt.render;Sculpt.render=(k,o)=>{const img=render(k,o);if(!img)throw Error('missing live '+k);seen.push([k,o.arm]);return img;};
   pup=null;draw();pup={x:player.x+60,t:0,age:4,dir:-1,bite:0,bark:0};draw();pup=null;setMode('playing');player.moving=true;player.climb={side:1};draw();Sculpt.render=render;return seen;});
- for(const arm of ['peace','pet','climb'])assert.ok(poses.some(([k,a])=>k==='hero'&&a===arm));assert.ok(poses.some(([k])=>k==='kika'));const cells=await p.evaluate(()=>{lowGraphics=true;player.climb=null;setMode('clear');cheerTime=4;const rows=[];const raw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(src,sx,sy,...args){if(src.id==='hero-poses'){const w=src.naturalWidth/12;rows.push(Math.floor((sy/w*12+sx/w)/8));}return raw.call(this,src,sx,sy,...args);};try{pup=null;draw();pup={x:player.x+60,t:0,age:4,dir:-1,bite:0,bark:0};draw();}finally{CanvasRenderingContext2D.prototype.drawImage=raw;}return rows;});assert.deepEqual(cells,[9,11]);assert.deepEqual(errors,[]);console.log('PASS: harbor clocks, green/gold contact, two overlapping music joins, clear and stair sculpt poses');
+ for(const arm of ['peace','pet','climb'])assert.ok(poses.some(([k,a])=>k==='hero'&&a===arm));assert.ok(poses.some(([k])=>k==='kika'));const cells=await p.evaluate(()=>{lowGraphics=true;player.climb=null;setMode('clear');cheerTime=4;const rows=[];const raw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(src,sx,sy,...args){if(src.id==='hero-poses'){const w=src.naturalWidth/12;rows.push(Math.floor((sy/w*12+sx/w)/8));}return raw.call(this,src,sx,sy,...args);};try{pup=null;draw();pup={x:player.x+60,t:0,age:4,dir:-1,bite:0,bark:0};draw();}finally{CanvasRenderingContext2D.prototype.drawImage=raw;}return rows;});assert.deepEqual(cells.filter((row,i)=>row!==cells[i-1]),[9,11]);assert.deepEqual(errors,[]);console.log('PASS: harbor clocks, green/gold contact, two overlapping music joins, clear and stair sculpt poses');
 }finally{await b.close();}

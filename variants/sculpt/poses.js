@@ -2,6 +2,8 @@
 // The very same pose definitions feed the live renderer and the offline Low atlas.
 const sculptTau=2*Math.PI, sculptBeat=(t,n=8)=>((Math.round(t*n/sculptTau)%n)+n)%n;
 function heroSculptPose(turn,phase,move,boots=false){return {yaw:-.66-turn*2.36,phase,move:+move,pose:turn,boots};}
+function hatchPose(o,t){const ease=t*t*(3-2*t);Object.assign(o,{mount:t,arm:'hatch',climb:1,move:1,yaw:-Math.PI+ease*1.30,phase:Math.PI*t});return o;}
+const petYaw=-1.12;
 function kikaSculptPose(o){return {yaw:-1.24+1.08*o.turn,phase:o.phase,move:o.move,run:o.run,pose:o.sit,secondary:o.gape,aim:o.aim*.68,jump:o.jump,longCatch:o.longCatch,tail:o.time*5.6,sky:o.sky,light:o.light*o.dir};}
 const sculptFrames={hero:272,kika:88};
 function bakedSculptPose(k,i){const f=i%8,phase=sculptTau*f/8,t=f/7,row=Math.floor(i/8);
@@ -10,10 +12,10 @@ function bakedSculptPose(k,i){const f=i%8,phase=sculptTau*f/8,t=f/7,row=Math.flo
   const pose=row%14,o=heroSculptPose(0,phase,pose===1,row>=14);
   if(pose===1)o.yaw=-1.14;
   if(pose>=2&&pose<=5){o.pose=(pose-1)/4;o.yaw=-.66-2.36*o.pose;}
-  if(pose===6||pose===7){o.yaw=-Math.PI;o.move=1;o.climb=1;o.arm='climb';if(pose===7)o.phase=t*Math.PI;}
+  if(pose===6||pose===7){o.yaw=-Math.PI;o.move=1;o.climb=1;o.arm='climb';if(pose===7)hatchPose(o,t);}
   if(pose===8){o.yaw=-.4;o.fall=1;o.arm='fall';}
-  if(pose===9||pose===10){o.yaw=.12;o.arm=pose===9?'peace':'pet';o.amount=t;}
-  if(pose===11){o.yaw=.12;o.arm='pet';o.amount=1;}
+  if(pose===9||pose===10){o.yaw=.12;o.arm=pose===9?'peace':'pet';o.amount=t;if(pose===10)o.yaw=petYaw;}
+  if(pose===11){o.yaw=petYaw;o.arm='pet';o.amount=1;}
   if(pose===12){o.yaw=.12;o.move=1;}
   if(pose===13){o.yaw=.12;}
   return o;

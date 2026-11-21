@@ -17,7 +17,7 @@ try {
  const index=join(dir,'index.html');writeFileSync(index,html);const page=await browser.newPage();await page.goto(pathToFileURL(index).href);
  for(const actor of ['hero','kika']){
   const image=await page.evaluate(k=>{
-   const tile=144,c=document.createElement('canvas');c.width=12*tile;c.height=tile*Math.ceil(sculptFrames[k]/12);
+   const tile=k==='hero'?176:144,c=document.createElement('canvas');c.width=12*tile;c.height=tile*Math.ceil(sculptFrames[k]/12);
    const g=c.getContext('2d');for(let i=0;i<sculptFrames[k];i++){
     const src=Sculpt.render(k,bakedSculptPose(k,i));if(!src)throw Error('Cannot render '+k);
     g.drawImage(src,(i%12)*tile,Math.floor(i/12)*tile,tile,tile);

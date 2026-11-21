@@ -2,7 +2,7 @@
 // Only included by --sculpt-test. One small depth buffer for both mobile LODs.
 const SculptLOD = {};
 const Sculpt = (() => {
- const tile=document.createElement('canvas');tile.width=224;tile.height=224;
+ const tile=document.createElement('canvas');tile.width=512;tile.height=512;
  let gl,attempted=false,program;const uniforms={},meshes={};
  const vs=`attribute vec3 point,normal;attribute vec2 uv;
  uniform vec4 motion,pose,extra,action;uniform mediump float dog;uniform float yaw;varying mediump vec2 st;varying mediump vec3 N,P;
@@ -27,20 +27,37 @@ const Sculpt = (() => {
  float leg=1.-smoothstep(-.09,-.025,point.y),shin=1.-smoothstep(-.28,-.217,point.y),foot=1.-smoothstep(-.413,-.381,point.y);
  float cycle=fract(phase/6.283185+side*.5),sw=clamp((cycle-.57)/.43,0.,1.),arc=sin(sw*3.14159);
  float stride=cycle<.57?1.-2.*cycle/.57:-cos(sw*3.14159);
- float reach=stride*.11*move,toeLift=arc*arc*.068*move,down=.356-.026*move-toeLift;
+ // Weight passes onto the planted side; the pelvis lifts at midstance
+ // and drops as the other heel accepts weight. Feed that into the leg solve.
+ float walk=move*(1.-extra.y)*(1.-action.z),load=cos(phase*2.-.42);
+ float rootY=(-.018-.012*load)*walk;
+ float reach=stride*.14*move,toeLift=arc*arc*.068*move,down=.356+rootY-toeLift;
  float l=clamp(length(vec2(down,reach)),.07,.358),bend=acos(clamp((l*l-.20*.20-.16*.16)/(.064),-1.,1.));
  float thigh=-atan(reach,down)-atan(.16*sin(bend),.20+.16*cos(bend));
  thigh*=move;bend*=move;
  thigh=mix(thigh,-.36-.44*sin(phase+side*3.14159),extra.y);bend=mix(bend,.68+.44*sin(phase+side*3.14159),extra.y);
  thigh=mix(thigh,(side-.55)*.95,action.z);bend=mix(bend,.55+.19*side,action.z);
+ float mantle=action.x,top=action.y,press=sin(top*3.14159);
+ float lead=sin(3.14159*clamp((top-side*.28)/.72,0.,1.));
+ thigh=mix(thigh,-.44*(1.-top)-1.15*lead,mantle);bend=mix(bend,.64*(1.-top)+1.47*lead,mantle);
  // Bring the wide bind stance underneath the hips and toe both boots forward.
  float align=(side-.5)*.64*foot;vec2 pivot=vec2(mix(-.182,.145,side),offset);
  p.xz=rot(align)*(p.xz-pivot)+pivot;n.xz=rot(align)*n.xz;
  p.x-=(side-.5)*.18*leg*(1.-smoothstep(-.41,-.07,point.y));
  float roll=-(thigh+bend)+move*(arc*.17-.05*stride);
  p.yz=ankle+rot(foot*roll)*(p.yz-ankle);p.yz=knee+rot(shin*bend)*(p.yz-knee);p.yz=hip+rot(leg*thigh)*(p.yz-hip);n.yz=rot(foot*roll+shin*bend+leg*thigh)*n.yz;
- float twist=sin(phase-.22)*move*(1.-pose.x);float upper=smoothstep(-.04,.16,point.y);float counter=twist*mix(-.07,.125,upper)*(1.-.55*smoothstep(.25,.36,point.y));p.xz=rot(counter)*p.xz;n.xz=rot(counter)*n.xz;
- p.y+=.5-move*(.019+.006*cos(2.*phase))+twist*.048*upper*point.x;
+ float hipW=smoothstep(-.40,-.08,point.y),upper=smoothstep(-.035,.22,point.y),head=smoothstep(.25,.36,point.y);
+ float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
+ float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
+ p.xz=rot(counter*hipW)*p.xz;n.xz=rot(counter*hipW)*n.xz;
+ float bank=rollHip*hipW*(1.-1.45*upper);vec2 belt=vec2(-.025,-.045);
+ p.xy=belt+rot(bank)*(p.xy-belt);n.xy=rot(bank)*n.xy;p.x+=.027*shift*hipW*(1.-.42*head);
+ // Push over the planted palms, then unload the trailing leg through the hatch.
+ float lean=mantle*press*.33*smoothstep(-.16,.18,point.y);
+ p.yz=rot(lean)*p.yz;n.yz=rot(lean)*n.yz;p.y+=.5+rootY-.047*mantle*press;
+ // Separate the crown's original tapered locks without scaling the face.
+ vec3 delta=point-vec3(-.056,.377,-.025);float lock=smoothstep(.058,.14,length(delta))*smoothstep(.324,.395,point.y);
+ p.xyz+=delta*vec3(.25,.48,.19)*lock;
  // Lift the carried launcher and its supporting arms together during a shot.
  float arm=(1.-smoothstep(.28,.32,point.y))*smoothstep(.025,.12,point.y)*max(smoothstep(.052,.092,point.z),smoothstep(.105,.175,abs(point.x)));
  float lift=pose.x*arm*.98;p.xy=rot(lift)*(p.xy-vec2(-.10,.69))+vec2(-.10,.69);n.xy=rot(lift)*n.xy;
@@ -90,10 +107,15 @@ const Sculpt = (() => {
   function link(a,b,w,d,color){const delta=b.map((v,i)=>v-a[i]),len=Math.hypot(...delta),v=delta.map(x=>x/len),l=Math.hypot(v[0],v[1])||1,u=[v[1]/l,-v[0]/l,0],z=[-u[1]*v[2],u[0]*v[2],u[1]*v[0]-u[0]*v[1]],h=len*.5+w*.36;
    const mat=(a,b,c)=>[...u.map(x=>x*a),...v.map(x=>x*b),...z.map(x=>x*c)];gl.uniformMatrix3fv(g.shape,false,mat(w,h,d));gl.uniformMatrix3fv(g.norm,false,mat(1/w,1/h,1/d));gl.uniform3fv(g.midpoint,a.map((v,i)=>(v+b[i])/2));gl.uniform3fv(g.tint,color);gl.drawElements(gl.TRIANGLES,g.count,gl.UNSIGNED_SHORT,0);}
   const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),red=[.72,.13,.19],cuff=[.43,.084,.13],skin=[.97,.70,.46],glove=[.14,.17,.23],t=o.amount??1,wave=Math.sin(o.phase),pet=o.arm==='pet',peace=o.arm==='peace';
-  const both=o.arm==='climb'||o.arm==='fall';for(const side of both?[1,-1]:[1]){
+  const both=o.arm==='climb'||o.arm==='fall'||o.arm==='hatch';for(const side of both?[1,-1]:[1]){
   const beat=side*wave,fall=o.arm==='fall',sh=[side*.109-.025,.21,-.008];
-  const el=lerp([.145,.106,-.032],pet?[.147,.049,.038]:peace?[.195,.143,.023]:fall?[.193,.18+.043*beat,.034]:[.166,.185+.055*beat,.018],t);
-  const wr=lerp([.135,.203,.094],pet?[.204+.023*wave,-.079+.008*wave,.087]:peace?[.178,.295,.106]:fall?[.248,.22+.073*beat,.075]:[.102,.282+.083*beat,.108],t);
+  const el=lerp([.145,.106,-.032],pet?[.149,.126,.061]:peace?[.195,.143,.023]:fall?[.193,.18+.043*beat,.034]:[.166,.185+.055*beat,.018],t);
+  const wr=lerp([.135,.203,.094],pet?[.210+.023*wave,.096+.010*wave,.171]:peace?[.178,.295,.106]:fall?[.248,.22+.073*beat,.075]:[.102,.282+.083*beat,.108],t);
+  if(o.arm==='hatch'){
+   const q=o.mount,press=Math.sin(Math.PI*q),release=Math.max(0,(q-.62)/.38);
+   el.splice(0,3,.17+.034*press,.16-.142*press,.075*press);
+   wr.splice(0,3,.121+.043*press,.14-.22*Math.min(1,q/.62)+.245*release,.14-.09*release);
+  }
   if(both){el[0]=el[0]*side-.025;wr[0]=wr[0]*side-.025;}
   link(sh,el,.055,.053,red);const mid=lerp(el,wr,.58);link(el,mid,.048,.044,red);link(lerp(el,wr,.48),mid,.046,.046,cuff);link(mid,wr,.027,.029,skin);
   const end=[wr[0]+(pet?.036:.008),wr[1]+(pet?-.012:.032),wr[2]+.010];link(wr,end,.028,.022,glove);
@@ -102,7 +124,7 @@ const Sculpt = (() => {
  }
  function render(k,o){try{if(!attempted)init();if(!program||gl.isContextLost())return null;const m=meshes[k]||(meshes[k]=mesh(k));if(!m)return null;
  gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.vertexAttribPointer(0,3,gl.SHORT,true,16,0);gl.vertexAttribPointer(1,3,gl.SHORT,true,16,6);gl.vertexAttribPointer(2,2,gl.SHORT,true,16,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
- m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,0,0);gl.uniform4f(uniforms.action,0,0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
+ m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,0,0);gl.uniform4f(uniforms.action,+(o.mount!=null),o.mount||0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);const side=o.samples||tile.width;gl.viewport(0,tile.height-side,side,side);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile.height-side,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
  }catch(e){program=null;console.warn('Sculpt renderer; using baked poses',e);return null;}}
  return {render,unavailable:()=>attempted&&(!program||gl.isContextLost())};
 })();
