@@ -23,7 +23,7 @@ def sample(im,u,v):
 
 def mirror(x):return 1-np.abs(x%2-1)
 
-def frame(i, sit=0., wag=0.):
+def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
     bite=i>=32;ph=i*pi/16;chomp=sin(pi*(i-32)/15) if bite else 0
     gait=0.32 if bite else 1;bob=.45*cos(ph*2)*gait*(1-sit)
     # Smooth-union distance field: the knees, chest, neck and tail flow into
@@ -58,6 +58,7 @@ def frame(i, sit=0., wag=0.):
     # Forward, up and cheek axes rotate together about the top of the neck.
     # The nose follows the skull during a bite; the lower jaw hinges separately.
     yaw=.92+.06*sin(ph)*gait;pitch=-.25+.045*sin(ph)*gait-.40*chomp
+    if bite_layer: yaw=.30;pitch=.08
     fwd=V(cos(pitch)*cos(yaw),sin(pitch),cos(pitch)*sin(yaw));side=V(-sin(yaw),0,cos(yaw));vert=np.cross(side,fwd)
     basis=np.array([fwd,vert,side]).T;origin=neck+V(.24,.37,.04);head_scale=1.16
     # (local centre, radii, material, smooth union radius). Ears are two
@@ -75,6 +76,23 @@ def frame(i, sit=0., wag=0.):
                       ((-1.00,3.24-fold*.75,sign*(2.04+fold)),(.66,.55-fold*.3,.91),'tip',.18),
                       ((2.64,.88,sign*1.53),(.90,.84,.47),'socket',.19),
                       ((2.78,.91,sign*1.65),(.81,.74,.44),'eye',.025)])
+    if bite_layer=='head':
+        # A hinged, toothy cartoon grin; the lower gum, tongue and lower
+        # teeth travel with the jaw, not with the tip of the nose.
+        parts=[p for p in parts if p[2]!='jaw'];ell.clear();tubes.clear()
+        def lower(pos):
+            x,y,z=pos;cx,cy=1.65,-.65;a=-.12-.86*gape
+            return (cx+(x-cx)*cos(a)-(y-cy)*sin(a),cy+(x-cx)*sin(a)+(y-cy)*cos(a),z)
+        for j in range(8):
+            x=2+j*.52
+            parts.extend([(lower((x,-1.36,0)),(.82,.49,1.06),'jaw',.24),
+                          (lower((x,-1.02,0)),(.74,.28,.89),'tongue',.12)])
+        for sign in [-1,1]:
+            for j in range(5):
+                x=3.0+.53*j
+                parts.extend([((x,-1.39,sign*.81),(.28,.56 if j==4 else .35,.26),'ivory',.03),
+                              (lower((x+.12,-.90,sign*.78)),(.25,.34,.23),'ivory',.03)])
+    if bite_layer=='body':parts=[]
     parts=[(np.array(c),np.array(r),mat,k) for c,r,mat,k in parts]
     def field(p,materials=False):
         d=np.full(len(p),60.);k=.78
@@ -85,6 +103,8 @@ def frame(i, sit=0., wag=0.):
             d=np.minimum(d,b)-np.maximum(k-np.abs(d-b),0)**2/(4*k)
         # Evaluate fine features only in a conservative head bounding box.
         mask=(p[:,0]>origin[0]-5)&(p[:,0]<origin[0]+8)&(p[:,1]>origin[1]-5)&(p[:,1]<origin[1]+6)&(np.abs(p[:,2])<8)
+        if bite_layer=='body':
+            return np.zeros(len(p),int) if materials else d
         outside=p[~mask]-origin-V(1,0,0);d[~mask]=np.minimum(d[~mask],np.maximum(.5,np.sqrt((outside*outside).sum(1))-7.6))
         local=(p[mask]-origin)@basis/head_scale;dh=d[mask];which=np.zeros(len(dh),int)
         for idx,(c,r,mat,k) in enumerate(parts,1):
@@ -139,6 +159,10 @@ def frame(i, sit=0., wag=0.):
     catchlight=eyes*np.exp(-((ex-.12)/.17)**2-((ey-.32)/.17)**2);coat+=catchlight[:,None]*[160,155,143]
     coat[nose]=sample(leather,(.5-fz*.46)[nose],(.46-(fy+.46)*.70)[nose])*1.35+[12,10,9]
     nostril=nose*np.exp(-((abs(fz)-.57)/.22)**2-((fy+.48)/.13)**2)*np.clip(nl[:,0],0,1);coat*=1-.76*nostril[:,None]
+    if bite_layer=='head':
+        skin=~(eyes|nose|ids_for('socket')|ids_for('ivory')|ids_for('tongue'))
+        coat[skin]=coat[skin]*[.52,1.20,.42]+[12,22,4]
+        coat[ids_for('ivory')]=[255,245,207];coat[ids_for('tongue')]=[219,78,95]
     lam=np.maximum(0,n@sun);lit=coat*(.65+.43*lam)[:,None]+(n@half).clip(0,1)[:,None]**25*(5+30*(eyes|nose)[:,None])
     # Soft cel-shaded contour echoes the reference's ink without tracing
     # polygons or flattening the glossy eyes and nose.
@@ -157,5 +181,17 @@ if __name__=='__main__':
             atlas.paste(im.crop(bounds),(i%cols*w,i//cols*h))
         atlas.save(ROOT/'web/assets'/name,lossless=True)
     import sys
+    if '--chomp-only' in sys.argv:
+        # Fixed registration across bites: original master origin (180,281)
+        # is at the paws, (229,133) at the neck. No full-frame canvas copies
+        # or runtime mesh work when an airborne ball is eaten.
+        out=Image.new('RGBA',(4*144,2*144))
+        for i in range(8):
+            head=frame(32,bite_layer='head',gape=i/7);box=(181,62,325,206)
+            l,t,r,b=head.getbbox();assert l>=box[0] and t>=box[1] and r<=box[2] and b<=box[3],head.getbbox()
+            out.paste(head.crop(box),(i%4*144,i//4*144))
+        out.save(ROOT/'web/assets/dog-chomp.webp',lossless=True)
+        frame(32,bite_layer='body').crop((28,30,316,306)).save(ROOT/'web/assets/dog-braced.webp',lossless=True)
+        sys.exit()
     if '--sit-only' not in sys.argv:bake('harbor-dog.webp',48,8,frame)
     bake('dog-sit.webp',24,8,lambda i:frame(0,min(1,(i+1)/8),max(0,i-8)*pi/8))

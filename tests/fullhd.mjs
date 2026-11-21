@@ -324,9 +324,16 @@ try {
       if(auraWarning(1.01)||auraWarning(0)||auraWarning(.75)<.99||auraWarning(.5)>.001||auraWarning(.25)<.99)throw Error('aura warning timing');
       stage=5;time=40;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
-      if(balls.length!==1||balls[0].k!==1||!pup||score!==before+250)throw Error('dog ate wrong ball or score');const visitor=pup;balls.push(newBall(pup.x,ground-8,0,1,0));advanceDog(2.999);if(balls.length!==2)throw Error('dog ate again before 3s');advanceDog(.001);if(balls.length!==1)throw Error('dog cooldown did not expire');advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
+      if(balls.length!==1||balls[0].k!==1||!pup||score!==before+250)throw Error('dog ate wrong ball or score');const visitor=pup;balls.push(newBall(pup.x,ground-8,0,1,0));advanceDog(1.999);if(balls.length!==2||pup.bite<=0)throw Error('dog ate again before 2s');advanceDog(.001);if(balls.length!==1)throw Error('dog cooldown did not expire');advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
-      if(balls.length!==1||balls[0].k!==1||pup.lift<25)throw Error('midair tiny bite');
+      if(balls.length!==1||balls[0].k!==1||pup.bite!==2||pup.biteY!==ground-56)throw Error('grounded midair tiny bite');
+      // Even in Low and on a final bite, the feet stay fixed and only the head doubles.
+      const oldLow=lowGraphics,paint=ctx.drawImage;try{
+        for(const low of [false,true]){lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
+          let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
+          if(body?.f!==ground||Math.abs(body.a)!==1||!head||Math.abs(Math.hypot(head.a,head.b)-2)>1e-6||head.f>=ground-25)throw Error('missing grounded double-head final chomp');
+        }
+      }finally{ctx.drawImage=paint;lowGraphics=oldLow;mode='playing';cheerTime=0;}
     }finally{Math.random=rng;stage=0;loadStage();}
   });
   await p.evaluate(()=>{

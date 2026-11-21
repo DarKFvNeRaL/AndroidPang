@@ -199,7 +199,7 @@ function fire(){
 }
 function burst(x,y,c,n=12){if(lowGraphics)return;for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
-function pop(i,pulse=false){const b=balls[i];if(!lowGraphics)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!pulse){if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
+function pop(i,pulse=false,eaten=false){const b=balls[i];if(!lowGraphics&&!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=[250,170,120,80][b.k];if(!pulse){if(!lowGraphics)labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
  if(kind)dropBoost(kind,b.x,b.y);
  balls.splice(i,1);
