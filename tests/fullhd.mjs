@@ -20,7 +20,12 @@ try {
   for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
   assert.equal(await p.evaluate(()=>heroSampleHeight),0);
   await p.click('#options');assert.equal(await p.isChecked('#option-fps'),false);await p.check('#option-fps');await p.check('#option-low');await p.uncheck('#option-sound');
+  const knobs=['brightness','saturation','contrast'];
+  for(const [i,k] of knobs.entries()){assert.equal(await p.inputValue('#picture-'+k),'50');await p.locator('#picture-'+k).fill(String(25+i*25));}
+  assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'brightness(0.75) saturate(1) contrast(1.25)');
   await p.reload();await p.click('#options');assert.equal(await p.isChecked('#option-low'),true);assert.equal(await p.isChecked('#option-fps'),true);assert.equal(await p.isChecked('#option-sound'),false);
+  for(const [i,k] of knobs.entries()){assert.equal(await p.inputValue('#picture-'+k),String(25+i*25));await p.locator('#picture-'+k).fill('50');}
+  assert.equal(await p.evaluate(()=>$('cabinet').style.filter),'none');
   await p.click('#options-done');await p.click('#primary');
   await p.evaluate(()=>{
     if(mode!=='world')throw Error('missing Earth briefing');requestAdvance();worldTime=0;advanceWorld(5);if(mode!=='world')throw Error('briefing ended early');advanceWorld(1);
@@ -197,6 +202,7 @@ try {
     if(Math.abs(player.x-163.2)>.001)throw Error('expected 123.2 unboosted');
     dropPlan=new Map([[1,'speed']]);balls=[newBall(player.x,ground-12,1,0,0)];pop(0);draw();
     if(!bootsIcon.naturalWidth||pickups.length!==1||pickups[0].kind!=='speed')throw Error('missing speed drop');
+    balls=[newBall(30,80,0,0,0)]; // Keep the pickup/speed check independent of damage from the split.
     step(1/120);if(!speedBoots||pickups.length)throw Error('boots not collected');
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
     if(Math.abs(player.x-317.2)>.001)throw Error('expected 154 boosted');
@@ -454,6 +460,17 @@ try {
     beginStage();if($('message').textContent||getComputedStyle($('message')).display!=='none')throw Error('countdown hint visible');
   });
   await p.evaluate(()=>{
+    stage=1;loadStage();drawStructureShadows();const cache=structureShade;
+    if(!stairDecks.length||!cache.tile.getContext('2d').getImageData(0,0,cache.tile.width,cache.tile.height).data.some((a,i)=>i%4===3&&a>0))throw Error('empty structure shadow');
+    drawStructureShadows();if(cache!==structureShade)throw Error('rebuilt static shadow');bricks.splice(bricks.findIndex(b=>!b.large),1);drawStructureShadows();if(cache===structureShade)throw Error('stale brick shadow');
+    stage=0;loadStage();setMode('playing');bricks=[];lives=3;speedBoots=true;shield=true;invul=0;
+    const incoming=()=>newBall(player.x,player.feet-20,2,0,0);balls=[incoming()];step(.001);
+    if(lives!==3||!speedBoots||shield)throw Error('shield must save boots');invul=0;balls=[incoming()];step(.001);
+    if(lives!==2||speedBoots||!heartTime)throw Error('unshielded hit must take boots and life');
+    const move=ctx.translate,centers=[];try{ctx.translate=(x,y)=>centers.push([x,y]);heartTime=heartDuration-.86;drawLostHeart();}finally{ctx.translate=move;}
+    if(centers.length!==2||centers.some(([x,y])=>Math.abs(x-W/2)>.001||Math.abs(y-H/2)>.001))throw Error('broken heart failed to reach center');
+    greenLeft=2;invul=0;speedBoots=shield=true;setTwinArrows(true);balls=[incoming()];gulls=[{x:player.x,y:ground-15,age:0,dx:1,vy:0,base:ground-15,phase:0,contacts:new Set()}];
+    snacks=[{x:player.x,y:ground-10,kind:3,age:0,vy:0}];step(.001);if(lives!==2||!speedBoots||!shield||!twinArrows||shotLock||gullSlow)throw Error('invincible loadout or debuff');
     for(const shielded of [false,true])for(const tier of [0,1,2,3]){
       stage=0;loadStage();setMode('playing');bricks=[];lives=3;shield=shielded;invul=0;balls=[newBall(player.x,ground-25,tier,-1,1,100)];const old=score;dropPlan.clear();
       step(.001);if(lives!==(shielded?3:2)||shield||popCount!==1||score<old+[250,170,120,80][tier])throw Error('impact cost or pop');

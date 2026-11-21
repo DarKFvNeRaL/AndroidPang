@@ -52,6 +52,18 @@ for(const k of ['fx','music']){
  toggle.onchange=()=>{bus.enabled=toggle.checked;save('pop-panic-'+k+'-enabled',bus.enabled?'on':'off');syncAudio();};
  slider.oninput=()=>{bus.level=Number(slider.value);out.value=bus.level+'%';save('pop-panic-'+k+'-level',bus.level);syncAudio();};
 }
+// Apply one composite adjustment to the cabinet; the native settings dialog
+// stays legible even at the extremes. The neutral midpoint uses no filter.
+const picture={};
+function applyPicture(){const {brightness:b,saturation:s,contrast:c}=picture;
+ $('cabinet').style.filter=b===50&&s===50&&c===50?'none':`brightness(${.5+b/100}) saturate(${s/50}) contrast(${.5+c/100})`;
+}
+for(const k of ['brightness','saturation','contrast']){
+ const key='pop-panic-picture-'+k,slider=$('picture-'+k),out=$(k+'-percent'),n=Number(saved(key,50));
+ picture[k]=Number.isFinite(n)?clamp(Math.round(n),0,100):50;slider.value=picture[k];out.value=picture[k]+'%';
+ slider.oninput=()=>{picture[k]=Number(slider.value);out.value=slider.value+'%';applyPicture();save(key,slider.value);};
+}
+applyPicture();
 function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100*(mode==='paused'?.6*(key==='music'?10**(-2/20):1):1):0;}
 function sfx(key){playSample(key);}
 function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
@@ -309,7 +321,7 @@ function step(dt){
    if(shield){
      shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;breakY=player.feet;
      sfx('hurt');
-   }else{lives--;heartX=player.x;heartY=player.feet;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
+   }else{speedBoots=false;lives--;heartX=player.x;heartY=player.feet;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
    if(!lives){cryTime=0;setMode('knockout');return}invul=2.15;}
    if(!balls.length)clearStage();
  }
@@ -324,7 +336,7 @@ function clearStage(){
 function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  drawHarborLife();
  if(mode==='ready')return;
- if(!lowGraphics)for(const b of balls)drawBallShadow(b);
+ if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);}
  if(!lowGraphics){if(lives>0||mode==='knockout')drawPlayerShadow();
  drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
  drawBricks();drawRubble();for(const r of reels)drawReel(r);

@@ -1,6 +1,7 @@
 """Bake the reference dog's shaded body and articulated head in a single lit distance field.
 Pillow + NumPy; source cutouts exclude people, backgrounds and screenshot UI.
 """
+from dog_ink import outlined
 from pathlib import Path
 from math import sin,cos,pi
 import numpy as np
@@ -201,7 +202,7 @@ if __name__=='__main__':
         for i in range(count):
             im=render(i);bounds=(4,30,4+w,30+h);l,t,r,b=im.getbbox()
             assert l>=bounds[0] and t>=bounds[1] and r<=bounds[2] and b<=bounds[3],(i,im.getbbox())
-            atlas.paste(im.crop(bounds),(i%cols*w,i//cols*h))
+            atlas.paste(outlined(im.crop(bounds)),(i%cols*w,i//cols*h))
         atlas.save(ROOT/'web/assets'/name,lossless=True)
     import sys
     if '--chomp-only' in sys.argv:
@@ -212,9 +213,9 @@ if __name__=='__main__':
         for i in range(8):
             head=frame(32,bite_layer='head',gape=i/7);box=(181,62,325,206)
             l,t,r,b=head.getbbox();assert l>=box[0] and t>=box[1] and r<=box[2] and b<=box[3],head.getbbox()
-            out.paste(head.crop(box),(i%4*144,i//4*144))
+            out.paste(outlined(head.crop(box)),(i%4*144,i//4*144))
         out.save(ROOT/'web/assets/dog-chomp.webp',lossless=True)
-        frame(32,bite_layer='body').crop((4,30,316,306)).save(ROOT/'web/assets/dog-braced.webp',lossless=True)
+        outlined(frame(32,bite_layer='body').crop((4,30,316,306))).save(ROOT/'web/assets/dog-braced.webp',lossless=True)
         sys.exit()
     if '--sit-only' not in sys.argv:bake('harbor-dog.webp',48,8,frame)
     bake('dog-sit.webp',24,8,lambda i:frame(0,min(1,(i+1)/8),max(0,i-8)*pi/8))

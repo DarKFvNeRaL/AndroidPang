@@ -46,14 +46,15 @@ function drawHeroEvent(){
  drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,greenLeft>0?2:shield?1:0,victory,hurt,pet);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
 }
-// Anchor the lost life at the impact point, not at the moving player.
+// Launch from the saved impact point. Arrive at center before splitting.
 const heartDuration=2;
 let heartTime=0,heartY=0,heartX=0,lifeGrace=false;
 const heartHalf=new Path2D('M0 -2 C-4 -9 -11 -5 -8 1 Q-6 5 0 9 L-1.4 4 L.8 1 L-1 -1 Z');
 const otherHalf=new Path2D('M0 -2 C4 -9 11 -5 8 1 Q6 5 0 9 L-1.4 4 L.8 1 L-1 -1 Z');
 function drawLostHeart(){if(!heartTime)return;
  const age=heartDuration-heartTime,rise=Math.min(1,age/.86),split=Math.max(0,(age-.86)/1.14);
- for(const side of [-1,1]){ctx.save();ctx.translate(heartX+side*split*12,heartY-26-32*easeOut(rise)-12*split+20*split*split);ctx.rotate(side*split*.64);ctx.scale(.78,.78);
+ const t=rise*rise*(3-2*rise),cx=heartX+(W/2-heartX)*t,cy=(heartY-26)*(1-t)+H/2*t-20*Math.sin(Math.PI*rise);
+ for(const side of [-1,1]){ctx.save();ctx.translate(cx+side*split*12,cy-12*split+20*split*split);ctx.rotate(side*split*.64);ctx.scale(.78+.48*t,.78+.48*t);
  ctx.globalAlpha=Math.min(1,heartTime*2.4);ctx.fillStyle='#ff4560';ctx.strokeStyle='#702738';ctx.lineWidth=1.15;
  const shape=side<0?heartHalf:otherHalf;ctx.fill(shape);ctx.stroke(shape);ctx.fillStyle='#ffd6bf';ctx.beginPath();ctx.ellipse(side*5,-3,1.8,.85,side*.4,0,7);ctx.fill();ctx.restore();}
 }

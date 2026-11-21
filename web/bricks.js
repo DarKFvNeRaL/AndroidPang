@@ -103,7 +103,34 @@ const stairRail=surface(96,1600);
      g.fillStyle='#daf0e8';g.fillRect(x+5,y+2,4,3);g.fillStyle='#484b41';g.fillRect(x+5,y+5,5,2);}
  }
 }
-function drawStairs(){for(const p of stairDecks){const h=ground-p.y;for(const s of [-1,1])ctx.drawImage(stairRail,0,0,96,h*4,edgeOf(p,s)-8,p.y,16,h);}}
+// Bake the rear edges, round rung highlights, and stage skylight into one
+// sprite. The transparent space between the rails stays transparent.
+let railStage=-1,litRail;
+function ladderMaterial(){if(railStage===stage)return litRail;railStage=stage;
+ litRail=surface(96,1600);const g=litRail.getContext('2d');
+ for(let z=5;z>0;z--)g.drawImage(stairRail,z,z*1.45,90,1600);
+ g.globalCompositeOperation='source-atop';g.fillStyle='#332220bd';g.fillRect(0,0,96,1600);
+ g.globalCompositeOperation='source-over';g.drawImage(stairRail,0,0,90,1600);
+ g.globalCompositeOperation='source-atop';const lamp=g.createLinearGradient(0,0,96,0),u=stages[stage].light[0];
+ lamp.addColorStop(0,'#281b3599');lamp.addColorStop(u,stages[stage].sky+'82');lamp.addColorStop(1,'#47312255');g.fillStyle=lamp;g.fillRect(0,0,96,1600);
+ for(let y=16;y<1600;y+=38){g.fillStyle='#32243899';g.fillRect(17,y,4,9);g.fillRect(68,y,5,9);g.fillStyle='#fff1ab';g.fillRect(26,y+1,36,1.7);}
+ return litRail;
+}
+function drawStairs(){for(const p of stairDecks){const h=ground-p.y;for(const s of [-1,1])ctx.drawImage(ladderMaterial(),0,0,96,h*4,edgeOf(p,s)-8,p.y,16,h);}}
+// Static geometry projects onto a narrow strip of quay. Rebuild only when
+// the stage, viewport, or surviving brick set changes, never per actor.
+let structureShade=null;
+function drawStructureShadows(){if(!bricks.length)return;
+ if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
+   const k=Math.min(3,4096/W),tile=surface(Math.ceil(W*k),Math.ceil(36*k)),g=tile.getContext('2d');g.scale(k,k);
+   for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
+     if(p.hasLadders)for(const side of [-1,1]){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail),.081,rail,2);
+       g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
+       for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
+     g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
+   }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
+ }ctx.drawImage(structureShade.tile,0,ground-1,W,36);
+}
 // Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
 // find the closest safe starting point rather than deleting a brick.
 function clearSpawn(b){
@@ -157,16 +184,36 @@ const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
  if(large)for(const x of [5,w/2,w-11]){g.fillStyle='#394752';g.fillRect(x,1,7,21);g.fillStyle='#d1c9b8';g.fillRect(x+2,4,2,2);g.fillRect(x+2,15,2,2);}
  return c;
 }));
+// Orthographic material shader: the front, top and end grain have distinct
+// normals. Bake once per material/width/segment; hatch pieces rotate with
+// their own top and end faces instead of opening a hole in the collision box.
+let prismStage=-1,prismWidth=0;const prisms=new Map();
+function prism(p,w,start=0,end=1){
+ if(stage!==prismStage||W!==prismWidth){prisms.clear();prismStage=stage;prismWidth=W;}
+ const key=[+p.large,p.wood,w,start,end].join('/');if(prisms.has(key))return prisms.get(key);
+ const front=masonry[p.wood??0][+p.large],h=5.95,d=p.large?3.0:2.25,r=p.large?2.7:2.1,k=4;
+ const tile=surface(Math.ceil((w+d)*k),Math.ceil((h+r)*k)),g=tile.getContext('2d');g.scale(k,k);g.translate(0,r);
+ const srcX=front.width*start,srcW=front.width*(end-start),light=stages[stage],sun=light.light[0];
+ // Reproject the front texture across the top: mortar lines and steel bands
+ // follow the bevel rather than ending at the silhouette.
+ g.save();g.transform(1,0,-d/r,1,0,0);g.drawImage(front,srcX,0,srcW,front.height,0,-r,w,r);
+ g.fillStyle=light.sky+(p.large?'65':'70');g.fillRect(0,-r,w,r);g.restore();
+ const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#713527');side.addColorStop(1,p.large?'#4c3b33':'#be6744');
+ g.fillStyle=side;g.beginPath();g.moveTo(w,0);g.lineTo(w+d,-r);g.lineTo(w+d,h-r);g.lineTo(w,h);g.fill();
+ g.drawImage(front,srcX,0,srcW,front.height,0,0,w,h);
+ const band=g.createLinearGradient(0,0,w,0);band.addColorStop(0,'#150f2425');band.addColorStop(sun,light.sky+'27');band.addColorStop(1,'#21132135');g.fillStyle=band;g.fillRect(0,0,w,h);
+ g.fillStyle=light.sky+'c9';g.fillRect(0,0,w,.38);g.fillStyle='#1914228a';g.fillRect(0,h-.55,w,.55);
+ const mat={tile,w:tile.width/k,h:tile.height/k,r};prisms.set(key,mat);return mat;
+}
+function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
 function drawBricks(){drawStairs();for(const p of bricks){
- const w=brickWidth(p),tile=masonry[p.wood??0][+p.large],x=p.u*W-w/2,y=p.y-brickHalf,h=5.95;
- const climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
- if(!transfer){ctx.drawImage(tile,x,y,w,h);continue;}
- // A hinged end section briefly lifts for the hero, then sits flush with the
- // same reinforced face. This is artwork, not a change to ball/arrow physics.
- const side=climb.side,span=2*ladderHalf,cut=span/w*tile.width,hinge=x+(side>0?w:0);
- const rest=side>0?0:cut;ctx.drawImage(tile,rest,0,tile.width-cut,tile.height,x+(side>0?0:span),y,w-span,h);
- ctx.save();ctx.translate(hinge,y);ctx.rotate(side*1.22*Math.sin(Math.PI*transfer.t));
- ctx.drawImage(tile,side>0?tile.width-cut:0,0,cut,tile.height,side>0?-span:0,0,span,h);ctx.restore();
+ const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
+ if(!transfer){if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
+   const m=p.face;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);continue;}
+ const right=climb.side>0,span=2*ladderHalf,f=span/w;
+ paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);
+ ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.22*Math.sin(Math.PI*transfer.t));
+ paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);ctx.restore();
 }}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
