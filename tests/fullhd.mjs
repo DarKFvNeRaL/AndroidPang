@@ -32,12 +32,6 @@ try {
     for(const hz of [60,90,120]){
       nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
       if(frames!==120)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
-    }
-    for(const hz of [59.94,60]){
-      nextRender=0;for(let i=0;i<600;i++){
-        if(i===200)continue; // A missed vsync must not suppress the next viable one.
-        if(!renderDue(1000+i*1000/hz+.65*Math.sin(i*.93)))throw Error('jitter incorrectly skipped refresh');
-      }
     }nextRender=0;
     const random=Math.random;
     try{for(const [idx,c] of normalBallColors.entries()){
@@ -549,7 +543,6 @@ try {
     requestPose(1,0,1,true,0,false,0,0);const first=bodySource;
     requestPose(1,0,2,true,0,false,0,0);if(bodySource===first)throw Error('mutable pose cache');
     requestPose(1,0,1,true,0,false,0,0);if(bodySource!==first)throw Error('fallback pose cache miss');
-    requestPose(1,0,3,true,0,false,0,0);if(bodySource!==first)throw Error('equivalent swing rasterized twice');
   });
   await fallback.close();
 } finally {

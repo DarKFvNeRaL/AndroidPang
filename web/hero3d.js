@@ -129,23 +129,14 @@ for(const {smooth,ids} of facets){if(!smooth)continue;
   for(const i of ids){normals[i*3]+=nx/len;normals[i*3+1]+=ny/len;normals[i*3+2]+=nz/len;}
 }
 for(let i=0;i<normals.length;i+=3){const l=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;for(let k=0;k<3;k++)normals[i+k]/=l;}
-// Contiguous bind coordinates avoid chasing thousands of small vertex
-// arrays per pose. Keep doubles here; projected vertices still round at
-// exactly the same point as before. Head size is constant, not a pose input.
-const boneId=new Uint16Array(meshPoints.length),bindXYZ=new Float64Array(meshPoints.length*3);
-for(let i=0;i<meshPoints.length;i++){
- const [bone,x,y,z]=meshPoints[i],size=bone===heroModel.head?1.12:1;
- boneId[i]=bone;bindXYZ[3*i]=x*size;bindXYZ[3*i+1]=y*size;bindXYZ[3*i+2]=z*size;
-}
 const projected=new Float32Array(meshPoints.length*3);
-const flatPixel=new Uint8ClampedArray(4),flatWord=new Uint32Array(flatPixel.buffer);flatPixel[3]=255;
-let depthBuffer,rgba,words,resolved,mask,scale=0,bw,bh;
+let depthBuffer,rgba,resolved,mask,scale=0,bw,bh;
 function setHeroResolution(s){
   // Three samples per axis per displayed pixel at 1080p, not an enlarged
   // fixed raster. Only the hero's projected rectangle needs supersampling.
   if(s===scale)return;scale=s;bw=38*s;bh=50*s;
   resolved=new Uint8ClampedArray(bw*bh*4/9);mask=new Uint8ClampedArray(resolved.length);
-  rgba=new Uint8ClampedArray(bw*bh*4);words=new Uint32Array(rgba.buffer);depthBuffer=new Float32Array(bw*bh);
+  rgba=new Uint8ClampedArray(bw*bh*4);depthBuffer=new Float32Array(bw*bh);
 }
 function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
   const tu=texUV[i*2],tv=texUV[i*2+1],du=texUV[j*2]-tu,dv=texUV[j*2+1]-tv,eu=texUV[k*2]-tu,ev=texUV[k*2+1]-tv;
@@ -157,31 +148,15 @@ function rasterTri(i,j,k,r,g,b,si,sj,sk,light,tex){
   const iu=by/det,iv=-ay/det,dz1=v[j+2]-v[i+2],dz2=v[k+2]-v[i+2];
   const ds1=sj-si,ds2=sk-si, stepZ=iu*dz1+iv*dz2,stepS=iu*ds1+iv*ds2;
   const stepU=iu*du+iv*eu,stepV=iu*dv+iv*ev,lr=light[0]*.035,lg=light[1]*.035,lb=light[2]*.035;
-  const flat=!tex&&ds1===0&&ds2===0;
-  if(flat){flatPixel[0]=r*si+lr;flatPixel[1]=g*si+lg;flatPixel[2]=b*si+lb;}
-  const packed=flatWord[0];
   for(let sy=ymin;sy<=ymax;sy++){
     let u=((xmin+.5-x)*by-(sy+.5-y)*bx)/det,w=(ax*(sy+.5-y)-ay*(xmin+.5-x))/det;
     // Skip the empty ends of the bounding box. Each triangle covers one
     // contiguous span per row, with depth, paint and light linear along it.
     let sx=xmin;for(;sx<=xmax && (u<0||w<0||u+w>1);sx++,u+=iu,w+=iv){}
     let z=v[i+2]+u*dz1+w*dz2,sh=si+u*ds1+w*ds2,tx=tu+u*du+w*eu,ty=tv+u*dv+w*ev;
-    if(flat){
-      for(let n=sy*bw+sx;sx<=xmax&&u>=0&&w>=0&&u+w<=1;sx++,n++,u+=iu,w+=iv,z+=stepZ){
-        if(z>=depthBuffer[n]){depthBuffer[n]=z;words[n]=packed;}
-      }
-      continue;
-    }
-    if(!tex){
-      for(let n=sy*bw+sx;sx<=xmax&&u>=0&&w>=0&&u+w<=1;sx++,n++,u+=iu,w+=iv,z+=stepZ,sh+=stepS){
-        if(z<depthBuffer[n])continue;depthBuffer[n]=z;const o=n*4;
-        rgba[o]=r*sh+lr;rgba[o+1]=g*sh+lg;rgba[o+2]=b*sh+lb;rgba[o+3]=255;
-      }
-      continue;
-    }
     for(let n=sy*bw+sx;sx<=xmax&&u>=0&&w>=0&&u+w<=1;sx++,n++,u+=iu,w+=iv,z+=stepZ,sh+=stepS,tx+=stepU,ty+=stepV){
       if(z<depthBuffer[n])continue;depthBuffer[n]=z;
-      const px=3*((((ty+.5)|0)<<7)+((tx+.5)|0));r=tex[px];g=tex[px+1];b=tex[px+2];
+      if(tex){const px=3*((((ty+.5)|0)<<7)+((tx+.5)|0));r=tex[px];g=tex[px+1];b=tex[px+2];}
       const o=n*4;rgba[o]=r*sh+lr;rgba[o+1]=g*sh+lg;rgba[o+2]=b*sh+lb;rgba[o+3]=255;
     }
   }
@@ -248,11 +223,11 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     gun.x=-1.4;gun.y=22.2;gun.z=-5.15;gun.c=.93;gun.s=-.07;gun.lean=.39;
   }
   const cy=Math.cos(yaw),sy=Math.sin(yaw);
-  let minX=bw,maxX=0,minY=bh,maxY=0;
+  let minX=bw,maxX=0;
   for(let i=0;i<meshPoints.length;i++){
-    const idx=i*3,u=bindXYZ[idx],v=bindXYZ[idx+1],w=bindXYZ[idx+2],j=joints[boneId[i]],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
+    const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
     const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=48*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
-    minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);minY=Math.min(minY,projected[3*i+1]);maxY=Math.max(maxY,projected[3*i+1]);
+    minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);
     const n=i*3,nx=normals[n],ny=normals[n+1]*j.c-normals[n+2]*j.s,nz=normals[n+1]*j.s+normals[n+2]*j.c;
     diffuse[i]=.63+.46*Math.max(0,.48*facing*(nx*cy+nz*sy)+.68*ny+.55*(-nx*sy+nz*cy));
   }
@@ -260,18 +235,13 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   for(const {ids,color,smooth,tex,peace,shoe,stain} of facets){if(stain&&!jammed)continue;if(shoe&&shoe!==(boots?'boost':'normal'))continue;if(peace&&victory<.6)continue;const a=ids[0]*3,b=ids[1]*3,c=ids[2]*3,v=projected;
     const ux=(v[b]-v[a])/scale,uy=(v[a+1]-v[b+1])/scale,uz=v[b+2]-v[a+2];
     const vx=(v[c]-v[a])/scale,vy=(v[a+1]-v[c+1])/scale,vz=v[c+2]-v[a+2];
-    const nz=ux*vy-uy*vx;
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     if(smooth && nz*facing<=0)continue;
-    let shade=0;
-    if(!smooth){const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz;
-      shade=.68+.35*Math.max(0,Math.sign(nz)*(-.4*nx+.75*ny+.52*nz)/(Math.hypot(nx,ny,nz)||1));}
+    const shade=.68+.35*Math.max(0,Math.sign(nz)*(-.4*nx+.75*ny+.52*nz)/(Math.hypot(nx,ny,nz)||1));
     for(let i=2;i<ids.length;i++)rasterTri(ids[0],ids[i-1],ids[i],color[0],color[1],color[2],smooth?diffuse[ids[0]]:shade,smooth?diffuse[ids[i-1]]:shade,smooth?diffuse[ids[i]]:shade,light,jammed&&tex===heroPaint[0]?dirtyFace:tex);
   }
   const d=Math.max(1,Math.round(scale*.27));
-  // Only the projected pose and its outline can have nonempty samples.
-  const left=Math.max(0,3*Math.floor((minX-d)/3)),right=Math.min(bw,3*Math.ceil((maxX+d)/3));
-  const top=Math.max(0,3*Math.floor((minY-d)/3)),bottom=Math.min(bh,3*Math.ceil((maxY+d)/3));
-  for(let y=Math.max(d,top);y<Math.min(bh-d,bottom);y++)for(let n=y*bw+left,end=y*bw+right;n<end;n++)if(depthBuffer[n]===-Infinity &&
+  for(let n=bw*d;n<depthBuffer.length-bw*d;n++)if(depthBuffer[n]===-Infinity &&
     (depthBuffer[n-d]>-Infinity||depthBuffer[n+d]>-Infinity||depthBuffer[n-bw*d]>-Infinity||depthBuffer[n+bw*d]>-Infinity)){
     const o=4*n;rgba[o]=energized?65:36;rgba[o+1]=energized?175:32;rgba[o+2]=energized?255:55;rgba[o+3]=255;
   }
@@ -279,7 +249,8 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   // avoid GPU readbacks/mipmap generation on two changing canvases per pose.
   const out=resolved, silhouette=mask;
   out.fill(0);silhouette.fill(0);
-  for(let y=top;y<bottom;y+=3)for(let x=left,n=4*(y/3*(bw/3)+left/3);x<right;x+=3,n+=4){
+  const left=Math.max(0,3*Math.floor((minX-d)/3)),right=Math.min(bw,3*Math.ceil((maxX+d)/3));
+  for(let y=0;y<bh;y+=3)for(let x=left,n=4*(y/3*(bw/3)+left/3);x<right;x+=3,n+=4){
     let count=0,r=0,g=0,b=0;
     for(let dy=0;dy<3;dy++){let k=((y+dy)*bw+x)*4;for(let dx=0;dx<3;dx++,k+=4)if(rgba[k+3]){
       count++;r+=rgba[k];g+=rgba[k+1];b+=rgba[k+2];}}
@@ -357,12 +328,7 @@ function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch){
   const active=mode==='playing'||mode==='paused';
   const action=active&&player.climb&&(player.moving||!player.shotHold)?1:active&&player.falling?2:0;
   if(action){turn=kick=0;phase=lowGraphics?2:action===2?player.dy*.025:player.phase;moving=!lowGraphics;}
-  // Run and climb joints depend only on sin(phase). Opposite halves of
-  // the same swing produce the same pose; reuse it rather than evicting
-  // another bitmap. Falling uses both sine and cosine, so keep its full cycle.
-  let gait=(moving||action)?Math.round(phase*8)%64:0;
-  if(action!==2){if(gait>48)gait-=64;else if(gait>16)gait=32-gait;}
-  const args=[facing,Math.round(turn*48)/48,gait/8,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
+  const args=[facing,Math.round(turn*48)/48,moving||action?(Math.round(phase*8)%64)/8:0,moving,Math.round(kick*6)/6,s,energized,Math.round(victory*16)/16,Math.round(flinch*8)/8,speedBoots];
   const jammed=shotLock>0;const key=[stage,action,jammed,...args].join(':');if(key===poseKey)return;poseKey=key;args.push(channels(stages[stage].sky),action,jammed);
   const cached=poseCache.get(key);if(cached){poseCache.delete(key);poseCache.set(key,cached);selectPose(...cached);return;}
   if(heroWorker){busy=true;heroWorker.postMessage({args,key,cache:turn===0||turn===1});}

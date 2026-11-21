@@ -20,8 +20,6 @@ const surf=surface(480,18), sg=surf.getContext('2d');sg.strokeStyle='#d3fff5';sg
 for(let x=0,i=0;x<480;i++){
   const w=13+9*Math.sin(i*1.6),y=9+2*Math.sin(i*3);sg.beginPath();sg.moveTo(x,y);sg.quadraticCurveTo(x+w*.46,y-4,x+w,y-1);sg.stroke();x+=w+12+6*Math.cos(i);
 }
-// A repeating strip batches the same 480px crest art at its original scale.
-const surfPattern=surf.getContext('2d').createPattern(surf,'repeat-x');
 // The baked ray lookup follows the same panoramic crop as the painted sky.
 const reflectionArt=document.getElementById('water-reflections');
 const lightLayer=document.getElementById('water-light').getContext('2d');
@@ -52,8 +50,7 @@ function drawHarborLife(){
     const p=(t/(3.2+i*.6)+i*.37)%1;
     ctx.globalAlpha=.48*Math.sin(Math.PI*p)**2;
     const y=H*(.73+i*.032)+p*3;
-    const at=-170+22*p+i*27;
-    ctx.save();ctx.translate(at,y);ctx.scale(.5,.5);ctx.fillStyle=surfPattern;ctx.fillRect(0,0,(W-at)*2,18);ctx.restore();
+    for(let at=-170+22*p+i*27;at<W;at+=240)ctx.drawImage(surf,at,y,240,9);
   }
   // Reflect the moving sail silhouette, with a phase offset per wave band.
   ctx.save();ctx.translate(x,water+1);ctx.scale(.73,-.32);

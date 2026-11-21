@@ -45,26 +45,12 @@ function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon')
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
 let lowGraphics=saved('pop-panic-low','off')==='on';
 
-let nextRender=0,lastVsync=0,cadenceStart=0,cadenceSamples=0,fastVsyncs=0,followVsync=false;
+let nextRender=0;
 function renderDue(now){
- // rAF timestamps on a nominal 60 Hz WebView are not exact multiples of
- // 16.6667 ms. A slightly early vsync must not cost a whole refresh.
- const interval=1000/60,slack=1.5;
- if(!nextRender){nextRender=now;cadenceStart=now;cadenceSamples=fastVsyncs=0;followVsync=false;}
- else{
-   const delta=now-lastVsync;
-   if(delta<14){fastVsyncs++;if(fastVsyncs>2)followVsync=false;}
-   if(++cadenceSamples===24){
-     // At 60 Hz (or slower) paint every supplied vsync, including the one
-     // following a late callback. Only divide down a faster display clock.
-     followVsync=fastVsyncs<=2&&(now-cadenceStart)/24>=interval-.12;
-     cadenceStart=now;cadenceSamples=fastVsyncs=0;
-   }
- }
- lastVsync=now;
- if(followVsync){nextRender=now+interval;return true;}
- if(now+slack<nextRender)return false;
- nextRender+=interval*(1+Math.floor((now+slack-nextRender)/interval));return true;
+ const frameInterval=1000/60;
+ if(now+.01<nextRender)return false;
+ if(!nextRender||now-nextRender>frameInterval)nextRender=now;
+ nextRender+=frameInterval;return true;
 }
 const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
 let showFPS=saved('pop-panic-fps','off')==='on',fpsSince=null,fpsFrames=0;
@@ -188,7 +174,7 @@ function autoPause(){if(mode==='playing')setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// Bound fill rate to one Full HD buffer, rotating the limits in portrait.
  const landscape=r.width>=r.height;
- dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);const width=Math.round(r.width*dpr),height=Math.round(r.height*dpr);if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+ dpr=Math.min(devicePixelRatio||1,(landscape?1920:1080)/r.width,(landscape?1080:1920)/r.height);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 function fire(){
  // A shot retains its slot until its own rope finishes retracting.

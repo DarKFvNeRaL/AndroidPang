@@ -15,6 +15,14 @@ function cutTile(img,x,y,w,h){const c=surface(w,h);c.getContext('2d').drawImage(
 let tileStage=-1,ballTiles=[];
 function ballTile(c){if(tileStage!==stage){ballTiles=[];tileStage=stage;}
  return ballTiles[c]??=cutTile(ballArt,c*160,stage*160,160,160);}
+// Project the painted harbor sun onto a convex surface. The half-vector
+// between the sun and camera slides across the glass as the object moves.
+function sunNormal(x,y) {
+  const [lx,ly]=stages[stage].light;
+  const dx=lx-x/W, dy=ly-y/H, len=Math.hypot(dx,dy,.32);
+  const scale=1/Math.sqrt(2*len*(len+.32));
+  return [dx*scale,dy*scale];
+}
 const sunSpots = new Map();
 function sunSpot() {
   if (sunSpots.has(stage)) return sunSpots.get(stage);
@@ -36,10 +44,7 @@ function drawBall(b,warning) {
   ctx.globalAlpha=1;
   if(warning>0){ctx.save();ctx.globalAlpha=.55*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
-  // The projected half-vector, without allocating a normal for every ball.
-  const light=stages[stage].light,dx=light[0]-b.x/W,dy=light[1]-b.y/H;
-  const len=Math.sqrt(dx*dx+dy*dy+.32*.32),scale=1/Math.sqrt(2*len*(len+.32));
-  const nx=dx*scale,ny=dy*scale,r=b.r*.19;
+  const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
   ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
   // A little colored spill pools on the quay just before contact.
   const near = 1 - Math.min(1, Math.max(0,ground-b.y-b.r)/(2*b.r));
@@ -69,9 +74,7 @@ const shadeMips=[penumbra];
 for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(shadeMips[shadeMips.length-1],0,0,n,n);shadeMips.push(tile);}
 function drawGroundShade(x,height,rx,ry,opacity){
  const f=shadowFraction(height),cx=x+groundSlope(x)*height,cy=ground+1+4*f;
- const lod=f*4,i=lod|0,t=lod-i,old=ctx.globalAlpha;
- ctx.globalAlpha=opacity*(1-t);ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);
- if(t){ctx.globalAlpha=opacity*t;ctx.drawImage(shadeMips[i+1],cx-rx,cy-ry,2*rx,2*ry);}ctx.globalAlpha=old;
+ ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();
 }
 function drawBallShadow(b){
  const h=Math.max(0,ground-b.r-b.y),f=shadowFraction(h);

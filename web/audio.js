@@ -13,12 +13,6 @@ function sampleBuffer(ac,key){
  for(let i=0;i<out.length;i++){const n=raw.charCodeAt(i*2)+raw.charCodeAt(i*2+1)*256;out[i]=(n>=32768?n-65536:n)/32768;}
  sampleCache.set(key,buf);return buf;
 }
-// Decode the same full-rate clips, one per intro/countdown paint once audio is
-// unlocked. A first shot, split or pickup should not allocate and unpack PCM.
-const warmCues=['shot','balloon','hurt',...Object.keys(sampleBank).filter(k=>!['shot','balloon','hurt'].includes(k))];
-let warmCueIndex=0;
-function warmSound(){if(!mixer||!busLevel('fx')||warmCueIndex===warmCues.length)return false;
- sampleBuffer(mixer.ac,warmCues[warmCueIndex++]);return true;}
 function audioBus(){
  if(!window.AudioContext&&!window.webkitAudioContext)return null;
  if(!mixer){const ac=new (window.AudioContext||window.webkitAudioContext)(),comp=ac.createDynamicsCompressor(),gain=ac.createGain();

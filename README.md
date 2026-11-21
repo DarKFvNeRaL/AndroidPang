@@ -30,7 +30,7 @@ Run `python3 -m http.server 8000 --directory web` and open the local server. `we
 
 ## Checking frame pacing
 
-For comparable numbers run `tests/frame-pacing.mjs` with the same Chromium, `playwright-core`, machine and launch flags against both standalone HTML builds. Pass the HTML path on the command line. It samples 600 actual game paints in normal graphics after warmup, at 1920×1002 with the final stage layout, 24 balls, moving/shooting hero and shield. Compare p95/p99 paint intervals and the count above 25 ms, not just mean FPS. The separate `fullhd.mjs` suite checks the 60/90/120 Hz scheduler and jitter. Desktop timings are not a Galaxy S20 measurement; repeat sustained play on the phone with Show framerate enabled and Low graphics **off**.
+For comparable numbers run `tests/frame-pacing.mjs` with the same Chromium, `playwright-core`, machine and launch flags against both standalone HTML builds. Pass the HTML path on the command line. It samples 600 actual game paints in normal graphics after warmup, at 1920×1002 with the final stage layout, 24 balls, moving/shooting hero and shield. Compare p95/p99 paint intervals and the count above 25 ms, not just mean FPS. The separate `fullhd.mjs` suite checks the 60/90/120 Hz cap. Desktop timings are not a Galaxy S20 measurement; repeat sustained play on the phone with Show framerate enabled and Low graphics **off**.
 
 ## Build an APK
 
