@@ -12,13 +12,14 @@ try{
  await p.check('#option-sound');await playing('intro');await p.uncheck('#fx-enabled');await playing('intro');assert.equal(await p.evaluate(()=>busLevel('fx')),0);
  await p.uncheck('#music-enabled');assert(await p.evaluate(()=>music.paused));await p.check('#music-enabled');await p.check('#fx-enabled');
  await p.locator('#music-level').fill('68');await p.locator('#fx-level').fill('43');await p.reload();await p.click('#options');await playing('intro');assert.equal(await p.inputValue('#music-level'),'68');assert.equal(await p.inputValue('#fx-level'),'43');
- await p.locator('#music-level').fill('100');await p.locator('#fx-level').fill('100');
+ const trim=10**(-4/20);await p.locator('#music-level').fill('100');assert(Math.abs(await p.evaluate(()=>music.volume)-.499)<1e-6);
+ await p.locator('#fx-level').fill('100');assert(Math.abs(await p.evaluate(()=>music.volume)-.499*trim)<1e-6);
  await p.click('#options-done');await p.click('#primary');await playing('play');
  await p.click('#pause');assert.equal(await p.evaluate(()=>mode),'paused');
  const frozen=await p.evaluate(()=>[countTime,countEnd,time]);await p.evaluate(()=>advanceCountdown(5));assert.deepEqual(await p.evaluate(()=>[countTime,countEnd,time]),frozen);
- assert(Math.abs(await p.evaluate(()=>mixer.gain.gain.value/fxTrim)-.6)<1e-6);assert(Math.abs(await p.evaluate(()=>music.volume)-.529*.6)<1e-6);
+ assert(Math.abs(await p.evaluate(()=>mixer.gain.gain.value/fxTrim)-.6)<1e-6);assert(Math.abs(await p.evaluate(()=>music.volume)-.529*trim*.6)<1e-6);
  await p.click('#primary');assert.equal(await p.evaluate(()=>mode),'countdown');await p.keyboard.press('p');assert.equal(await p.evaluate(()=>mode),'paused');await p.keyboard.press('p');assert.equal(await p.evaluate(()=>mode),'countdown');
- await p.evaluate(()=>advanceCountdown(3));const vol=await p.evaluate(()=>music.volume);assert(Math.abs(vol-.529)<1e-6);await p.click('#pause');await playing('play');assert(Math.abs(await p.evaluate(()=>music.volume)/vol-.6)<1e-6);
+ await p.evaluate(()=>advanceCountdown(3));const vol=await p.evaluate(()=>music.volume);assert(Math.abs(vol-.529*trim)<1e-6);await p.click('#pause');await playing('play');assert(Math.abs(await p.evaluate(()=>music.volume)/vol-.6)<1e-6);
  await p.click('#primary');await playing('play');assert(Math.abs(await p.evaluate(()=>mixer.gain.gain.value/fxTrim)-1)<1e-6);assert.equal(await p.evaluate(()=>music.volume),vol);await p.evaluate(()=>{step(resumeHold);balls=[];step(.01);});await playing('clear');
  await p.evaluate(()=>advanceCheer(5));await playing('play');assert.equal(await p.evaluate(()=>stage),1);
  await p.evaluate(()=>advanceCountdown(3));await p.click('#pause');assert.equal(await p.innerText('#main-menu'),'Quit to main menu');

@@ -298,7 +298,7 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
-    if(pupAtlas.naturalWidth!==2304||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
+    if(pupAtlas.naturalWidth!==2496||pupAtlas.naturalHeight!==1656)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       const counts={};for(let i=0;i<100;i++){pickups=[];dropSourceLoot('brick',50,120,()=>(i+.5)/100);
@@ -327,13 +327,17 @@ try {
       stage=5;time=40;resetDog();pupWait=0;balls=[newBall(30,ground-20,1,1,0)];advanceDog(.01);if(pup)throw Error('dog spawned without tiny prey');
       balls.push(newBall(30,ground-8,0,1,0));advanceDog(.01);if(!pup)throw Error('missing dog visit');pup.x=25;const before=score;advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||!pup||score!==before+250)throw Error('dog ate wrong ball or score');const visitor=pup;balls.push(newBall(pup.x,ground-8,0,1,0));advanceDog(1.999);if(balls.length!==2||pup.bite<=0)throw Error('dog ate again before 2s');advanceDog(.001);if(balls.length!==1)throw Error('dog cooldown did not expire');advanceDog(10);if(visitor!==pup)throw Error('dog left stage');
+      const high=newBall(pup.x,ground-kikaReach()-1,0,1,0);balls.push(high);advanceDog(.01);
+      if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
       if(balls.length!==1||balls[0].k!==1||pup.bite!==2||pup.biteY!==ground-56)throw Error('grounded midair tiny bite');
-      // Even in Low and on a final bite, the feet stay fixed and only the head doubles.
+      // Even in Low and on a final bite, the feet stay fixed and the head grows from a fixed pivot.
       const oldLow=lowGraphics,paint=ctx.drawImage;try{
-        for(const low of [false,true]){lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
+        for(const low of [false,true])for(const height of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-height;lowGraphics=low;mode='clear';cheerTime=.22;ctx.save();ctx.resetTransform();
           let body,head;ctx.drawImage=(img,...args)=>{if(img===bracedBody)body=ctx.getTransform();if(img===chompHead)head=ctx.getTransform();};drawDog();ctx.restore();
-          if(body?.f!==ground||Math.abs(body.a)!==1||!head||Math.abs(Math.hypot(head.a,head.b)-2)>1e-6||head.f>=ground-25)throw Error('missing grounded double-head final chomp');
+          if(body?.f!==ground||Math.abs(body.a)!==1||!head||Math.abs(head.f-(ground-161*dogUnit))>1e-4)throw Error('neck or paws moved');
+          const scale=Math.hypot(head.a,head.b),lip=head.transformPoint({x:57*dogUnit,y:26*dogUnit});
+          if(height===12?scale>1.08:Math.hypot(lip.x-pup.biteX,lip.y-pup.biteY)>sizes[0])throw Error('incorrect bite reach');
         }
       }finally{ctx.drawImage=paint;lowGraphics=oldLow;mode='playing';cheerTime=0;}
     }finally{Math.random=rng;stage=0;loadStage();}
@@ -384,10 +388,14 @@ try {
     for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.falling||player.feet!==ground)throw Error('fall pose persisted after landing');
     const render=makeHeroRenderer(heroPaint),r=(action,phase)=>render(1,0,phase,true,0,3,false,0,0,false,[255,245,220],action).body.slice();
     const change=(a,b)=>a.some((v,i)=>v!==b[i]);const jam=render(1,0,2,true,0,3,false,0,0,false,[255,245,220],0,true).body.slice();if(!change(r(0,2),jam))throw Error('missing jam face texture');for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
-    if(sitAtlas.naturalWidth!==2304||sitAtlas.naturalHeight!==828||sitFrame(.1)>=8||sitFrame(.65)<8||sitFrame(.65)===sitFrame(.75))throw Error('missing sit/wag sequence');
+    if(sitAtlas.naturalWidth!==2496||sitAtlas.naturalHeight!==828||sitFrame(.1)>=8||sitFrame(.65)<8||sitFrame(.65)===sitFrame(.75))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale<=1||end.scale!==1.55||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
+    const text=ctx.fillText,companion=pup,lines=[];try{
+      ctx.fillText=t=>lines.push(t);drawDogPraise();pup=null;drawDogPraise();
+      if(lines.join()!=='Good job, Kika!')throw Error('Kika stage-clear praise');
+    }finally{ctx.fillText=text;pup=companion;}
   });
   await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(30,120,2,0,1)];

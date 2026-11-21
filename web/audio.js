@@ -43,7 +43,8 @@ function syncMusic(){
  const level=busLevel('music'),hint=document.getElementById('menu-music');
  if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}
  // Match each recording to the same .070 weighted level as FX. busLevel applies the shared pause attenuation.
- music.volume={intro:.499,play:.529,clear:.780,loss:.820}[key]*level;
+ const maxMix=mixSettings.fx.enabled&&mixSettings.fx.level===100&&mixSettings.music.level===100;
+ music.volume=(maxMix?10**(-4/20):1)*{intro:.499,play:.529,clear:.780,loss:.820}[key]*level;
  if(key!=='intro')hint.hidden=true;
  if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{
    if(e.name==='NotAllowedError'&&trackKey==='intro'&&mode==='ready'&&busLevel('music')&&music.paused)hint.hidden=false;

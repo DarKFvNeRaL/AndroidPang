@@ -50,10 +50,16 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
         egg((-4.95,1.04+bob-6.55*sit,0),(3.15,3.32,2.79))
     else:egg((-.4,1.2+bob,0),(7.85,3.35,2.76))
     egg((3.6,.5+bob,0),(3.52,3.72,2.82))
-    tail=[V(-6.5,2.0+bob,0),V(-9.1,3+bob,1.1*sin(ph)),V(-11.45,4.7+bob,1.8*sin(ph)),V(-13.6,5.4+bob,2.5*sin(ph))]
+    tail=[V(-6.5,2.0+bob,0),V(-10.1,2.2+bob,1.1*sin(ph)),V(-13.45,3.45+bob,1.8*sin(ph)),V(-14.9,5.9+bob,2.3*sin(ph)),V(-14.65,8.25+bob,2.5*sin(ph)),V(-13.45,9.5+bob,2.65*sin(ph))]
     for j,point in enumerate(tail):
-        t=j/3;point[1]-=sit*(6.9+5*t);point[0]+=sit*t*(2+1.5*(1-cos(wag)));point[2]+=sit*t*5.7*sin(wag)
-    for j in range(3):tube(tail[j],tail[j+1],1.09-j*.29,.80-j*.29)
+        t=j/(len(tail)-1);point[1]-=sit*(6.9+5*t);point[0]+=sit*t*(2+1.5*(1-cos(wag)));point[2]+=sit*t*5.7*sin(wag)
+    # Kika's brush tail: a full middle, fine tip and overlapping feathering
+    # following the same wag path in run, sit and braced poses.
+    plume=[1.05,1.48,1.72,1.43,.76,.10]
+    for j in range(len(plume)-1):
+        a,b=tail[j:j+2];tube(a,b,plume[j],plume[j+1])
+        t=.58;c=a+(b-a)*t;fringe=(1-(j+t)/(len(plume)-1))*.55+.45
+        tube(c,c+(b-a)*.69+V(-.55*j,-1.95*fringe,.24*cos(j+t)),1.12*fringe,.1)
     dip=chomp*2.6;neck=V(5.8,5.6+bob-dip*.4,.1);tube(V(3.5,.6+bob,0),neck,2.77,2.06)
     # Forward, up and cheek axes rotate together about the top of the neck.
     # The nose follows the skull during a bite; the lower jaw hinges separately.
@@ -134,6 +140,18 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
     coat=np.array([195,139,79])-saddle[:,None]*[52,46,30]+hair
     painted=sample(honey,mirror(Y*.23+Z*.17),mirror(X*.13-Y*.12))
     coat=coat*.50+painted*.50
+    # Flow golden locks along the curved brush rather than across its width.
+    if bite_layer!='head':
+        near=np.full(len(q),np.inf);grain=np.zeros(len(q));tip=np.zeros(len(q))
+        for j,(a,b) in enumerate(zip(tail,tail[1:])):
+            v=b-a;u=np.clip((q-a)@v/(v@v),0,1);off=q-a-u[:,None]*v
+            d=(off*off).sum(1);keep=d<near;near[keep]=d[keep]
+            cross=unit(V(-v[1],v[0],0));along=j+u[keep]
+            strand=(off[keep]@cross)*1.8+off[keep,2]*.75+.45*np.sin(along*1.6)
+            grain[keep]=np.sin(strand*5)+.5*np.sin(strand*9+.5*along)
+            tip[keep]=along/(len(tail)-1)
+        brush=np.clip((-X-7)*.6,0,1)*np.clip((7-near)*.8,0,1)
+        coat+=brush[:,None]*(grain[:,None]*[14,11,7]+tip[:,None]*[34,27,14])
     bib=np.clip((X-4.28)*.76,0,1)*np.clip(1-abs(Y-.42)/3.2,0,1)
     coat+=bib[:,None]*[42,56,65]; toes=(Y<-8.65)&(X>2.8);coat[toes]+=[25,28,27]
     loc=(q-origin)@basis/head_scale;fx,fy,fz=loc.T;labels=field(q,True)
@@ -170,11 +188,11 @@ def frame(i, sit=0., wag=0., bite_layer=None, gape=0.):
 
 if __name__=='__main__':
     # Trim transparent margins to keep decoded memory under 16 MiB.
-    w,h=288,276
+    w,h=312,276
     def bake(name,count,cols,render):
         atlas=Image.new('RGBA',(cols*w,((count+cols-1)//cols)*h))
         for i in range(count):
-            im=render(i);bounds=(28,30,28+w,30+h);l,t,r,b=im.getbbox()
+            im=render(i);bounds=(4,30,4+w,30+h);l,t,r,b=im.getbbox()
             assert l>=bounds[0] and t>=bounds[1] and r<=bounds[2] and b<=bounds[3],(i,im.getbbox())
             atlas.paste(im.crop(bounds),(i%cols*w,i//cols*h))
         atlas.save(ROOT/'web/assets'/name,lossless=True)
@@ -189,7 +207,7 @@ if __name__=='__main__':
             l,t,r,b=head.getbbox();assert l>=box[0] and t>=box[1] and r<=box[2] and b<=box[3],head.getbbox()
             out.paste(head.crop(box),(i%4*144,i//4*144))
         out.save(ROOT/'web/assets/dog-chomp.webp',lossless=True)
-        frame(32,bite_layer='body').crop((28,30,316,306)).save(ROOT/'web/assets/dog-braced.webp',lossless=True)
+        frame(32,bite_layer='body').crop((4,30,316,306)).save(ROOT/'web/assets/dog-braced.webp',lossless=True)
         sys.exit()
     if '--sit-only' not in sys.argv:bake('harbor-dog.webp',48,8,frame)
     bake('dog-sit.webp',24,8,lambda i:frame(0,min(1,(i+1)/8),max(0,i-8)*pi/8))
