@@ -301,3 +301,7 @@ body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[dat
 #cabinet #fps-counter{--lamp:#a6f172;pointer-events:none}
 #cabinet #fps-counter[hidden]{display:none}
 #cabinet #fps-counter strong{min-width:2.5ch}
+
+/* A native looping glint, independent of RAF and mask layer lifetime on
+   repeated hide/show of the pause overlay (including paused countdown/clear). */
+.field[data-mode="paused"] #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/pause-glint.webp) center/contain no-repeat}
