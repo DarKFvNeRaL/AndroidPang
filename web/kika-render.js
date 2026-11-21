@@ -21,7 +21,7 @@ function poseKika(m,o,out){
    const w=step((side>0?.5:0)+(fore>0?.24:0),.69,2.5,1.45),g=step((fore>0?.48:0)+(side>0?.10:0),.31,5.15,3.8);
    let x=move*blend(w[0],g[0],run),down=13.35+rootY-move*blend(w[1],g[1],run),met=fore>0?.09:-.35;
    // Keep the near and far forepaws a little staggered at full extension.
-   x=blend(x,fore>0?12.72+side*.34:2.25+side*.55,jump);down=blend(down,fore>0?2.55+side*.62:5.2,jump);
+   x=blend(x,fore>0?12.72+side*.34:-11.45+side*.55,jump);down=blend(down,fore>0?2.55+side*.62:4.6,jump);
    met=blend(met,fore>0?1.40:-.93,jump);
    x=blend(x,fore>0?3.8:3.5,sit);down=blend(down,fore>0?11:7,sit);met=blend(met,fore>0?.17:-1.08,sit);
    const X=x-1.6*Math.sin(met),Y=down-1.6*Math.cos(met),d=cl(Math.hypot(X,Y),1,11.79),sideBend=fore>0?-1:1;
@@ -41,8 +41,8 @@ function poseKika(m,o,out){
    }out[k+15]=1;
  }
  // Lengthen the forelimb silhouette along the line of reach, anchored at
- // each posed shoulder. No zoom of the head, torso or whole character.
- if(jump)for(const leg of legs)if(leg.fore>0){
+ // each posed shoulder or hip. No zoom of the head, torso or whole character.
+ if(jump)for(const leg of legs){
    const h=leg.hip*16,anchor=out[h]*leg.x+out[h+4]*leg.y+out[h+8]*leg.z+out[h+12],stretch=1+.39*jump;
    for(const id of [leg.hip,leg.knee,leg.hock,leg.paw]){const k=id*16;
      for(const c of [0,4,8])out[k+c]*=stretch;out[k+12]=anchor+(out[k+12]-anchor)*stretch;}

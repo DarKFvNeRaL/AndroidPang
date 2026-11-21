@@ -22,19 +22,16 @@ function planDrops(level,starters,random=Math.random){
  return plan;
 }
 function dropSourceLoot(source,x,y,random=Math.random){
- if(source==='brick'){
-   if(overtime)return;
-   const roll=random();let end=0;
-   for(const kind of lootKinds){
-     end+=lootWeight('brick',kind,stage);if(roll<end/900){dropBoost(kind,x,y);break;}
+ if(source!=='brick'&&source!=='gull'||source==='brick'&&overtime)return;
+ // Disjoint intervals preserve each item's marginal chance without ever
+ // paying two boxes for one shot. Unallocated intervals award nothing.
+ const roll=random();let end=0;
+ for(const kind of lootKinds){
+   if(overtime&&kind!=='life')continue;
+   end+=lootWeight(source,kind,stage);if(roll<end/900){
+     dropBoost(kind,x,y,source==='brick'?1:kind==='life'?.5:.325);return;
    }
-   return;
  }
- if(source!=='gull')return;
- const kinds=lootKinds.filter(kind=>(!overtime||kind==='life')&&random()<lootWeight('gull',kind,stage)/900);
- if(!kinds.length)return;
- const gap=Math.min(pickupRadius*1.55,(W-2*pickupRadius)/Math.max(1,kinds.length-1)),span=gap*(kinds.length-1),left=clamp(x-span/2,pickupRadius,W-pickupRadius-span);
- kinds.forEach((kind,i)=>dropBoost(kind,left+i*gap,y,kind==='life'?.5:.5*.65));
 }
 // Rear flame and near fringe share a boot anchor and sway as one volume. The
 // near pass draws only the flame base so the face and both hands stay clear.

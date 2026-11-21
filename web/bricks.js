@@ -47,7 +47,7 @@ function planStairs(){
  for(const decks of columns.values()){
    decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=top.railSides??rollRails();
    const active=decks.some(p=>bricks.some(q=>!q.large&&q.y<=p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2));
-   for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;}
+   for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;p.shaftY=top.y;}
  }
  stairDecks=bricks.filter(p=>p.hasLadders);
  // Keep the clay and its loot. Lift any coincident face one course above
@@ -57,6 +57,20 @@ function planStairs(){
 
 }
 function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
+// Glass crosses a shaft when its footprint overlaps the actual tapered rails
+// at that height. The top deck is the end of the shaft, not an obstruction.
+function stairGlass(c,from,to,down){
+ const x=edgeOf(c.deck,c.side),top=c.deck.y-brickHalf;
+ let hit=null,limit=to;
+ for(const b of bricks){if(b.large||b.y<=top||b.y>ground)continue;
+   const origin=c.deck.shaftY??c.deck.y,t=clamp((b.y-origin)/(ground-origin),0,1),mid=x+c.side*(1.3+4*t);
+   if(Math.abs(b.u*W-mid)>brickWidth(b)/2+5.6+2.4*t)continue;
+   const edge=down?b.y-brickHalf:b.y-brickHalf+5.95;
+   if(down?from>edge||to<edge:from<edge||to>edge+heroHeight)continue;
+   const y=down?edge:Math.min(from,edge+heroHeight);
+   if(!hit||(down?y<limit:y>limit)){hit=b;limit=y;}
+ }return hit&&{brick:hit,y:limit};
+}
 function useStairs(down=false){
  if(mode!=='playing'||player.climb)return;
  let best=null,distance=15;
@@ -64,7 +78,8 @@ function useStairs(down=false){
    for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
- if(best){if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
+ if(best){if(down&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
+   if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
    player.climb=best;player.falling=false;player.deck=null;player.dy=0;}
 }
 // Both directions share the same hand-over-lip path. The last rung is
@@ -82,6 +97,11 @@ function moveOnStairs(dt){
  if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
  if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;return;}
    const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+   const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
+   player.climb.block=glass?.brick;if(glass){player.feet=glass.y;player.moving=false;
+     // Shift across the rung to brace under the near corner. The launcher
+     // still fires straight up from the hero, even for an edge overlap.
+     const cx=glass.brick.u*W,half=brickWidth(glass.brick)/2;player.x=clamp(player.x,cx-half,cx+half);return;}
    const rung=deck.y-brickHalf+transferRise;
    if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
      player.climb.transfer={down:false,t:0,deckX:player.x-side*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
@@ -124,7 +144,16 @@ function ladderMaterial(h,side){
  for(const s of [-1,1]){const a=front(0,s),b=front(1,s),yt=y(0),yb=y(1),w=1.9;
    quad('#465a6e',[a+w,yt],[a+w+dx,yt+dy],[b+w+dx,yb+dy],[b+w,yb]);
    const steel=g.createLinearGradient(0,yt,0,yb);for(const [at,c] of [[0,'#99aab8'],[.22,'#ebf9ff'],[.37,'#7791a3'],[.43,'#cedee6'],[.7,'#8098ac'],[1,'#d5e5f0']])steel.addColorStop(at,c);
-   quad(steel,[a,yt],[a+w,yt],[b+w,yb],[b,yb]);quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
+   quad(steel,[a,yt],[a+w,yt],[b+w,yb],[b,yb]);
+   // Curved polished edge: strips with different normals reflect the sky,
+   // quay and sun in separate bands along the tapered channel.
+   for(let i=0;i<8;i++){const t=(i+.5)/8,n=2*t-1,z=Math.sqrt(1-n*n),rx=2*n*z;
+     const hot=Math.exp(-((rx-(light.light[0]-.5)*1.6)**2)/.037),f=.12+.68*(1-z)**3;
+     const band=g.createLinearGradient(0,yt,0,yb);
+     for(const [v,c] of [[0,gleam],[.30,'#dcf3ff'],[.49,'#506d84'],[.53,'#272f42'],[.59,gleam],[1,'#7d8d9f']])band.addColorStop(v,c);
+     const l=w*i/8,r=w*(i+1)/8+.07;g.globalAlpha=.7;quad(band,[a+l,yt],[a+r,yt],[b+r,yb],[b+l,yb]);
+     g.globalAlpha=Math.min(.9,f+hot*.63);quad('#f7fbff',[a+l,yt],[a+r,yt],[b+r,yb],[b+l,yb]);
+   }g.globalAlpha=1;quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
    quad('#edf7ff',[a,yt],[a+dx,yt+dy],[a+w+dx,yt+dy],[a+w,yt]);
    for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#333f50';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#d8f4ff';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
  ladderTiles.set(key,tile);return tile;
@@ -174,20 +203,28 @@ function hitBrick(i){const p=bricks[i];if(p.large)return;
 // Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
 // never per draw; long decks keep their steel bands across all species.
 const woodShades=[['#f4ca8d','#c38e52','#815133'],['#edb474','#c07d3d','#7c4829'],['#d9a464','#9f6b3c','#694328'],['#ce8958','#a45b36','#683b28'],['#c47c56','#924a36','#5c3027'],['#aa7c58','#75513a','#483024']];
+// Software surface shader. A rounded bevel bends the reflected sky/horizon
+// around an amber-glass core; thickness controls transmission and edge color.
+// Small material swatches are cached, not evaluated in the gameplay loop.
+const glassTiles=new Map();
+function glassFace(k,sky,sun){
+ const key=k+sky+sun;if(glassTiles.has(key))return glassTiles.get(key);
+ const c=surface(128,36),g=c.getContext('2d'),im=g.createImageData(128,36),light=channels(sky);
+ for(let j=0;j<36;j++)for(let i=0;i<128;i++){
+   const u=(i+.5)/128,v=(j+.5)/36,edge=(d,b)=>Math.max(0,1-d/b)**1.5;
+   const nx=.82*(edge(1-u,.10)-edge(u,.10)),ny=.88*(edge(v,.28)-edge(1-v,.29)),nz=Math.sqrt(Math.max(.02,1-nx*nx-ny*ny));
+   const rx=2*nz*nx,ry=2*nz*ny,fr=.06+.68*(1-nz)**3;
+   const h=v*.85-.30*ry+.10*Math.sin(u*5+k)-.14*u;
+   const skyBand=h<.30?.68:h<.43?.10:.31+.11*Math.cos(25*h),caustic=Math.exp(-((h-.69)**2)/.003);
+   const streak=u+.21*v+.32*rx-sun*.33-k*.019,reflection=Math.exp(-((streak-.20)**2)/.0007)+.47*Math.exp(-((streak-.28)**2)/.00010);
+   const glint=Math.min(1,fr+reflection*.67+skyBand*.25+caustic*.28),o=(j*128+i)*4;
+   const dye=[244-62*h,129-75*h,22+13*skyBand];
+   for(let ch=0;ch<3;ch++)im.data[o+ch]=dye[ch]*(1-glint)+(.55*light[ch]+.45*255)*glint;
+   im.data[o+3]=148+90*Math.min(1,fr+reflection+caustic*.7);
+ }g.putImageData(im,0,0);glassTiles.set(key,c);return c;
+}
 const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
- if(!large){
-   // Two staggered courses of fired clay. Bake chips and pores once; debris
-   // samples this same tile so broken faces retain their orange grain.
-   const tile=surface(75,24),g=tile.getContext('2d');g.fillStyle='#93500e';g.fillRect(0,1,75,23);
-   let seed=913+k;const noise=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-   for(let row=0;row<2;row++)for(let x=1-row*13;x<75;x+=26){
-     const y=1+11*row,grad=g.createLinearGradient(0,y,0,y+10);
-     grad.addColorStop(0,'#ffca6a');grad.addColorStop(.26,'#ff9512');grad.addColorStop(1,'#ed790c');
-     g.fillStyle=grad;g.fillRect(x,y,24,10);
-     for(let i=0;i<24;i++){g.fillStyle=i%3?'#99480055':'#ffe59a88';g.fillRect(x+noise()*22,y+1+noise()*7,1+noise()*2,1.2);}
-   }
-   g.strokeStyle='#99520f';g.lineWidth=1.6;g.beginPath();g.moveTo(9+k,2);g.lineTo(14+k,6);g.lineTo(12+k,8);g.lineTo(17+k,12);g.stroke();return tile;
- }
+ if(!large)return null;
  light=['#514033','#49392c','#463427','#50392a','#443228','#403027'][k];mid='#2a201b';dark='#180f0d';
  const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;
  g.fillStyle=dark;g.fillRect(0,1,w,23);const grad=g.createLinearGradient(0,1,0,22);
@@ -204,22 +241,31 @@ let prismStage=-1,prismWidth=0;const prisms=new Map();
 function prism(p,w,start=0,end=1){
  if(stage!==prismStage||W!==prismWidth){prisms.clear();prismStage=stage;prismWidth=W;}
  const key=[+p.large,p.wood,w,start,end].join('/');if(prisms.has(key))return prisms.get(key);
- const front=masonry[p.wood??0][+p.large],h=5.95,d=p.large?3.0:2.25,r=p.large?2.7:2.1,k=4;
+ const light=stages[stage],sun=light.light[0],front=p.large?masonry[p.wood??0][1]:glassFace(p.wood??0,light.sky,sun);
+ const h=5.95,d=3,r=2.7,k=4;
  const tile=surface(Math.ceil((w+d)*k),Math.ceil((h+r)*k)),g=tile.getContext('2d');g.scale(k,k);g.translate(0,r);
- const srcX=front.width*start,srcW=front.width*(end-start),light=stages[stage],sun=light.light[0];
- // Reproject the front texture across the top: mortar lines and steel bands
+ const srcX=front.width*start,srcW=front.width*(end-start);
+ // Reproject the front texture across the top: reflections and steel bands
  // follow the bevel rather than ending at the silhouette.
  g.save();g.transform(1,0,-d/r,1,0,0);g.drawImage(front,srcX,0,srcW,front.height,0,-r,w,r);
  g.fillStyle=light.sky+(p.large?'65':'70');g.fillRect(0,-r,w,r);g.restore();
- const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#aa590d');side.addColorStop(1,p.large?'#4c3b33':'#ec830e');
+ const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#80472dd1');side.addColorStop(1,p.large?'#4c3b33':'#ffe0a8ee');
  g.fillStyle=side;g.beginPath();g.moveTo(w,0);g.lineTo(w+d,-r);g.lineTo(w+d,h-r);g.lineTo(w,h);g.fill();
  g.drawImage(front,srcX,0,srcW,front.height,0,0,w,h);
  const band=g.createLinearGradient(0,0,w,0);band.addColorStop(0,'#150f2425');band.addColorStop(sun,light.sky+'27');band.addColorStop(1,'#21132135');g.fillStyle=band;g.fillRect(0,0,w,h);
  g.fillStyle=light.sky+'c9';g.fillRect(0,0,w,.38);g.fillStyle='#1914228a';g.fillRect(0,h-.55,w,.55);
+ if(!p.large){
+   // Back bevel seen through the amber body, bright waterline caustic and
+   // a split reflection carried from the crown onto the front face.
+   g.strokeStyle='#fff3ccc4';g.lineWidth=.34;g.strokeRect(.75,.72,w-1.5,h-1.5);
+   const refract=g.createLinearGradient(0,0,w,0);refract.addColorStop(0,'#ffb32600');refract.addColorStop(.4,'#ffc637f0');refract.addColorStop(.77,'#bcf3ffde');refract.addColorStop(1,'#78c8eb33');
+   g.fillStyle=refract;g.fillRect(1,h-1.35,w-2,.62);
+   const x=w*(.2+.33*sun+.019*(p.wood??0));g.fillStyle='#fff9d9b8';g.beginPath();g.moveTo(x+d,-r);g.lineTo(x+d+w*.064,-r);g.lineTo(x+w*.064,0);g.lineTo(x-w*.12,h-.8);g.lineTo(x-w*.135,h-.8);g.lineTo(x,0);g.fill();
+ }
  const mat={tile,w:tile.width/k,h:tile.height/k,r};prisms.set(key,mat);return mat;
 }
 function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
-function drawBricks(){for(const p of bricks){
+function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
  if(!transfer){if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
    const m=p.face;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);continue;}
@@ -227,10 +273,11 @@ function drawBricks(){for(const p of bricks){
  paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);
  ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.22*Math.sin(Math.PI*transfer.t));
  paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);ctx.restore();
-}drawStairs();}
+}}}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<.55);}
 function drawRubble(){for(const f of rubble){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+145*t*t);ctx.rotate(f.spin*t);ctx.globalAlpha=Math.min(1,(.55-t)*5);
- ctx.drawImage(masonry[f.wood??0][0],f.col*18,f.row*11,18,11,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
+ ctx.beginPath();ctx.moveTo(-f.w/2,-1.8);ctx.lineTo(f.w/2,-1.4);ctx.lineTo((f.col%2-.5)*f.w,1.8);ctx.closePath();ctx.strokeStyle='#fff2be';ctx.lineWidth=.42;ctx.stroke();ctx.clip();
+ ctx.drawImage(glassFace(f.wood??0,stages[stage].sky,stages[stage].light[0]),f.col*32,f.row*18,32,18,-f.w/2,-1.8,f.w,3.6);ctx.restore();}}
 // A tether extends up from the floor. Resolve its lowest obstruction first so
 // it cannot destroy a bird or bubble through an indestructible platform.
 function arrowContact(s){let best=null,bottom=-Infinity;

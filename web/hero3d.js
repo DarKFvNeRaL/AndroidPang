@@ -24,7 +24,7 @@ const heroModel=(()=>{
     }face(b,color,rows[rows.length-1]);
   }
   function gem(b,col,x,y,z,w,h,d){solid(b,col,x,y,z,[[-h,w*.55,d*.55],[0,w,d],[h,w*.62,d*.62]]);}
-  const body=bone(-1,0,0,0),head=bone(body,0,35,0),legs=[],arms=[];
+  const body=bone(-1,0,0,0),head=bone(body,0,37.8,0),legs=[],arms=[];
   const navy='#273952',red='#c93f30',blue='#294d7c',gold='#ffc944',skin='#ffb888';
   const jacket=(tex,direction)=>({tex,uv:([x,y])=>[.5+direction*x/12,(30-y)/13]});
   // Tailored jacket: fitted ribbed hem, full chest, recessed waist and a
@@ -35,7 +35,7 @@ const heroModel=(()=>{
   for(const side of [-1,1])solid(body,red,side*2.65,28,1.0,[[-2.2,.35,.64,-side*1.4,2.75],[.5,1.28,1.73,0,1.89],[2.55,1.55,1.87],[3.25,.82,1.45,-side*.28,-.6]],14);
   face(body,'#885638',[[-4.55,18,-2.5],[-3.65,17.9,-3.55],[3.8,28.7,-3.7],[2.62,29.2,-3.74]]);
   solid(body,'#966039',-4.65,19,-.8,[[-2,1.5,1.58],[-1.45,2.06,1.92],[1.6,2.2,2],[2.25,1.88,1.72]],12);
-  solid(body,skin,0,29,0,[[0,1.95,1.85],[2.8,2.15,2.12],[3.8,2.18,2.04]]);
+  solid(body,skin,0,29,0,[[-.4,2.45,2.02],[1.1,2.08,1.87],[3.6,1.84,1.81],[5.4,2.17,2.05]]);
   const portrait={tex:0,uv:([x,y])=>[.5+x/11.2,(3.8-y)/8.65]};
   solid(head,skin,0,0,0,[[-4.85,1.12,1.82,0,1.48],[-4.32,2.36,2.75,0,1.02],[-3.35,3.66,3.75,0,.64],[-2.05,4.82,4.35,0,.39],[-.85,5.52,4.66,0,.20],[.38,5.69,4.83],[1.85,5.78,4.79],[3.2,5.55,4.45],[4.2,4.9,3.96]],28,[portrait,null]);
   // Raised comic splat with a hanging drip; sits on the same cheek as the UV smear.
@@ -153,7 +153,7 @@ let depthBuffer,rgba,resolved,mask,scale=0,bw,bh;
 function setHeroResolution(s){
   // Three samples per axis per displayed pixel at 1080p, not an enlarged
   // fixed raster. Only the hero's projected rectangle needs supersampling.
-  if(s===scale)return;scale=s;bw=38*s;bh=50*s;
+  if(s===scale)return;scale=s;bw=38*s;bh=53*s;
   resolved=new Uint8ClampedArray(bw*bh*4/9);mask=new Uint8ClampedArray(resolved.length);
   rgba=new Uint8ClampedArray(bw*bh*4);depthBuffer=new Float32Array(bw*bh);
 }
@@ -253,7 +253,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     }
     if(action===4){ // Shift weight toward Kika, then stroke from crown to ear.
       const stroke=(1-wave)*.5;
-      if(i){pose(el,[8.3,21.5,2],1);pose(wr,[9+t*(4.4+2.2*stroke),18-t*(2.9+2.2*stroke),3.2],1);}
+      if(i){pose(el,[8.3,21.5,2],1);pose(wr,[9+t*(4.4+2.2*stroke),22+t*(1.8-2.2*stroke),3.2],1);}
       else{pose(el,[-6,24,.4],1);pose(wr,[-5.4,19,2],1);}
       wr.c=1;wr.s=0;
     }
@@ -275,6 +275,7 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
   const hipYaw=yaw-gaitTwist*.65,coatYaw=yaw+gaitTwist,headYaw=yaw+gaitTwist*.38;
   const rot=[[Math.cos(hipYaw),Math.sin(hipYaw)],[Math.cos(coatYaw),Math.sin(coatYaw)],[Math.cos(headYaw),Math.sin(headYaw)]];
 
+  const halfNorm=1/Math.hypot(sunX,.74,1.51);
   let minX=bw,maxX=0;
   const salute=victory>=.6&&action!==4,pointCount=action===4?meshPoints.length:salute?petStart:peaceStart;
   const reach=salute?1+.40*Math.min(1,(victory-.6)/.4):1;
@@ -282,13 +283,17 @@ return function renderHero(facing,t,p,moving,kick,s,energized,victory,flinch,boo
     if(action===4&&i===peaceStart)i=petStart;
     const [bi,uu,vv,ww]=meshPoints[i],size=bi===m.head?1.12:bi===m.arms[1][2]?reach:1,u=uu*size,v=vv*size,w=ww*size,j=joints[bi],x=j.x+u+(j.lean||0)*v,y=j.y+v*j.c-w*j.s,z=j.z+v*j.s+w*j.c;
     const [cy,sy]=rot[bi===m.head?2:legsSet.has(bi)||bi===0&&vv<20?0:1];
-    const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=48*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
+    const zz=-x*sy+z*cy;projected[3*i]=bw/2+scale*facing*(x*cy+z*sy);projected[3*i+1]=51*scale-scale*(y-zz*.07);projected[3*i+2]=zz+y*.07;
     minX=Math.min(minX,projected[3*i]);maxX=Math.max(maxX,projected[3*i]);
     const n=i*3,nx=normals[n],ny=normals[n+1]*j.c-normals[n+2]*j.s,nz=normals[n+1]*j.s+normals[n+2]*j.c;
     const front=-nx*sy+nz*cy,key=sunX*facing*(nx*cy+nz*sy)+.74*ny+.51*front;
     // Hemispheric fill, harbor key, grazing rim and soft head-over-collar occlusion.
     const collar=bi===0&&v>24?Math.max(0,1-Math.abs(u)/4)*Math.min(1,(v-24)/4):0;
-    const shade=.52+.10*ny+.56*Math.max(0,key)+.095*(1-Math.abs(front))**3-.09*collar;
+    const rim=(1-Math.min(1,Math.abs(front)))**3,H=Math.max(0,(key+front)*halfNorm);
+    // View-dependent soft satin highlights on the jacket; more concentrated
+    // glints on hard equipment. The underside picks up quay bounce light.
+    const gloss=bi===m.head?.085:bi===0?.15:.26;
+    const shade=.49+.11*ny+.56*Math.max(0,key)+.14*rim+gloss*H**(bi===0?10:22)+.075*Math.max(0,-ny)-.12*collar;
     diffuse[i]=bi===m.head?.22+.81*shade:shade;
   }
   depthBuffer.fill(-Infinity);rgba.fill(0);
@@ -396,7 +401,7 @@ function startHeroWorker(){
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet){
   startHeroWorker();if(busy)return;
   // The clear/cry close-up is larger on screen than an ordinary live pose.
-  const zoom=1+Math.abs(victory)*.8;
+  const zoom=1+Math.max(0,-victory)*.8;
   const s=3*Math.min(7,Math.max(2,Math.ceil(1.55*zoom*canvas.height/H)));
   const active=mode==='playing'||mode==='paused';
   const transfer=active&&player.climb?.transfer;
@@ -427,11 +432,11 @@ function drawPlayerShadow(){
  drawGroundShade(x,h,10+9*f,2.7+2*f,.58*(1-f)**2);
  if(!heroSampleHeight)return;
  ctx.save();ctx.translate(x+h*slope,ground+1+4*f);ctx.transform(1+f*.22,0,-slope,-.16-.10*f,0,0);
- shadowLevels(f,(level,w)=>{ctx.globalAlpha=(.41-.23*f)*w;ctx.drawImage(poseShade(level),-22.8,-57.6,45.6,60);});ctx.restore();
+ shadowLevels(f,(level,w)=>{ctx.globalAlpha=(.41-.23*f)*w;ctx.drawImage(poseShade(level),-22.8,-61.2,45.6,63.6);});ctx.restore();
 }
 function drawPlayer(x,facing,moving,turn=0,phase=0,kick=0,energized=false,victory=0,flinch=0,pet=null){
   requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet);
   if(!heroSampleHeight)return;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(bodySource,x-22.8,player.feet-57.6,45.6,60);ctx.restore();
+  ctx.drawImage(bodySource,x-22.8,player.feet-61.2,45.6,63.6);ctx.restore();
 }

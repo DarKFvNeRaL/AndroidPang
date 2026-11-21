@@ -229,8 +229,8 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
  #cabinet .hud-actions{grid-area:1/2;justify-self:end}
 }
 
-/* 40% smaller than the previous .8 HUD, with a separate touch target. */
-#cabinet .circuit-bank{zoom:.48}
+/* Scale both instruments together, retaining a separate pause touch target. */
+#cabinet .circuit-bank{zoom:.60}
 #pause svg{filter:drop-shadow(0 1px 1px #111) drop-shadow(0 0 1px #111)}
 
 .field[data-mode="paused"] :is(#eyebrow,#message:empty){display:none}
@@ -268,7 +268,7 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 .boost-readout>div:not([hidden]){display:flex;align-items:center;gap:.5em;padding:.08em .45em;border-radius:.2em;background:transparent;color:var(--ink);opacity:.96;text-shadow:0 1px 2px #241931,0 0 .055em #fffbea,0 0 .14em var(--glow),0 0 .26em var(--glow),0 0 .49em var(--glow),0 0 .8em var(--glow),0 0 1.12em var(--glow)}
 .boost-readout b{font:inherit;font-variant-numeric:tabular-nums;border-left:1px solid currentColor;padding-left:.4em}
 #green-readout{--ink:#bdffbb;--glow:#3dff64}#clock-readout{--ink:#ffea98;--glow:#ffbb21}#jam-readout{--ink:#ffab45;--glow:#ff6900}
-#bomb-readout:not([hidden]){--sign:url(assets/pop-attack.webp);width:clamp(120px,30vmin,264px);aspect-ratio:1225/370;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;padding:0;filter:url(#arcade-neon)}
+#bomb-readout:not([hidden]){--sign:url(assets/pop-attack.webp);width:clamp(156px,39vmin,343.2px);aspect-ratio:1225/370;background:var(--sign) center/contain no-repeat;color:transparent;text-shadow:none;padding:0;filter:url(#arcade-neon)}
 .field[data-mode="won"]{--sign:url(assets/world-clear.webp)}
 .field[data-mode="won"] #headline{position:relative;width:min(86vw,125vh,850px);aspect-ratio:1309/277;margin:6px auto 8px;background:var(--sign) center/contain no-repeat;color:transparent;font-size:0;text-shadow:none;filter:url(#arcade-neon) drop-shadow(2px 4px 2px #100d1ba8)}
 @media(prefers-reduced-motion:no-preference){#bomb-readout:not([hidden]){animation:bomb-thump .065s ease-in-out infinite alternate}@keyframes bomb-thump{from{filter:drop-shadow(0 0 3px #ffcf56) drop-shadow(0 0 6px #ff7430)}to{filter:drop-shadow(0 0 5px #ffde77) drop-shadow(0 0 13px #ff772a)}}

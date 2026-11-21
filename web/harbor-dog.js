@@ -2,7 +2,7 @@
 // Kika, the harbor dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. She has no collision with hero, birds or loot.
 let pup=null,pupWait=0,kikaBites=0;
-const stageBiteLimit=20;
+const stageBiteLimit=20,kikaScale=1.2;
 const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
@@ -61,10 +61,10 @@ function advanceDog(dt){
 // A visual-only approach: no new visit, bite, score or simulation movement.
 function clearDogPose(t){
  const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
- let target=player.x+side*32;if(target<22||target>W-22)target=player.x-side*32;
+ let target=player.x+side*22;if(target<22||target>W-22)target=player.x-side*22;
  const dx=clamp(target,22,W-22)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
  const p=Math.min(1,t/duration),travel=p*(2-p);
- return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:1,
+ return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:kikaScale,
    phase:pup.t+Math.abs(dx)*travel*.58+t*22,
    sitTime:t-duration};
 }
@@ -98,7 +98,7 @@ function dogPose(){
  const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
- return {x,lift,dir,scale:1,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+ return {x,lift,dir,scale:kikaScale,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }

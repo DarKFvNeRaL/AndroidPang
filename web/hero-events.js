@@ -40,7 +40,7 @@ function drawHeroEvent(){
    const breath=player.moving||player.falling?0:.008*Math.sin(tick*2.8),load=player.landing;
    ctx.transform(1+.045*load,0,-.094*player.lean+.032*player.face*player.kick,1+breath-.064*load,0,0);
  }
- const scale=1+.55*victory;ctx.scale(scale,scale);ctx.translate(-hurtSide*hurt*3,-hurt*2);
+ ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
  drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,greenLeft>0?2:shield?1:0,victory,hurt,pet);
@@ -75,14 +75,26 @@ function drawStatus(){
 }
 const cryDuration=2.65;
 let cryTime=0,countTime=0,countEnd=3;
+// Bake one curved water bead, with a dark refracted core, transmission at
+// the lower rim and two reflected lights. Reuse at each point in the spray.
+let tearArt;
+function tearSprite(){if(tearArt)return tearArt;
+ const tile=surface(42,66),g=tile.getContext('2d');
+ const bead=new Path2D('M21 3 C20 17 7 30 6 42 C4 57 12 63 22 63 C35 63 39 52 35 39 C32 29 25 17 21 3Z');
+ const water=g.createRadialGradient(14,27,2,24,44,31);
+ for(const [at,c] of [[0,'#dafcffe8'],[.28,'#78cde9eb'],[.60,'#3884adeb'],[.81,'#9aebff'],[1,'#264f86']])water.addColorStop(at,c);
+ g.shadowColor='#123043a6';g.shadowOffsetY=2;g.shadowBlur=2;g.fillStyle=water;g.fill(bead);g.shadowBlur=g.shadowOffsetY=0;
+ g.strokeStyle='#ecffff';g.lineWidth=2.4;g.lineCap='round';g.beginPath();g.moveTo(13,39);g.quadraticCurveTo(14,32,19,26);g.stroke();
+ g.strokeStyle='#afffff';g.beginPath();g.moveTo(23,58);g.quadraticCurveTo(30,57,32,51);g.stroke();return tearArt=tile;
+}
 function drawCrying(){
  const t=cryTime,front=easeOut(Math.min(1,t/.65));
  const sob=t<.6?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
  ctx.save();ctx.translate(x,player.feet);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-player.feet);
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- if(front>.94){ctx.translate(x,player.feet-42);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
+ if(front>.94){ctx.translate(x,player.feet-45);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
    for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,-.4);ctx.quadraticCurveTo(side*2,-2,side*.8,-.4);ctx.stroke();
-     for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;ctx.fillStyle=i%2?'#c5fcff':'#62d3ff';ctx.beginPath();ctx.ellipse(side*(3+q*8),.5-4*Math.sin(Math.PI*q)+q*q*13,1.05,.7+q,side*q,0,Math.PI*2);ctx.fill();}}
+     for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;const w=2.1+q*1.6,h=w*(1.12+q*.35);ctx.save();ctx.translate(side*(3+q*8),.6-4*Math.sin(Math.PI*q)+q*q*13);ctx.rotate(side*(.9-q*1.3));ctx.drawImage(tearSprite(),-w/2,-h/2,w,h);ctx.restore();}}
    ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }

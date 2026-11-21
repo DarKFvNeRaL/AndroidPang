@@ -327,7 +327,10 @@ try {
       const limits=deck=>deck?[Math.max(15,deck.u*W-brickWidth(deck)/2),Math.min(W-15,deck.u*W+brickWidth(deck)/2)]:[15,W-15];
       for(const from of stands)for(const to of stairDecks)for(const side of to.railSides){
         const [lo,hi]=limits(from);player.x=clamp(edgeOf(to,side),lo,hi);player.deck=from;player.climb=null;player.feet=from?from.y-brickHalf:ground;
-        held.climb.add('probe');useStairs();while(player.climb)moveOnStairs(1/120);held.climb.clear();
+        held.climb.add('probe');useStairs();for(let n=0;player.climb&&n<1200;n++){
+          moveOnStairs(1/120);if(player.climb?.block){fire();const shot=shots.pop();shot.tip=0;const hit=arrowContact(shot);
+            if(!hit||hit.kind!=='brick'||bricks[hit.i].large)throw Error('cannot shoot blocked rung '+width+' stage '+(stage+1));hitBrick(hit.i);}
+        }held.climb.clear();
         if(player.deck&&!stands.includes(player.deck))stands.push(player.deck);
       }
       while(bricks.some(b=>!b.large)){
@@ -358,7 +361,7 @@ try {
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
         const counts={};for(let i=0;i<900;i++){
           pickups=[];dropSourceLoot(source,50,120,()=>(i+.5)/900);
-          if(source==='brick'&&pickups.length>1)throw Error('multi-drop brick');
+          if(pickups.length>1)throw Error('multi-drop '+source);
           for(const p of pickups)counts[p.kind]=(counts[p.kind]||0)+1;
         }
         for(const key of ['arrows','shield','speed','clock','bomb','green','life']){
@@ -508,7 +511,7 @@ try {
     if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
-    loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1||mid.x===start.x||mid.scale!==1||end.scale!==1||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
+    loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();if(mode!=='clear'||!pup)throw Error('missing companion on clear');const start=clearDogPose(0),mid=clearDogPose(.25),end=clearDogPose(3);if(start.scale!==1.2||mid.x===start.x||mid.scale!==1.2||end.scale!==1.2||end.sitTime<=0||Math.abs(end.x-player.x)>33)throw Error('dog approach / proximity');
     const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;shield=speedBoots=lifeGrace=true;greenLeft=breakLeft=invul=2;clearStage();
       if(shield||greenLeft||breakLeft||speedBoots||invul||lifeGrace)throw Error('clear retained equipment');
       const draw=drawPlayer;let pose;try{drawPlayer=(...args)=>{pose=args};
@@ -602,7 +605,7 @@ try {
   });
   await p.evaluate(()=>{
     loadStage();const style=getComputedStyle(document.querySelector('.hud'));if(style.backgroundImage!=='none'||style.backgroundColor!=='rgba(0, 0, 0, 0)')throw Error('HUD shade');
-    pickups=[];dropSourceLoot('gull',40,60,()=>0);dropBoost('clock',40,60);updatePickup(.1);
+    pickups=[];dropSourceLoot('gull',40,60,()=>0);overtime=true;dropSourceLoot('gull',40,60,()=>0);overtime=false;dropBoost('clock',40,60);updatePickup(.1);
     if(Math.abs(pickups.at(-1).dy*.325-pickups[0].dy)>1e-8||pickups[0].fallFactor!==.325||pickups.find(p=>p.kind==='life').fallFactor!==.5)throw Error('gull crate gravity');
     snacks=[{kind:1,x:40,y:60,vy:7.5*.65,age:0}];moveSnacks(.1);if(Math.abs(snacks[0].vy-19.25*.65)>1e-8||snacks[0].age!==.1)throw Error('gull snack fall');
     const old=sfx;let cue;try{sfx=k=>cue=k;dropBoost('speed',player.x,ground-18);updatePickup(0);if(!speedBoots||cue!=='engine')throw Error('boots rev');}finally{sfx=old;}
@@ -628,6 +631,15 @@ try {
     player.x=edgeOf(hi,-1);useStairs();if(player.climb)throw Error('climbed nonexistent side');
     player.x=edgeOf(hi,1);const travel=(down,end)=>{const key=down?'descend':'climb';held[key].add('shaft');
       for(let i=0;i<700&&player.deck!==end;i++)moveOnStairs(1/120);held[key].clear();if(player.deck!==end)throw Error('missed shared shaft stop');};
+    // A crossing on the outside half of a rail stops the climb, can be
+    // shot from that rung, and no longer blocks once its actual brick is gone.
+    balls=[];gulls=[];snacks=[];
+    const barrier={u:(edgeOf(lo,1)+12)/W,y:lo.y+25,large:false,wood:0};bricks.push(barrier);
+    held.climb.add('shaft');useStairs();for(let n=0;n<240;n++)moveOnStairs(1/120);
+    if(player.climb?.block!==barrier||player.feet<=barrier.y)throw Error('walked through glass');
+    fire();const arrow=shots.pop();arrow.tip=0;const impact=arrowContact(arrow);
+    if(impact?.kind!=='brick'||bricks[impact.i]!==barrier||arrow.x!==player.x)throw Error('blocked rung cannot shoot glass');
+    hitBrick(impact.i);held.climb.clear();
     travel(false,lo);travel(false,hi);travel(true,lo);
     for(const ot of [false,true]){loadStage();setMode('playing');overtime=ot;time=20;
       balls=Array.from({length:25},()=>newBall(40,ground-9,0,0,0));advanceDog(.01);pup.x=40;
