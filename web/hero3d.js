@@ -378,7 +378,10 @@ function workerEntry(factory){
 }
 // Embed the worker so file:// HTML, WebView and the served game run the same
 // code without requesting a secondary script. Never queue obsolete poses.
-if(typeof Worker!=='undefined'){
+let triedWorker=false;
+function startHeroWorker(){
+  if(triedWorker)return;triedWorker=true;
+  if(typeof Worker==='undefined')return;
   let url;
   try{
     url=URL.createObjectURL(new Blob(['(',workerEntry.toString(),')(',makeHeroRenderer.toString(),');'],{type:'text/javascript'}));
@@ -391,7 +394,7 @@ if(typeof Worker!=='undefined'){
   }catch{heroWorker=null;}finally{if(url)URL.revokeObjectURL(url);}
 }
 function requestPose(facing,turn,phase,moving,kick,energized,victory,flinch,pet){
-  if(busy)return;
+  startHeroWorker();if(busy)return;
   // The clear/cry close-up is larger on screen than an ordinary live pose.
   const zoom=1+Math.abs(victory)*.8;
   const s=3*Math.min(7,Math.max(2,Math.ceil(1.55*zoom*canvas.height/H)));

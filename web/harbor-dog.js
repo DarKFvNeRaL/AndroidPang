@@ -129,4 +129,3 @@ function drawDogPraise(){
 
 // Compile and warm the shadow/skin program off the stage entrance, before a
 // rescue can coincide with a large split. Low uses the same baked model.
-function warmKika(){if(lowGraphics||kikaRenderer!==undefined)return;prepareKika();if(kikaRenderer)kikaRenderer({phase:0,run:0,move:0,sit:0,jump:0,bite:0,aim:0,gape:0,time:0,turn:0,dir:1,light:-.4,sky:[1,.93,.85]});}

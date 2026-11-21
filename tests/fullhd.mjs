@@ -18,7 +18,10 @@ try {
     pathToFileURL(resolve(process.argv[2] || "Pop-Attack.html")).href,
   );
   for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
-  assert.equal(await p.evaluate(()=>heroSampleHeight),0);
+  // Give idle callbacks and paints a chance to run. No gameplay renderers or
+  // atlas caches should be allocated on an untouched title screen.
+  await p.waitForTimeout(350);
+  assert.deepEqual(await p.evaluate(()=>[heroSampleHeight,!!heroWorker,kikaRenderer!==undefined,ballTiles.length,sheets.length]),[0,false,false,0,0]);
   await p.click('#options');assert.equal(await p.isChecked('#option-fps'),false);await p.check('#option-fps');await p.check('#option-low');await p.uncheck('#option-sound');
   assert.equal(await p.locator('#options-modal input[type=range]').count(),2); // Audio only
   const preset=k=>p.locator(`[name="color-mode"][value="${k}"]`);

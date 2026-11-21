@@ -1,8 +1,7 @@
 'use strict';
 const popDuration=.42;
 const popArt=document.getElementById('pop-art');
-// Decode once before play instead of building sixteen frames on the first hit.
-for(const image of [ballArt,popArt])if(image.decode)image.decode().catch(()=>{});
+// Let the stage countdown prepare these atlases. The title uses neither.
 const sheets=[];
 function popSheet(c){return sheets[c]??=cutTile(popArt,0,792*c,792,792);}
 // Spend at most one small upload per intro frame, not on a split during play.

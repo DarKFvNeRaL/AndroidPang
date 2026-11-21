@@ -10,7 +10,14 @@
     const-string v1, "file:///android_asset/index.html"
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v0
+    if-nez v0, :trusted
+    invoke-virtual {p1}, Landroid/webkit/WebView;->getUrl()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "file:///android_asset/index.html#recovery"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
     if-eqz v0, :blocked
+    :trusted
     invoke-interface {p2}, Landroid/webkit/WebResourceRequest;->getUrl()Landroid/net/Uri;
     move-result-object v0
     invoke-virtual {v0}, Landroid/net/Uri;->toString()Ljava/lang/String;

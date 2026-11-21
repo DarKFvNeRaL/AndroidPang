@@ -64,7 +64,8 @@ function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.
 function sfx(key){playSample(key);}
 function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
-let lowGraphics=saved('pop-panic-low','off')==='on';
+const androidGame=['file:///android_asset/index.html','file:///android_asset/index.html#recovery'].includes(location.href);
+let lowGraphics=location.hash==='#recovery'||saved('pop-panic-low','off')==='on';
 
 let nextRender=0;
 function renderDue(now){
@@ -115,7 +116,7 @@ quitModal.onclose=()=>{document.body.classList.remove('quit-confirmed');$('quit-
 $('confirm-quit').onclick=()=>{
  if(mode!=='ready'||!quitModal.open)return;
  document.body.classList.add('quit-confirmed');syncMusic();syncScreenLock();
- if(location.href==='file:///android_asset/index.html'){location.href='poppanic:quit';return;}
+ if(androidGame){location.href='poppanic:quit';return;}
  // Browsers may refuse to close a user-opened tab. Leave it quiet and escapable.
  $('quit-title').textContent='You can now close this tab.';$('confirm-quit').hidden=true;$('cancel-quit').textContent='Return to menu';$('cancel-quit').focus();window.close();
 };
@@ -211,7 +212,7 @@ $('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeo
 $('help-modal').onclick=e=>{if(e.target===$('help-modal'))$('close').click()};
 // Android supplies native immersive sticky mode. Browsers only grant real
 // fullscreen after a gesture; otherwise the cabinet fills their viewport.
-function enterFullscreen(){if(location.href!=='file:///android_asset/index.html'&&!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{});}
+function enterFullscreen(){if(!androidGame&&!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{});}
 $('primary').addEventListener('click',enterFullscreen);
 
 
@@ -332,7 +333,7 @@ function clearStage(){
  clearAura=greenLeft>0?2:shield?1:0;
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];hitFlash=0;setMode('clear');}
-function draw(){if(mode==='world')return;if(mode==='countdown'||mode==='ready')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);}
@@ -363,4 +364,3 @@ let last=performance.now();function loop(now){requestAnimationFrame(loop);if(sta
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
  }catch(error){recoverStage(error);}}
 resize();loadStage();setMode('ready');requestAnimationFrame(loop);
-if(window.requestIdleCallback)requestIdleCallback(()=>{if(mode==='ready'||mode==='countdown')warmKika();});

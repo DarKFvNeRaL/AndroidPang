@@ -1,11 +1,6 @@
 name: Android cold launch
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'Pop-Attack-Harbor-Test.apk'
-      - '.github/workflows/android-launch.yml'
-      - 'tests/android-launch.sh'
 permissions:
   contents: read
 jobs:
