@@ -31,21 +31,39 @@ function playSample(key){
  if(key==='gameover')endingVoice=src;
  src.onended=()=>{voices.delete(src);src.disconnect();if(src===endingVoice){endingVoice=null;lineFinished=true;syncMusic();}};src.start();
 }
-// One persistent media player: changing levels never overlaps two tracks.
+// One active media deck, plus a standby only at a gameplay loop boundary.
 // Tracks stay encoded/streamable instead of retaining entire decoded songs.
-const music=new Audio(),tracks=document.getElementById('music-sources').content;
+let music=new Audio(),standby=new Audio();
+const tracks=document.getElementById('music-sources').content;
 let trackKey=null;
+// The recording fades into several seconds of silence after 163s. Start a
+// prebuffered copy under the last musical bar rather than seeking at EOF.
+// Only the short join overlaps; neither deck holds a decoded song in JS.
+let joining=false,playLevel=0;
+function stopJoin(){joining=false;standby.pause();standby.removeAttribute('src');standby.load();}
+function joinStageMusic(){
+ if(trackKey!=='play'||!playLevel||document.hidden||music.paused)return;
+ if(music.currentTime<157)return;
+ if(!standby.hasAttribute('src')){standby.preload='auto';standby.src=music.src;}
+ if(music.currentTime<161.7||standby.readyState<2)return;
+ if(!joining){joining=true;standby.volume=0;standby.play().catch(()=>{joining=false;});}
+ if(standby.paused)return;
+ const t=Math.min(1,standby.currentTime/1.2);
+ music.volume=playLevel*Math.cos(t*Math.PI/2);standby.volume=playLevel*Math.sin(t*Math.PI/2);
+ if(t===1){const old=music;music=standby;standby=old;music.loop=true;stopJoin();}
+}
 function syncMusic(){
  if(mode!=='over'&&mode!=='knockout'){lineFinished=false;endingVoice=null;}
  const ending=(mode==='knockout'&&lineFinished)||(mode==='over'&&!endingVoice);
  const clearing=mode==='clear'||(mode==='paused'&&pausedFrom==='clear');
  const key=ending?'loss':mode==='ready'?'intro':clearing?(cheerTime>=clearLeadIn?'clear':null):mode==='won'?'clear':['world','countdown','playing','paused'].includes(mode)?'play':null;
- if(trackKey!==key){music.pause();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}
+ if(trackKey!==key){music.pause();stopJoin();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}
  const level=busLevel('music'),hint=document.getElementById('menu-music');
- if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();hint.hidden=true;return;}
+ if(!key||!level||document.hidden||document.body.classList.contains('quit-confirmed')){music.pause();if(joining)stopJoin();playLevel=0;hint.hidden=true;return;}
  // Match each recording to the same .070 weighted level as FX. busLevel applies the shared pause attenuation.
  const maxMix=mixSettings.fx.enabled&&mixSettings.fx.level===100&&mixSettings.music.level===100;
- music.volume=(maxMix?10**(-4/20):1)*{intro:.499,play:.529,clear:.780,loss:.820}[key]*level;
+ playLevel=(maxMix?10**(-4/20):1)*{intro:.499,play:.529,clear:.780,loss:.820}[key]*level;
+ music.volume=playLevel;if(joining)joinStageMusic();
  if(key!=='intro')hint.hidden=true;
  if(music.paused&&!music.ended)music.play().then(()=>{hint.hidden=true}).catch(e=>{
    if(e.name==='NotAllowedError'&&trackKey==='intro'&&mode==='ready'&&busLevel('music')&&music.paused)hint.hidden=false;

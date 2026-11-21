@@ -69,7 +69,7 @@ function drawHarborLife(){
 }
 
 // An occasional pair crosses the near water on one heading. Their clock
-// counts active play, not render frames, and never participates in collisions.
+// follows the boat, including clear and pause, and never participates in collisions.
 let dolphinWait=18+Math.random()*20,dolphinAge=-1,dolphinDir=1;
 const dolphinPass=12;
 function advanceDolphins(dt){
@@ -89,7 +89,7 @@ function dolphinSplash(age){
  ctx.globalAlpha=1-stage*.034;ctx.drawImage(spraySheet,i%6*304,(i/6|0)*144,304,144,-38,-31.5,76,36);
 }
 function drawDolphins(){
- if(lowGraphics||dolphinAge<0||!dolphinSheet.naturalWidth||!['playing','paused','clear'].includes(mode))return;
+ if(lowGraphics||dolphinAge<0||!dolphinSheet.naturalWidth)return;
  const t=dolphinAge,lead=podX(t);
  for(let j=1;j>=0;j--){const at=lead-j*48,x=dolphinDir>0?at:W-at,water=H*(j?.762:.79),s=j?.73:.9;
    if(x< -35||x>W+35)continue;

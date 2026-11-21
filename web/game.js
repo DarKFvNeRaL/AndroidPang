@@ -297,18 +297,20 @@ function advanceBomb(dt){
 // Compact short-lived sprites in place; keep their ordering for blending.
 function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[i]))list[w++]=list[i];list.length=w;}
 function resolveAuraContact(){
- if(!greenLeft)return;
+ if(!greenLeft||!shield)return;
+ // Only fused gold has offensive contact. Green alone still grants immunity.
  // Work backwards over original balls only. Descendants inherit the stamp
  // even through a later arrow/bomb split; independent balls stay eligible.
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];
-   if((shield?b.goldCycle!==greenCycle:b.k===0)&&touchesHero(b)){
-     if(shield)b.goldCycle=greenCycle;pop(i);
+   if(b.goldCycle!==greenCycle&&touchesHero(b)){
+     b.goldCycle=greenCycle;pop(i);
    }
  }
 }
 function step(dt){
+ if(!lowGraphics){bayTime+=dt;advanceDolphins(dt);}
  if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
- tick+=dt;if(!lowGraphics){bayTime+=dt;if(mode==='playing')advanceDolphins(dt);}for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
+ tick+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);advanceArrowBreaks(dt);}
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);const previous=cryTime;cryTime+=dt;if(previous<.42&&cryTime>=.42)sfx('gameover');if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
@@ -395,7 +397,7 @@ function paintShimmer(now,force=false){
  if(signSweep)signSweep.style.backgroundPositionX=(now%1400)*112/1400+'px';
  if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
