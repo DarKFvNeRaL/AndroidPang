@@ -33,6 +33,31 @@ The player described the [signed `fd58fc3` APK](https://github.com/DarKFvNeRaL/A
 - Browser preview: `python3 -m http.server 8000 --directory web` (the sculpts need WebGL; without it the baked atlas is used). For delivery, run `python3 tools/standalone.py`; this regenerates **both** `Pop-Panic.html` and `Pop-Panic-browser.zip`. The ZIP is the preferred user download: unzip, then open the enclosed HTML in a browser. GitHub raw HTML was shown as text and sandbox URLs have failed for this player. Inline any newly introduced external asset in the standalone generator.
 - Android: `python3 tools/package.py` writes `build/Pop-Panic-unsigned.apk`, then follow signing and verification in `README.md`. `Pop-Panic-Harbor-Test.apk` is the rebuilt test artifact; the original APK uses a different signer. Harbor test builds to date use test certificate SHA-256 `d81a95a0ecb4f96c708aaca5d0667b6a69cea78d874f4e4de12be7f17b2f015f`. No key in Git. A future sandbox may not have this test key: compare certificates before promising an in-place upgrade. A fresh key requires a clean install; uninstalling removes local progress. Do not request key material in chat.
 
+## 2026-11-20 · Signed test APK without the Android SDK
+
+`tools/sign_apkv2.py` signs an APK with **APK Signature Scheme v2 only**, using `openssl` for the RSA
+step and `pyca/cryptography` to pull the DER public key out of the certificate. It exists because this
+sandbox has no Android SDK: `jdk4py` ships a JDK without `jarsigner`, `apksigner` is not on PyPI, and
+`dl.google.com` (build-tools) is unreachable. v2 alone is enough — `minSdkVersion` is 24.
+
+Getting the binary layout right took several passes, so the rules are written into the module:
+
+- the EOCD's central-directory offset must point at the **signing block**, not the central directory;
+- content digests cover **three** segments — before the block, the central directory, and the EOCD —
+  chunked at 1 MiB, each chunk hashed as `0xA5 | uint32 len | bytes`, folded as
+  `0x5A | uint32 count | digests`;
+- the v2 signature covers the **signed-data bytes**, not the content digest;
+- every container is `lp(lp(item))`, the public key is the certificate's DER SubjectPublicKeyInfo, and
+  the only v2 attribute (stripping protection, `0xBEEFF00D`) must name the v3 scheme ID.
+
+Verified two ways: `apksigtool verify` (an independent implementation) reports `v2 verified`, and the
+script's own `--verify` recomputes the digest and RSA check. A byte flipped inside the payload makes
+both report a mismatch, so neither is passing vacuously.
+
+`Pop-Panic-test.apk` in the repo root is the result, signed with a throwaway local key
+(`CN=Pop Panic test build`). The key is deliberately **not** committed — `*.pem`/`*.jks` are ignored and
+a test key is not a deliverable. `Pop-Panic-unsigned.apk` stays unsigned for the player's own key.
+
 ## 2026-11-20 · Distribution build (browser ZIP + unsigned APK on GitHub Releases)
 
 Published from `150d2f8` on `arena/ae4936c0-androidpang`, committed on `arena/ae4936c0-androidpang` and tagged **`build-2026-11-20`** (the repo's usual pattern: artifacts live in the tree and are linked through `raw/<ref>/`). Release-asset upload is not available from this sandbox — `uploads.github.com` is unreachable — so an in-tree tag is the delivery path:
