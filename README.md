@@ -7,7 +7,8 @@
 
 What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md); the sculpt-only renderer it ships is described below.
 
-**Newest installable test build:** [`Pop-Panic-test.apk`](Pop-Panic-test.apk) — current `web/`, including
+**Newest installable test build:** [**Pop-Panic-test.apk**](https://github.com/DarKFvNeRaL/AndroidPang/raw/title-build-2026-11-20/Pop-Panic-test.apk)
+(also committed on this branch as [`Pop-Panic-test.apk`](Pop-Panic-test.apk)) — current `web/`, including
 the recomposed title screen. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
 Android 7.0+), *not* with any release key. Android will refuse to update an existing install signed by a
 different key, so back up or accept losing the saved best score — uninstall first if it complains.
