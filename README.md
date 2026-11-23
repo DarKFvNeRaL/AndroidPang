@@ -1,6 +1,8 @@
 # POP ATTACK — AndroidPang
 
-**Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last signed sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data. The sculpted Hero and Kika are now the only renderer in `web/`; the source in this branch is newer than both APKs and still needs signing with your key.
+**Latest download:** release [`build-2026-11-20`](../../releases/tag/build-2026-11-20) — `Pop-Panic-browser.zip` (unzip and open `Pop-Panic.html`, no install, no network) and `Pop-Panic-unsigned.apk` (same build, needs your key before it will install). That release is the sculpt-only renderer described below; the counts and checks for it are in [HANDOVER.md](HANDOVER.md).
+
+**Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last *signed* sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data.
 
 Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 

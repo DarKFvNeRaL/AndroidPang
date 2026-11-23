@@ -33,6 +33,20 @@ The player described the [signed `fd58fc3` APK](https://github.com/DarKFvNeRaL/A
 - Browser preview: `python3 -m http.server 8000 --directory web` (the sculpts need WebGL; without it the baked atlas is used). For delivery, run `python3 tools/standalone.py`; this regenerates **both** `Pop-Panic.html` and `Pop-Panic-browser.zip`. The ZIP is the preferred user download: unzip, then open the enclosed HTML in a browser. GitHub raw HTML was shown as text and sandbox URLs have failed for this player. Inline any newly introduced external asset in the standalone generator.
 - Android: `python3 tools/package.py` writes `build/Pop-Panic-unsigned.apk`, then follow signing and verification in `README.md`. `Pop-Panic-Harbor-Test.apk` is the rebuilt test artifact; the original APK uses a different signer. Harbor test builds to date use test certificate SHA-256 `d81a95a0ecb4f96c708aaca5d0667b6a69cea78d874f4e4de12be7f17b2f015f`. No key in Git. A future sandbox may not have this test key: compare certificates before promising an in-place upgrade. A fresh key requires a clean install; uninstalling removes local progress. Do not request key material in chat.
 
+## 2026-11-20 · Distribution build (browser ZIP + unsigned APK on GitHub Releases)
+
+Published from `150d2f8` on `arena/ae4936c0-androidpang` as GitHub release **`build-2026-11-20`**:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `Pop-Panic-browser.zip` (unzip → open `Pop-Panic.html`) | 31,242,577 B | `a61912510c9b443118a90192d3fa97220659a1317b2c1c036ac5a43be2c736f6` |
+| `Pop-Panic-unsigned.apk` | 31,917,189 B | `619cc04cce9f06407f1e40bd0d216c0b6ee7b34f3911f88d375816b8797fdca5` |
+
+- The ZIP holds one self-contained HTML file (42,189,661 B) with every script, style, texture, atlas, font and sound inlined; it never opens a network connection.
+- The APK keeps the original package ID, launcher icon and `AndroidManifest.xml`. `META-INF/` is empty on purpose: the build is **unsigned**, so Android will refuse to install it until it is signed. `apksigner sign --ks <your.keystore> --out build/Pop-Panic-signed.apk build/Pop-Panic-unsigned.apk` (from the ZIP or a checkout) is the whole step; `apksigner verify --verbose` then confirms v2/v3.
+- Replacing an existing install needs the **same** key as that install (the previous test builds used the sandbox test certificate). A new key needs an uninstall first, which clears the saved best score.
+- Game content is unchanged from the entry above: sculpt-only renderer, countdown warm-up, and the full test suite green.
+
 ## Build log (append an entry for every build)
 
 ### 2026-11-20 · Original (`2942944`)
