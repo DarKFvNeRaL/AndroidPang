@@ -138,8 +138,10 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field[data-mode="ready"] .overlay-content{margin-bottom:13vh}
 .field[data-mode="ready"] .menu-mascot{display:flex;position:absolute;inset:auto 0 10%;justify-content:space-between;align-items:flex-end;padding-inline:6.6%;filter:drop-shadow(0 5px 5px #17273899)}
 .menu-mascot::before,.menu-mascot::after{content:"";aspect-ratio:1;background-position:center bottom;background-size:contain;background-repeat:no-repeat}
+/* Both badges are baked on the hero's 1080x1080 canvas, so one size and one
+   offset place them identically; only the art inside differs. */
 .menu-mascot::before{width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-hero-wave.webp)}
-/* Mirrored copy of the hero badge, facing back towards the centre. */
+/* The girl's badge, drawn by the same builder, facing back towards the centre. */
 .menu-mascot::after{width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-girl.webp)}
 /* Yamcha and Kika stand on the quay, side by side, centred under the buttons.
    Plain cut-outs on the ground -- no badge, no frame. */
