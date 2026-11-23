@@ -78,10 +78,14 @@ function paintPopFrame(ctx,u,color){
  const ballG=balls.getContext('2d'),popG=pop.getContext('2d');
  for(stage=0;stage<stages.length;stage++)for(let c=0;c<colors.length;c++)ballG.drawImage(sphere(c),256*c,256*stage);stage=0;
  for(let c=0;c<colors.length;c++)for(let i=0;i<16;i++){popG.save();popG.scale(1.5,1.5);popG.translate(i%4*132,c*528+(i>>2)*132);paintPopFrame(popG,i/16,colors[c]);popG.restore();}
- return [balls,pop].map(c=>c.toDataURL('image/png').split(',')[1]);
+ // The preview is the same sheet at half size (all stages), so the title and
+ // menu never decode the lit 2048x2560 atlas for a single ball colour.
+ const preview=surface(balls.width/2,balls.height/2);
+ preview.getContext('2d').drawImage(balls,0,0,preview.width,preview.height);
+ return [balls,pop,preview].map(c=>c.toDataURL('image/png').split(',')[1]);
  });
  // Pillow's lossless encoder avoids adding shimmer to transparent rim pixels.
  const {execFileSync}=await import('node:child_process');
- for(const [i,name] of ['ball-materials','pop-frames'].entries())execFileSync('python3',['-c',
+ for(const [i,name] of ['ball-materials','pop-frames','ball-preview'].entries())execFileSync('python3',['-c',
    "import io,sys;from PIL import Image;Image.open(io.BytesIO(sys.stdin.buffer.read())).save(sys.argv[1],lossless=True)",join(root,'web/assets',name+'.webp')],{input:Buffer.from(images[i],'base64')});
 }finally{await browser.close();}

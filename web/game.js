@@ -143,6 +143,9 @@ function lifeProgress(){const next=lifeMilestones.find(mark=>mark>score);
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
+// Collision height of the hero's body (staff and hair tips are not hit
+// zones). Presentation may draw taller; the hitbox never changes.
+const heroHeight=54;
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.

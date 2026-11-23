@@ -241,5 +241,6 @@ if __name__=='__main__':
         out.save(ROOT/'web/assets/dog-chomp.webp',lossless=True)
         outlined(frame(32,bite_layer='body').crop((4,30,316,306))).save(ROOT/'web/assets/dog-braced.webp',lossless=True)
         sys.exit()
-    if '--sit-only' not in sys.argv:bake('harbor-dog.webp',48,8,frame)
+    # Only the dog-sitting sheet is still shipped: the gameplay dog is the
+    # Kika sculpt (tools/sculpt_lod.py), which replaced the sprite atlases.
     bake('dog-sit.webp',24,8,lambda i:frame(0,min(1,(i+1)/8),max(0,i-8)*pi/8))

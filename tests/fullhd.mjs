@@ -15,7 +15,7 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(
-    pathToFileURL(resolve(process.argv[2] || "Pop-Attack.html")).href,
+    pathToFileURL(resolve(process.argv[2] || "Pop-Panic.html")).href,
   );
   for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
   // Give idle callbacks and paints a chance to run. No gameplay renderers or
@@ -762,7 +762,7 @@ try {
   assert.deepEqual(errors, []);
   // WebViews that prohibit blob workers still render the same textured mesh.
   const fallback=await browser.newPage();await fallback.addInitScript(()=>{window.Worker=undefined});
-  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Attack.html')).href);
+  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
   await fallback.click('#primary');
   await fallback.waitForFunction(()=>heroSampleHeight>0 && !!syncRenderer);
   await fallback.evaluate(()=>{

@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'variants/sculpt/assets'
+OUT = ROOT / 'web/assets'
 def portrait(points, rgb):
     """Paint in head space so features follow the mesh across UV seams."""
     x,y,z=points.T
@@ -79,7 +79,9 @@ def build(name):
     slug='hero' if name=='Harbor-Hero' else 'kika';Image.fromarray(output[:,:,:3]).save(OUT/f'{slug}-color.webp',quality=95 if hero else 92,method=6);Image.fromarray(output[:,:,3]).resize((256,256),Image.Resampling.LANCZOS).save(OUT/f'{slug}-rough.webp',quality=84)
     # Interleaved, quantized attributes; plain script loads also on file://.
     packed=np.round(np.concatenate([v[remap],norm[remap],uv],axis=1)*32767).astype('<i2');enc=lambda a:base64.b64encode(a.tobytes()).decode('ascii')
-    (OUT/f'{slug}-lod.js').write_text(f"SculptLOD.{slug}=['{enc(packed)}','{enc(idx.astype('<u2'))}'];\n")
+    # Both actors share one accumulator; each file declares it idempotently so
+    # either can load first without depending on another script.
+    (OUT/f'{slug}-lod.js').write_text(f"var SculptLOD=SculptLOD||{{}};\nSculptLOD.{slug}=['{enc(packed)}','{enc(idx.astype('<u2'))}'];\n")
     print(name,len(idx),'triangles',len(remap),'UV vertices',flush=True)
 
 if __name__=='__main__':

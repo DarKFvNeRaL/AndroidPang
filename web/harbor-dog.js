@@ -106,6 +106,20 @@ function dogPose(){
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }
+// One flat Kika atlas feeds two purposes: the baked fallback drawn whole, and
+// the row/frame a chasing bite needs so the ball meets her projected muzzle.
+// Null in the baked fallback; sculpt-play.js supplies the live WebGL drawer.
+var kikaRenderer=null;
+const kikaMotion=document.getElementById('kika-motions');
+const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
+function kikaCell(o){let clip,t;
+ if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
+ else if(o.sit>0){clip=o.sit<1?'sitDown':'wag';t=o.sit<1?o.sit:(o.time*1.45)%1;}
+ else if(o.turn>.05){clip='turn';t=o.turn;}else if(o.barking){clip='bark';t=(o.time*3)%1;}
+ else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
+ return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
+function drawKikaAtlas(o){if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
+ ctx.drawImage(kikaMotion,i%16*192,Math.floor(i/16)*168,192,168,-28,-37,56,42);}
 function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika();
  const sprite=!lowGraphics&&kikaRenderer&&kikaRenderer(o);
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
@@ -113,7 +127,9 @@ function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika(
    ctx.globalAlpha=1-.5*shadowFraction(o.lift);ctx.drawImage(sprite,0,280,320,56,-30,-8,60,12);ctx.restore();}
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
  if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
-   const i=kikaCell(o)*2,lip=o.lip||[kikaLips[i],kikaLips[i+1]],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
+   // Live WebGL reports her posed jaw tip; the baked fallback has no jaw
+   // transform, so aim at the muzzle instead.
+   const lip=o.lip||[21,15],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
    const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
  if(sprite)ctx.drawImage(sprite,0,0,320,280,-28,-37,56,42);else drawKikaAtlas(o);
  ctx.restore();

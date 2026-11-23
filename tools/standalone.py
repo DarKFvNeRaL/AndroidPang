@@ -19,12 +19,12 @@ def data_uri(name):
 
 css = re.sub(r'url\((assets/[^)]+)\)', lambda m: f'url({data_uri(m[1])})', css)
 html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
-html = re.sub(r'<script src="([\w.-]+\.js)"></script>',
+html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>',
               lambda m: '<script>' + (web / m[1]).read_text() + '</script>', html)
 html = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
 licenses = '\n'.join(p.read_text() for p in sorted((web / 'assets').glob('*-license.txt')))
 html = html.replace('</head>', f'<script type="text/plain" id="font-licenses">{licenses}</script></head>')
-(root / 'Pop-Attack.html').write_text(html)
+(root / 'Pop-Panic.html').write_text(html)
 
-with ZipFile(root / 'Pop-Attack-browser.zip', 'w') as out:
-    out.writestr(ZipInfo('Pop-Attack.html'), html.encode(), compress_type=ZIP_DEFLATED)
+with ZipFile(root / 'Pop-Panic-browser.zip', 'w') as out:
+    out.writestr(ZipInfo('Pop-Panic.html'), html.encode(), compress_type=ZIP_DEFLATED)

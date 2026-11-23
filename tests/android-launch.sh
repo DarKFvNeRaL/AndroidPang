@@ -2,7 +2,7 @@
 # Non-destructive cold launch smoke test on one connected test device.
 set -eu
 pkg=com.poppanic.arcade
-adb install -r "${1:-Pop-Attack-Harbor-Test.apk}"
+adb install -r "${1:-Pop-Panic-Harbor-Test.apk}"
 adb shell am force-stop "$pkg"
 adb shell am start -W -n "$pkg/.MainActivity"
 for i in {1..12}; do

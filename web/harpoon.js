@@ -36,9 +36,11 @@ const goldStrip=surface(wireWidth,ropeStrip.height);
 }
 // The metal head turns about the shaft. Project its actual 3D facets in
 // depth order and light each normal. Bake one revolution outside the loop.
+// Bake each head once at draw size; every flight frame then costs one
+// drawImage instead of a gradient plus four lit facet paths in game space.
 const arrowFrames=Array.from({length:24},(_,i)=>{
-  const c=surface(56,112),g=c.getContext('2d'),yaw=i*Math.PI/12;
-  g.scale(4,4);g.translate(7,10);
+  const c=surface(14,28),g=c.getContext('2d'),yaw=i*Math.PI/12;
+  g.setTransform(.25,0,0,.25,7,10);
   const rim=Array.from({length:4},(_,k)=>{const a=yaw+k*Math.PI/2;return [4.2*Math.cos(a),1,2.4*Math.sin(a)];});
   const faces=[];
   for(let k=0;k<4;k++){

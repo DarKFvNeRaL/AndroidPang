@@ -1,6 +1,22 @@
 'use strict';
 // The same sky illuminates the clear-coated bubbles and the hero's gear.
-const ballArt=document.getElementById('ball-art');
+// The tinted sphere strip alone is a quarter of the fully lit sheet, so the
+// title and menu never decode the 2048x2560 atlas. Normal play swaps in the
+// ray-lit one-shot atlas during the countdown, replacing the flat strip.
+const ballTint=document.getElementById('ball-art'),ballLit=document.getElementById('ball-art-lit');
+let ballReady=false; // set once every palette tile exists for this stage
+let ballArt=ballTint,ballArtLit=false;
+function requestBallLit(){
+ if(ballArtLit||lowGraphics||!ballLit)return;ballArtLit=true;
+ ballLit.src=ballLit.dataset.src;
+}
+// Promote the lit sheet and rebuild every palette tile in the same countdown
+// pass, so no stage ever pays for seven 256px uploads on its first split.
+function promoteBallLit(){
+ if(!ballArtLit||ballArt===ballLit||!ballLit.naturalWidth)return;
+ ballArt=ballLit;ballTiles=[];tileStage=stage;ballReady=false;
+ for(let c=0;c<colors.length;c++)ballTile(c);
+}
 function surface(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -9,19 +25,25 @@ function surface(w, h) {
 function channels(hex) {
   return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 }
-// Only upload the 256px cells actually used. Some Canvas2D backends rescale
+// Only upload the square cells actually used. Some Canvas2D backends rescale
 // the whole multi-megabyte source even when drawing a tiny atlas subrect.
 function cutTile(img,x,y,w,h){const c=surface(w,h);c.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);return c;}
+// Both sheets use the same square cells, so the cell size always comes from
+// the image: the half-size preview is 128 px, the lit atlas 256 px.
+const cellOf=img=>img.naturalWidth/8;
 let tileStage=-1,ballTiles=[];
+// A ball tile costs a 1 MB upload plus a four-step mip chain. Build one per
+// call during the countdown so a split never pays for a missing colour.
 function ballTile(c,tier=3){
  if(tileStage!==stage){ballTiles=[];tileStage=stage;}
  if(!ballTiles[c]){
+   const px=cellOf(ballArt);
    // Filter once per stage/color rather than resampling a 256px sphere into
    // a ~25px tiny sprite on every paint. Ready/countdown warms these chains.
-   const mips=[];mips[3]=cutTile(ballArt,c*256,stage*256,256,256);
+   const mips=[];mips[3]=cutTile(ballArt,c*px,stage*px,px,px);
    for(let k=2;k>=0;k--){const n=32<<k,t=surface(n,n),g=t.getContext('2d');
      g.imageSmoothingQuality='high';g.drawImage(mips[k+1],0,0,n,n);mips[k]=t;}
-   ballTiles[c]=mips;
+   ballTiles[c]=mips;if(colors.every((_,i)=>ballTiles[i]))ballReady=true;
  }return ballTiles[c][tier];
 }
 // Project the painted harbor sun onto a convex surface. The half-vector

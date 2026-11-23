@@ -1,4 +1,5 @@
 """Build an unsigned APK from the original Android shell and editable web game."""
+import base64
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
@@ -20,16 +21,24 @@ def add(archive, name, data, compression):
     archive.writestr(info, data)
 
 
+# WebGL refuses textures loaded from a file:// page (the WebView treats them as
+# cross-origin), so these four sheets ship as data URIs inside index.html
+# instead of separate files. The rest of the art keeps ordinary relative paths
+# and can be decoded lazily.
+INLINE = ('hero-color.webp', 'hero-rough.webp', 'kika-color.webp', 'kika-rough.webp')
+
+
+def inline_textures(html):
+    for name in INLINE:
+        uri = 'data:image/webp;base64,' + base64.b64encode(
+            (WEB / 'assets' / name).read_bytes()).decode('ascii')
+        html = html.replace(f'assets/{name}', uri)
+    return html.encode()
+
+
 if __name__ == '__main__':
-    import argparse
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sculpt-test", action="store_true", help="build the separate mobile sculpt variant")
-    overlay = {}
-    if parser.parse_args().sculpt_test:
-        from sculpt_variant import sculpt_assets
-        overlay = sculpt_assets(ROOT)
-        OUT = ROOT / "build/sculpt-test-unsigned.apk"
     OUT.parent.mkdir(exist_ok=True)
+    index_html = inline_textures((WEB / 'index.html').read_text())
     with ZipFile(ROOT / 'Pop-Panic.apk') as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
@@ -43,11 +52,12 @@ if __name__ == '__main__':
         for path in sorted(WEB.rglob('*')):
             if path.is_file():
                 relative = path.relative_to(WEB).as_posix()
-                if relative in overlay:
-                    continue
                 name = 'assets/' + relative
+                if relative in INLINE:
+                    continue  # Already embedded in index.html above.
+                data = path.read_bytes()
+                if relative == 'index.html':
+                    data = index_html
                 # Android's media loader can seek directly within uncompressed assets.
-                add(out, name, path.read_bytes(), ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
-        for name, data in sorted(overlay.items()):
-            add(out, "assets/" + name, data, ZIP_DEFLATED)
+                add(out, name, data, ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
     print(OUT)

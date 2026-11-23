@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const root=fileURLToPath(new URL('../variants/sculpt/',import.meta.url));
+const root=fileURLToPath(new URL('../web/',import.meta.url));
 const dir=mkdtempSync(join(tmpdir(),'sculpt-bake-'));
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try {
@@ -13,7 +13,7 @@ try {
   const id=`${actor}-${layer}`,image=readFileSync(join(root,`assets/${id}.webp`));
   html+=`<img hidden id="${id}" src="data:image/webp;base64,${image.toString('base64')}">`;
  }
- for(const file of ['renderer','assets/hero-lod','assets/kika-lod','poses'])html+=`<script>${readFileSync(join(root,file+'.js'))}</script>`;
+ for(const file of ['sculpt','assets/hero-lod','assets/kika-lod','sculpt-poses'])html+=`<script>${readFileSync(join(root,file+'.js'))}</script>`;
  const index=join(dir,'index.html');writeFileSync(index,html);const page=await browser.newPage();await page.goto(pathToFileURL(index).href);
  for(const actor of ['hero','kika']){
   const image=await page.evaluate(k=>{

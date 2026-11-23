@@ -1,5 +1,9 @@
 'use strict';
-// Test-only presentation adapter. No writes to the collision, score, bite or time state.
+// Presentation adapter: draws the sculpted hero and Kika, never touching
+// collision, score, bite or time state. Live WebGL when available, else the
+// baked pose atlas (both at the actor's projected pixel footprint).
+// Plain declarations (not const) so the drawings can be looked up by name.
+var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas;
 (()=>{
  const heroSize=55,kikaSize=44*.8;
  let yaw=-.66,at=-1,previousStage=-1,shadowDir=1,pace=0;
@@ -50,6 +54,8 @@
   if(!last.hero)return;ctx.save();ctx.translate(player.x+h*s,ground+1+4*f);ctx.transform(shadowDir*zoom,0,-s,-(.16+.10*f)*zoom,0,0);ctx.globalAlpha=.30-.14*f;ctx.drawImage(last.hero.tile,-heroSize/2,-heroSize*.945,heroSize,heroSize);ctx.restore();};
  // Keep the game's own path, catch, bark bubble, ground contact and ball logic.
  // The baseline calls drawKikaAtlas inside its correctly mirrored/lifted transform.
- prepareKika=()=>{kikaRenderer=null;};
+ // The countdown is the only safe place for shader compilation and the first
+ // texture upload; both the live drawer and the test harness call this.
+ prepareKika=()=>{try{Sculpt.prepare();}catch(e){console.warn('Sculpt prepare',e);}kikaRenderer=null;};
  drawKikaAtlas=function(o){let i=kikaCell(o);const cell=Math.floor(i/24)*8+Math.min(7,Math.floor((i%24)/3));paint('kika',kikaSculptPose(o),cell,0,0,kikaSize,1);};
 })();

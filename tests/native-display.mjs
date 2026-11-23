@@ -1,7 +1,7 @@
 // Check real backing pixels, not just the CSS size, including a density-only switch.
 import {chromium} from 'playwright-core';import {pathToFileURL} from 'node:url';import {resolve} from 'node:path';import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-gpu']});try{
- const p=await browser.newPage({viewport:{width:860,height:400},deviceScaleFactor:3,isMobile:true});await p.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Attack.html')).href);
+ const p=await browser.newPage({viewport:{width:860,height:400},deviceScaleFactor:3,isMobile:true});await p.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href);
  await p.evaluate(()=>{beginStage();advanceCountdown(3);togglePause()});const cdp=await p.context().newCDPSession(p);
  for(const [width,height,density] of [[860,400,3],[860,400,2.625],[400,860,2.625],[640,360,1.5]]){
    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:density,mobile:true});

@@ -1,6 +1,7 @@
 'use strict';
-// Only included by --sculpt-test. One small depth buffer for both mobile LODs.
-const SculptLOD = {};
+// Hero and Kika sculpts share one small depth buffer and one 512px tile.
+// 12 columns x 4 rows of baked atlas frames per actor (tools/bake_sculpt_poses.mjs).
+const sculptFrames={hero:272,kika:88};
 const Sculpt = (() => {
  const tile=document.createElement('canvas');tile.width=512;tile.height=512;
  let gl,attempted=false,program;const uniforms={},meshes={};
@@ -86,14 +87,19 @@ const Sculpt = (() => {
  vec3 refl=reflect(vec3(0.,0.,-1.),n);float gloss=pow(1.-r,2.);c+=gloss*(vec3(.10,.16,.23)*smoothstep(-.15,.35,refl.y)+vec3(.30,.24,.16)*exp(-9.*abs(refl.y+.12)));
  c+=vec3(1.,.96,.86)*pow(max(dot(n,normalize(L+vec3(0.,.05,1.))),0.),mix(68.,11.,r))*(.04+.45*(1.-r));
  if(finish.y>.5)c+=rim*(finish.y>2.5?vec3(.9,.63,.07):finish.y>1.5?vec3(.15,.86,.25):vec3(.15,.54,.97));gl_FragColor=vec4(c,1.);}`;
- function init(){attempted=true;gl=tile.getContext('webgl',{alpha:true,depth:true,antialias:true,preserveDrawingBuffer:true});if(!gl)return;
+ function init(){attempted=true;gl=tile.getContext('webgl',{alpha:true,depth:true,antialias:true});if(!gl)return;
   const pr=gl.createProgram();for(const [type,text] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(type);gl.shaderSource(sh,text);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh);gl.deleteShader(sh);}
   gl.bindAttribLocation(pr,0,'point');gl.bindAttribLocation(pr,1,'normal');gl.bindAttribLocation(pr,2,'uv');gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);for(const k of ['motion','pose','extra','action','freeArm','dog','yaw','light','sky','finish','paint','rough'])uniforms[k]=gl.getUniformLocation(pr,k);gl.uniform1i(uniforms.paint,0);gl.uniform1i(uniforms.rough,1);gl.enable(gl.DEPTH_TEST);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);program=pr;
  }
  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  function mesh(k){const imgs=['color','rough'].map(t=>document.getElementById(k+'-'+t));if(!imgs.every(i=>i&&i.naturalWidth))return null;
   const a=SculptLOD[k].map(bytes);function buffer(target,data){const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b;}
-  const tex=imgs.map(img=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);return t;});return {v:buffer(gl.ARRAY_BUFFER,a[0]),i:buffer(gl.ELEMENT_ARRAY_BUFFER,a[1]),count:a[1].length/2,tex};}
+  // Upload the decoded image itself: copying it through a 2D canvas would
+  // taint that canvas in a file:// WebView and WebGL would refuse the texture.
+  const tex=imgs.map(img=>{const t=gl.createTexture();
+   gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   img.removeAttribute('src');return t;});return {v:buffer(gl.ARRAY_BUFFER,a[0]),i:buffer(gl.ELEMENT_ARRAY_BUFFER,a[1]),count:a[1].length/2,tex};}
  // The new sculpt is cast in a two-handed carry. For free-hand actions use a
  // jointed sleeve, wrist and individual fingers, depth-tested with the sculpt.
  let limb;
@@ -126,5 +132,16 @@ const Sculpt = (() => {
  gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.vertexAttribPointer(0,3,gl.SHORT,true,16,0);gl.vertexAttribPointer(1,3,gl.SHORT,true,16,6);gl.vertexAttribPointer(2,2,gl.SHORT,true,16,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
  m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,0,0);gl.uniform4f(uniforms.action,+(o.mount!=null),o.mount||0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);const side=o.samples||tile.width;gl.viewport(0,tile.height-side,side,side);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile.height-side,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
  }catch(e){program=null;console.warn('Sculpt renderer; using baked poses',e);return null;}}
- return {render,unavailable:()=>attempted&&(!program||gl.isContextLost())};
+ // Compile both programs and upload both meshes while the countdown is on
+ // screen: the first live pose otherwise pays ~0.5 s of shader compilation,
+ // texture upload and mipmap generation in the middle of play.
+ let prepared=false;
+ function prepare(){
+  if(prepared)return;prepared=true;
+  try{init();if(!program)return;
+   for(const k of ['hero','kika']){const m=meshes[k]||(meshes[k]=mesh(k));if(m)m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});}
+   actionArm({arm:null,phase:0,amount:0});
+  }catch(e){console.warn('Sculpt prepare; using baked poses',e);program=null;}
+ }
+ return {render,prepare,unavailable:()=>attempted&&(!program||gl.isContextLost())};
 })();
