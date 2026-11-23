@@ -6,17 +6,35 @@ Sculpt-only renderer, dead code and assets removed, mid-play hitch work. Source 
 
 | File | Size | What it is |
 | --- | --- | --- |
-| [`Pop-Panic-browser.zip`](Pop-Panic-browser.zip) | 31.2 MB | Unzip, then open `Pop-Panic.html` in a browser. One self-contained file — no install, no server, no network. |
-| [`Pop-Panic-unsigned.apk`](Pop-Panic-unsigned.apk) | 31.9 MB | Same game for Android. **Unsigned**: Android will not install it until you sign it with your key (see below). |
+| [`Pop-Panic-browser.zip`](Pop-Panic-browser.zip) | 31.5 MB | Unzip, then open `Pop-Panic.html` in a browser. One self-contained file — no install, no server, no network. |
+| [`Pop-Panic-unsigned.apk`](Pop-Panic-unsigned.apk) | 32.7 MB | Same game for Android. **Unsigned**: Android will not install it until you sign it with your key (see below). |
 
 Both files are committed in this repository at the tag [`build-2026-11-20`](../../tree/build-2026-11-20), so a plain link works and GitHub's **Download raw file** button serves the binary (`https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip`). Open the ZIP via that raw link rather than GitHub's file viewer, which will try to render it as text.
 
 SHA-256:
 
 ```
-a61912510c9b443118a90192d3fa97220659a1317b2c1c036ac5a43be2c736f6  Pop-Panic-browser.zip
-619cc04cce9f06407f1e40bd0d216c0b6ee7b34f3911f88d375816b8797fdca5  Pop-Panic-unsigned.apk
+dacc00c3fe43208f2a0ac994e6583f59b051d706d85725ffa9c896d9c1c5ca40  Pop-Panic-browser.zip
+26a087ca02139d46fd849626d9d3cf474aa96d067fc95370234b9ba3ec344cb6  Pop-Panic-unsigned.apk
 ```
+
+## Title screen
+
+The menu was recomposed from the reference sketch:
+
+- **Two hero medallions, mirrored.** The boy badge stays bottom-left and a girl
+  adventurer badge (same ring, wings and ribbon, drawn to match) mirrors it
+  bottom-right. Only the heroes are medallions.
+- **The wordmark sits higher**, in the empty sky above the buttons.
+- **START GAME / Options / Quit game are 15% smaller** (`48px -> 41px`,
+  `40px -> 34px`, padding and icon dropped to match).
+- **Both dogs stand on the quay.** Kika is the existing `title-dog-wag` sprite;
+  Yamcha is baked from the uploaded `white_mesh.glb` scan by
+  `tools/yamcha_title.py`. They are plain cut-outs on the ground — no badge.
+
+`tools/yamcha_title.py` splats the 10,000-point scan into a silhouette plus a
+depth field, shades that height field, and lays the coat markings on in mesh
+space. It also strips a stray hairline rod the scan carries under the belly.
 
 ## Signing the APK
 
