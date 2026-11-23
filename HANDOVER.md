@@ -35,12 +35,14 @@ The player described the [signed `fd58fc3` APK](https://github.com/DarKFvNeRaL/A
 
 ## 2026-11-20 · Distribution build (browser ZIP + unsigned APK on GitHub Releases)
 
-Published from `150d2f8` on `arena/ae4936c0-androidpang` as GitHub release **`build-2026-11-20`**:
+Published from `150d2f8` on `arena/ae4936c0-androidpang`, committed on `arena/ae4936c0-androidpang` and tagged **`build-2026-11-20`** (the repo's usual pattern: artifacts live in the tree and are linked through `raw/<ref>/`). Release-asset upload is not available from this sandbox — `uploads.github.com` is unreachable — so an in-tree tag is the delivery path:
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
 | `Pop-Panic-browser.zip` (unzip → open `Pop-Panic.html`) | 31,242,577 B | `a61912510c9b443118a90192d3fa97220659a1317b2c1c036ac5a43be2c736f6` |
 | `Pop-Panic-unsigned.apk` | 31,917,189 B | `619cc04cce9f06407f1e40bd0d216c0b6ee7b34f3911f88d375816b8797fdca5` |
+
+Download links: `https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip` and `…/Pop-Panic-unsigned.apk`. `tools/package.py` still writes to `build/` (git-ignored); copy its output to the repo root when publishing, as this build did.
 
 - The ZIP holds one self-contained HTML file (42,189,661 B) with every script, style, texture, atlas, font and sound inlined; it never opens a network connection.
 - The APK keeps the original package ID, launcher icon and `AndroidManifest.xml`. `META-INF/` is empty on purpose: the build is **unsigned**, so Android will refuse to install it until it is signed. `apksigner sign --ks <your.keystore> --out build/Pop-Panic-signed.apk build/Pop-Panic-unsigned.apk` (from the ZIP or a checkout) is the whole step; `apksigner verify --verbose` then confirms v2/v3.

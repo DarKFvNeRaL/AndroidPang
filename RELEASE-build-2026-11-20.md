@@ -6,8 +6,10 @@ Sculpt-only renderer, dead code and assets removed, mid-play hitch work. Source 
 
 | File | Size | What it is |
 | --- | --- | --- |
-| `Pop-Panic-browser.zip` | 31.2 MB | Unzip, then open `Pop-Panic.html` in a browser. One self-contained file — no install, no server, no network. |
-| `Pop-Panic-unsigned.apk` | 31.9 MB | Same game for Android. **Unsigned**: Android will not install it until you sign it with your key (see below). |
+| [`Pop-Panic-browser.zip`](Pop-Panic-browser.zip) | 31.2 MB | Unzip, then open `Pop-Panic.html` in a browser. One self-contained file — no install, no server, no network. |
+| [`Pop-Panic-unsigned.apk`](Pop-Panic-unsigned.apk) | 31.9 MB | Same game for Android. **Unsigned**: Android will not install it until you sign it with your key (see below). |
+
+Both files are committed in this repository at the tag [`build-2026-11-20`](../../tree/build-2026-11-20), so a plain link works and GitHub's **Download raw file** button serves the binary (`https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip`). Open the ZIP via that raw link rather than GitHub's file viewer, which will try to render it as text.
 
 SHA-256:
 

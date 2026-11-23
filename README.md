@@ -1,6 +1,11 @@
 # POP ATTACK — AndroidPang
 
-**Latest download:** release [`build-2026-11-20`](../../releases/tag/build-2026-11-20) — `Pop-Panic-browser.zip` (unzip and open `Pop-Panic.html`, no install, no network) and `Pop-Panic-unsigned.apk` (same build, needs your key before it will install). That release is the sculpt-only renderer described below; the counts and checks for it are in [HANDOVER.md](HANDOVER.md).
+**Latest download (tag [`build-2026-11-20`](../../tree/build-2026-11-20)):**
+
+- [`Pop-Panic-browser.zip`](https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip) — unzip and open `Pop-Panic.html`. No install, no server, no network.
+- [`Pop-Panic-unsigned.apk`](https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-unsigned.apk) — same build for Android, **unsigned**, so sign it with your key first.
+
+What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md); the sculpt-only renderer it ships is described below.
 
 **Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last *signed* sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data.
 
