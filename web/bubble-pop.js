@@ -1,9 +1,9 @@
 'use strict';
 const popDuration=.42;
 const popArt=document.getElementById('pop-art');
-// Let the stage countdown prepare these atlases. The title uses neither.
-const sheets=[];
-function popSheet(c){return sheets[c]??=cutTile(popArt,0,792*c,792,792);}
+// The atlas is already one flat sheet per colour, so the pop frames are read
+// straight from it. Copying each 792px row into its own canvas cost ~20 MB of
+// backing store and the first pop that touched it stalled for ~100 ms.
 // Spend at most one small upload per intro frame, not on a split during play.
 function warmMaterials(){warmBallArt();
  // Only prepare work that could coincide with a split in this stage. Use the
@@ -16,15 +16,13 @@ function warmMaterials(){warmBallArt();
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
  }
  // The tinted strip is already decoded, so every palette tile can be built in
- // this one pass; the pop sheets stay one per frame because each is 2.5 MB.
+ // this one pass.
  if(!ballReady&&ballArt.naturalWidth)for(let c=0;c<colors.length;c++)ballTile(c);
- if(popArt.naturalWidth){for(let c=0;c<colors.length;c++)if(!sheets[c]){popSheet(c);return;}}
 }
 function drawBubblePop(f){
  if(!popArt.naturalWidth)return;
  const i=Math.min(15,Math.floor(f.age/popDuration*16)),size=132*f.r/32;
- const sheet=popSheet(f.c);
- ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(sheet,(i%4)*198,(i>>2)*198,198,198,-size/2,-size/2,size,size);ctx.restore();
+ ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(popArt,(i%4)*198,792*f.c+(i>>2)*198,198,198,-size/2,-size/2,size,size);ctx.restore();
 }
 
 // A stage is the last moment a multi-megabyte image can decode without

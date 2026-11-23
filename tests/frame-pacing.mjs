@@ -17,7 +17,7 @@ try{
      const t=performance.now();paint();if(frame>=90){gaps.push(t-last);cost.push(performance.now()-t);}last=t;
      if(++frame===690){draw=paint;releaseAll();done();}
    };});
-   if(mode!=='playing'||lowGraphics||!heroWorker)throw Error('inactive full-quality benchmark');
+   if(mode!=='playing'||lowGraphics||Sculpt.unavailable())throw Error('inactive full-quality benchmark');
    const ms=gaps.reduce((a,b)=>a+b,0),q=(v,n)=>+v[Math.ceil(v.length*n)-1].toFixed(2);
    gaps.sort((a,b)=>a-b);cost.sort((a,b)=>a-b);
    return {resolution:[canvas.width,canvas.height],fps:+(1000*gaps.length/ms).toFixed(2),p95Interval:q(gaps,.95),p99Interval:q(gaps,.99),over25ms:gaps.filter(n=>n>25).length,drawCpuP95:q(cost,.95)};

@@ -106,10 +106,10 @@ function dogPose(){
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }
-// One flat Kika atlas feeds two purposes: the baked fallback drawn whole, and
+// One flat Kika atlas feeds two purposes: the fallback sprite drawn whole, and
 // the row/frame a chasing bite needs so the ball meets her projected muzzle.
-// Null in the baked fallback; sculpt-play.js supplies the live WebGL drawer.
-var kikaRenderer=null;
+// sculpt-play.js overrides drawKikaAtlas with the sculpted painter, so this
+// file never needs to know which renderer is live.
 const kikaMotion=document.getElementById('kika-motions');
 const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
 function kikaCell(o){let clip,t;
@@ -121,17 +121,14 @@ function kikaCell(o){let clip,t;
 function drawKikaAtlas(o){if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
  ctx.drawImage(kikaMotion,i%16*192,Math.floor(i/16)*168,192,168,-28,-37,56,42);}
 function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika();
- const sprite=!lowGraphics&&kikaRenderer&&kikaRenderer(o);
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
- if(sprite){ctx.save();ctx.translate(o.x+groundSlope(o.x)*o.lift,ground+1);ctx.scale(o.dir*o.scale,o.scale);
-   ctx.globalAlpha=1-.5*shadowFraction(o.lift);ctx.drawImage(sprite,0,280,320,56,-30,-8,60,12);ctx.restore();}
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
  if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
    // Live WebGL reports her posed jaw tip; the baked fallback has no jaw
    // transform, so aim at the muzzle instead.
    const lip=o.lip||[21,15],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
    const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
- if(sprite)ctx.drawImage(sprite,0,0,320,280,-28,-37,56,42);else drawKikaAtlas(o);
+ drawKikaAtlas(o);
  ctx.restore();
  if(o.barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(o.x+o.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-36);ctx.fillText('Woof!',x,ground-36);ctx.restore();}
 }

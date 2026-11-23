@@ -56,6 +56,6 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas;
  // The baseline calls drawKikaAtlas inside its correctly mirrored/lifted transform.
  // The countdown is the only safe place for shader compilation and the first
  // texture upload; both the live drawer and the test harness call this.
- prepareKika=()=>{try{Sculpt.prepare();}catch(e){console.warn('Sculpt prepare',e);}kikaRenderer=null;};
+ prepareKika=()=>{try{Sculpt.prepare();}catch(e){console.warn('Sculpt prepare',e);}};
  drawKikaAtlas=function(o){let i=kikaCell(o);const cell=Math.floor(i/24)*8+Math.min(7,Math.floor((i%24)/3));paint('kika',kikaSculptPose(o),cell,0,0,kikaSize,1);};
 })();

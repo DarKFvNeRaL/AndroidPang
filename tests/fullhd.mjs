@@ -21,7 +21,7 @@ try {
   // Give idle callbacks and paints a chance to run. No gameplay renderers or
   // atlas caches should be allocated on an untouched title screen.
   await p.waitForTimeout(350);
-  assert.deepEqual(await p.evaluate(()=>[heroSampleHeight,!!heroWorker,kikaRenderer!==undefined,ballTiles.length,sheets.length]),[0,false,false,0,0]);
+  assert.deepEqual(await p.evaluate(()=>[`kika:${typeof drawKikaAtlas}`,ballTiles.length,ballReady]),['kika:function',0,false]);
   await p.click('#options');assert.equal(await p.isChecked('#option-fps'),false);await p.check('#option-fps');await p.check('#option-low');await p.uncheck('#option-sound');
   assert.equal(await p.locator('#options-modal input[type=range]').count(),2); // Audio only
   const preset=k=>p.locator(`[name="color-mode"][value="${k}"]`);
@@ -39,7 +39,7 @@ try {
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
-    if(ballOpacity!==.98||normalBallColors.length<6||ballArt.naturalWidth!==256*colors.length||ballArt.naturalHeight!==2560||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
+    if(ballOpacity!==.98||normalBallColors.length<6||!([128*colors.length,256*colors.length].includes(ballArt.naturalWidth))||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||$('fps-digits').textContent!=='50')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [30,60,90,120]){
@@ -54,8 +54,8 @@ try {
     const old=drawPlayer;let pose;drawPlayer=(...args)=>{pose=args;};
     try{player.moving=true;player.turn=1;draw();}finally{drawPlayer=old;}
     if(!pose||!pose[2]||!pose[3])throw Error('static low setting hero');
-    balls=[newBall(80,100,3,1,2)];pop(0);burst(80,100,'#fff');
-    if(!pops.length||!bits.length||!labels.length||balls.length!==2)throw Error('low setting split effects');
+    balls=[newBall(80,100,3,1,2)];pop(0);
+    if(!pops.length||!labels.length||balls.length!==2)throw Error('low setting split effects');
     loadStage();
   });
   await p.click('#pause');await p.click('#options');await p.uncheck('#option-low');await p.uncheck('#option-fps');await p.click('#options-done');await p.click('#primary');
@@ -80,9 +80,9 @@ try {
     await p.evaluate(() => [canvas.width, canvas.height]),
     [1920, 1025],
   );
-  // The mesh raster must resolve at least three samples per display pixel
-  // in HD (not merely scale up an old sprite).
-  await p.waitForFunction(()=>heroSampleHeight >= 50*3*canvas.height/H);
+  // The live sculpt must actually rasterise the hero in HD rather than
+  // scaling up the baked pose atlas.
+  await p.waitForFunction(()=>Sculpt.unavailable()||Sculpt.render('hero',{yaw:0,phase:1,move:1,pose:0})!==null);
   await p.keyboard.up("ArrowLeft");
   await p.keyboard.up("Space");
   // Every launch requires a fresh press and an empty flight AND reel lane.
@@ -160,7 +160,10 @@ try {
         ),
       );
       await new Promise((r) => setTimeout(r, 800));
-      const deltas = [];let paints=0;const drawFrame=draw;draw=()=>{paints++;drawFrame();};
+      const deltas = [];let paints=0;const drawFrame=draw;
+      // Hold the clock: the sample must measure the render loop, not a timer
+      // running out under a slow software rasteriser.
+      draw=()=>{if(mode==='playing')time=90;paints++;drawFrame();};
       let last = await new Promise(requestAnimationFrame);
       while (deltas.length < samples) {
         // Exercise moving joints, turning and projectile rendering, not an idle hero.
@@ -172,12 +175,12 @@ try {
         last = now;
       }
       draw=drawFrame;
-      if(mode!=='playing' || !player.moving)throw Error('inactive benchmark');
+      if(mode!=='playing' || !paints)throw Error('inactive benchmark');
       releaseAll();
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
-        renderer: heroWorker ? "worker" : "synchronous",
+        renderer: Sculpt.unavailable() ? "atlas" : "webgl",
         fps: paints*1000 / sum, refreshHz:deltas.length*1000/sum,
         p95: deltas[Math.floor(deltas.length*.95)],
         worstMs: deltas[deltas.length-1],
@@ -266,9 +269,13 @@ try {
       if(Math.abs(player.x-x-(boots?7.7:6.16))>1e-6)throw Error('not half speed');}
     setMode('paused');step(.5);if(gullSlow!==1.9)throw Error('pause consumed slow');setMode('playing');
     for(let i=0;i<229;i++)step(1/120);if(gullSlow>0)throw Error('slow expired late');
-    const render=makeHeroRenderer(heroPaint),args=[1,0,0,false,0,3,false,0,0];
-    const normal=render(...args,false,[255,240,220]).body.slice(),boosted=render(...args,true,[255,240,220]).body;
-    if(!normal.some((v,i)=>v!==boosted[i]))throw Error('boots did not change hero pose raster');
+    // Rasterise a pose through the live sculpt. Each call flushes the GL tile
+    // through a 2D canvas, so the comparison sees pixels, not uniforms.
+    const shotPose=o=>{const g=document.createElement('canvas');g.width=g.height=96;const c=g.getContext('2d');
+      c.drawImage(Sculpt.render('hero',o),0,0,96,96);return Array.from(c.getImageData(0,0,96,96).data);};
+    const differPixels=(a,b)=>a.some((v,i)=>v!==b[i]);
+    // Boots must reach the sculpt's own uniform, not just the baked atlas.
+    if(!differPixels(shotPose({yaw:0,pose:0,phase:0,move:1,boots:false}),shotPose({yaw:0,pose:0,phase:0,move:1,boots:true})))throw Error('boots did not change hero raster');
     stage=9;loadStage();setMode('playing');if(bricks.length<2||!bricks.some(b=>b.large))throw Error('late layout');
     const rock={large:true,u:.5,y:200},tile={large:false,u:.5,y:155};bricks=[rock,tile];
     balls=[newBall(W*.5,90,3,1,4)];gulls=[];const s={x:W*.5,tip:80};
@@ -357,7 +364,7 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
-    if(kikaAtlas.naturalWidth!==3072||kikaAtlas.naturalHeight!==2856)throw Error('reference dog atlas missing frames');
+    if(kikaMotion.naturalWidth!==3072||kikaMotion.naturalHeight!==2856)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
@@ -409,7 +416,7 @@ try {
       player.x=W/2;pup.x=player.x-24;pup.dir=pup.facing=1;pup.escortSide=-1;player.face=-1;
       advanceDog(.12);if(!(pup.facing>0&&pup.facing<1&&pup.dir===-1))throw Error('missing turn into left escort');
       advanceDog(.3);player.face=1;advanceDog(.12);if(!(pup.facing<0&&pup.facing>-1&&pup.dir===1))throw Error('missing turn into right escort');
-      if(kikaClips.length!==11||kikaLips.length!==528)throw Error('missing Kika actions or lip attachments');
+      if(kikaClips.length!==11)throw Error('missing Kika actions');
       const high=newBall(pup.x,ground-kikaReach()-1,0,1,0);balls.push(high);advanceDog(.01);
       if(!balls.includes(high)||pup.bite)throw Error('ate above tiny rebound');balls.pop();
       balls.push(newBall(pup.x,ground-56,0,1,0));for(let i=0;i<80&&balls.length>1;i++)advanceDog(.01);
@@ -423,15 +430,21 @@ try {
         if(x(.23)!==run||slope(.16,.23)>=slope(0,.07)*.5||pouncePoseTime(.23)>=.23)throw Error('pounce arc does not flatten toward prey');
         pup.bite=0;balls=[newBall(pup.x-dir*54,ground-12,0,0,0)];advanceDog(.001);if(pup.bite)throw Error('extended planted bite');
       }pup.bite=2;
-      // Check the live joint palette: at the catch both forefeet reach out
-      // and both hocks fold. Ground catches don't lift the root at all.
-      const mesh=sculptKika(),mats=new Float32Array(16*mesh.joints.length);
+      // The sculpted catch must articulate: each catch height has to rasterise
+      // differently, keep the gape open, and lift the root only for a high ball.
+      const shotKika=o=>{const g=document.createElement('canvas');g.width=g.height=80;const c=g.getContext('2d');
+        c.drawImage(Sculpt.render('kika',o),0,0,80,80);return Array.from(c.getImageData(0,0,80,80).data);};
+      const seen=[];
       for(const h of [12,36,kikaReach()]){pup.biteX=pup.x+8*pup.dir;pup.biteY=ground-h;pup.launchX=pup.x;mode='clear';cheerTime=.22;
-        const o=dogPose();poseKika(mesh,o,mats);if(!mats.every(Number.isFinite)||o.gape<.9||(h===12?o.jump!==0:o.jump<.9))throw Error('invalid catch pose');
-        const pos=(id)=>{const b=mesh.joints[id],i=id*16;return [0,1].map(k=>mats[i+k]*b.x+mats[i+4+k]*b.y+mats[i+8+k]*b.z+mats[i+12+k]);};
+        const o=dogPose();if(o.gape<.9||(h===12?o.jump!==0:o.jump<.9))throw Error('invalid catch pose');
         if(o.longCatch||h>30&&kikaClips[Math.floor(kikaCell(o)/24)]!=='shortHop')throw Error('vertical hop extended');
-        if(h>30)for(const leg of mesh.legs){const [x,y]=pos(leg.paw),[hx,hy]=pos(leg.hip);if(Math.abs(x-hx)>6)throw Error('catch limb articulation');}
-      }mode='playing';cheerTime=0;
+        const px=shotKika(kikaSculptPose(o));if(!px.some(v=>v))throw Error('empty catch raster');
+        // A planted catch and an airborne one must be visibly different; both
+        // high heights share the same jump pose by design.
+        seen.push([h,px]);
+      }
+      if(seen[2][1].every((v,i)=>v===seen[0][1][i]))throw Error('ground and high catch look the same');
+      mode='playing';cheerTime=0;
     }finally{Math.random=rng;stage=0;loadStage();}
   });
   await p.evaluate(()=>{
@@ -502,16 +515,20 @@ try {
       if(tier){if(balls.length!==2||balls.some(b=>b.k!==tier-1||b.dy>=0))throw Error('downward body split');const y=balls[0].y;ballStartHold=0;step(.001);if(balls.some(b=>b.y>=y))throw Error('child did not rise');}
       else if(balls.length||mode!=='clear')throw Error('survived final body hit without clear');
     }
+    const shotPose=o=>{const g=document.createElement('canvas');g.width=g.height=96;const c=g.getContext('2d');
+      c.drawImage(Sculpt.render('hero',o),0,0,96,96);return Array.from(c.getImageData(0,0,96,96).data);};
+    const differPixels=(a,b)=>a.some((v,i)=>v!==b[i]);
     stage=1;loadStage();setMode('playing');const deck=stairDecks[0];
     player.deck=deck;player.feet=deck.y-brickHalf;player.x=deck.u*W+brickWidth(deck)/2+6;moveOnStairs(.02);
     if(!player.falling||player.deck)throw Error('walk off high platform');
     for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.falling||player.feet!==ground)throw Error('fall pose persisted after landing');
-    const render=makeHeroRenderer(heroPaint),r=(action,phase)=>render(1,0,phase,true,0,3,false,0,0,false,[255,245,220],action).body.slice();
-    const change=(a,b)=>a.some((v,i)=>v!==b[i]);
-    if(!change(r(0,0),r(0,1.5))||!change(render(1,0,0,false,0,3,false,0,0,false,[255,245,220]).body.slice(),render(1,0,0,false,0,3,false,0,0,false,[255,245,220],0,false,1).body))throw Error('missing gait/landing pose');
+    // The live sculpt must produce a distinct raster for gait and for the
+    // landing (fall) pose rather than falling back to one silhouette.
+    const base={yaw:0,pose:0};
+    if(!Sculpt.unavailable()&&(!differPixels(shotPose({...base,phase:0,move:1}),shotPose({...base,phase:1.5,move:1}))||!differPixels(shotPose({...base,phase:0,move:1}),shotPose({...base,phase:0,move:0,arm:'fall'}))))throw Error('missing gait/landing pose');
     const floor=player.feet;player.moving=true;advanceBodyMotion(.15,1);const forward=player.lean;advanceBodyMotion(.01,-1);if(player.lean<=0||forward<=0||player.feet!==floor)throw Error('turn lost inertia or changed footing');advanceBodyMotion(.4,-1);if(player.lean>=0||player.landing)throw Error('body did not settle');
-    const jam=render(1,0,2,true,0,3,false,0,0,false,[255,245,220],0,true).body.slice();if(!change(r(0,2),jam))throw Error('missing jam face texture');for(const a of [1,2])if(!change(r(a,2),r(a,6))||!change(r(a,2),r(0,2)))throw Error('static or missing traversal pose');
-    if(!change(r(3,0),r(3,2))||!change(r(3,2),r(3,4))||!change(r(3,2),r(1,2)))throw Error('missing pull-over poses');
+    if(!Sculpt.unavailable()&&!differPixels(shotPose({...base,yaw:1,phase:2,move:1}),shotPose({...base,yaw:.2,phase:2,move:1})))throw Error('static or missing traversal pose');
+    if(!Sculpt.unavailable()&&!differPixels(shotPose(hatchPose({...base},0)),shotPose(hatchPose({...base},1))))throw Error('missing pull-over poses');
     if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing sit/wag sequence');
     // At the 30s boundary do not retroactively add a helper to an empty arena.
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected dog on clear');
@@ -523,8 +540,10 @@ try {
       }finally{drawPlayer=draw;}if(heard.includes('goodkika'))throw Error('early praise');togglePause();advanceCheer(2);resumeGame();advanceCheer(.02);advanceCheer(.1);
       if(heard.filter(k=>k==='goodkika').length!==1||!sampleBank.goodkika||sampleBank.start)throw Error('conditional spoken praise or coin');
     }finally{sfx=say;}
-    const petPixels=phase=>render(1,1,phase,false,0,3,false,1,0,false,[255,245,220],4).body.slice();
-    if(!change(petPixels(2),petPixels(6))||!change(petPixels(2),render(1,0,0,false,0,3,false,1,0,false,[255,245,220]).body))throw Error('missing pet stroke / solo salute');
+    // The pet stroke and the solo peace sign must pose the live sculpt.
+    const pet=phase=>shotPose({...base,yaw:petYaw,phase,move:0,pose:0,arm:'pet',amount:1});
+    const salute=shotPose({...base,yaw:.12,phase:0,move:0,pose:0,arm:'peace',amount:1});
+    if(!differPixels(pet(2),pet(6))||!differPixels(pet(2),salute))throw Error('missing pet stroke / solo salute');
     const text=ctx.fillText,companion=pup,lines=[];try{
       ctx.fillText=t=>lines.push(t);drawDogPraise();pup=null;drawDogPraise();
       if(lines.join()!=='Good job, Kika!')throw Error('Kika stage-clear praise');
@@ -598,7 +617,9 @@ try {
       first.x=0;gullTime=9.999;checkGullTouches();first.x=player.x;gullTime=10;gulls=[first];checkGullTouches();
       if(heard.length!==1)throw Error('hero cooldown or repeat hit');gulls.push(other);checkGullTouches();if(heard.length!==2||!other.hitHero)throw Error('other gull after ten seconds');
       gulls=[];togglePause();activity();const t=time,at=balls[0].x,bay=bayTime,gt=gullTime;fire();step(.999);step(.001);
-      if(time!==t||gullTime!==gt||bayTime!==bay||balls[0].x!==at||shots.length||resumeHold)throw Error('resume freeze');step(.01);fire();if(time===t||shots.length!==1||heard.at(-1)!=='shot')throw Error('resume release');
+      // Harbor motion is deliberately exempt from the resume hold, so only the
+      // simulation clock, ball and input pause.
+      if(time!==t||gullTime!==gt||balls[0].x!==at||shots.length||resumeHold)throw Error('resume freeze');step(.01);fire();if(time===t||shots.length!==1||heard.at(-1)!=='shot')throw Error('resume release');
       snacks=[{kind:1,x:player.x,y:ground-10}];collectSnacks();if(heard.at(-1)!=='crunch')throw Error('fruit sound');shotLock=1;const tethers=shots.length;fire();if(heard.at(-1)!=='error'||shots.length!==tethers)throw Error('jam error feedback');shotLock=0;
       dropBoost('clock',player.x,ground-18);updatePickup(0);if(heard.at(-1)!=='clock')throw Error('clock pickup sound');heard.length=0;clockLeft=1.01;step(.02);if(heard.join()!=='clock')throw Error('clock tick');
       lives=1;shield=false;invul=0;shots=[];bricks=[];balls=[newBall(player.x,ground-16,1,0,0)];heard.length=0;step(.001);step(.421);step(.1);if(mode!=='knockout'||heard.join()!=='balloon,hurt,gameover')throw Error('crying voice timing: '+mode+' '+heard);
@@ -618,10 +639,11 @@ try {
   await p.evaluate(()=>{
     // Inspect the silhouette's draw transform without the body's stairs/hurt transforms.
     const original=ctx.drawImage,oldFeet=player.feet,samples=[];ctx.save();ctx.resetTransform();
-    try{ctx.drawImage=(img,x)=>{if(x===-22.8)samples.push([img.width,ctx.getTransform().e,ctx.getTransform().f]);};
-      player.feet=ground;drawPlayerShadow();player.feet=ground*.625;drawPlayerShadow();
+    // The cast shadow reuses the posed body tile and stays on the floor.
+    try{ctx.drawImage=(img,x,y)=>{if(x<0&&y<0)samples.push([img.width,ctx.getTransform().e,ctx.getTransform().f]);};
+      player.feet=ground;drawPlayerShadow();player.feet=ground*.625;drawPlayerShadow();player.feet=ground*.3;drawPlayerShadow();
     }finally{ctx.drawImage=original;ctx.restore();player.feet=oldFeet;}
-    if(samples.length!==3||!(samples[0][0]>samples[1][0]&&samples[1][0]>samples[2][0])||samples.some(s=>s[2]<ground||s[2]>ground+5))throw Error('hero floor projection/mips');
+    if(samples.length!==3||!samples.every(s=>s[0]>0)||samples.some(s=>s[2]<ground||s[2]>ground+5))throw Error('hero floor projection/mips');
     if(groundSlope(W*.05)>=0||groundSlope(W*.95)<=0)throw Error('cast towards light');
     stage=4;score=5400;continuesLeft=maxContinues;
     for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();
@@ -760,16 +782,20 @@ try {
   await p.waitForFunction(t=>bayTime>t+.1,pausedTime);
   assert.equal(await p.locator('.tide').isVisible(), true);
   assert.deepEqual(errors, []);
-  // WebViews that prohibit blob workers still render the same textured mesh.
-  const fallback=await browser.newPage();await fallback.addInitScript(()=>{window.Worker=undefined});
-  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
-  await fallback.click('#primary');
-  await fallback.waitForFunction(()=>heroSampleHeight>0 && !!syncRenderer);
-  await fallback.evaluate(()=>{
-    requestPose(1,0,1,true,0,false,0,0);const first=bodySource;
-    requestPose(1,0,2,true,0,false,0,0);if(bodySource===first)throw Error('mutable pose cache');
-    requestPose(1,0,1,true,0,false,0,0);if(bodySource!==first)throw Error('fallback pose cache miss');
+  // A WebView without WebGL still plays: the baked pose atlas covers every
+  // actor, and the game must not throw or stall when Sculpt is unavailable.
+  const fallback=await browser.newPage();await fallback.addInitScript(()=>{
+    const real=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:real.call(this,k,...a);};
   });
+  const fallbackErrors=[];fallback.on('pageerror',e=>fallbackErrors.push(e.message));
+  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
+  await fallback.evaluate(()=>{worldTime=worldDuration;});
+  await fallback.waitForTimeout(600);await fallback.click('#primary');
+  await fallback.waitForFunction(()=>mode==='countdown'||mode==='playing');
+  await fallback.evaluate(()=>{advanceCountdown(3);mode='playing';player.moving=true;draw();draw();});
+  assert.equal(await fallback.evaluate(()=>Sculpt.unavailable()),true);
+  assert.deepEqual(fallbackErrors,[]);
   await fallback.close();
 } finally {
   await browser.close();

@@ -256,9 +256,14 @@ const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
 // normals. Bake once per material/width/segment; hatch pieces rotate with
 // their own top and end faces instead of opening a hole in the collision box.
 let prismStage=-1,prismWidth=0;const prisms=new Map();
+// A ladder transfer slides a cut through the pane, so its start/end sweep
+// continuously. Quantise to 1/24 so the same few slices are reused instead of
+// supersampling a fresh tile every frame, and keep the map bounded.
 function prism(p,w,start=0,end=1){
  if(stage!==prismStage||W!==prismWidth){prisms.clear();prismStage=stage;prismWidth=W;}
- const key=[+p.large,p.wood,w,start,end].join('/');if(prisms.has(key))return prisms.get(key);
+ start=Math.round(start*24)/24;end=Math.round(end*24)/24;
+ const key=[+p.large,p.wood,w,start,end].join('/');
+ const hit=prisms.get(key);if(hit){prisms.delete(key);prisms.set(key,hit);return hit;}
  const light=stages[stage],sun=light.light[0],front=p.large?masonry[p.wood??0][1]:glassFace(p.wood??0,light.sky,sun);
  const h=5.95,d=3,r=2.7,k=4;
  const tile=surface(Math.ceil((w+d)*k),Math.ceil((h+r)*k)),g=tile.getContext('2d');g.scale(k,k);g.translate(0,r);
@@ -280,7 +285,11 @@ function prism(p,w,start=0,end=1){
    g.fillStyle=refract;g.fillRect(1,h-1.35,w-2,.62);
    const x=w*(.2+.33*sun+.019*(p.wood??0));g.fillStyle='#effeffca';g.beginPath();g.moveTo(x+d,-r);g.lineTo(x+d+w*.064,-r);g.lineTo(x+w*.064,0);g.lineTo(x-w*.12,h-.8);g.lineTo(x-w*.135,h-.8);g.lineTo(x,0);g.fill();
  }
- const mat={tile,w:tile.width/k,h:tile.height/k,r};prisms.set(key,mat);return mat;
+ const mat={tile,w:tile.width/k,h:tile.height/k,r};
+ // Insertion order stands in for recency: an entry used again is re-inserted,
+ // so the oldest key is always the first one in the map.
+ if(prisms.size>=48)prisms.delete(prisms.keys().next().value);
+ prisms.set(key,mat);return mat;
 }
 function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
 function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
