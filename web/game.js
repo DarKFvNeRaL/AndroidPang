@@ -27,7 +27,7 @@ const ground=368, H=402;
 const maxContinues=3;let continuesLeft=maxContinues;
 const kikaHeartChance=.0005; // 0.05% per eligible stage
 let kikaHeartDropped=false,kikaHeartRollStage=-1;
-let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], bits=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
+let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], pops=[], labels=[], tick=0, invul=0, hitFlash=0, finalMessage='';
 let clearDeadline=0,clearUnlocked=false,cheerTime=0,hurtSide=1;
 const harborHours=['EARLY MORNING','LATE MORNING','HIGH SUN','MIDDAY','AFTERNOON','GOLDEN HOUR','SUNSET','TWILIGHT','MOONRISE','MIDNIGHT'];
 const held={left:new Set(),right:new Set(),fire:new Set(),climb:new Set(),descend:new Set()};
@@ -183,7 +183,7 @@ function loadStage(){stageFault=false;resetGulls();resetDog();const config=stage
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
- arrowBreaks.length=0;clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];bits=[];pops=[];labels=[];updateHUD(true);}
+ arrowBreaks.length=0;clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 // A thrown canvas/WebView error used to kill the only rAF callback while
 // the media player kept running. Keep the UI usable without auto-spending a continue.
@@ -257,7 +257,6 @@ function fire(){
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
  sfx('shot');
 }
-function burst(x,y,c,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*160;bits.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,life:.23+Math.random()*.29,c,size:2+Math.random()*4})}}
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
 function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[80,120,170,250][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
@@ -313,7 +312,7 @@ function resolveAuraContact(){
 function step(dt){
  if(!lowGraphics){bayTime+=dt;advanceDolphins(dt);}
  if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
- tick+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of bits){p.life-=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=350*dt}if(bits.length)retain(bits,p=>p.life>0);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
+ tick+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);advanceArrowBreaks(dt);}
  if(mode==='knockout'){hitFlash=Math.max(0,hitFlash-dt);const previous=cryTime;cryTime+=dt;if(previous<.42&&cryTime>=.42)sfx('gameover');if(cryTime>=cryDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
@@ -384,7 +383,6 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  if(mode==='knockout')drawCrying();else if(lives>0)drawHeroEvent();
  if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
  drawStatus();drawLostHeart();drawDogPraise();
- for(const p of bits){ctx.globalAlpha=Math.min(1,p.life*4);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }

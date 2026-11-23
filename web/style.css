@@ -3,19 +3,19 @@
 .section-line{display:flex;align-items:center;justify-content:space-between;margin:24px 0 11px;font:11px/1 Mono,monospace;letter-spacing:.12em}.section-tag{color:#d9d3fa;display:flex;align-items:center;gap:9px}.section-tag>span{display:block;width:7px;height:7px;background:#b39dff;box-shadow:0 0 11px #9b77ff9c;rotate:45deg}.best{display:flex;align-items:center;gap:8px;color:var(--muted)}.best svg{width:15px;height:15px;color:var(--yellow)}.best strong{color:var(--yellow);font-weight:400;margin-left:3px;font-size:13px;letter-spacing:.075em}
 .cabinet{overflow:hidden;border:1px solid #36364f;border-radius:var(--radius);background:#151624;box-shadow:0 18px 60px #05050d60}.hud{height:70px;display:flex;align-items:center;padding:0 20px;background:linear-gradient(100deg,#1c1d30,#171827);border-bottom:1px solid #53486f}.stat{padding:0 22px;min-width:116px;border-right:1px solid #33344b;height:39px;display:flex;justify-content:space-between;flex-direction:column;white-space:nowrap}.stat:first-child{padding-left:1px;min-width:137px}.stat.life-stat{border:0}.stat>span{color:#a5a6c0;font:10px/1 Mono,monospace;letter-spacing:.14em}.stat strong{color:var(--yellow);font:23px/1 Mono,monospace;letter-spacing:.06em}.stat:not(:first-child) strong{color:#f2f0ff}.stat strong small,.stat .seconds{color:#8c8dab;font-size:13px;letter-spacing:0}.stat #timer.urgent{color:#ff778b}.life-stat #lives{display:flex;gap:5px;color:#ff768b;align-items:center;height:23px}.life-stat svg{width:19px;height:19px;filter:drop-shadow(0 2px #842d53)}.life-stat .lost{color:#4b405e;filter:none}.hud-actions{margin-left:auto;display:flex;gap:8px}.icon-btn{height:36px;width:36px;display:grid;place-items:center;color:#d3cce9}.icon-btn svg{width:17px;height:17px}
 .field{isolation:isolate;position:relative;overflow:hidden;aspect-ratio:1000/402;background:#183f75;touch-action:none}.scenery,.scene-shade,canvas,.scan,.overlay{position:absolute;inset:0;width:100%;height:100%}.scenery{overflow:hidden;transition:filter .4s}.scene-shade{background:linear-gradient(0deg,#1211214d,transparent 47%,#17133824)}canvas{display:block}.scan{z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,#120e2640 0 1px,transparent 1px 4px);opacity:.35}.corner{z-index:4;position:absolute;width:14px;height:14px;border:solid #e1d8ff77;border-width:0;pointer-events:none}.tl{top:12px;left:12px;border-top-width:1px;border-left-width:1px}.tr{top:12px;right:12px;border-top-width:1px;border-right-width:1px}.bl{bottom:12px;left:12px;border-bottom-width:1px;border-left-width:1px}.br{bottom:12px;right:12px;border-bottom-width:1px;border-right-width:1px}.location{position:absolute;z-index:4;left:25px;bottom:14px;display:flex;align-items:center;gap:7px;color:#f0e5ff;font:10px/1 Mono,monospace;letter-spacing:.13em;text-shadow:0 1px 4px #000;pointer-events:none}.location>span:first-child{width:5px;height:5px;background:var(--yellow);box-shadow:0 0 7px var(--yellow)}
-.overlay{z-index:3;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse 48% 95% at center,#10152ec9 0%,#14173172 63%,transparent 100%),linear-gradient(0deg,#12122326,#17112b24);padding:15px}.overlay[hidden]{display:none}.field:not([data-mode="ready"]) .overlay{background:#101325b9;backdrop-filter:blur(2px)}.overlay-content{position:relative;z-index:1;margin-top:-3px}.eyebrow{color:#f6e0a6;font:11px/1.1 Mono,monospace;letter-spacing:.26em;display:flex;align-items:center;justify-content:center;gap:12px}.eyebrow i,.control-caption i{width:6px;height:6px;background:currentColor;rotate:45deg;display:inline-block}.eyebrow i{width:5px;height:5px}h1{font:900 clamp(54px,9.2vw,132px)/.85 Barlow,Impact,sans-serif;letter-spacing:-.012em;margin:11px 10px 17px 0;color:#fff5e9;text-shadow:0 4px #765278,0 8px #281839,0 10px 26px #100d27;white-space:nowrap}h1 em{font-style:inherit;color:var(--yellow);text-shadow:0 4px #b36a44,0 8px #311a39,0 11px 25px #100d27}.field:not([data-mode="ready"]) h1{font-size:clamp(45px,7vw,91px)}.overlay p{margin:0 0 21px;color:#f2eaf5;font-size:16px;font-weight:500;text-shadow:0 2px 5px #27203e}.primary{display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:48px;padding:0 24px;border:1px solid #ffe79a;border-radius:8px;background:var(--yellow);color:#21182a;box-shadow:0 4px #ab723e,0 6px 19px #1410237d;font:700 14px Space,sans-serif;letter-spacing:.095em;transition:background .15s,translate .15s}.primary:hover{background:#ffeb92;translate:0 -1px}.primary:active{translate:0 3px;box-shadow:0 1px #ab723e}.primary svg{width:17px;height:17px}
-.controls{display:flex;justify-content:space-between;align-items:center;position:relative;min-height:80px;padding:12px 20px;gap:8px;border-top:1px solid #45415b;background:linear-gradient(#1b1c2e,#171827);touch-action:none;user-select:none}.move-controls,.fire-controls{display:flex;align-items:center;gap:8px}.control-btn{height:46px;min-width:51px;display:grid;place-items:center;touch-action:none;user-select:none;border:1px solid #4b4669;border-bottom:3px solid #34304e;border-radius:9px;background:#2a2942;color:#e6ddff}.control-btn:hover,.control-btn.pressed{background:#3d365d;border-color:#72659e}.control-btn.pressed{translate:0 2px}.control-btn.fire{display:flex;justify-content:center;align-items:center;gap:8px;min-width:104px;color:#ffe080;background:#3a302b;border-color:#735a3d;border-bottom-color:#503c30;font:700 13px Space,sans-serif;letter-spacing:.1em}.control-btn.fire:hover,.control-btn.fire.pressed{background:#614930;border-color:#a3824e}.control-btn.fire svg{width:18px;height:18px}.control-label,.control-caption{font:10px/1 Mono,monospace;letter-spacing:.15em;color:#a6a3bb}.move-controls .control-label{margin-left:4px}.fire-controls .control-label{margin-right:4px}.control-caption{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;color:#9188b1;pointer-events:none}.control-caption i{width:4px;height:4px;color:#71648d}
+.overlay{z-index:3;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse 48% 95% at center,#10152ec9 0%,#14173172 63%,transparent 100%),linear-gradient(0deg,#12122326,#17112b24);padding:15px}.overlay[hidden]{display:none}.field:not([data-mode="ready"]) .overlay{background:#101325b9;backdrop-filter:blur(2px)}.overlay-content{position:relative;z-index:1;margin-top:-3px}.eyebrow{color:#f6e0a6;font:11px/1.1 Mono,monospace;letter-spacing:.26em;display:flex;align-items:center;justify-content:center;gap:12px}.eyebrow i{width:6px;height:6px;background:currentColor;rotate:45deg;display:inline-block}.eyebrow i{width:5px;height:5px}h1{font:900 clamp(54px,9.2vw,132px)/.85 Barlow,Impact,sans-serif;letter-spacing:-.012em;margin:11px 10px 17px 0;color:#fff5e9;text-shadow:0 4px #765278,0 8px #281839,0 10px 26px #100d27;white-space:nowrap}h1 em{font-style:inherit;color:var(--yellow);text-shadow:0 4px #b36a44,0 8px #311a39,0 11px 25px #100d27}.field:not([data-mode="ready"]) h1{font-size:clamp(45px,7vw,91px)}.overlay p{margin:0 0 21px;color:#f2eaf5;font-size:16px;font-weight:500;text-shadow:0 2px 5px #27203e}.primary{display:inline-flex;justify-content:center;align-items:center;gap:10px;min-height:48px;padding:0 24px;border:1px solid #ffe79a;border-radius:8px;background:var(--yellow);color:#21182a;box-shadow:0 4px #ab723e,0 6px 19px #1410237d;font:700 14px Space,sans-serif;letter-spacing:.095em;transition:background .15s,translate .15s}.primary:hover{background:#ffeb92;translate:0 -1px}.primary:active{translate:0 3px;box-shadow:0 1px #ab723e}.primary svg{width:17px;height:17px}
+.controls{display:flex;justify-content:space-between;align-items:center;position:relative;min-height:80px;padding:12px 20px;gap:8px;border-top:1px solid #45415b;background:linear-gradient(#1b1c2e,#171827);touch-action:none;user-select:none}.control-btn.fire:hover,
 .details{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:15px}.info{display:flex;align-items:center;gap:12px;border:1px solid #2b2c40;background:#181927;border-radius:10px;padding:11px 13px;min-height:65px}.info-icon{display:grid;place-items:center;color:var(--purple);background:#292640;border:1px solid #3d3559;border-radius:8px;width:38px;height:38px;flex:none}.info-icon svg{width:19px;height:19px}.mission-icon{background:#382f2b;color:#ffda72;border-color:#514334}.info h2{font-size:13px;line-height:1.1;margin:0 0 5px}.info p{font-size:12px;color:#b1aec6;margin:0;line-height:1.45}.keyboard p{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.keyboard p span:not(:last-child){margin-right:9px}kbd{font:10px/1 Mono,monospace;display:inline-flex;align-items:center;justify-content:center;min-width:18px;padding:3px 4px;background:#26273b;border:1px solid #41425a;border-radius:4px;color:#eee8fa}footer{margin:18px 0 16px;display:flex;justify-content:space-between;color:#83819e;font:9px/1 Mono,monospace;letter-spacing:.105em}footer i{display:inline-block;width:4px;height:4px;rotate:45deg;background:#76678d;margin:0 5px 2px}footer b{color:#ac93f4;margin-left:3px}
 dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1px solid #504672;border-radius:14px;color:var(--text);box-shadow:0 20px 90px #050512ed}dialog::backdrop{background:#090a15b9;backdrop-filter:blur(4px)}.dialog-inner{position:relative;padding:24px}.dialog-inner .eyebrow{justify-content:start}.dialog-inner h2{margin:8px 0 10px;font:900 48px/1 Barlow,Impact,sans-serif;color:var(--yellow)}.dialog-inner p,.dialog-inner dl{font-size:14px;color:#c5c1d8;line-height:1.5}.dialog-inner dl>div{display:grid;grid-template-columns:60px 1fr;padding:8px 0;border-top:1px solid #35344c}.dialog-inner dt{color:white;font-weight:700}.dialog-inner dd{margin:0}.close{position:absolute;top:12px;right:12px}.dialog-inner .primary{margin:0 0 4px}
 .cabinet:fullscreen,.cabinet.maximized{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;background:#11121f;border-radius:0}.cabinet.maximized{position:fixed;inset:0;z-index:10}.cabinet:fullscreen .field,.cabinet.maximized .field{aspect-ratio:auto;flex:1;min-height:0}.cabinet:fullscreen .hud,.cabinet.maximized .hud{flex:none}
-@media(max-width:700px){.wrap{width:calc(100% - 24px)}.top-inner{height:65px}.section-line{margin-top:17px}.hud{height:60px;padding:0 10px}.stat{padding:0 12px;min-width:0;height:35px}.stat:first-child{min-width:0;padding-right:12px}.stat strong{font-size:18px}.hud-actions{gap:5px}.icon-btn{width:31px;height:33px}.field{aspect-ratio:1.44;min-height:250px}.harbor-view{width:116%;left:-9%}.controls{padding:10px;min-height:68px}.control-label{display:none}.details{grid-template-columns:1fr;margin-top:11px;gap:8px}.overlay p{font-size:14px;margin-bottom:14px}.eyebrow{font-size:9px}.primary{min-height:42px}.location{font-size:8px}.corner{width:9px;height:9px}.life-stat #lives{gap:3px}.life-stat svg{width:15px;height:15px}}
-@media(max-width:380px){.top-btn{padding:8px}.top-btn span{display:none}.stat{padding-inline:8px}.stat:first-child{padding-right:8px}.control-btn{min-width:43px}.control-btn.fire{min-width:80px}.control-caption{font-size:8px}footer{font-size:8px}}
-@media(orientation:landscape) and (max-height:550px){.wrap{width:min(100% - 24px,1080px)}.top-inner{height:46px}.brand-icon{width:32px;height:32px}.brand-icon svg{width:21px;height:21px}.brand-name{font-size:21px}.brand-sub{display:none}.top-btn{padding-block:5px}.section-line{margin:7px 0}.hud{height:44px}.stat{height:32px}.stat strong{font-size:17px}.controls{min-height:52px;padding-block:4px}.control-btn{height:40px}.field{height:max(165px,calc(100dvh - 169px));min-height:0;aspect-ratio:auto}.details,footer{display:none}h1{font-size:clamp(54px,8vw,92px);margin-block:6px 8px}.overlay p{margin-bottom:11px}}
+@media(max-width:700px){.wrap{width:calc(100% - 24px)}.top-inner{height:65px}.section-line{margin-top:17px}.hud{height:60px;padding:0 10px}.stat{padding:0 12px;min-width:0;height:35px}.stat:first-child{min-width:0;padding-right:12px}.stat strong{font-size:18px}.hud-actions{gap:5px}.icon-btn{width:31px;height:33px}.field{aspect-ratio:1.44;min-height:250px}.harbor-view{width:116%;left:-9%}.controls{padding:10px;min-height:68px}.details{grid-template-columns:1fr;margin-top:11px;gap:8px}.overlay p{font-size:14px;margin-bottom:14px}.eyebrow{font-size:9px}.primary{min-height:42px}.location{font-size:8px}.corner{width:9px;height:9px}.life-stat #lives{gap:3px}.life-stat svg{width:15px;height:15px}}
+@media(max-width:380px){.top-btn{padding:8px}.top-btn span{display:none}.stat{padding-inline:8px}.stat:first-child{padding-right:8px}footer{font-size:8px}}
+@media(orientation:landscape) and (max-height:550px){.wrap{width:min(100% - 24px,1080px)}.top-inner{height:46px}.brand-icon{width:32px;height:32px}.brand-icon svg{width:21px;height:21px}.brand-name{font-size:21px}.brand-sub{display:none}.top-btn{padding-block:5px}.section-line{margin:7px 0}.hud{height:44px}.stat{height:32px}.stat strong{font-size:17px}.controls{min-height:52px;padding-block:4px}.field{height:max(165px,calc(100dvh - 169px));min-height:0;aspect-ratio:auto}.details,footer{display:none}h1{font-size:clamp(54px,8vw,92px);margin-block:6px 8px}.overlay p{margin-bottom:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 .brand-name,.brand-sub,.top-btn{white-space:nowrap}.brand-icon,.top-btn svg{flex:none}
 @media(max-width:520px){.brand{gap:8px}.brand-icon{width:36px;height:36px}.brand-icon svg{width:21px;height:21px}.brand-name{font-size:24px}.brand-sub{font-size:8px}.top-btn{padding-inline:9px;gap:6px;font-size:12px}}
 @media(max-width:380px){.top-btn{padding:8px}}
-@media(max-width:340px){.hud{padding-inline:7px}.stat{padding-inline:6px}.stat:first-child{padding-right:6px}.stat strong{font-size:16px}.stat strong small,.stat .seconds{font-size:10px}.hud-actions{gap:3px}.icon-btn{width:28px}.top-actions{gap:5px}.control-caption{display:none}}
+@media(max-width:340px){.hud{padding-inline:7px}.stat{padding-inline:6px}.stat:first-child{padding-right:6px}.stat strong{font-size:16px}.stat strong small,.stat .seconds{font-size:10px}.hud-actions{gap:3px}.icon-btn{width:28px}.top-actions{gap:5px}}
 /* Full HD presentation: let the canvas use the whole display. On compact
    screens retain the separate HUD/control rows so touch controls stay usable. */
 @media(min-width:1000px) and (min-height:600px){
@@ -26,14 +26,11 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
  .cabinet:fullscreen .controls,.cabinet.maximized .controls{bottom:0;min-height:0;height:min(8vh,66px);padding-block:2px}
  .cabinet:fullscreen .location,.cabinet.maximized .location{bottom:9%}
 }
-
 .harbor-view{position:absolute;inset-block:0;min-width:100%}.harbor-view img{display:block;width:100%;height:100%}#game{z-index:1}.scan{display:none}
-
 .harbor-view .tide{position:absolute;left:0;top:54.074074%;width:100%;height:30.185185%}
 .sea-flag{position:absolute;left:14.28%;top:21.4%;width:1.875%;height:3.333%;overflow:visible}
 .sea-flag .cloth{transform-origin:1px 3px;animation:wind 1.8s ease-in-out infinite alternate}
 @keyframes wind{0%{transform:skewY(-11deg) scaleX(.9)}45%{transform:skewY(7deg) scaleX(1)}100%{transform:skewY(-4deg) scaleX(.95)}}
-
 /* Baked light keys preserve the painted harbor without a full-frame filter. */
 .coastal-art{position:absolute;inset:0;background-size:100% 100%}
 .harbor-view .tide{opacity:.12;mix-blend-mode:soft-light}
@@ -48,7 +45,6 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 .scenery[data-clock="8"] .coastal-art{background-image:url(assets/harbor-08.webp)}
 .scenery[data-clock="9"] .coastal-art{background-image:url(assets/harbor-09.webp)}
 .scenery[data-clock="10"] .coastal-art{background-image:url(assets/harbor-10.webp)}
-
 /* Keep the farewell in the playfield, not behind the pause/game-over scrim. */
 .field[data-mode="clear"] .overlay{background:none;backdrop-filter:none;place-items:start center;pointer-events:none;padding-top:clamp(12px,4vh,32px)}
 .field[data-mode="clear"] h1{font-size:clamp(23px,3.4vw,42px);margin:0;text-shadow:0 2px 4px #182039}
@@ -63,10 +59,6 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
 #cabinet .hud,#cabinet .controls{position:absolute;left:0;right:0;z-index:5}
 #cabinet .hud{top:0;background:transparent;border:0}
 #cabinet .controls{bottom:0;height:auto;min-height:0;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:transparent;border:0;pointer-events:none}
-.controls .control-caption,.controls .control-label{display:none}
-.controls .control-btn{pointer-events:auto;min-width:50px;height:46px;background:#18182a38;border:1px solid #ffffff70;box-shadow:none;text-shadow:0 1px 3px #151020;color:#fff}
-.controls .control-btn.fire{background:#36260540;color:#fff1b5;border-color:#fff1b5a8}
-.controls .control-btn.pressed{background:#44305170}
 #cabinet .location{left:50%;transform:translateX(-50%);bottom:8px;white-space:nowrap}
 body[data-mode="ready"] #cabinet :is(.hud,.controls,.location){display:none}
 body:not([data-mode="playing"]) #cabinet .controls{display:none}
@@ -75,7 +67,6 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 .option-row{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-top:1px solid var(--line);cursor:pointer}.option-row small{display:block;color:var(--muted);margin-top:4px}.option-row input{appearance:none;border:1px solid #868198;border-radius:18px;width:42px;height:24px;background:#434157;cursor:pointer}.option-row input:before{content:'';display:block;width:16px;height:16px;margin:3px;border-radius:50%;background:white}.option-row input:checked{background:#a37318}.option-row input:checked:before{transform:translateX(18px)}#options-done{margin-top:12px}
 .low-graphics .tide{display:none}.low-graphics .sea-flag .cloth{animation:none}
 @media(max-width:550px){#cabinet .location{bottom:65px;font-size:8px}}
-
 .option-actions{display:flex;align-items:center;justify-content:space-between;margin-top:12px}.option-actions #options-done{margin:0}.field{--notice-top:max(7%,env(safe-area-inset-top,0px))}.field[data-mode="clear"] .overlay-content{position:absolute;top:var(--notice-top);margin:0}
 @media(max-width:640px){.field{--notice-top:max(9%,62px)}}
 @media(max-height:440px){body[data-mode="ready"] h1{font-size:clamp(46px,13vh,78px)}.dialog-inner{padding:14px 20px}.option-row{padding:9px 0}}
@@ -87,11 +78,7 @@ body:is([data-mode="ready"],[data-mode="paused"]) .menu-options{display:block}
 .field[data-mode="over"] #headline{width:94%;height:min(23vh,15vw);margin:.06em 0;color:transparent;text-shadow:none;overflow:hidden;font-size:0}
 .field[data-mode="over"] #headline em{color:transparent;text-shadow:none}
 .field[data-mode="countdown"] #message{display:none}
-
 .controls #climb[hidden]{display:none}
-
-
-
 /* The thumb strip is outside the canvas: the harbor, floor, hero and scenery
    resize together. Reserve its space during pauses/transitions (no camera jump). */
 #cabinet{touch-action:none;background:#000;--thumb-height:calc(clamp(36.4px,5.6vh,54.6px) + env(safe-area-inset-bottom,0px))}
@@ -108,11 +95,8 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #cabinet .hud-actions{gap:4px}#cabinet .hud button{width:34px;height:32px;pointer-events:auto}#cabinet .hud button svg{width:14px;height:14px}
 #cabinet .location{bottom:4px}
 @media(max-width:560px){#cabinet .stat{flex-direction:column;align-items:flex-start;gap:1px;padding-inline:5px}#cabinet .stat strong{font-size:14px}#cabinet .hud button{width:30px}#cabinet .life-stat{gap:2px}}
-
 .field[data-mode="playing"][data-twin="true"] .location::after{content:' ×2';color:#ffe198}
-
 .field[data-mode="over"] .return-menu{display:block;min-height:32px;margin-top:8px;font-size:.85rem}
-
 /* Role feedback has a fixed home in the thumb strip, not under the touch. */
 #touch-strip .zone-hint{display:flex;align-items:center;justify-content:center;gap:10px;height:100%}
 .stick-base,.fire-symbol{position:relative;box-sizing:border-box;display:grid;place-items:center;width:22.4px;height:22.4px;border-radius:50%;border:1px solid #597078;background:#141c21;color:#ccdcdf;font:700 12px/1 sans-serif}
@@ -129,10 +113,8 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .field:is([data-mode="paused"],[data-mode="clear"]) #headline em{color:transparent;text-shadow:none}
 /* Skylight and ambient contact shade span the backdrop without tinting HUD text. */
 .scene-shade{background:radial-gradient(ellipse 45% 68% at var(--key-x,32%) var(--key-y,22%),var(--key-color,#ffe5b330),transparent 85%),linear-gradient(0deg,#10112645,transparent 17%,transparent 84%,#2436501a)}
-
 .harbor-view #water-light{position:absolute;inset:54.4% auto auto 0;width:100%;height:29.8%;opacity:.18;pointer-events:none;transform:translateZ(0)}
 .low-graphics #water-light{display:none}
-
 /* Inked and beveled anime wordmark: rock gently like the title mascots. */
 .field[data-mode="ready"]{--sign:url(assets/pop-attack.webp)}
 .field[data-mode="ready"] :is(#eyebrow,#message){display:none}
@@ -152,8 +134,6 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 .menu-mascot::before,.menu-mascot::after{content:"";aspect-ratio:1;background-position:center;background-size:contain;background-repeat:no-repeat}
 .menu-mascot::before{width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-hero-wave.webp)}
 .menu-mascot::after{width:min(11.25vw,22.5vh);background-image:url(assets/title-dog-wag.webp)}
-
-
 .recovery .menu-mascot::before{background-image:url(assets/title-hero-still.webp)}.recovery .menu-mascot::after{background-image:url(assets/title-dog-still.webp)}
 @media(prefers-reduced-motion:reduce){.menu-mascot::before{background-image:url(assets/title-hero-still.webp)}.menu-mascot::after{background-image:url(assets/title-dog-still.webp)}}
 @media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:4%;bottom:12%}.menu-mascot::before{width:min(43vw,27vh);transform:none}.menu-mascot::after{width:min(19.5vw,12vh)}}
@@ -166,20 +146,15 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #option-rail:not([hidden]){display:block;position:absolute;top:8px;bottom:8px;right:5px;width:32px;border-radius:16px;background:#37344a;box-shadow:inset 0 0 0 2px #858097;touch-action:none;cursor:pointer}
 #option-rail i{position:absolute;left:4px;right:4px;border-radius:14px;background:linear-gradient(90deg,#b88032,#ffe49c 40%,#e1ad51);box-shadow:inset 0 0 0 1px #ffe8bc}
 #option-rail i:after{content:'≡';position:absolute;inset:50% 0 auto;transform:translateY(-50%);text-align:center;color:#7d582e;font:bold 18px sans-serif}
-
 .mix-row .option-row{padding-bottom:4px}.level-row{display:flex;align-items:center;gap:12px;padding:0 0 10px}.level-row input{flex:1;min-width:0;accent-color:#ffcf55}.level-row output{width:4ch;text-align:right;font:12px Mono,monospace;color:#e9e3f5}
 @media(max-height:400px){.field[data-mode="paused"] #headline{height:14vh}.field[data-mode="paused"] :is(.return-menu,.menu-options){min-height:30px;margin-top:5px}}
-
 #cabinet .stat{border:0;text-shadow:0 1px 3px #152038,0 0 2px #18273c}
 #quit-game{display:none}body[data-mode="ready"] #quit-game{display:block;margin-top:8px}
 #quit-modal .dialog-inner{text-align:center}#quit-title{font-size:clamp(25px,5vw,38px)}
 .quit-actions{display:flex;gap:12px;justify-content:center}.quit-actions .menu-options{display:inline-block;margin:12px 0 0}
-
 #quit-modal [hidden]{display:none}
-
 #cabinet .life-stat{margin-left:auto}#cabinet .hud-actions{margin-left:0}
 .field[data-mode="over"] #primary:disabled{opacity:.48;cursor:default}
-
 /* Twin time-circuit instruments. Only these two islands cover the scene;
    the score values are still live DOM text and the hearts are the original SVGs. */
 @font-face{font-family:QuayCircuit;src:url(assets/quay-circuit.ttf) format('truetype');font-display:swap}
@@ -217,17 +192,14 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
  #cabinet .circuit-bank{--digit:15px}#cabinet .circuit-status{grid-row:2;margin:0;justify-self:start}
  #cabinet .hud-actions{grid-area:1/2;justify-self:end}
 }
-
 /* Scale both instruments together, retaining a separate pause touch target. */
 #cabinet .circuit-bank{zoom:.60}
 #pause svg{filter:drop-shadow(0 1px 1px #111) drop-shadow(0 0 1px #111)}
-
 .field[data-mode="paused"] :is(#eyebrow,#message:empty){display:none}
 #cabinet .circuit-status .hud-actions{align-self:stretch;display:flex;align-items:center;margin:0;border-left:1px solid #333a36;padding-left:3px}
 #cabinet .hud-actions #pause{position:relative;width:36px;height:120%;border:0;border-radius:3px;background:linear-gradient(#595d56,#252b29);color:#ffdf9a;box-shadow:inset 0 1px #b4b2a1}
 #cabinet .hud-actions #pause::after{content:"";position:absolute;right:-5px;top:-5px;width:92px;height:92px}
 @media(max-width:355px){body:not([data-mode="ready"]) #cabinet .hud{display:flex}#cabinet .circuit-status{margin-left:auto}}
-
 #cabinet .hud-actions #pause svg{width:26.4px;height:26.4px}
 /* Mirror the left instrument inset (including the optional FPS badge and
    the larger landscape cutout) without moving either bank as digits change. */
@@ -245,7 +217,6 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 @keyframes world-route{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes world-arrive{from{transform:scale(1.23);opacity:.18}18%{opacity:1}to{transform:scale(1)}}@keyframes world-signal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media(max-aspect-ratio:1/1){.world-sky{background-size:auto 65%;background-position:71% 8%}.world-copy{align-self:end;margin-bottom:12%}}
 @media(prefers-reduced-motion:reduce){.world-sky,.world-copy,.world-route{animation:none}}
-
 /* A fresh tap unlocks the next stage; keep the stage-clear sign above it. */
 #next-stage.menu-options{display:none;position:static;margin:4px auto 0;min-height:30px;pointer-events:auto;white-space:nowrap}
 .field[data-mode="clear"] #next-stage:not([hidden]){display:block}
@@ -259,28 +230,22 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 .field[data-mode="won"]{--sign:url(assets/world-clear.webp)}
 .field[data-mode="won"] #headline{position:relative;width:min(86vw,125vh,850px);aspect-ratio:1309/277;margin:6px auto 8px;background:var(--sign) center/contain no-repeat;color:transparent;font-size:0;text-shadow:none;filter:url(#arcade-neon) drop-shadow(2px 4px 2px #100d1ba8)}
 @media(prefers-reduced-motion:no-preference){#bomb-readout:not([hidden]){animation:bomb-thump .065s ease-in-out infinite alternate}@keyframes bomb-thump{from{filter:drop-shadow(0 0 3px #ffcf56) drop-shadow(0 0 6px #ff7430)}to{filter:drop-shadow(0 0 5px #ffde77) drop-shadow(0 0 13px #ff772a)}}}
-
 /* Leave the physical metal instruments and pause menu intact. Text outside
    pause sits directly on the scene, with ink shadows for daylight contrast. */
 .field:not([data-mode="paused"]) :is(.overlay-content,.menu-options,.return-menu,#menu-music){background:transparent;text-shadow:0 1px 3px #181425}
 .field[data-mode="clear"] .overlay-content{border-color:transparent}
 body:not([data-mode="paused"]) #cabinet .circuit-bank :is(strong,#lives){background:transparent;box-shadow:none;text-shadow:0 1px 2px #261912}
-
 body:not([data-mode="paused"]) dialog{background:transparent;text-shadow:0 1px 3px #121426}
 body:not([data-mode="paused"]) dialog::backdrop{background:#101325da}
-
 #life-progress{display:none}
 .field:is([data-mode="clear"],[data-mode="won"]) #life-progress{display:flex;gap:.55em;align-items:center;justify-content:center;margin:.55em 0;color:#fff3c7;font-weight:700;text-shadow:0 1px 3px #201629,0 0 5px #312142}
 #life-progress svg{width:1em;height:1em;color:#ff8397;filter:drop-shadow(0 1px 1px #53233d)}
-
 .picture-controls{margin:10px 0;border:1px solid #9993a766;border-radius:8px;padding:8px 10px}.picture-controls legend{color:#ffda85;padding:0 6px;font-weight:700}.preset-group{display:flex;flex-wrap:wrap;gap:4px}.preset-group label{flex:1;text-align:center;cursor:pointer;padding:7px 3px;border:1px solid #77728d;border-radius:5px}.preset-group input{accent-color:#ffd36d}.preset-group label:has(:checked){background:#574422;color:#ffdf8a;border-color:#f3c863}
 #slow-readout{--ink:#caecff;--glow:#509fff}
 .boost-readout div:not(#bomb-readout)>span,.boost-readout b{background:linear-gradient(165deg,var(--ink) 34%,white 45%,var(--glow) 51%,var(--ink) 61%);background-size:240% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 0 var(--glow)) drop-shadow(1px 2px 0 #43243a) drop-shadow(1px 2px 1px #2b1832) drop-shadow(0 0 4px var(--glow));}
 .boost-readout b{border-color:var(--ink)}
-
 /* Magnify the ink, not the instrument housing or the pause target. */
 .circuit-bank .hud-digits{display:inline-block;transform:scale(1.06,1.32);-webkit-text-stroke:.35px currentColor;filter:brightness(1.24)}
-
 /* Static bloom and moving ink are separate layers. Keep the painter out of
    SVG filters and avoid rebuilding an expensive blur for every glint step. */
 body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[data-mode="over"],[data-mode="won"]) #headline{background:none;filter:none}
@@ -292,16 +257,13 @@ body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[dat
 #touch-strip.reversed .fire-zone{border-left:0;border-right:1px solid #393940}
 #life-progress svg{animation:life-beat 1.1s ease-in-out infinite;transform-origin:center}
 @keyframes life-beat{0%,42%,100%{transform:scale(1)}13%{transform:scale(1.24)}24%{transform:scale(1.04)}32%{transform:scale(1.13)}}
-
 /* Title only: animate the reflection as image pixels, independent of CSS masks,
    the game clock and Android's animation-duration setting. Keep the original
    wordmark and its static bloom beneath this transparent, pre-clipped loop. */
 .field[data-mode="ready"] #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/title-glint.webp) center/contain no-repeat}
-
 #cabinet #fps-counter{--lamp:#a6f172;pointer-events:none}
 #cabinet #fps-counter[hidden]{display:none}
 #cabinet #fps-counter strong{min-width:2.5ch}
-
 /* A native looping glint, independent of RAF and mask layer lifetime on
    repeated hide/show of the pause overlay (including paused countdown/clear). */
 .field[data-mode="paused"] #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/pause-glint.webp) center/contain no-repeat}
