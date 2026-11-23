@@ -77,7 +77,15 @@ for key,p in sorted(sources.items()):
     elif key=='reload': x=pump_rack()
     else: x=np.array(ma.decode_file(str(p), output_format=ma.SampleFormat.FLOAT32,
                      nchannels=1, sample_rate=rate).samples, dtype=float)
-    lo,hi=regions.get(key,(0,len(x)/rate)); x=x[round(lo*rate):round(hi*rate)]
+    lo,hi=regions.get(key,(0,len(x)/rate))
+    # A hand-made recording puts its action where the performer put it, not at
+    # the timestamp that suited the original source. If the fixed window holds
+    # almost no energy, take the whole file and let the transient trim below
+    # find the edges. The 2% threshold leaves the trimmed source windows alone.
+    if key in regions:
+        win=max(1,round(.01*rate)); energy=np.convolve(x*x,np.ones(win)/win,'same')
+        if energy[round(lo*rate):round(hi*rate)].max()<energy.max()*.02: lo,hi=0,len(x)/rate
+    x=x[round(lo*rate):round(hi*rate)]
     active=np.where(abs(x)>abs(x).max()*.018)[0];x=x[max(0,active[0]-130):active[-1]+440]
     x[:44]*=np.linspace(0,1,44); x[-440:]*=np.linspace(1,0,440)
     if key=='engine':
