@@ -1,8 +1,8 @@
 # Hero & Kika — title-screen color study
 
-[Hero GLB](Harbor-Hero.glb) · [Kika GLB](Kika.glb)
+[Hero GLB](Marcos.glb) · [Kika GLB](Kika.glb)
 
-Standalone, static review models. Each GLB embeds a 4096 × 4096 base-color atlas, 2048 × 2048 tangent-space normal map, and 2048 × 2048 metallic/roughness map. Open either in a glTF 2.0 viewer with an environment light to see the material response while orbiting. `tools/sculpt_lod.py` bakes the low-poly, painted versions that the game ships (`web/assets/hero-lod.js`, `kika-lod.js`); these full-resolution files are only the review source for those bakes.
+Standalone, static review models. Each GLB embeds a 4096 × 4096 base-color atlas, 2048 × 2048 tangent-space normal map, and 2048 × 2048 metallic/roughness map. Open either in a glTF 2.0 viewer with an environment light to see the material response while orbiting. `tools/sculpt_lod.py` bakes the low-poly, painted versions that the game ships (`web/assets/marcos-lod.js`, `kika-lod.js`); these full-resolution files are only the review source for those bakes.
 
 | Model | Source upload at `31993882` | Original triangles | Treatment |
 | --- | --- | ---: | --- |

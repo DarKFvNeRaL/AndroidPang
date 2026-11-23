@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 root = Path(__file__).resolve().parents[1]
-rgb = np.array(Image.open(root/'art/title-hero/pop-attack-wordmark.png').convert('RGB'), dtype=float)
+rgb = np.array(Image.open(root/'art/title-heroes/pop-attack-wordmark.png').convert('RGB'), dtype=float)
 r,g,b = rgb.transpose(2,0,1)
 spill = g-np.maximum(r,b)
 alpha = np.clip(1-spill/215,0,1)

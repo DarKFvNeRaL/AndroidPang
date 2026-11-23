@@ -47,7 +47,7 @@ def load(name):
 def unit(v):return v/np.maximum(1e-12,np.linalg.norm(v,axis=-1,keepdims=True))
 
 def build(name):
-    hero=name=="Harbor-Hero"; SIZE=2048 if hero else 1024
+    hero=name=="Marcos"; SIZE=2048 if hero else 1024
     src, faces, st, textures = load(name)
     welded, inv = np.unique(src,axis=0,return_inverse=True)
     v,f = fs.simplify(welded, inv[faces].astype('i'), target_count=14500 if hero else 6500)
@@ -76,14 +76,16 @@ def build(name):
         if hero:cols[0]=portrait(p,cols[0])
         picked.append(np.column_stack([cols[0],cols[1][:,1]]))
     output[ok]=np.concatenate(picked);near=distance_transform_edt(~ok,return_distances=False,return_indices=True);output=output[tuple(near)]
-    slug='hero' if name=='Harbor-Hero' else 'kika';Image.fromarray(output[:,:,:3]).save(OUT/f'{slug}-color.webp',quality=95 if hero else 92,method=6);Image.fromarray(output[:,:,3]).resize((256,256),Image.Resampling.LANCZOS).save(OUT/f'{slug}-rough.webp',quality=84)
+    # The runtime key stays 'hero'/'kika': web/sculpt.js and sculpt-play.js key
+    # their mesh cache on it. Only the file name carries the character's name.
+    slug='hero' if name=='Marcos' else 'kika';Image.fromarray(output[:,:,:3]).save(OUT/f'{slug}-color.webp',quality=95 if hero else 92,method=6);Image.fromarray(output[:,:,3]).resize((256,256),Image.Resampling.LANCZOS).save(OUT/f'{slug}-rough.webp',quality=84)
     # Interleaved, quantized attributes; plain script loads also on file://.
     packed=np.round(np.concatenate([v[remap],norm[remap],uv],axis=1)*32767).astype('<i2');enc=lambda a:base64.b64encode(a.tobytes()).decode('ascii')
     # Both actors share one accumulator; each file declares it idempotently so
     # either can load first without depending on another script.
-    (OUT/f'{slug}-lod.js').write_text(f"var SculptLOD=SculptLOD||{{}};\nSculptLOD.{slug}=['{enc(packed)}','{enc(idx.astype('<u2'))}'];\n")
+    (OUT/f'{(name.lower() if name=='Marcos' else 'kika')}-lod.js').write_text(f"var SculptLOD=SculptLOD||{{}};\nSculptLOD.{slug}=['{enc(packed)}','{enc(idx.astype('<u2'))}'];\n")
     print(name,len(idx),'triangles',len(remap),'UV vertices',flush=True)
 
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True)
-    for name in ['Harbor-Hero','Kika']:build(name)
+    for name in ['Marcos','Kika']:build(name)

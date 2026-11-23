@@ -5,7 +5,7 @@ import numpy as np
 import math
 from title_launcher import sling_launcher
 ROOT=Path(__file__).resolve().parents[1]; assets=ROOT/'web/assets'
-src=np.array(Image.open(ROOT/'art/title-hero/sculpt.png').convert('RGB'),dtype=float)
+src=np.array(Image.open(ROOT/'art/title-heroes/marcos-sculpt.png').convert('RGB'),dtype=float)
 # Unmix the green backing at soft outline pixels without changing yellow trim.
 r,g,b=src.transpose(2,0,1); spill=g-np.maximum(r,b); a=np.clip((98-spill)/74,0,1)
 src[:,:,1]=np.where(spill>24,np.minimum(g,np.maximum(r,b)+8),g)
@@ -96,9 +96,9 @@ for i in range(64):
  frames.append(badge)
 # Transparent Full HD canvas for the downloadable GIF. A cropped WebP uses
 # identical HD frames in the menu, without decoding acres of transparent GIF.
-frames[0].save(assets/'title-hero-still.webp',quality=90)
-frames[0].save(assets/'title-hero-wave.webp',save_all=True,append_images=frames[1:],quality=84,duration=40,loop=0,method=4)
+frames[0].save(assets/'title-marcos-still.webp',quality=90)
+frames[0].save(assets/'title-marcos-wave.webp',save_all=True,append_images=frames[1:],quality=84,duration=40,loop=0,method=4)
 pal=frames[0].convert('RGB').quantize(colors=255);gif=[]
 for im in frames:
  q=im.convert('RGB').quantize(palette=pal,dither=Image.Dither.NONE);card=Image.new('P',(1920,1080),255);card.putpalette(pal.getpalette()+[0,0,0]);card.paste(q,(420,0),im.getchannel('A').point(lambda a:255 if a>127 else 0));gif.append(card)
-gif[0].save(ROOT/'Pop-Panic-title-hero.gif',save_all=True,append_images=gif[1:],transparency=255,disposal=2,optimize=False,duration=40,loop=0)
+gif[0].save(ROOT/'Pop-Panic-title-marcos.gif',save_all=True,append_images=gif[1:],transparency=255,disposal=2,optimize=False,duration=40,loop=0)

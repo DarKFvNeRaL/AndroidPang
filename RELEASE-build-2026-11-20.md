@@ -28,11 +28,11 @@ The menu was recomposed from the reference sketch:
 - **The wordmark sits higher**, in the empty sky above the buttons.
 - **START GAME / Options / Quit game are 15% smaller** (`48px -> 41px`,
   `40px -> 34px`, padding and icon dropped to match).
-- **Both dogs stand on the quay.** Kika is the existing `title-dog-wag` sprite;
+- **Both dogs stand on the quay.** Kika is the existing `title-kika-wag` sprite;
   Yamcha is baked from the uploaded `white_mesh.glb` scan by
-  `tools/yamcha_title.py`. They are plain cut-outs on the ground — no badge.
+  `tools/title_yamcha.py`. They are plain cut-outs on the ground — no badge.
 
-`tools/yamcha_title.py` splats the 10,000-point scan into a silhouette plus a
+`tools/title_yamcha.py` splats the 10,000-point scan into a silhouette plus a
 depth field, shades that height field, and lays the coat markings on in mesh
 space. It also strips a stray hairline rod the scan carries under the belly.
 

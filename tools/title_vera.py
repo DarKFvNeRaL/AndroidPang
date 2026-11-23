@@ -1,7 +1,7 @@
 """Bake the girl's title medallion from the same builder the hero uses.
 
 The hero's badge is not one drawing. `tools/title_mascot.py` takes a
-*character-only* source on a green backing (`art/title-hero/sculpt.png`), inks
+*character-only* source on a green backing (`art/title-heroes/marcos-sculpt.png`), inks
 it, and composites it into a medallion it draws procedurally: sunburst, convex
 metal rim with a real single-bounce reflection pass, beaded ring, winged tabs
 and the three-star ribbon.
@@ -35,7 +35,7 @@ from title_mascot_ink import ink_character
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'web/assets'
-SRC = ROOT / 'art/title-hero/girl-sculpt.png'
+SRC = ROOT / 'art/title-heroes/vera-sculpt.png'
 
 ART = 840              # the hero's art size; the pair must match
 PASTE = (112, 35)      # the hero's paste offset
@@ -83,9 +83,9 @@ def main():
     badge.alpha_composite(layer)
     badge.alpha_composite(front)
 
-    badge.save(ASSETS / 'title-girl.webp', quality=90)
+    badge.save(ASSETS / 'title-vera.webp', quality=90)
     badge.save('/tmp/girl-preview.png')
-    print(ASSETS / 'title-girl.webp', badge.size)
+    print(ASSETS / 'title-vera.webp', badge.size)
 
 
 if __name__ == '__main__':
