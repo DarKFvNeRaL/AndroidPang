@@ -82,6 +82,58 @@ Download links: `https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20
 - **Next step (owner).** Drop `yeah.wav`, `alright.wav`, `goodkika.wav`, `gokika.wav`, `shot.*` and `hurt.*` into `art/audio-sources/` under the same names, then run `python3 tools/build_foley.py` (needs miniaudio, numpy, scipy). The tool trims, fades and level-matches every clip to −19.6 dB weighted and regenerates `web/sample-bank.js`. No game code changes. `shot` and `hurt` may also be synthesised in the tool's existing style instead of recorded.
 - **Credits still to do before release:** add an in-game Credits screen carrying the CC BY-SA attributions, and update `foley-license.txt` once the voice lines are the owner's own.
 
+
+## 2026-11-24 · Post-playtest pass: sit, petting, tears, growth, brick physics
+
+Twelve more reports from play. Every fix below is in `web/`; QA lives in
+`.arena/qa/` and each script named here is the regression test for that item.
+
+- **Kika's sit buried her hind legs.** The rump was coming down (hinge behind the
+  last rib, pitch 1.02) but the hind limb still swung *backwards*, so the paw and
+  hock went under the quay and the leg read as a flat blade. Two changes: the
+  limb now swings forward about the hip and folds back about the knee, so the paw
+  lands flat under her, and the rotation is a **ramp** over the limb rather than a
+  thin masked band -- a band rotation tears the mesh away from its own neighbours.
+  Verified by decoding `web/assets/kika-lod.js` in plain Python
+  (`/tmp/sitlab.py`, 5044 verts, z/y projection) and iterating offline before
+  touching the shader, then with `sitprobe.mjs`. Mask notes that matter: the tail
+  lives at z<-0.22 and y>-0.02, the brisket in front of z>-0.10; both must be
+  excluded or they shear off with the leg.
+- **Marcos petted her on the eyes.** `actionArm` aimed the palm at a fixed bone
+  position that sits in front of her muzzle. The wrist now follows her crown
+  (`pet.yWrist`, published by `dogPose()` from her live scale and sit amount) and
+  the hand drops onto it. `petview.mjs` screenshots the pair at stage clear.
+- **Crying: at least 3 s, tears from the eyes, and he grows.** `cryDuration` is
+  3.4 s. The game-over frame now uses the same growth curve as a stage clear
+  (`heroGrow`, applied inside the painter so `heroPaintRect` stays truthful). The
+  eye position is **measured** from the posed tile (`measureEyes` finds the lit
+  face patch and puts the eyes 30/70% across and a quarter down it) instead of a
+  guessed fraction of the sprite -- the old ratio drew the tears on his chest, and
+  a colour search for the iris caught the blue jacket panel. `cryshot.mjs`
+  screenshots at 0.6/1.5/2.4/3.2 s.
+- **Kika shrank and then grew at stage clear.** Her scale multiplied her base size
+  by the *hero's* celebration curve, which starts at zero -- so she dipped before
+  swelling. Growth is now part of the run: she is at full size when she reaches
+  him (`kika-dog.js`, `grown`). `growthmono.mjs` prints scale per frame: monotonic.
+- **Balls bounced off the stairs.** `bounceOnBricks` now returns early inside a
+  ladder lane (`inLadderLane`), so only beams and clay stop a ball.
+- **Marcos fell through clay.** The landing scan only tested `p.large`, so clay
+  was not ground. He lands on any brick now and stands on it until it breaks;
+  walking off the end of a course is still allowed. `physics.mjs` checks it.
+- **Hero 10% larger, still clears the tiny ball.** `heroSize` 55 → 60.5 and
+  `heroHeight` 54 → 59.4, with the pickup reach and label anchor scaled to match.
+  Measured: the tiny ball's apex is at y 297, the top of the hitbox at 313.6.
+- **Run lean was too much.** The display shear in `drawHeroEvent` stacked on the
+  pose lean. Pose lean is now `.045+.062*run` and the shear `.040`, giving a
+  measured slope of −0.097 running against +0.026 idle (it had been −0.167).
+- **FPS badge on by default** (`pop-panic-fps` now defaults to `on`).
+- **Climb containment + drop-off.** Shuffling stays inside the painted ladder
+  (11 px). Holding the same direction *past* that limit steps him off the rung
+  and he falls from wherever he is, instead of hitting an invisible wall. Both
+  the stationary and the moving branch do this.
+
+Debug knobs `extra.z`/`extra.w` and the uniform feed for them are gone.
+
 ## Build log (append an entry for every build)
 
 ### 2026-11-20 · Original (`2942944`)

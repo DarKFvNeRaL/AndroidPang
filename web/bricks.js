@@ -169,7 +169,18 @@ function moveOnStairs(dt){
      // The reach is the painted ladder half-width, not half the deck: half a
      // deck (42px) put him hanging in mid-air beside the rails.
      const reach=climbReach(c.deck);
-     if(side)c.off=clamp((c.off||0)+side*46*dt,-reach,reach);
+     if(side){
+       const was=c.off||0,want=clamp(was+side*46*dt,-reach,reach);
+       // Hold the limit, then let go. Inside the shaft he shuffles; keep
+       // pushing past the painted rail and he steps off the rung and drops
+       // from wherever he is, instead of hitting an invisible wall.
+       if(want===was&&side*was>0&&Math.abs(was)>=reach-1e-6){
+         const railX=edgeOf(c.deck,c.side);
+         player.climb=null;player.deck=null;player.falling=true;player.dy=0;
+         player.dropStart=player.feet+1e-3;player.x=railX+side*(reach+2);return;
+       }
+       c.off=want;
+     }
      player.x=edgeOf(c.deck,c.side)+c.off;
      // One footfall per rung: only a real change of height advances the stride.
      const stepped=Math.abs((c.moving||0)-(player.feet||0))>.01;
@@ -181,7 +192,17 @@ function moveOnStairs(dt){
    const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
    // Same reach while moving: he stays inside the shaft he is climbing.
    const reach=climbReach(deck);
-   if(shuffle)player.climb.off=clamp((player.climb.off||0)+shuffle*46*dt,-reach,reach);
+   // Same rule while moving: a shuffle that keeps pressing past the rail
+   // steps off the ladder and falls from that height.
+   if(shuffle){
+     const was=player.climb.off||0,want=clamp(was+shuffle*46*dt,-reach,reach);
+     if(want===was&&shuffle*was>0&&Math.abs(was)>=reach-1e-6){
+       const railX=edgeOf(deck,rail);
+       player.climb=null;player.deck=null;player.falling=true;player.dy=0;
+       player.dropStart=player.feet+1e-3;player.x=railX+shuffle*(reach+2);return;
+     }
+     player.climb.off=want;
+   }
    player.x=edgeOf(deck,rail)+(player.climb.off||0);
    const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
    player.climb.block=glass?.brick;if(glass){player.feet=glass.y;player.moving=false;
@@ -204,14 +225,19 @@ function moveOnStairs(dt){
    const moved=Math.abs(player.feet-wasFeet)>.01;player.phase=(player.phase+8-vertical*12*dt)%8;
    player.moving=moved;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
- if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
+ if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2){
+   // He may walk off the end of a course like a ledge, but a breakable brick
+   // under him is solid ground while he is on it.
+   player.feet=Math.min(player.feet,player.deck.y-brickHalf);return;}
  player.deck=null;if(player.feet>=ground){player.falling=false;player.dy=0;return;}
  if(!player.falling){player.dropStart=player.feet;player.dy=0;player.falling=true;}
  const from=player.feet,drop=Math.max(0,from-(player.dropStart??from));
  player.dy+=Math.min(1250,470+4*drop)*dt;
  let to=from+player.dy*dt,land=null;
+ // Land on anything solid he passes through: the beams and the clay courses.
+ // Standing on clay is stable -- it only breaks when an arrow hits it.
  for(const p of bricks){const top=p.y-brickHalf;
-   if(p.large&&from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
+   if(from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
  player.feet=Math.min(ground,to);
  if(land||player.feet===ground){player.landing=Math.min(1,player.dy/520);player.deck=land;player.falling=false;player.dy=0;}
 
@@ -280,7 +306,18 @@ function clearSpawn(b){
    const d=(x-b.x)**2+(y-b.y)**2;if(d<best&&open(x,y)){point={x,y};best=d;}
  }if(point)Object.assign(b,point);
 }
+// True inside a drawn ladder's lane. The art is 36px wide on each side of the
+// deck centre, and the rails lean 1.3..5.3px further out at the bottom.
+function inLadderLane(x){
+ for(const p of stairDecks)if(p.railTop)for(const side of p.railSides)
+   if(Math.abs(x-edgeOf(p,side))<24)return true;
+ return false;
+}
 function bounceOnBricks(b){
+ // The rungs are a ladder to climb, not an obstacle to bounce off: a ball that
+ // ricocheted off the rails turned the shaft into a trap that lobbed balls
+ // into the player from below. Only the solid beams and the clay stop a ball.
+ if(inLadderLane(b.x))return;
  for(const p of bricks){
    const dy=b.y-p.y;if(Math.abs(dy)>=brickHalf+b.r)continue;
    const x=p.u*W,w=brickWidth(p)/2,dx=b.x-x;

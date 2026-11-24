@@ -42,7 +42,10 @@ function drawHeroEvent(){
    // A low-cost display transform around the soles. Breathing does not require
    // rerasterizing an idle mesh on the worker.
    const breath=player.moving||player.falling?0:.008*Math.sin(tick*2.8),load=player.landing;
-   ctx.transform(1+.045*load,0,-.094*player.lean+.032*player.face*player.kick,1+breath-.064*load,0,0);
+   // The visible run lean lives mostly in this display shear, which stacks on
+   // top of the pose's own lean. It was steep enough to read as falling over,
+   // so the pose leans a little and this adds only a little more.
+   ctx.transform(1+.045*load,0,-.040*player.lean+.032*player.face*player.kick,1+breath-.064*load,0,0);
  }
  ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);
@@ -79,7 +82,7 @@ function drawStatus(){
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
 }
-const cryDuration=2.65;
+const cryDuration=3.4;   // at least three seconds of weeping before the continue screen
 let cryTime=0,countTime=0,countEnd=3;
 // Bake one curved water bead, with a dark refracted core, transmission at
 // the lower rim and two reflected lights. Reuse at each point in the spray.
@@ -96,37 +99,41 @@ function tearSprite(){if(tearArt)return tearArt;
 function drawCrying(){
  const t=cryTime,front=easeOut(Math.min(1,t/.65));
  const sob=t<.6?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
- // Draw the hero first at his normal size, then work out where his eyes
- // landed and build the distressed face there. `drawPlayer` already translates
- // to (x, feet) itself, so this must NOT wrap it in another translate: doing
- // that painted the weeping hero one screen-height below the quay and the
- // game-over screen looked empty.
+ // He grows as he weeps, the same curve a stage clear uses. `drawPlayer`
+ // already translates to (x, feet) itself, so this must NOT wrap it in another
+ // translate: doing that painted the weeping hero one screen-height below the
+ // quay and the game-over screen looked empty.
+ heroGrow=1+.30*front*front*(3-2*front);
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- const r=window.heroPaintRect;
- if(front<=.94||!r)return;
- // Eye line from the renderer's own paint rect: the sprite is drawn from
- // -size*.945 with height `size`, and the eyes sit 24.5% down from its top.
- // Measured off the actual weeping atlas cell (row 13, frame 0): the iris row
- // sits 35.5% of the way down the sprite and the eyes straddle its centre by
- // 2.7%. Those two numbers are what put the tears on his face instead of his
- // hair -- the earlier 31.8% had them starting above the hairline.
- const eyeY=r.y-r.size*.945+r.size*.355;
- const eyeOff=r.size*.027;      // eye separation, sprite-relative
- ctx.save();ctx.translate(r.x,eyeY);ctx.scale(r.dir,1);
- ctx.strokeStyle='#542e40';ctx.lineWidth=Math.max(.55,r.size*.011);ctx.lineCap='round';
+ const r=window.heroPaintRect,e=window.heroEyes;
+ if(front<=.90||!r||!e)return;
+ // Tears hang off the eyes the renderer actually found, not a fraction of the
+ // sprite: the spine, the bob and the growth all move them.
+ // paint() puts the sprite's top-left corner at (x - size/2, y - size*.945),
+ // so the eye offset measured inside the tile has to be added to that corner.
+ const size=r.size;
+ ctx.save();ctx.translate(r.x-size/2+(e.l+e.r)/2*size,r.y-size*.945+e.y*size);
+ ctx.scale(r.dir,1);
+ const spread=Math.max(size*.015,Math.abs(e.r-e.l)*size*.5);
+
+ ctx.fillStyle='#3f2340';
+ // Tears well up in the corners, then run down the cheeks: a bead that grows
+ // first, then slides and shrinks away.
  for(const side of [-1,1]){
-   const ex=side*eyeOff;
-   ctx.beginPath();ctx.moveTo(ex,0);ctx.quadraticCurveTo(ex,1.1,ex*.72,.4);ctx.stroke();
+   const px=side*spread;
    for(let i=0;i<4;i++){
-     const q=(t*1.3+i/4)%1;
-     const w=r.size*.030*(1+q*.60),h=w*(1.12+q*.35);
-     ctx.save();ctx.translate(ex+side*q*r.size*.050,1.2+q*q*r.size*.155);ctx.rotate(side*(.9-q*1.3));
-     ctx.drawImage(tearSprite(),-w/2,-h/2,w,h);ctx.restore();
+     const q=(t*.85+i/4)%1;
+     const size2=size*(.046+.016*Math.sin(q*9.4));
+     const w=size2,hh=size2*1.18;
+     const dx=px+side*q*size*.042+side*size*.013*Math.sin(q*4),dy=q*q*size*.150;
+     ctx.globalAlpha=Math.min(1,q*6)*(1-q)*1.6;
+     ctx.drawImage(tearSprite(),dx-w/2,dy-hh/2,w,hh);
    }
  }
+ ctx.globalAlpha=1;
  // Mouth sits below the eye line; the sob opens it vertically.
  ctx.fillStyle='#5f2c40';ctx.beginPath();
- ctx.ellipse(0,r.size*.045,r.size*.022,r.size*.015+.009*r.size*sob,0,0,Math.PI*2);ctx.fill();
+ ctx.ellipse(0,size*.052,size*.020,size*.014+.008*size*sob,0,0,Math.PI*2);ctx.fill();
  ctx.restore();
 }
 // A fresh run visits the Earth briefing before the regular stage countdown.

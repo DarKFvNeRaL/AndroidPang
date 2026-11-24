@@ -3,9 +3,11 @@
 // collision, score, bite or time state. Live WebGL when available, else the
 // baked pose atlas (both at the actor's projected pixel footprint).
 // Plain declarations (not const) so the drawings can be looked up by name.
-var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPaintRect;
+var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPaintRect,heroEyes,heroGrow;
 (()=>{
- const heroSize=55,kikaSize=44*.8;heroSpriteSize=heroSize;
+ // 10% bigger than the shipped 55, per the player's request. The hitbox in
+ // game.js grew with it so the silhouette and the collision box still agree.
+ const heroSize=60.5,kikaSize=44*.8;heroSpriteSize=heroSize;
  let yaw=-.66,at=-1,previousStage=-1,shadowDir=1,pace=0;
  const last={};
  function paint(k,o,cell,x,y,size,dir){let g=last[k];if(!g){const tile=document.createElement('canvas');tile.width=tile.height=224;g=last[k]={tile,c:tile.getContext('2d')};}
@@ -29,7 +31,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
     c.drawImage(im,sx,sy,w,w,0,0,side,side);
    }g.key=source||baked?key:null;
   }
-  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(g.tile,-size/2,-size*.945,size,size);ctx.restore();
+  // The crying animation grows him the way a stage clear does. Sizing happens
+  // here, in the painter, so the published paint rect stays truthful.
+  const grow=k==='hero'?(heroGrow||1):1,drawn=size*grow;
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(g.tile,-drawn/2,-drawn*.945,drawn,drawn);ctx.restore();
   // Publish where the hero actually landed, in the caller's coordinate space.
   // The cry overlay needs to sit on his eyes, and deriving that from sprite
   // constants alone broke once the knockout frame applied its own zoom: the
@@ -38,8 +43,31 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   // canvas.width/W scale on the context, so canvas pixels are world * that
   // factor -- sampling or overlaying in world space is the only space that
   // does not depend on the device.
-  if(k==='hero')heroPaintRect={x, y, size, dir};
+  if(k==='hero')heroPaintRect={x, y, size:drawn, dir};
+  if(k==="hero")measureEyes(g.tile,g.key||key,g.tile.width);
   return true;
+ }
+ // Locate the eyes in the posed tile. A fixed fraction of the sprite height was
+ // always wrong in some pose -- the weeping frame tilts his head -- and a colour
+ // search for the iris caught the blue jacket instead. So find the patch of lit
+ // face skin (warm and bright) in the head band and place the eyes at the
+ // measured offsets inside it: 30% and 70% across, a quarter down.
+ let eyeKey='';
+ function measureEyes(tile,key,side){
+  if(eyeKey===key||!tile.getContext)return;
+  const g=tile.getContext('2d',{willReadFrequently:true});if(!g)return;
+  let data;try{data=g.getImageData(0,0,side,side).data;}catch(e){return;}
+  let x0=side,x1=-1,y0=side,y1=-1,n=0;
+  for(let y=Math.floor(side*.13);y<side*.42;y++)for(let x=0;x<side;x++){
+    const i=(y*side+x)*4;if(data[i+3]<200)continue;
+    const r=data[i],gg=data[i+1],b=data[i+2];
+    if(r<150||r<b+30||gg<110||r-gg<18||gg-b<12)continue;
+    n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+  }
+  eyeKey=key;
+  if(n<20||x1-x0<4||y1-y0<4){heroEyes=null;return;}
+  const w=x1-x0,h=y1-y0;
+  heroEyes={l:(x0+w*.30)/side,r:(x0+w*.70)/side,y:(y0+h*.24)/side};
  }
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   const o=heroSculptPose(turn,phase*Math.PI/4,moving,speedBoots),climbing=!!player.climb&&!clearScene(),transfer=climbing&&player.climb.transfer;
@@ -60,7 +88,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
    o.move=transfer?0:1;o.phase=phase*Math.PI/4;if(transfer){const t=transfer.down?1-transfer.t:transfer.t;hatchPose(o,t);dir=-player.climb.side;target=o.yaw;frame=Math.round(t*7);}}
   else if(player.falling&&!clearScene()){target=face*-.4;o.fall=1;o.arm='fall';row=8;o.phase=player.dy*.022;frame=sculptBeat(o.phase);}
   if(victory<0){target*=1+victory;row=13;}
-  if(victory>0||pet){dir=pet?(Math.sign(pet.x-x)||pet.side):face;target=pet?petYaw:.12;o.arm=pet?'pet':'peace';o.amount=pet?clamp((pet.sitTime+.28)/.55,0,1):victory;o.move=0;o.pose=0;
+  if(victory>0||pet){dir=pet?(Math.sign(pet.x-x)||pet.side):face;target=pet?petYaw:.12;o.arm=pet?'pet':'peace';
+   // Hand height follows her crown, which rises with her growth and drops as
+   // she sits. Petting a fixed height put his palm on her muzzle at full size.
+   if(pet)o.petWristY=pet.yWrist??.120;o.amount=pet?clamp((pet.sitTime+.28)/.55,0,1):victory;o.move=0;o.pose=0;
    o.phase=pet?Math.max(0,pet.sitTime)*5.3:0;row=pet?(o.amount>=1?11:10):9;frame=row===11?sculptBeat(o.phase):Math.round(7*o.amount);}
   if(at<0||previousStage!==stage){yaw=target;pace=o.move;}
   else if(mode!=='paused'){const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-18*dt));pace+=(o.move-pace)*(1-Math.exp(-15*dt));}at=now;previousStage=stage;

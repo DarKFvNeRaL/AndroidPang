@@ -65,21 +65,31 @@ const Sculpt = (() => {
  float sitA=pose.x;
  if(sitA>0.){
    float GROUND=-.434;
-   float rear=smoothstep(.10,-.14,p.z);           // 1 behind the ribs
-   float pitch=(extra.z>0.?extra.z:1.10)*sitA;
+   // The rump rocks back about a hinge behind the last rib until it rests on
+   // the floor, while the chest and forelegs stay where they were.
+   float rear=smoothstep(.10,-.14,p.z);
+   float pitch=1.02*sitA;
    p.yz=rot(-rear*pitch)*(p.yz-hinge)+hinge;n.yz=rot(-rear*pitch)*n.yz;
-   // Fold the hind leg forward under the hip so the paw ends up beneath her.
-   // Fold the hind leg forward under the hip. The mask covers the whole limb,
-   // not just the paw, or the fold tears the leg away from the pelvis; the
-   // tail is excluded because it shares the rear of the body with the hip.
-   float tailZone=smoothstep(.22,.44,-point.z)*smoothstep(-.02,.14,point.y);
-   float hind=rear*(1.-tailZone)*smoothstep(-.19,-.30,p.y);
-   float hf=(extra.w>0.?extra.w:.50)*sitA;
-   vec2 knee=vec2(-.300,-.060);
-   p.yz=rot(hind*hf)*(p.yz-knee)+knee;n.yz=rot(hind*hf)*n.yz;
-   // She sits ON the floor: nothing behind the hips may sink through it.
-   float floorMask=sitA;
-   p.y=max(p.y,GROUND+0.02)*floorMask+p.y*(1.-floorMask);
+   // Hind leg. A sitting dog swings the thigh forward about the hip and folds
+   // the metatarsus back about the knee, which puts the paw on the floor under
+   // her instead of splayed out behind like a frog. The mask is the limb barrel
+   // only: the tail shares this corner of the body and the old blanket mask
+   // tore it off into a floating blade.
+   // A ramp, not a slice. Rotating only the vertices of one thin band tears the
+   // limb into a rigid flap, because the band's neighbourhood stays put; a
+   // ramp that grows from the hip to the paw bends the whole leg into a curve.
+   // It also keeps the tail (high, behind) and the brisket (forward) out of it.
+   float limb=smoothstep(-.16,-.34,point.y)*(1.-smoothstep(-.10,.02,point.z))*(1.-smoothstep(.20,.34,-point.z));
+   vec2 hip=vec2(-.175,-.215),knee=vec2(-.290,-.320);
+   float thighA=-.70*limb*sitA;
+   vec2 kneeNow=hip+rot(-.70*sitA)*(knee-hip);
+   p.yz=rot(thighA)*(p.yz-hip)+hip;n.yz=rot(thighA)*n.yz;
+   float metaA=.40*smoothstep(-.28,-.38,point.y)*limb*sitA;
+   p.yz=rot(metaA)*(p.yz-kneeNow)+kneeNow;n.yz=rot(metaA)*n.yz;
+   // Nothing behind the shoulders may sink through the quay. The fore paws
+   // keep their own contact, so the clamp starts behind the ribcage.
+   float seat=smoothstep(.02,-.14,p.z);
+   p.y=max(p.y,GROUND+0.016)*seat+p.y*(1.-seat);
  }
  p.y+=.435+move*(.009+.016*run)*abs(sin(phase));
  }else{
@@ -140,7 +150,7 @@ const Sculpt = (() => {
  // leaned him backwards, and because the pivot was the body origin it also
  // dragged his boots back with it. Rotate about the ankles so the feet stay
  // planted and only the body above them leans.
- float leanRun=gait*(.075+.115*run);
+ float leanRun=gait*(.045+.062*run);
  vec2 sole=vec2(-.408,0.0);
  p.yz=rot(leanRun*upper)*(p.yz-sole)+sole; n.yz=rot(leanRun*upper)*n.yz;
  // Chest pitch at twice stride frequency, and a small roll onto the stance leg.
@@ -266,8 +276,8 @@ varying vec2 st;varying vec3 N,P;uniform sampler2D paint,rough;uniform vec3 ligh
   const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),red=[.72,.13,.19],cuff=[.43,.084,.13],skin=[.97,.70,.46],glove=[.14,.17,.23],t=o.amount??1,wave=Math.sin(o.phase),pet=o.arm==='pet',peace=o.arm==='peace';
   const both=o.arm==='climb'||o.arm==='fall'||o.arm==='hatch';for(const side of both?[1,-1]:[1]){
   const beat=side*wave,fall=o.arm==='fall',sh=[side*.109-.025,.21,-.008];
-  const el=lerp([.145,.106,-.032],pet?[.149,.126,.061]:peace?[.195,.143,.023]:fall?[.193,.18+.043*beat,.034]:[.166,.185+.055*beat,.018],t);
-  const wr=lerp([.135,.203,.094],pet?[.210+.023*wave,.096+.010*wave,.171]:peace?[.178,.295,.106]:fall?[.248,.22+.073*beat,.075]:[.102,.282+.083*beat,.108],t);
+  const el=lerp([.145,.106,-.032],pet?[.158,(o.petWristY??.120)*.55+.070,.080]:peace?[.195,.143,.023]:fall?[.193,.18+.043*beat,.034]:[.166,.185+.055*beat,.018],t);
+  const wr=lerp([.135,.203,.094],pet?[.180+.016*wave,(o.petWristY??.120)+.007*wave,.185]:peace?[.178,.295,.106]:fall?[.248,.22+.073*beat,.075]:[.102,.282+.083*beat,.108],t);
   if(o.arm==='hatch'){
    const q=o.mount,press=Math.sin(Math.PI*q),release=Math.max(0,(q-.62)/.38);
    el.splice(0,3,.17+.034*press,.16-.142*press,.075*press);
@@ -275,13 +285,13 @@ varying vec2 st;varying vec3 N,P;uniform sampler2D paint,rough;uniform vec3 ligh
   }
   if(both){el[0]=el[0]*side-.025;wr[0]=wr[0]*side-.025;}
   link(sh,el,.055,.053,red);const mid=lerp(el,wr,.58);link(el,mid,.048,.044,red);link(lerp(el,wr,.48),mid,.046,.046,cuff);link(mid,wr,.027,.029,skin);
-  const end=[wr[0]+(pet?.036:.008),wr[1]+(pet?-.012:.032),wr[2]+.010];link(wr,end,.028,.022,glove);
+  const end=[wr[0]+(pet?.030:.008),wr[1]+(pet?-.034:.032),wr[2]+.010];link(wr,end,.028,.022,glove);
   for(let i=0;i<4;i++){const x=end[0]+(i-1.5)*.012,a=[x,end[1],end[2]+.006];const spread=peace&&i<2?(i?1:-1)*.026:0;link(a,[x+(pet?.035:spread),end[1]+(pet?-.017:peace&&i<2?.067+i*.008:.014),a[2]+.012],.007,.007,skin);}link(wr,[end[0]-.031,end[1]+.004,end[2]+.013],.011,.012,skin);}
   gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);gl.useProgram(program);
  }
  function render(k,o){try{if(!attempted)init();if(!program||gl.isContextLost())return null;const m=meshes[k]||(meshes[k]=mesh(k));if(!m)return null;
  gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.vertexAttribPointer(0,3,gl.SHORT,true,16,0);gl.vertexAttribPointer(1,3,gl.SHORT,true,16,6);gl.vertexAttribPointer(2,2,gl.SHORT,true,16,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
- m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,o.sitA||0,o.sitB||0);gl.uniform4f(uniforms.action,+(o.mount!=null),o.mount||0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);const side=o.samples||tile.width;gl.viewport(0,tile.height-side,side,side);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile.height-side,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
+ m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,0,0);gl.uniform4f(uniforms.action,+(o.mount!=null),o.mount||0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);const side=o.samples||tile.width;gl.viewport(0,tile.height-side,side,side);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile.height-side,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
  }catch(e){program=null;console.warn('Sculpt renderer; using baked poses',e);return null;}}
  // Compile both programs and upload both meshes while the countdown is on
  // screen: the first live pose otherwise pays ~0.5 s of shader compilation,

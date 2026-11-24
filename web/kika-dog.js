@@ -105,12 +105,21 @@ function dogPose(){
  const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
  // Running up to Marcos is also the growth: the same eased travel value drives
 // her scale from her normal size to the size she keeps for the celebration.
- const grown=approach?kikaScale*(1+.55*approach.grow):kikaScale*celebrationScale();
+ // Growth is the approach itself: she is already at full size when she reaches
+ // him. Multiplying her base scale by the same curve that grows Marcos made her
+ // shrink first, because the hero's celebration curve starts at zero.
+ const grown=approach?kikaScale*(1+.55*.55+.55*approach.grow*.45):kikaScale;
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
- return {x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+ // Where her crown actually is, in the hero's own units above his feet. The
+ // draw is 34.7 units of dog per unit of scale with the crown 97% of the way
+ // up, sitting on the quay; the petting hand aims at that point.
+ const yWrist=clamp(28.5*grown/1.2,-6,40);
+ const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
+ // A sitting dog's crown is a third lower than a standing one's.
+ out.yWrist*=1-.34*sit;return out;
 }
 // One flat Kika atlas feeds two purposes: the fallback sprite drawn whole, and
 // the row/frame a chasing bite needs so the ball meets her projected muzzle.
@@ -142,7 +151,7 @@ function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika(
 function drawDogPraise(){
  if(mode!=='clear'||!pup||cheerTime<clearLeadIn)return;
  const v=Math.min(1,(cheerTime-clearLeadIn)/cheerDuration),ease=v*v*(3-2*v);
- const headY=player.feet+(ground-player.feet)*ease-54*celebrationScale();
+ const headY=player.feet+(ground-player.feet)*ease-heroHeight*celebrationScale();
  const side=player.x<W/2?1:-1,cx=clamp(player.x+side*48,46,W-46),cy=clamp(headY-12,16,ground-14);
  ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#fff9dd';ctx.strokeStyle='#332c40';ctx.lineWidth=1.65;
  ctx.beginPath();ctx.ellipse(0,0,43,11.5,-.04,0,Math.PI*2);ctx.fill();ctx.stroke();

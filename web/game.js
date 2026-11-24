@@ -81,7 +81,7 @@ function renderDue(now){
  nextRender+=frameInterval;return true;
 }
 const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
-let showFPS=saved('pop-panic-fps','off')==='on',fpsSince=null,fpsFrames=0;
+let showFPS=saved('pop-panic-fps','on')==='on',fpsSince=null,fpsFrames=0;
 function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';$('fps-digits').textContent='—';}
 function countPaint(now){
  if(fpsSince===null){fpsSince=now;return;}
@@ -145,7 +145,7 @@ function boostSeconds(){return 2+Math.floor(Math.random()*4);}
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 // Collision height of the hero's body (staff and hair tips are not hit
 // zones). Presentation may draw taller; the hitbox never changes.
-const heroHeight=54;
+const heroHeight=59.4;   // 10% taller than the old 54: the model was drawn 10% bigger to match
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=345.6;
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
@@ -164,7 +164,7 @@ function updatePickup(dt){
    const p=pickups[i],grounded=p.y>=ground-pickupRadius;p.dy+=360*(p.fallFactor??1)*dt;p.y=Math.min(ground-pickupRadius,p.y+p.dy*dt);
    if(p.y===ground-pickupRadius)p.dy=0;
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
-   if(Math.abs(p.x-player.x)>9+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
+   if(Math.abs(p.x-player.x)>9.9+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
    const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?clockLeft>0:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
@@ -176,7 +176,7 @@ function updatePickup(dt){
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
    pickups.splice(i,1);if(!duplicate)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
-   if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-8.8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,lean:0,leanRate:0,landing:0,turn:0,shotHold:0,kick:0,shotFace:1};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
