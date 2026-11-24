@@ -7,7 +7,8 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
 (()=>{
  // 10% bigger than the shipped 55, per the player's request. The hitbox in
  // game.js grew with it so the silhouette and the collision box still agree.
- const heroSize=60.5,kikaSize=44*.8;heroSpriteSize=heroSize;
+ // 6% bigger than the shipped 60.5; the hitbox in game.js grew with it.
+ const heroSize=64.1,kikaSize=44*.8;heroSpriteSize=heroSize;
  let yaw=-.66,at=-1,previousStage=-1,shadowDir=1,pace=0;
  const last={};
  function paint(k,o,cell,x,y,size,dir){let g=last[k];if(!g){const tile=document.createElement('canvas');tile.width=tile.height=224;g=last[k]={tile,c:tile.getContext('2d')};}

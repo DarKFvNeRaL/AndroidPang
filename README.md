@@ -12,7 +12,7 @@ What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEA
 the authored stage layouts, a running lean on Marcos, Kika's four-beat run and her seated pose, and the restored game-over tears. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
 Android 7.0+), *not* with any release key. Android will refuse to update an existing install signed by a
 different key, so back up or accept losing the saved best score — uninstall first if it complains.
-SHA-256 `3bef5f1f74e5fac1b3a2ab79c6f416fa8552cb4dd865e1fbedfc9cb9b5e25f25`.
+SHA-256 `cf39946a35a23bb8f524a791b32986c07091aae3d97720ff221b1a7a1c3e44ec`.
 
 **Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last *signed* sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data.
 

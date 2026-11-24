@@ -50,8 +50,12 @@ function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
  if(!icon.naturalWidth)return;
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
- const h=54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn;
- const w=34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2;
+ // Sized from the hero sprite, not from fixed numbers: 54x34 was the aura for a
+ // 55-unit hero. If he grows again the shield, the glow and the fused flame all
+ // follow him instead of sitting inside his silhouette.
+ const u=(typeof heroSpriteSize==='number'?heroSpriteSize:55)/55;
+ const h=(54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn)*u;
+ const w=(34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2)*u;
  ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
  ctx.globalAlpha=opacity;if(!front&&aura!==3)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
  ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);

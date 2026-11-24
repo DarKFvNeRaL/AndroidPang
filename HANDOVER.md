@@ -164,6 +164,33 @@ A 1000x620 desktop run in software-rendered Chromium reads 61 FPS idle and
 the 3D hero, not a browser-only regression -- it is equally present in the
 build from before this pass.
 
+
+## 2026-11-24 · Arrow speed, clock re-roll, hero +6%, reference sit
+
+- **Arrows 7% slower**: `arrowSpeed` 345.6 -> 321.4 world units/s. The whole
+  shot cycle (travel, reel, refire) scales with it; nothing else changed.
+- **A second clock re-rolls**: `boostSeconds()` is still 2-5 s for a fresh clock,
+  but `clockSeconds()` (3-5 s) is used when one is picked up, and `clock` is no
+  longer in the duplicate list -- it used to pay +500 and be discarded. Order of
+  effects: `updatePickup` reassigns `clockLeft` only when a clock is collected,
+  so the third pickup measured 3, the second 4, the first 5.
+- **Hero +6%**: `heroSize` 60.5 -> 64.1, `heroHeight` 59.4 -> 63, with pickup
+  reach and the label anchor following. The tiny ball still clears him: apex
+  297.3 against a hitbox top of 310. Growth curves are untouched, so the
+  stage-clear and game-over growths still start from the new base and he and
+  Kika still ride the same `celebrationScale()`.
+- **Aura follows the sprite**: `drawShieldLayer` had hard-coded 54x34 sizes from
+  when the hero was 55 units, so a bigger Marcos poked out of his own shield. It
+  now scales by `heroSpriteSize/55` (1.165 today). Same unit drives the blue
+  shield, the green glow, the gold fused flame and the break puff.
+- **Kika's sit, rebuilt to the reference**: the back is now nearly vertical and
+  the rump travels *down and forward* (a translation, `drop .110`, `come .070`)
+  instead of the whole rear rocking back about a hinge -- that put her shoulder
+  blades on the floor and left only her chest upright. Residual tilt is 0.16 rad.
+  The hind leg folds in a Z: thigh forward and up against the body, shank back
+  down so the hock rests beside her hip and the paw points forward under her
+  chest. Verified in game (`sitframe.mjs`) at her real clear-time scale of 1.86.
+
 ## Build log (append an entry for every build)
 
 ### 2026-11-20 · Original (`2942944`)

@@ -65,27 +65,28 @@ const Sculpt = (() => {
  float sitA=pose.x;
  if(sitA>0.){
    float GROUND=-.434;
-   // The rump rocks back about a hinge behind the last rib until it rests on
-   // the floor, while the chest and forelegs stay where they were.
-   float rear=smoothstep(.10,-.14,p.z);
-   float pitch=1.02*sitA;
+   // Sitting, per the reference: the back stays nearly vertical, so the *rump*
+   // travels down and forward (a translation) rather than the spine tipping
+   // back. Rocking the whole rear about a hinge -- what this did before -- put
+   // her shoulder blades on the floor and left only her chest standing.
+   float rear=smoothstep(.12,-.12,p.z);
+   float drop=.110*sitA,come=.070*sitA;
+   p.y-=rear*drop;p.z+=rear*come;
+   // A small residual tilt so the topline is not a ruler.
+   float pitch=.16*sitA;
    p.yz=rot(-rear*pitch)*(p.yz-hinge)+hinge;n.yz=rot(-rear*pitch)*n.yz;
-   // Hind leg. A sitting dog swings the thigh forward about the hip and folds
-   // the metatarsus back about the knee, which puts the paw on the floor under
-   // her instead of splayed out behind like a frog. The mask is the limb barrel
-   // only: the tail shares this corner of the body and the old blanket mask
-   // tore it off into a floating blade.
-   // A ramp, not a slice. Rotating only the vertices of one thin band tears the
-   // limb into a rigid flap, because the band's neighbourhood stays put; a
-   // ramp that grows from the hip to the paw bends the whole leg into a curve.
-   // It also keeps the tail (high, behind) and the brisket (forward) out of it.
-   float limb=smoothstep(-.16,-.34,point.y)*(1.-smoothstep(-.10,.02,point.z))*(1.-smoothstep(.20,.34,-point.z));
-   vec2 hip=vec2(-.175,-.215),knee=vec2(-.290,-.320);
-   float thighA=-.70*limb*sitA;
-   vec2 kneeNow=hip+rot(-.70*sitA)*(knee-hip);
+   // Hind leg, folded in a Z the way a sitting dog's is: thigh swings forward
+   // and up against the body, then the shank turns back down so the hock rests
+   // on the floor beside her hip and the paw points forward under her chest.
+   // A ramp over the limb, never a thin band: a band tears away from its own
+   // neighbours and reads as a flat blade.
+   float limb=smoothstep(-.12,-.34,p.y)*(1.-smoothstep(-.06,.06,p.z))*(1.-smoothstep(.24,.36,-p.z));
+   float thighA=-1.05*limb*sitA;
+   vec2 hip=vec2(-.175,-.215);
    p.yz=rot(thighA)*(p.yz-hip)+hip;n.yz=rot(thighA)*n.yz;
-   float metaA=.40*smoothstep(-.28,-.38,point.y)*limb*sitA;
-   p.yz=rot(metaA)*(p.yz-kneeNow)+kneeNow;n.yz=rot(metaA)*n.yz;
+   float shankA=.62*limb*smoothstep(-.26,-.38,p.y)*sitA;
+   vec2 kneeNow=hip+rot(-1.05*sitA)*(vec2(-.290,-.320)-hip);
+   p.yz=rot(shankA)*(p.yz-kneeNow)+kneeNow;n.yz=rot(shankA)*n.yz;
    // Nothing behind the shoulders may sink through the quay. The fore paws
    // keep their own contact, so the clamp starts behind the ribcage.
    float seat=smoothstep(.02,-.14,p.z);
