@@ -146,14 +146,14 @@ function lifeProgress(){const next=lifeMilestones.find(mark=>mark>score);
  return next?`${(next-score).toLocaleString('en-US')} points to next extra life`:'All 3 score milestones reached';
 }
 function gainLife(){lives=Math.min(maxLives,lives+1);}
-function boostSeconds(){return 2+Math.floor(Math.random()*4);}
-// Fused gold runs on a fixed clock. A green that lands while gold is up restarts
-// it to the same 4 s, so chaining greens can never cut a gold short. Plain green
-// (no shield) keeps the random 2-5 s above.
-const goldSeconds=4;
+// Boost durations are fixed, not random. A green aura always runs 4 s -- it is
+// the gold clock too, so gold never lasts anything else. Forming gold from
+// either order restarts that clock, which is why picking blue over a nearly
+// expired green still buys the full 4 s.
+const greenSeconds=4,goldSeconds=greenSeconds;
 // A clock that lands while a slow-motion is already running does not stack and
-// must not be wasted: it re-rolls the remaining countdown, 3 to 5 seconds.
-function clockSeconds(){return 3+Math.floor(Math.random()*3);}
+// must not be wasted: it refills the countdown instead.
+const clockSeconds=3;
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 // Collision height of the hero's body (staff and hair tips are not hit
 // zones). Presentation may draw taller; the hitbox never changes.
@@ -177,22 +177,35 @@ function updatePickup(dt){
    if(p.y===ground-pickupRadius)p.dy=0;
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>10.5+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
-   // Green arriving on fused gold restarts the gold clock to its fixed 4 s. It is
-   // still a duplicate pickup -- it pays +500 and re-arms nothing else -- so the
-   // restart has to happen here, before the duplicate branch skips the timer.
-   if(p.kind==='green'&&heroAura()===3)greenLeft=goldSeconds;
-   const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?false:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
+   // Green on active green is inert: no restart and no +500 (the player asked for
+   // +500, see below). Green on GOLD refills the gold clock to a full 4 s and pays
+   // nothing. Both decisions have to be made before the generic duplicate test,
+   // which would otherwise either skip the timer or award 500 on its own.
+   const greenOnGold=p.kind==='green'&&greenLeft>0&&shield;
+   if(greenOnGold){greenLeft=goldSeconds;greenCycle++;}   // fresh set of poppable balls
+   // Blue arriving while green is still running forms gold -- and gold always gets
+   // a full clock, whichever order the two were collected in.
+   const blueOnGreen=p.kind==='shield'&&!shield&&greenLeft>0;
+   if(blueOnGreen)greenLeft=goldSeconds;
+   const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?false
+     :p.kind==='green'?greenLeft>0   // green on green: inert, +500, no greenCycle bump
+     :p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
+   // A green-on-gold refill and a blue-on-green gold formation are neither inert
+   // duplicates nor ordinary pickups: they charge the gold clock, nothing else.
+   const goldFormed=greenOnGold||blueOnGreen;
    const full=p.kind==='life'&&lives===maxLives;
-   if(duplicate)points(500);
+   if(duplicate&&!goldFormed)points(500);   // a gold refill pays nothing
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
    else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;}
-   else if(p.kind==='clock')clockLeft=clockSeconds();
-   else if(p.kind==='green'){greenCycle++;greenLeft=boostSeconds();gullSlow=shotLock=0;}
+   else if(p.kind==='clock')clockLeft=clockSeconds;
+   else if(p.kind==='green'){greenCycle++;greenLeft=greenSeconds;gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
    else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
-   pickups.splice(i,1);if(!duplicate)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
-   if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   // A gold refill/formation still sounds like a pickup -- it is the one duplicate
+   // case with something to celebrate -- but it shows no label.
+   pickups.splice(i,1);if(!duplicate||goldFormed)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
+   if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
 function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;hitFlash=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,phase:0,lean:0,leanRate:0,landing:0,turn:0,shotHold:0,kick:0,shotFace:1};const bag=[];balls=config.balls.map(([x,y,k,d])=>{

@@ -1,6 +1,73 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Pickup classes, fixed timers, and the PopAttack rename
+
+Droppable pickups (fruit and poop excluded) are now three classes. Implemented in
+`web/game.js`; drops in `web/boosts.js` and `web/bricks.js` are unchanged.
+
+**No-duration items** (blue aura, boots, double arrow)
+
+- Boots and double arrow last until the stage ends; `loadStage()` clears them.
+- Blue aura (shield) absorbs one ball: the ball is destroyed, no life is lost.
+- Shield + boots + ball: the shield is lost, the ball is destroyed, the boots stay.
+- Boots only + ball: the boots are lost **and** a life is lost.
+- Blue on blue: +500.
+
+**Temporary items** (green aura, clock)
+
+- Green aura runs a fixed **4 s** (`greenSeconds`). Green on a running green pays
+  +500 and does **not** restart the timer.
+- Clock runs a fixed **3 s** (`clockSeconds`). A second clock restarts it to 3 s.
+
+**Special buff** — gold aura, **4 s**
+
+- Forms from blue then green or green then blue (both orders).
+- Green on gold refills to 4 s and pays no points.
+- Forming gold from either order always starts a full 4 s, even if the green it
+  fused with had 0.1 s left.
+
+**One-shot items** — bomb, extra life: unchanged.
+
+Overtime is untouched: entering overtime still strips every buff. `temporaryRule1`
+in `web/bricks.js` (scripted shield+green brick drops on stage 1) stays on.
+
+Code shape:
+
+```js
+const greenSeconds=4,goldSeconds=greenSeconds;
+const clockSeconds=3;
+...
+const greenOnGold=p.kind==='green'&&greenLeft>0&&shield;
+if(greenOnGold){greenLeft=goldSeconds;greenCycle++;}
+const blueOnGreen=p.kind==='shield'&&!shield&&greenLeft>0;
+if(blueOnGreen)greenLeft=goldSeconds;
+const duplicate=...:p.kind==='green'?greenLeft>0:...
+const goldFormed=greenOnGold||blueOnGreen;
+if(duplicate&&!goldFormed)points(500);
+```
+
+Both restart/refill checks sit **before** the `duplicate` test: a green landing on
+a running green or on gold is classified as a duplicate, so timer logic in the
+`else if(p.kind==='green')` arm would never fire.
+
+Aura table: `0` none, `1` blue only, `2` green only, `3` gold. Gold always decays
+back to plain blue when its timer expires.
+
+Verified with `.arena/qa/aurarules.mjs` (14 cases, all pass) and
+`.arena/qa/hitrules.mjs` (the five ball-touch cases above, plus overtime stripping
+and stage-end clearing of boots/arrows).
+
+**Rename:** shipping artifacts are now `PopAttack-test.apk`, `PopAttack-unsigned.apk`,
+`PopAttack-browser.zip` and `PopAttack.html` (`tools/package.py`,
+`tools/standalone.py`, README links updated). The launcher label was already
+**POP ATTACK**, so only the filenames changed. This build:
+`PopAttack-test.apk` `0a3a3f81a44ccb06a7961d4be0ed034bd119edac58a1744470673a2580ccae2e`
+(40,531,199 B), `PopAttack-browser.zip`
+`175cb953ad1d88755ea7c21de6c0a78a52d9c2a260c9b022bd8c501b3f115cff`.
+
 ## 2026-11-24 - Gold aura timer is fixed at 4 s and a green refreshes it
+
+*Superseded by 2026-11-25: `boostSeconds()` is gone and all three timers are fixed.*
 
 Requested rule: the fused gold aura runs on a fixed 4-second clock, and a green
 aura landing on top of it restarts that clock to 4 s.

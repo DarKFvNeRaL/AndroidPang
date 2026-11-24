@@ -6,7 +6,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
-OUT = ROOT / 'build/Pop-Panic-unsigned.apk'
+OUT = ROOT / 'build/PopAttack-unsigned.apk'
 
 
 def add(archive, name, data, compression):

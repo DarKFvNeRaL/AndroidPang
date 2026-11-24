@@ -7,12 +7,13 @@
 
 What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md); the sculpt-only renderer it ships is described below.
 
-**Newest installable test build:** [**Pop-Panic-test.apk**](https://github.com/DarKFvNeRaL/AndroidPang/raw/title-build-2026-11-24/Pop-Panic-test.apk)
-(also committed on this branch as [`Pop-Panic-test.apk`](Pop-Panic-test.apk)) — current `web/`, including
-the authored stage layouts, a level-headed running lean on Marcos, Kika's seated pose with folded hind legs and her 16-cell run, and game-over tears that start at his eyes. Neither Marcos nor Kika grows during the clear salute or the game-over cry. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
+**Newest installable test build:** [**PopAttack-test.apk**](https://github.com/DarKFvNeRaL/AndroidPang/raw/title-build-2026-11-24/PopAttack-test.apk)
+(also committed on this branch as [`PopAttack-test.apk`](PopAttack-test.apk)) — current `web/`, including
+the authored stage layouts, a level-headed running lean on Marcos, Kika's seated pose with folded hind legs and her 16-cell run, game-over tears that start at his eyes,
+and the new pickup rules (see [HANDOVER.md](HANDOVER.md)). Neither Marcos nor Kika grows during the clear salute or the game-over cry. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
 Android 7.0+), *not* with any release key. Android will refuse to update an existing install signed by a
 different key, so back up or accept losing the saved best score — uninstall first if it complains.
-SHA-256 `b28b444a24c02576c62a7d9bb365b39f7bb24c9a42e855e72e67680b110a50bf`.
+SHA-256 `0a3a3f81a44ccb06a7961d4be0ed034bd119edac58a1744470673a2580ccae2e`.
 
 **Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last *signed* sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data.
 
