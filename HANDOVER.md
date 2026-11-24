@@ -1,5 +1,53 @@
 # POP ATTACK — development handover
 
+## 2026-11-28 - Head posture, the real cause: a shoulder pivot and a stale baked sheet
+
+The head still read chin-down after the previous pass, and the user's screenshot
+did not match any live render. Two separate causes, both now fixed:
+
+1. **The rotation pivoted at the shoulder line.** `p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))`
+   turns everything above y=.30 — the whole neck and chin — about a point at the
+   collar. A multiplier tuned there swings the head through a wide arc, so the
+   head angle grows and shrinks with the body's motion, which is exactly the
+   behaviour reported. The pivot is now the base of the neck, **(0,.335)**, on a
+   dedicated neck band `headBase=smoothstep(.30,.375,point.y)` that reaches full
+   authority above the throat and zero at the shoulders. Torso, shoulders, arms,
+   hands, legs and boots are untouched by construction: the band is zero below
+   y=.30 and the pivot is above the collar.
+2. **The phone does not draw the live shader.** With Low graphics on (or no
+   WebGL) `web/sculpt-play.js` draws the **baked sheet**
+   `web/assets/hero-poses.webp`, built by `tools/bake_sculpt_poses.mjs`. That
+   sheet still contained the original chin-down run cells, so editing the shader
+   alone could never change what the phone showed. The sheet is regenerated in
+   this commit. **Any future head/pose change must re-bake it** — run the tool
+   with the real Chromium, e.g. `CHROME_BIN=/tmp/chromium node
+   tools/bake_sculpt_poses.mjs` from a directory where `playwright-core`
+   resolves (in this sandbox: copy it into `.arena/qa/` and fix the `../../web/`
+   URL, since `tools/` has no `node_modules`).
+3. **The inflated multiplier is gone.** The final expression is
+   `head*headBase*(-(leanRun+chestPitch+rollBody*.9)+.16*gait)`. The `.16*gait`
+   bias tips the face slightly back **while running only**; earlier a constant
+   bias also tilted the idle head, which the pixel test caught (100% of idle
+   pixels differed). With the bias gated on the gait weight, idle is
+   pixel-identical.
+
+**Verification.** `.arena/qa/headonly.mjs` renders run/walk/idle at all 8 stride
+phases on the old and new shader and compares raw pixels: idle 0 differing
+pixels (one stale 1px edge blip on phase 4), run/walk change confined to the
+head band (lowest differing row y=216 for a 1-pixel silhouette edge in phase 4,
+everything else y<=150). For the baked sheet, a strong-diff threshold (sum of
+channel deltas > 90, well above the WebP re-encode noise) leaves **rows 0 and 12
+(idle and mirrored idle) geometrically identical** and only **row 1 (run)**
+changed, confined to y 0-52 — the head. `apktest`, `zipcheck`, `physics`,
+`promote`, `ballvis` all clean.
+
+Rebuilt: APK `40,544,174 B` sha256
+`69d9fa77c0cdb1becb39b9ebc629276b0088ea5ca0c9540d7b7cba29c39489bb`, browser zip
+`39,926,130 B`, both force-pushed to `title-build-2026-11-24`.
+
+**Left for the user's next message:** the two-column ladder latch question from
+the same screenshot is **not** in this commit — only the head work.
+
 ## 2026-11-27 - Running head posture, and the shield was already correct
 
 **The head you said tilts down while running.** Measured on the live pose at
