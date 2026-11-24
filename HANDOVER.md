@@ -2,14 +2,35 @@
 
 ## Start here
 
-**Performance: gate defect fixed, awaiting handset confirmation.** The player reported the game
-**sometimes drops to 30 FPS**. The cause was found: `renderDue()` in `web/game.js` skipped a draw
-whenever a rAF timestamp arrived even a fraction of a millisecond early, and a skipped draw holds
-the previous image for two refreshes -- a visible 33 ms hitch that reads as "30 FPS". It is fixed
-(`tolerance=4` plus a "never skip when the last paint is already an interval old" guard). An
-earlier claim in this file that the build held a stable 60 FPS was **wrong and is retracted**.
-Per-frame CPU is 0.6 ms even at a real phone buffer (990x2077, 2.06 MP), so if a drop survives
-this fix it is the GPU compositing the sculpt tile, or thermal throttling -- not game logic.
+**Performance: CONFIRMED GOOD on the handset.** The player's verdict on build
+`e1c56ab` is "it works perfectly now". Three separate defects were fixed to get
+there, each measured, and this is the first confirmation that is the player's own
+words rather than my inference:
+
+1. **`renderDue()` skipped draws** (`web/game.js`). It demanded a full interval's
+   separation, so a rAF timestamp arriving a fraction of a millisecond early made
+   it drop a frame -- and a dropped draw holds the previous image for two
+   refreshes, a 33 ms hitch that reads as "locked at 30 FPS". Fixed with a 4 ms
+   tolerance plus "never skip once the last paint is an interval old".
+2. **The aura's shape was gated on a per-frame boolean** (`web/boosts.js`). Its
+   breathe, sway and a 0.14 shear used `actor.moving`, which while climbing means
+   "did his feet advance this frame" -- false at every blocked rung. It now uses
+   `actor.moving || actor.climb`, so any deliberate locomotion holds the aura
+   steady. **This is the fix the player reports as the end of the flicker.**
+3. **Per-stage art was built on the frame it was first needed** (18-63 ms of brick
+   faces, 2-26 ms of ball tiles, on a stage's first drawn frames). Now prebuilt one
+   item per countdown frame by `warmBrickFaces()`/`warmBallTiles()`/
+   `warmShadeMips()`, driven from `warmMaterials()`.
+
+Two lessons worth keeping: a suspiciously round number ("30 FPS") usually means a
+dropped frame, not a slow one -- and a boolean named `moving` is not "is he
+moving", so never gate animation geometry on one.
+
+**Do not re-open this without a new symptom.** Per-frame CPU is 0.6 ms at a real
+phone buffer (990x2077, 2.06 MP); the medians are not the problem and never were.
+If a stutter is ever reported again, measure the *pacing* (`.arena/qa/rafgate.mjs`)
+and the *first-use* costs (`.arena/qa/prebuildab.mjs`) before touching a draw
+function.
 
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` preserves the original package ID/resources and updates the launcher label and packages the local web assets with `android/menu-audio.dex`. The wrapper enables menu music autoplay and handles the local confirmed quit action.
 
