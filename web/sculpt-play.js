@@ -63,17 +63,24 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   if(eyeKey===key||!tile.getContext)return;
   const g=tile.getContext('2d',{willReadFrequently:true});if(!g)return;
   let data;try{data=g.getImageData(0,0,side,side).data;}catch(e){return;}
-  let x0=side,x1=-1,y0=side,y1=-1,n=0;
-  for(let y=Math.floor(side*.13);y<side*.42;y++)for(let x=0;x<side;x++){
-    const i=(y*side+x)*4;if(data[i+3]<200)continue;
+  // Collect the lit face pixels, then take the band nearest the top of the
+  // face: a bounding box over all of them also catches the hand and collar and
+  // pushed the eyes down onto his chin.
+  const pts=[];
+  for(let y=Math.floor(side*.10);y<side*.40;y++)for(let x=0;x<side;x++){
+    const i=(y*side+x)*4;if(data[i+3]<210)continue;
     const r=data[i],gg=data[i+1],b=data[i+2];
-    if(r<150||r<b+30||gg<110||r-gg<18||gg-b<12)continue;
-    n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    if(r<155||r<b+28||gg<115||r-gg<20||gg-b<10)continue;
+    pts.push([x,y]);
   }
   eyeKey=key;
-  if(n<20||x1-x0<4||y1-y0<4){heroEyes=null;return;}
-  const w=x1-x0,h=y1-y0;
-  heroEyes={l:(x0+w*.30)/side,r:(x0+w*.70)/side,y:(y0+h*.24)/side};
+  if(pts.length<20){heroEyes=null;return;}
+  pts.sort((a,b)=>a[1]-b[1]);
+  const y0=pts[0][1],band=pts.filter(q=>q[1]<y0+Math.max(4,side*.05));
+  const xs=band.map(q=>q[0]),ys=band.map(q=>q[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),yy=(ys.reduce((a,b)=>a+b,0)/ys.length);
+  if(x1-x0<3){heroEyes=null;return;}
+  heroEyes={l:(x0+(x1-x0)*.26)/side,r:(x0+(x1-x0)*.74)/side,y:yy/side};
  }
  // Called once by the crying overlay, not once per frame.
  measureHeroEyes=function(){const f=heroFace;if(!f)return null;
@@ -89,20 +96,20 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   // flips `moving` there; read the live body state instead of the local flag.
   const striding=moving||(mode==='playing'&&player.moving&&!player.falling&&!climbing&&!clearScene());
   o.run=striding?(speedBoots?1:.78):0;
-  const now=performance.now(),dt=Math.min(.1,(now-at)/1000);let dir=1,target=face*(moving?-1.14:-.66),row=moving?1:0,frame=sculptBeat(o.phase);
+  const now=performance.now(),dt=Math.min(.1,(now-at)/1000);let dir=1,target=face*(moving?-1.14:-.66),row=moving?1:0,frame=sculptBeat(o.phase,16);
   if(turn>.01){target=face*(-.66-turn*2.36);row=1+Math.max(1,Math.round(turn*4));}
   if(climbing){target=-Math.PI;o.climb=1;o.pose=0;o.arm='climb';row=transfer?7:6;
    // A climb is a locomotion cycle, not a held pose. Without move=1 the shader
    // multiplies the whole leg solve by zero, so the boots cycled in place and
    // never planted. `moving` and a stride phase let each foot catch a rung.
-   o.move=transfer?0:1;o.phase=phase*Math.PI/4;if(transfer){const t=transfer.down?1-transfer.t:transfer.t;hatchPose(o,t);dir=-player.climb.side;target=o.yaw;frame=Math.round(t*7);}}
-  else if(player.falling&&!clearScene()){target=face*-.4;o.fall=1;o.arm='fall';row=8;o.phase=player.dy*.022;frame=sculptBeat(o.phase);}
+   o.move=transfer?0:1;o.phase=phase*Math.PI/4;if(transfer){const t=transfer.down?1-transfer.t:transfer.t;hatchPose(o,t);dir=-player.climb.side;target=o.yaw;frame=Math.round(t*15);}}
+  else if(player.falling&&!clearScene()){target=face*-.4;o.fall=1;o.arm='fall';row=8;o.phase=player.dy*.022;frame=sculptBeat(o.phase,16);}
   if(victory<0){target*=1+victory;row=13;}
   if(victory>0||pet){dir=pet?(Math.sign(pet.x-x)||pet.side):face;target=pet?petYaw:.12;o.arm=pet?'pet':'peace';
    // Hand height follows her crown, which rises with her growth and drops as
    // she sits. Petting a fixed height put his palm on her muzzle at full size.
    if(pet)o.petWristY=pet.yWrist??.120;o.amount=pet?clamp((pet.sitTime+.28)/.55,0,1):victory;o.move=0;o.pose=0;
-   o.phase=pet?Math.max(0,pet.sitTime)*5.3:0;row=pet?(o.amount>=1?11:10):9;frame=row===11?sculptBeat(o.phase):Math.round(7*o.amount);}
+   o.phase=pet?Math.max(0,pet.sitTime)*5.3:0;row=pet?(o.amount>=1?11:10):9;frame=row===11?sculptBeat(o.phase,16):Math.round(15*o.amount);}
   if(at<0||previousStage!==stage){yaw=target;pace=o.move;}
   else if(mode!=='paused'){const delta=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw));yaw+=delta*(1-Math.exp(-18*dt));pace+=(o.move-pace)*(1-Math.exp(-15*dt));}at=now;previousStage=stage;
   if(!o.arm)o.move=Math.abs(pace-o.move)<.012?o.move:pace;
@@ -110,8 +117,8 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   // Mirroring is only used for the baked views and paired choreography. Live
   // locomotion physically yaws through the reversal; the boots turn with it.
   const baked=lowGraphics||Sculpt.unavailable();if(baked){if(row===1&&Math.abs(Math.sin(yaw))<.46)row=12;if(!pet&&!transfer&&victory<=0)dir=climbing?1:(Math.sin(yaw)>0?-1:1);}
-  let bank=row+(speedBoots?14:0);if([1,6,12].includes(row)){const half=sculptBeat(o.phase,16);frame=half>>1;if(half%2)bank=28+(speedBoots?3:0)+(row===1?0:row===12?1:2);}
-  shadowDir=dir;paint('hero',o,8*bank+frame,x,player.feet,heroSize,dir);
+  let bank=row+(speedBoots?14:0);if([1,6,12].includes(row)){const step=sculptBeat(o.phase,16);if(step%2)bank=28+(speedBoots?3:0)+(row===1?0:row===12?1:2);frame=step;}
+  shadowDir=dir;paint('hero',o,16*bank+frame,x,player.feet,heroSize,dir);
  };
  drawPlayerShadow=function(){let h=Math.max(0,ground-player.feet),f=shadowFraction(h),s=groundSlope(player.x),zoom=celebrationScale();drawGroundShade(player.x,h,(10+9*f)*zoom,2.7+2*f,.58*(1-f)**2);
   if(!last.hero)return;ctx.save();ctx.translate(player.x+h*s,ground+1+4*f);ctx.transform(shadowDir*zoom,0,-s,-(.16+.10*f)*zoom,0,0);ctx.globalAlpha=.30-.14*f;ctx.drawImage(last.hero.tile,-heroSize/2,-heroSize*.945,heroSize,heroSize);ctx.restore();};
@@ -120,5 +127,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // The countdown is the only safe place for shader compilation and the first
  // texture upload; both the live drawer and the test harness call this.
  prepareKika=()=>{try{Sculpt.prepare();}catch(e){console.warn('Sculpt prepare',e);}};
- drawKikaAtlas=function(o){let i=kikaCell(o);const cell=Math.floor(i/24)*8+Math.min(7,Math.floor((i%24)/3));paint('kika',kikaSculptPose(o),cell,0,0,kikaSize,1);};
+ // 16 baked cells per clip row, so a 24-frame clip resolves a cell every 1.5
+ // frames instead of every third one -- the run no longer steps.
+ drawKikaAtlas=function(o){let i=kikaCell(o);const cell=Math.floor(i/24)*16+Math.min(15,Math.floor((i%24)*2/3));paint('kika',kikaSculptPose(o),cell,0,0,kikaSize,1);};
 })();

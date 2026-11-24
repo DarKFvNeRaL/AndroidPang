@@ -36,7 +36,7 @@ let tileStage=-1,ballTiles=[];
 // call during the countdown so a split never pays for a missing colour.
 function ballTile(c,tier=3){
  if(tileStage!==stage){ballTiles=[];tileStage=stage;}
- if(!ballTiles[c]){
+ if(!ballTiles[c]||!ballTiles[c][tier]){
    const px=cellOf(ballArt);
    // Filter once per stage/color rather than resampling a 256px sphere into
    // a ~25px tiny sprite on every paint. Ready/countdown warms these chains.
@@ -44,7 +44,7 @@ function ballTile(c,tier=3){
    for(let k=2;k>=0;k--){const n=32<<k,t=surface(n,n),g=t.getContext('2d');
      g.imageSmoothingQuality='high';g.drawImage(mips[k+1],0,0,n,n);mips[k]=t;}
    ballTiles[c]=mips;if(colors.every((_,i)=>ballTiles[i]))ballReady=true;
- }return ballTiles[c][tier];
+ }return ballTiles[c]&&ballTiles[c][tier];
 }
 // Project the painted harbor sun onto a convex surface. The half-vector
 // between the sun and camera slides across the glass as the object moves.
@@ -71,7 +71,13 @@ function drawBall(b,warning) {
   const color=visibleBallColor(b);
   // Lighting and reflection were baked at the higher 256px sampling size.
   ctx.globalAlpha=ballOpacity;
-  if(ballArt.naturalWidth)ctx.drawImage(ballTile(color,b.k),b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+  // Draw the sphere whenever there is art OR a fallback to fill, and never let
+  // a failed tile leave the shadow alone on the quay with nothing above it.
+  // A split creates a child the instant its parent pops, which can be one frame
+  // before the rebuilt atlas holds that colour/tier. Drawing nothing left the
+  // shadow sitting alone on the quay, so fall through to the flat sphere.
+  const art=ballArt.naturalWidth?ballTile(color,b.k):null;
+  if(art&&art.width)ctx.drawImage(art,b.x-b.r,b.y-b.r,2*b.r,2*b.r);
   else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
   ctx.globalAlpha=1;
   if(warning>0){ctx.save();ctx.globalAlpha=.55*.85*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}

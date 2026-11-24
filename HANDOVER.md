@@ -165,6 +165,48 @@ the 3D hero, not a browser-only regression -- it is equally present in the
 build from before this pass.
 
 
+## 2026-11-24 · Round 3 playtest: shadow-only ball, head level, head petting, tears, sit, 2x Kika run
+
+Seven reports, all addressed in `web/`:
+
+- **Ball drawn as shadow only.** `ballTile` could return a cached-but-empty
+  tile, and `drawBall` then skipped the sphere while `drawBallShadow` still ran.
+  `ballTile` now rebuilds a missing colour/tier, returns `undefined` instead of a
+  stale tile, and `drawBall` falls back to the flat `ctx.arc` sphere when no tile
+  exists. Verified by spawning one ball of each tier (4.67/9.34/18.68/37.36) at
+  once: all four render solid.
+- **Hitbox -5%.** `heroHeight` 63 -> 59.9 while `heroSize` stays 64.1, so he
+  dodges more than his sprite implies. Tiny-ball apex 297.3 vs hitbox top 313.1.
+  Pickup reach (10.5) and the score-label anchor (9.3) are unchanged.
+- **Head level while running.** The old coefficient was larger than the lean it
+  was meant to cancel, so the head over-rotated downward. `headKeep` is now
+  `head*leanRun*upper` -- exactly the lean -- so the head stays level in idle
+  **and** running (`/tmp/headpair.png`).
+- **Petting her crown, not her muzzle.** The hand target is now her grown crown
+  height in bind space: `petY=(petWristY??.16)/63*.86`, with the elbow and wrist
+  offsets built from it, and `yWrist=clamp(33.4*grown,-6,64)` scaled `1-.30*sit`
+  so a sitting dog's hand comes down by a third.
+- **Tears from the eyes, small.** `measureHeroEyes` now bands the top of the lit
+  pixels instead of taking a whole-body bbox (which put the eyes on his chin).
+  Bead size `size*(.030+.008*sin(q*9.4))`, `dy=q*q*size*.105` -- a dozen beads
+  fit inside his face.
+- **Sit fixed.** The hind-leg solve keeps the ramp (a thin band tore the limb)
+  but folds harder: `thighA -1.45`, `shankA .62`, rump drop `.110`/come `.070`,
+  residual pitch `.16*sitA`. Back stays nearly vertical, hind leg reads as a
+  tucked Z, nothing sinks through the quay.
+- **Kika's run, 2x frame rate.** Both baked atlases moved from 8 to **16** cells
+  per cycle: `sculptFrames` hero 272 -> 544, kika 88 -> 176, baked in a 12-column
+  sheet as before. The live painter picks a cell every 1.5 clip frames instead of
+  every third one (`drawKikaAtlas`, hero `sculptBeat(phase,16)`), and Kika's
+  shank now leads her foreleg by a `+.30*run*sin(2*phase)` offset so the limbs
+  never swing in unison. Cost: `hero-poses.webp` 1.15 MB -> 2.28 MB,
+  `kika-poses.webp` 231 KB -> 472 KB.
+
+Checks: `physics.mjs` (tiny ball clears at 313.1, landing, ladder, stair drop),
+`smoke3.mjs` (move, shot, split, climb, clear, knockout crying), `sitframe.mjs`
+(sit 1, scale 1.86), `zipcheck.mjs` (file://) and `apktest.mjs` all clean; signed
+APK verified with `sign_apkv2.py --verify`.
+
 ## 2026-11-24 · Arrow speed, clock re-roll, hero +6%, reference sit
 
 - **Arrows 7% slower**: `arrowSpeed` 345.6 -> 321.4 world units/s. The whole

@@ -128,9 +128,9 @@ function drawCrying(){
    const px=side*spread;
    for(let i=0;i<4;i++){
      const q=(t*.85+i/4)%1;
-     const size2=size*(.046+.016*Math.sin(q*9.4));
+     const size2=size*(.030+.008*Math.sin(q*9.4));
      const w=size2,hh=size2*1.18;
-     const dx=px+side*q*size*.042+side*size*.013*Math.sin(q*4),dy=q*q*size*.150;
+     const dx=px+side*q*size*.026+side*size*.008*Math.sin(q*4),dy=q*q*size*.105;
      ctx.globalAlpha=Math.min(1,q*6)*(1-q)*1.6;
      ctx.drawImage(tearSprite(),dx-w/2,dy-hh/2,w,hh);
    }

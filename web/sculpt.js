@@ -1,7 +1,7 @@
 'use strict';
 // Hero and Kika sculpts share one small depth buffer and one 512px tile.
 // 12 columns x 4 rows of baked atlas frames per actor (tools/bake_sculpt_poses.mjs).
-const sculptFrames={hero:272,kika:88};
+const sculptFrames={hero:544,kika:176};
 const Sculpt = (() => {
  const tile=document.createElement('canvas');tile.width=512;tile.height=512;
  let gl,attempted=false,program;const uniforms={},meshes={};
@@ -81,7 +81,7 @@ const Sculpt = (() => {
    // A ramp over the limb, never a thin band: a band tears away from its own
    // neighbours and reads as a flat blade.
    float limb=smoothstep(-.12,-.34,p.y)*(1.-smoothstep(-.06,.06,p.z))*(1.-smoothstep(.24,.36,-p.z));
-   float thighA=-1.05*limb*sitA;
+   float thighA=-1.45*limb*sitA;
    vec2 hip=vec2(-.175,-.215);
    p.yz=rot(thighA)*(p.yz-hip)+hip;n.yz=rot(thighA)*n.yz;
    float shankA=.62*limb*smoothstep(-.26,-.38,p.y)*sitA;
@@ -171,8 +171,10 @@ const Sculpt = (() => {
  // The belt also drops and lifts slightly as the stride compresses through it.
  float waistDip=waistBand*gait*(.006+.005*run)*cos(phase*2.-.35);
  p.y+=waistDip;
- // Head stays level and looks where he is going, opposing the trunk lean.
- float headKeep=head*(.052+.075*run)*gait;
+ // Head up, eyes forward. The lean above already tips the head forward with the
+ // body; this cancels exactly that much and stops there. The old coefficient was
+ // larger than the lean, so it over-rotated and he ended up looking at the quay.
+ float headKeep=head*leanRun*upper;
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
@@ -277,8 +279,13 @@ varying vec2 st;varying vec3 N,P;uniform sampler2D paint,rough;uniform vec3 ligh
   const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),red=[.72,.13,.19],cuff=[.43,.084,.13],skin=[.97,.70,.46],glove=[.14,.17,.23],t=o.amount??1,wave=Math.sin(o.phase),pet=o.arm==='pet',peace=o.arm==='peace';
   const both=o.arm==='climb'||o.arm==='fall'||o.arm==='hatch';for(const side of both?[1,-1]:[1]){
   const beat=side*wave,fall=o.arm==='fall',sh=[side*.109-.025,.21,-.008];
-  const el=lerp([.145,.106,-.032],pet?[.158,(o.petWristY??.120)*.55+.070,.080]:peace?[.195,.143,.023]:fall?[.193,.18+.043*beat,.034]:[.166,.185+.055*beat,.018],t);
-  const wr=lerp([.135,.203,.094],pet?[.180+.016*wave,(o.petWristY??.120)+.007*wave,.185]:peace?[.178,.295,.106]:fall?[.248,.22+.073*beat,.075]:[.102,.282+.083*beat,.108],t);
+  // Petting: the hand comes across and rests flat on her crown. `petWristY`
+  // arrives in world units above his feet; convert it into this bind space
+  // (the hero mesh spans about .9 units for his full height) so the palm lands
+  // on the head no matter how big she has grown when she arrives.
+  const petY=(o.petWristY??.16)/63*.86;
+  const el=lerp([.145,.106,-.032],pet?[.150,petY+.052,.058]:peace?[.195,.143,.023]:fall?[.193,.18+.043*beat,.034]:[.166,.185+.055*beat,.018],t);
+  const wr=lerp([.135,.203,.094],pet?[.176+.014*wave,petY+.020+.006*wave,.150]:peace?[.178,.295,.106]:fall?[.248,.22+.073*beat,.075]:[.102,.282+.083*beat,.108],t);
   if(o.arm==='hatch'){
    const q=o.mount,press=Math.sin(Math.PI*q),release=Math.max(0,(q-.62)/.38);
    el.splice(0,3,.17+.034*press,.16-.142*press,.075*press);
