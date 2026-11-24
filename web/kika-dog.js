@@ -108,7 +108,9 @@ function dogPose(){
  // Growth is the approach itself: she is already at full size when she reaches
  // him. Multiplying her base scale by the same curve that grows Marcos made her
  // shrink first, because the hero's celebration curve starts at zero.
- const grown=approach?kikaScale*(1+.55*.55+.55*approach.grow*.45):kikaScale;
+ // Her run-up is no longer also a growth curve: she arrives at her normal size
+ // (1.2x baseline) instead of 1.86x. `approach.grow` still drives her path.
+ const grown=kikaScale;
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
  // Where her crown actually is, measured off her own draw transform: the sprite

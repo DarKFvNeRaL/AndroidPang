@@ -29,7 +29,13 @@ function advanceBodyMotion(dt,direction){
 }
 function clearScene(){return mode==='clear'||mode==='paused'&&pausedFrom==='clear';}
 function clearProgress(){return clearScene()?clamp((cheerTime-clearLeadIn)/cheerDuration,0,1):0;}
-function celebrationScale(){const v=clearProgress();return 1+.55*v*v*(3-2*v);}
+// Character growth is off. Marcos used to ease to +55% during the clear salute
+// and Kika used to grow with her approach; both now keep their normal size.
+// Kept as a function so every caller (aura layer, shadow, tile resolution,
+// Kika gap and head target) stays consistent -- and so one constant can put
+// it back.
+const growthEnabled=false;
+function celebrationScale(){if(!growthEnabled)return 1;const v=clearProgress();return 1+.55*v*v*(3-2*v);}
 function drawHeroEvent(){
  const clear=clearScene(),v=clearProgress();
  const victory=v*v*(3-2*v),t=1-hitFlash/hurtDuration;
@@ -103,7 +109,7 @@ function drawCrying(){
  // already translates to (x, feet) itself, so this must NOT wrap it in another
  // translate: doing that painted the weeping hero one screen-height below the
  // quay and the game-over screen looked empty.
- heroGrow=1+.30*front*front*(3-2*front);
+ heroGrow=growthEnabled?1+.30*front*front*(3-2*front):1;
  // A fresh knockout restarts the growth from the normal size.
  if(cryTime<.02)heroGrow=1;
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);

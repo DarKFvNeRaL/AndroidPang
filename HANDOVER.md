@@ -165,6 +165,27 @@ the 3D hero, not a browser-only regression -- it is equally present in the
 build from before this pass.
 
 
+## 2026-11-24 · Character growth disabled
+
+The player asked for the three growth animations to be off. One switch, plus
+Kika's curve removed:
+
+- `growthEnabled=false` in `web/hero-events.js`. `celebrationScale()` returns a
+  flat `1`, which drops Marcos' +55% clear salute **and** everything that read
+  the same curve -- the shield/aura layer (`boosts.js`, `1.2*celebrationScale`),
+  the ground shadow zoom, the sprite tile resolution, Kika's approach gap, and
+  the head target used by the praise balloon.
+- `heroGrow` is a constant `1`, so the game-over cry no longer swells him +30%.
+  The tears still anchor to the measured eyes and `cryDuration=3.4` still runs.
+- Kika's run-up growth removed at the source: `grown=kikaScale` in
+  `web/kika-dog.js`, so she arrives at her normal 1.2x instead of 1.863x and
+  sits at that size. `approach.grow` still drives her travel, only not her
+  scale; `yWrist` follows the smaller crown, so the hand still lands on her head.
+
+Measured: `celebrationScale()` 1 at cheer 0.43 s and 2.67 s, `dogPose().scale`
+1.2 (was 1.86) at the seated pause, `heroGrow` 1.0 during the knockout cry.
+`physics.mjs`, `smoke3.mjs`, `zipcheck.mjs`, `apktest.mjs` all clean.
+
 ## 2026-11-24 · Round 3 playtest: shadow-only ball, head level, head petting, tears, sit, 2x Kika run
 
 Seven reports, all addressed in `web/`:
