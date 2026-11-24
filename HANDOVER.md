@@ -1,5 +1,58 @@
 # POP ATTACK — development handover
 
+## 2026-11-27 - Running head posture, and the shield was already correct
+
+**The head you said tilts down while running.** Measured on the live pose at
+`run=1`: the face's front edge sloped **+27.5 deg** (chin down) on the down beat.
+The neck band at `web/sculpt.js` only cancelled the forward lean
+(`head*leanRun*upper`), but two other gait terms also rotate everything above the
+waist every frame:
+
+- `chestPitch = trunk*gait*(.030*run+.012)*cos(phase*2-.9)` — twice per stride,
+- `rollBody  = trunk*gait*(.028+.030*run)*cos(phase-.44)` — onto the stance leg.
+
+Cancelling the lean alone left those to drop the chin on every down beat. A
+face-centroid metric made that look almost fixed (17.4 -> 18.9 px spread) because
+the jacket and arms dominate it; the honest metric is the **slope of the face's
+front skin edge** (`max(x)` per skin row, top 120 rows), which moves monotonically.
+
+Fix, one expression, inside the `head` smoothstep band only:
+
+```glsl
+float headKeep=head*upper*(leanRun+chestPitch+rollBody*.9)*2.2;
+p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
+```
+
+The `2.2` is not a fudge on top of a correct cancellation: because `head` is a
+smoothstep band rather than a hard mask, cancelling exactly 1.0x of those three
+terms still left measurable tilt, and the sweep (`.arena/qa/headsweep.mjs`, four
+multipliers x all 8 stride phases) showed the face level at 2.2x. Nothing below the
+neck band is touched — a pixel diff of the 512px renders proves the torso,
+shoulders, arms, legs and boots are bit-identical for all 8 phases, and the head
+is the only moving region. Gait timing, `run`, `move`, lean and lean pivot are
+unchanged.
+
+**The shield was already in the right plane.** `drawShieldLayer` in `web/boosts.js`
+does `translate(actor.x, actor.feet+1)`, `scale(1.2*celebrationScale())` and the
+same mirrored `face` shear as the hero sprite, then draws centred at `-w/2,-h`, so
+it shares the hero's draw plane and cannot drift from him. There is no separate Z —
+the game is a 2D horizontal scene, so "same depth plane" means same
+translate/scale/shear, which it already had. Measured from a shield-on/shield-off
+screenshot pair at `deviceScaleFactor:2` (`.arena/qa/shielddiff.mjs`): centroid
+**549.1 (facing right) / 549.7 (left)** against hero `x=549.77`, span
+430.5-690 both ways, i.e. centred to ~1px and direction-independent. No transform
+or offset was changed.
+
+Regression: `physics`, `promote`, `ballvis`, `aurarules` (14/14) and `hitrules`
+all clean; `apktest` boots ready with no errors and `zipcheck` runs from `file://`.
+Rebuilt APK `40,531,813 B` sha256
+`9e18198aba0a8b1f0fc4e2564d50726332cda4a526b277815e4fc35bea60f876` and browser zip
+`39,912,537 B`; both force-pushed to `title-build-2026-11-24`.
+
+**Harness gotcha worth keeping:** for a `deviceScaleFactor:2` page the game-unit ->
+screenshot-pixel factor is `scale*2`, not `scale`. Using `scale` alone gave a
+fake ~144px shield offset that cost a detour.
+
 ## 2026-11-26 - Ladder alignment, rung-locked climb, and how builds ship now
 
 **The ladder problem you reported.** The ladder was not standing on the quay and
