@@ -28,6 +28,13 @@ const layouts=[
 ];
 const brickHalf=2.55;
 const ladderHalf=8,transferRise=29,transferTime=.46;
+// Rung heights above the quay, from one rule shared by the ladder art and the
+// climb. The art used to bolt a tread every 10px for h+4px, so a stray tread
+// poked out under the quay and the rails ran 9px through the floor; and the
+// climb ran on its own clock, so a boot could sit anywhere between two rungs.
+// Both read rungsFor() now, so a boot always comes down on a drawn tread.
+const rungPitch=10,rungFirst=10;
+const rungsFor=h=>{const out=[];for(let H=rungFirst;H<h-4;H+=rungPitch)out.push(H);return out;};
 function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
 // Extend only ladder decks, keeping the climb lines at the old beam ends.
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
@@ -217,14 +224,26 @@ function moveOnStairs(dt){
    if(vertical>0){const next=player.feet+vertical*speed*dt;
      const stop=stairDecks.find(p=>p.u===deck.u&&p.y>deck.y&&player.feet<=p.y-brickHalf&&next>=p.y-brickHalf);
      if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,rail)-rail*Math.min(8,coreWidth(stop)/4)+(player.climb.off||0);player.deck=stop;player.climb=null;return;}}
-   const wasFeet=player.feet;player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
-   // The stride phase used to advance while `move` stayed false, so the legs
-   // cycled in place and never reached a rung. Drive the phase from distance
-   // travelled and set `moving`, which is what the shader multiplies the leg
-   // solve by -- so each foot now plants as he works up the ladder.
-   const moved=Math.abs(player.feet-wasFeet)>.01;player.phase=(player.phase+8-vertical*12*dt)%8;
-   player.moving=moved;
-   if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
+   const wasFeet=player.feet;
+   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
+   // The climb and the ladder art now share one rung grid (rungsFor), and the
+   // stride is read from the grid instead of being timed independently. Before
+   // this the legs ran on their own clock, so a boot could be anywhere between
+   // two treads while he slid past them; now each rung passed is half a stride,
+   // so the same foot comes down on the same tread every time.
+   const rungs=rungsFor(ground-deck.y),span=rungs[rungs.length-1]-rungs[0];
+   if(rungs.length>1&&span>0){
+     const kn=clamp((ground-player.feet-rungs[0])/span,0,1);
+     player.phase=(kn*span*(4/rungPitch))%8;
+   }
+   const moved=Math.abs(player.feet-wasFeet)>.01;player.moving=moved;
+   // Arriving at the top deck must plant him on it, not at the rail: standing
+   // on the rail end is outside the walk-off test, so he used to step over the
+   // lip and fall the moment he finished a climb. Same inboard shift the
+   // mid-shaft deck stop uses.
+   if(player.feet===deck.y-brickHalf){player.feet=deck.y-brickHalf;
+     player.x=edgeOf(deck,rail)-rail*Math.min(8,coreWidth(deck)/4)+(player.climb.off||0);
+     player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2){
    // He may walk off the end of a course like a ledge, but a breakable brick
    // under him is solid ground while he is on it.
@@ -251,7 +270,10 @@ function ladderMaterial(h,side){
  if(ladderTiles.has(key))return ladderTiles.get(key);
  const tile=surface(36*3,Math.ceil(h+17)*3),g=tile.getContext('2d');g.scale(3,3);g.translate(18,0);
  const quad=(color,a,b,c,d)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);for(const p of [b,c,d])g.lineTo(...p);g.closePath();g.fill();};
- const front=(t,s)=>side*(1.3+4*t)+s*(5.6+2.4*t),y=t=>4+t*(h+5),dx=3.3,dy=-3.2;
+ // The tile is painted at p.y-1, so tile row y(1)=h+1 lands exactly on the quay
+ // line: the rails stand on the floor instead of running through it, which is
+ // what happened while y(1) was h+9.
+ const front=(t,s)=>side*(1.3+4*t)+s*(5.6+2.4*t),y=t=>1+t*h,dx=3.3,dy=-3.2;
  // Standoffs bridge the visible gap to the platform. Feet project beyond its plane.
  for(const s of [-1,1]){const x=front(0,s);quad('#516079',[x-1,-1],[x+3,-2],[x+1,7],[x-2,7]);
    const foot=front(1,s);quad('#303740',[foot-2,y(1)+1],[foot+1,y(1)-3],[foot+5,y(1)-3],[foot+2,y(1)+1]);}
@@ -273,7 +295,9 @@ function ladderMaterial(h,side){
    for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#333f50';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#d8f4ff';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
  // Steps bolt onto the near faces, then project towards the player's boots
  // (opposite the receding dx/dy used for the rail sidewalls).
- for(let v=10;v<h+4;v+=10){const t=v/(h+5),a=front(t,-1)-.35,b=front(t,1)+1.95,yy=y(t),lipY=yy-dy;
+ // A rung at height H above the quay sits v px down from the deck; y() maps
+ // that back to the tile, so the treads land on the grid the climb reads.
+ for(const H of rungsFor(h)){const v=h-H,t=v/h,a=front(t,-1)-.35,b=front(t,1)+1.95,yy=y(t),lipY=yy-dy;
    const top=g.createLinearGradient(a,yy,b,lipY);top.addColorStop(0,'#778c9b');top.addColorStop(.28,'#edfaff');top.addColorStop(.76,gleam);top.addColorStop(1,'#97acb9');
    quad(top,[a,yy],[b,yy],[b-dx,lipY],[a-dx,lipY]);
    quad('#485b69',[a-dx,lipY],[b-dx,lipY],[b-dx,lipY+1.65],[a-dx,lipY+1.65]);
