@@ -389,6 +389,32 @@ seconds of stages 1-2 -- the intro music/countdown handover, the first
 host's own noise floor, so treat small differences as noise and only the
 disappearance of the 25-54 ms class as the real result.
 
+### The aura's shape was gated on a per-frame boolean (fixed)
+
+Found by reading `drawShieldLayer` against `moveOnStairs`, and confirmed on the
+player's own `aura bug.mp4` (848x392, 59.71 fps, 17 s — fetched from the
+`video-for-debug` branch):
+
+- `drawShieldLayer` (web/boosts.js) gated the aura's breathe (+1.6 units), its
+  run sway and a **0.14 shear** on `actor.moving ? 1 : 0`.
+- But `player.moving` is not "is he moving" — `moveOnStairs` sets it to
+  "**did his feet advance this frame**". It is set false at a glass pane stop and
+  when he reaches a deck, so it flips while he climbs.
+- Measured (`aurashear.mjs`): on stages 3/5/7/8/10 he is **blocked for 177-188 of
+  200** frames and the aura's entire run term is chosen by that boolean. The
+  measured on-screen effect: the aura's height alternates **73 <-> 77 px** and its
+  shear flips between 0 and ~0.11.
+
+Fix: `run = actor.moving || actor.climb`. Any deliberate locomotion (a walk or a
+climb) holds the aura steady; only a genuinely still hero lets it calm down. The
+breathe and sway still animate every frame, so nothing is frozen.
+
+**Caveat, stated plainly:** the video's aura reads as a *slow* oscillation rather
+than a 2-frame stutter, so this fix may not be the whole of what the player sees.
+It is a real defect and it is shipped, but if the flicker survives it, the next
+question to ask is whether the aura moves relative to **Marcos's body** (a
+snapping/sliding sprite) rather than pulsing in size — those have different fixes.
+
 ### Reported result (handset, normal graphics)
 
 - **Drops to 30 FPS sometimes** -> explained by the gate defect above, fixed.

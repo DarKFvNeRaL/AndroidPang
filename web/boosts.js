@@ -49,7 +49,13 @@ const goldIcon=document.getElementById('gold-icon');
 function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
  if(!icon.naturalWidth)return;
- const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving?1:0;
+ // `moving` tracks whether his feet advanced THIS frame, so it alternates while
+ // he works up a ladder: a glass pane or a rung stops him for a frame and it
+ // flips off. Gating the breathe (1.6 units), the sway and a 0.14 shear on a
+ // per-frame boolean made the shield jump about, which read as flicker. Any
+ // deliberate motion -- a walk or a climb -- now holds the aura steady, and only
+ // a genuinely still hero lets it calm down.
+ const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving||actor.climb?1:0;
  // Sized from the hero sprite, not from fixed numbers: 54x34 was the aura for a
  // 55-unit hero. If he grows again the shield, the glow and the fused flame all
  // follow him instead of sitting inside his silhouette.
