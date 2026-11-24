@@ -253,6 +253,48 @@ the last paint is a full interval old. It still caps presentation to 60 FPS on
 120/144 Hz panels, and `step()` still runs at 120 Hz on every rAF, so physics
 and input latency are untouched.
 
+### Second FPS round: what was measured, and what could not be reproduced
+
+After the gate fix the player still saw "occasional 5 FPS drops when popping a
+ball or when an aura appears (especially gold lightning)" and "the aura flickers
+while climbing the stairs". Measured on this host (360x800 CSS @2.75 = 990x2077,
+i.e. a real phone buffer), with harnesses named below:
+
+- **Steady-state cost is not the problem.** `draw()` p50 0.3-1.5 ms, p90 2.1 ms,
+  even while climbing with a gold aura on. The aura layer itself costs
+  **0.01 ms** for both passes (`auraclec.mjs`-style A/B in `auracilmb.mjs`).
+- **The only large frames found are first-use material builds**, all of which the
+  game pays inside the countdown, not mid-play:
+
+  | first use | cost |
+  |---|---|
+  | shadow tiles + mips (`drawStructureShadows`) | 126 ms |
+  | prism/brick tiles (`drawBricks`) | 36 ms |
+  | one ladder tilt cut | 15 ms |
+  | all 8 ball palette tiles | 15 ms |
+  | pop sprite first raster | 352 ms on a cold page, 0 ms once warm |
+  | gold aura first frame | 21-91 ms on a cold page, 0.4 ms warm |
+
+  Every one of these is paid once, and `warmMaterials()` already spreads the ball
+  tiles one per countdown frame. They are the plausible cause of a one-off hitch
+  at a stage's first pop or first aura.
+- **The aura flicker could not be reproduced.** In the real rAF loop the layer is
+  asked for a constant aura type and full opacity, `player.feet` is monotonic
+  during a climb (no snaps: `aurajump.mjs` reports 0 jumps over 120 frames),
+  `player.moving` stays 1 while ascending, and per-frame alpha mass rises smoothly
+  by ~0.2 %/frame. Nothing in the aura's inputs toggles.
+- **A/B of the ascent itself** (`climbab2.mjs`): with the climb started from a cold
+  stage, the FIRST frame costs 164 ms (shadows 126 ms + bricks 36 ms); frames at
+  +0.25 s and +0.5 s cost 1.4-1.5 ms.
+
+**Conclusion: do not "optimise" the aura.** It is not measurably expensive and its
+inputs are stable. The next step needs the handset, not more sandbox profiling:
+(1) turn Low graphics ON and reproduce the aura flicker -- if it disappears, the
+cause is the WebGL sculpt tile being composited behind the aura, and the fix is in
+the sculpt path, not the aura draw; (2) if a pop still hitches on a stage's first
+pop, the fix is to prewarm the pop sprite and the ball tiles harder during the
+countdown. Both are hypotheses; neither is proven yet.
+
 ### Reported result (handset, normal graphics)
 
 - **Drops to 30 FPS sometimes** -> explained by the gate defect above, fixed.
