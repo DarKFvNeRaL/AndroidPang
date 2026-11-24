@@ -13,7 +13,7 @@ try {
   const id=`${actor}-${layer}`,image=readFileSync(join(root,`assets/${id}.webp`));
   html+=`<img hidden id="${id}" src="data:image/webp;base64,${image.toString('base64')}">`;
  }
- for(const file of ['sculpt','assets/hero-lod','assets/kika-lod','sculpt-poses'])html+=`<script>${readFileSync(join(root,file+'.js'))}</script>`;
+ for(const file of ['sculpt','assets/marcos-lod','assets/kika-lod','sculpt-poses'])html+=`<script>${readFileSync(join(root,file+'.js'))}</script>`;
  const index=join(dir,'index.html');writeFileSync(index,html);const page=await browser.newPage();await page.goto(pathToFileURL(index).href);
  for(const actor of ['hero','kika']){
   const image=await page.evaluate(k=>{

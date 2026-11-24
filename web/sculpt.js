@@ -30,10 +30,15 @@ const Sculpt = (() => {
  float stride=cycle<.57?1.-2.*cycle/.57:-cos(sw*3.14159);
  // Weight passes onto the planted side; the pelvis lifts at midstance
  // and drops as the other heel accepts weight. Feed that into the leg solve.
+ // Real gait straightens the knee at heel strike and again at toe-off, and
+ // flexes through stance to absorb the load (0 deg -> ~25 deg -> 0 deg). The
+ // pelvis height is therefore referenced to the extended leg: lowering the
+ // hip for the whole cycle would leave a permanent crouch, which is what made
+ // the walk read as damaged rather than as a stride.
  float walk=move*(1.-extra.y)*(1.-action.z),load=cos(phase*2.-.42);
- float rootY=(-.018-.012*load)*walk;
- float reach=stride*.14*move,toeLift=arc*arc*.068*move,down=.356+rootY-toeLift;
- float l=clamp(length(vec2(down,reach)),.07,.358),bend=acos(clamp((l*l-.20*.20-.16*.16)/(.064),-1.,1.));
+ float rootY=(0.0+.010*load)*walk;
+ float reach=stride*.14*move,toeLift=arc*arc*.068*move,down=.360+rootY-toeLift;
+ float l=clamp(length(vec2(down,reach)),.07,.360),bend=acos(clamp((l*l-.20*.20-.16*.16)/(.064),-1.,1.));
  float thigh=-atan(reach,down)-atan(.16*sin(bend),.20+.16*cos(bend));
  thigh*=move;bend*=move;
  thigh=mix(thigh,-.36-.44*sin(phase+side*3.14159),extra.y);bend=mix(bend,.68+.44*sin(phase+side*3.14159),extra.y);
@@ -53,6 +58,16 @@ const Sculpt = (() => {
  p.xz=rot(counter*hipW)*p.xz;n.xz=rot(counter*hipW)*n.xz;
  float bank=rollHip*hipW*(1.-1.45*upper);vec2 belt=vec2(-.025,-.045);
  p.xy=belt+rot(bank)*(p.xy-belt);n.xy=rot(bank)*n.xy;p.x+=.027*shift*hipW*(1.-.42*head);
+ // Narrow the lower body. The bind model's hips and thighs are noticeably
+ // broader than its shoulders, so at gameplay scale the figure reads
+ // bottom-heavy. Squash the lateral axis below the waist by 10%, easing in
+ // so the waist itself is untouched and no seam appears at the belt, and
+ // restore the leg length taken out by the squash so the stance does not
+ // shorten with it.
+ float waist=smoothstep(-.10,-.30,point.y);
+ p.x*=1.-.10*waist;
+ p.y+=(.465-point.y)*.008*waist;
+ n.x*=.90;
  // Push over the planted palms, then unload the trailing leg through the hatch.
  float lean=mantle*press*.33*smoothstep(-.16,.18,point.y);
  p.yz=rot(lean)*p.yz;n.yz=rot(lean)*n.yz;p.y+=.5+rootY-.047*mantle*press;
