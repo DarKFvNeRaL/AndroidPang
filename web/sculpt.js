@@ -135,6 +135,9 @@ const Sculpt = (() => {
  float roll=-(thigh+bend)+move*(arc*.17-.05*stride);
  p.yz=ankle+rot(foot*roll)*(p.yz-ankle);p.y+=climbLift*foot;p.yz=knee+rot(shin*bend)*(p.yz-knee);p.yz=hip+rot(leg*thigh)*(p.yz-hip);n.yz=rot(foot*roll+shin*bend+leg*thigh)*n.yz;
  float hipW=smoothstep(-.40,-.08,point.y),upper=smoothstep(-.035,.22,point.y),head=smoothstep(.25,.36,point.y);
+ // Neck band: full authority above the throat, none at the shoulders. The head
+ // keeps its own attitude without dragging the collar or the launcher arms.
+ float headBase=smoothstep(.30,.375,point.y);
  // Whole-body locomotion. A character running with a weapon carried in both
  // hands cannot swing the arms, so the gait is carried by everything else:
  // the pelvis and ribcage counter-rotate against the stride, the trunk leans
@@ -175,10 +178,14 @@ const Sculpt = (() => {
  // lean, the twice-per-stride chest pitch and the roll onto the stance leg.
  // Cancelling only the lean left the chest pitch -- re-added every frame -- to
  // drop his chin on the down beat, so he read as looking at the quay. Cancel
- // all three inside the neck band: the head keeps its own attitude while the
- // torso, shoulders and arms keep the pose they already had.
- float headKeep=head*upper*(leanRun+chestPitch+rollBody*.9)*2.2;
- p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
+ // all three inside the neck band, about a pivot at the base of the neck rather
+ // than the shoulder line: pivoting at the shoulders swung the neck and chin
+ // through a wide arc, so the head's angle grew with the body's movement.
+ // The small positive bias tips the face a touch back, so running reads as
+ // eyes forward rather than a level stare at the horizon. It rides on the gait weight,
+ // so standing still -- idle, a shot, a held pose -- is left exactly as it was.
+ float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)+.16*gait);
+ p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
  p.xz=rot(counter*hipW)*p.xz;n.xz=rot(counter*hipW)*n.xz;
