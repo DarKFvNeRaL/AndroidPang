@@ -9,15 +9,78 @@ const Sculpt = (() => {
  uniform vec4 motion,pose,extra,action;uniform float dog;uniform float yaw;varying vec2 st;varying vec3 N,P;
  mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
  void main(){vec3 p=point,n=normal;st=uv;P=p;float phase=motion.x,move=motion.y,run=motion.z,jump=motion.w;
- if(dog>.5){float front=smoothstep(-.13,.06,p.z),side=step(0.,p.x),leg=1.-smoothstep(-.20,-.025,p.y);
- float walk=sin(phase+3.14159*(side+front)+.48*front),gallop=sin(phase+2.74*front+.77*side);
- float swing=leg*(mix(walk*.43,gallop*.76,run)*move-jump*(2.*front-1.)*.97*extra.x);
+ if(dog>.5){
+ // Quadruped gait. The old code gave every limb its own sine of the SAME
+ // phase, so the two forelegs swung together and the two hindlegs swung
+ // together -- a rabbit hop, not a dog. Measured footfall order for a trot is
+ // diagonal pairs half a cycle apart (left fore with right hind, then the
+ // other diagonal); the gallop a dog actually uses at speed is the rotary
+ // gallop, where the limbs land in the order left-hind, right-hind,
+ // right-fore, left-fore, i.e. hind pair ~quarter, fore pair ~quarter, and
+ // the two pairs about half a cycle apart. Both are built from the same four
+ // per-limb phase offsets below and blended by the run flag.
+ float front=smoothstep(-.13,.06,p.z),side=step(0.,p.x),leg=1.-smoothstep(-.20,-.025,p.y);
+ float sf=side*2.-1.;                                  // -1 left, +1 right
+ // Trot: diagonal pairs. LH and RF at 0, RH and LF at half a cycle.
+ float trotPhase=phase+3.14159*(front+sf*.5);
+ // Rotary gallop: LH 0, RH .25, RF .5, LF .75 of the cycle (as a transposed
+ // version for the other lead). front/side pick the limb.
+ // Hind pair a quarter cycle apart, fore pair a quarter apart, the two
+ // pairs half a cycle apart: LH 0, RH .25, RF .5, LF .75.
+ float gallopQuarter=mix(.125*(sf+1.),.5+.125*(1.-sf),front);
+ float gallopPhase=phase+gallopQuarter*6.283185;
+ float limb=sin(mix(trotPhase,gallopPhase,run));
+ // A gallop also has a suspension phase: the body rises when no limb is
+ // loaded, which is what gives the bounding look.
+ float swing=leg*(mix(.42,.70,run)*move*limb-jump*(2.*front-1.)*.97*extra.x);
  p.yz=rot(swing)*(p.yz-vec2(-.07,0.))+vec2(-.07,0.);n.yz=rot(swing)*n.yz;
+ // The spine arches at twice the stride rate in a gallop: gathered at
+ // mid-suspension, extended as the forelimbs reach. Dogs flex the lumbar
+ // region, so the chest and hips counter-rotate against each other.
+ float spinal=front*2.-1.;                          // +1 rear, -1 front
+ float arch=spinal*(.010+.026*run)*move*cos(phase*2.);
+ p.y+=arch;
+ // Rear limbs fold under the body when they are not carrying weight, so the
+ // hock lifts higher than the fore paw. Add a per-limb knee tuck on the
+ // forward half of the swing.
+ float tuck=max(0.,limb)*leg*(1.-front)*(.030+.040*run)*move*pow(1.-front,1.5);
+ p.y-=tuck;
  float tail=smoothstep(.23,.42,-point.z)*smoothstep(-.05,.13,point.y);p.x+=tail*sin(pose.w)*.09;
- float rear=(1.-front)*pose.x;p.y-=rear*.16*smoothstep(-.43,-.08,p.y);p.z+=rear*leg*.22;
+ // Sitting. The old code only nudged the rump down and swung the hind paws
+ // backwards, so she hovered with her bottom in the air and her back legs
+ // splayed like a frog. A sitting dog folds the stifle and hock so the paw
+ // tucks under the hip, then rocks the pelvis back until the rump itself
+ // rests on the ground, with the forelegs straight and vertical.
  float head=smoothstep(.12,.35,point.z)*smoothstep(-.08,.19,point.y);float tilt=-pose.z*head;
  p.yz=rot(tilt)*(p.yz-vec2(.06,.22))+vec2(.06,.22);n.yz=rot(tilt)*n.yz;
  p.y-=pose.y*.039*smoothstep(.36,.48,point.z)*(1.-smoothstep(.23,.275,point.y));
+ vec2 hinge=vec2(-.120,-.020);
+ // Sitting. A seated dog keeps chest and forelegs where they were and drops
+ // the rump: the topline slopes from a high head down to a rump resting on
+ // the floor, with the hind leg folded forward under the hip. Rotating the
+ // whole body about the forepaws tipped the head down too and read as a
+ // crouch, so only the rear of the torso rotates, about a hinge just behind
+ // the last rib. The old code just nudged the rump down and swung the hind
+ // paws backwards, which left her hovering with her back legs splayed.
+ float sitA=pose.x;
+ if(sitA>0.){
+   float GROUND=-.434;
+   float rear=smoothstep(.10,-.14,p.z);           // 1 behind the ribs
+   float pitch=(extra.z>0.?extra.z:1.10)*sitA;
+   p.yz=rot(-rear*pitch)*(p.yz-hinge)+hinge;n.yz=rot(-rear*pitch)*n.yz;
+   // Fold the hind leg forward under the hip so the paw ends up beneath her.
+   // Fold the hind leg forward under the hip. The mask covers the whole limb,
+   // not just the paw, or the fold tears the leg away from the pelvis; the
+   // tail is excluded because it shares the rear of the body with the hip.
+   float tailZone=smoothstep(.22,.44,-point.z)*smoothstep(-.02,.14,point.y);
+   float hind=rear*(1.-tailZone)*smoothstep(-.19,-.30,p.y);
+   float hf=(extra.w>0.?extra.w:.50)*sitA;
+   vec2 knee=vec2(-.300,-.060);
+   p.yz=rot(hind*hf)*(p.yz-knee)+knee;n.yz=rot(hind*hf)*n.yz;
+   // She sits ON the floor: nothing behind the hips may sink through it.
+   float floorMask=sitA;
+   p.y=max(p.y,GROUND+0.02)*floorMask+p.y*(1.-floorMask);
+ }
  p.y+=.435+move*(.009+.016*run)*abs(sin(phase));
  }else{
  // Bind-space hip, knee and ankle pivots. Bend the shin about the knee,
@@ -72,9 +135,14 @@ const Sculpt = (() => {
  float trunk=upper*(1.-.55*head);
  // Counter-rotation: shoulders lead the pelvis, as in a real contralateral gait.
  p.xz=rot(trunk*(-.055*swingPhase))*p.xz; n.xz=rot(trunk*(-.055*swingPhase))*n.xz;
- // Forward lean, deeper when running.
- float leanRun=gait*(.058+.098*run);
- p.yz=rot(-leanRun*upper)*p.yz; n.yz=rot(-leanRun*upper)*n.yz;
+ // Forward lean, deeper when running. A positive rotation here tips the top of
+ // the body towards +z, which is the direction he faces; the old negative sign
+ // leaned him backwards, and because the pivot was the body origin it also
+ // dragged his boots back with it. Rotate about the ankles so the feet stay
+ // planted and only the body above them leans.
+ float leanRun=gait*(.075+.115*run);
+ vec2 sole=vec2(-.408,0.0);
+ p.yz=rot(leanRun*upper)*(p.yz-sole)+sole; n.yz=rot(leanRun*upper)*n.yz;
  // Chest pitch at twice stride frequency, and a small roll onto the stance leg.
  float chestPitch=trunk*gait*(.030*run+.012)*cos(phase*2.-.9);
  p.yz=rot(chestPitch)*(p.yz-vec2(.0,.16))+vec2(.0,.16); n.yz=rot(chestPitch)*n.yz;
@@ -213,7 +281,7 @@ varying vec2 st;varying vec3 N,P;uniform sampler2D paint,rough;uniform vec3 ligh
  }
  function render(k,o){try{if(!attempted)init();if(!program||gl.isContextLost())return null;const m=meshes[k]||(meshes[k]=mesh(k));if(!m)return null;
  gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.vertexAttribPointer(0,3,gl.SHORT,true,16,0);gl.vertexAttribPointer(1,3,gl.SHORT,true,16,6);gl.vertexAttribPointer(2,2,gl.SHORT,true,16,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);
- m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,0,0);gl.uniform4f(uniforms.action,+(o.mount!=null),o.mount||0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);const side=o.samples||tile.width;gl.viewport(0,tile.height-side,side,side);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile.height-side,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
+ m.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);});gl.uniform1f(uniforms.dog,+(k==='kika'));gl.uniform1f(uniforms.yaw,o.yaw);gl.uniform4f(uniforms.motion,o.phase,o.move,o.run||0,o.jump||0);gl.uniform4f(uniforms.pose,o.pose||0,o.secondary||0,o.aim||0,o.tail||0);gl.uniform4f(uniforms.extra,+!!o.longCatch,+!!o.climb,o.sitA||0,o.sitB||0);gl.uniform4f(uniforms.action,+(o.mount!=null),o.mount||0,o.fall||0,0);gl.uniform1f(uniforms.freeArm,o.climb||o.fall?2:o.arm?1:0);gl.uniform4f(uniforms.finish,+!!o.boots,o.aura||0,+!!o.jam,0);gl.uniform3f(uniforms.light,o.light??-.48,.77,.62);gl.uniform3fv(uniforms.sky,o.sky||[1,1,1]);const side=o.samples||tile.width;gl.viewport(0,tile.height-side,side,side);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,tile.height-side,side,side);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);if(k==='hero'&&o.arm)actionArm(o);return tile;
  }catch(e){program=null;console.warn('Sculpt renderer; using baked poses',e);return null;}}
  // Compile both programs and upload both meshes while the countdown is on
  // screen: the first live pose otherwise pays ~0.5 s of shader compilation,

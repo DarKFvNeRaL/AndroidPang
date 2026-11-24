@@ -97,13 +97,12 @@ function drawCrying(){
  const t=cryTime,front=easeOut(Math.min(1,t/.65));
  const sob=t<.6?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
  // Draw the hero first at his normal size, then work out where his eyes
- // landed and build the distressed face there. The old code drew the hero
- // under a 1.8x zoom and then anchored the tears at a fixed offset from his
- // feet in that zoomed space, which put them above his hair.
- ctx.save();ctx.translate(x,player.feet);
+ // landed and build the distressed face there. `drawPlayer` already translates
+ // to (x, feet) itself, so this must NOT wrap it in another translate: doing
+ // that painted the weeping hero one screen-height below the quay and the
+ // game-over screen looked empty.
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
  const r=window.heroPaintRect;
- ctx.restore();
  if(front<=.94||!r)return;
  // Eye line from the renderer's own paint rect: the sprite is drawn from
  // -size*.945 with height `size`, and the eyes sit 24.5% down from its top.

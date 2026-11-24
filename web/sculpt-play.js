@@ -43,6 +43,14 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  }
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   const o=heroSculptPose(turn,phase*Math.PI/4,moving,speedBoots),climbing=!!player.climb&&!clearScene(),transfer=climbing&&player.climb.transfer;
+  // `run` was never set on the live pose, so every run-weighted term in the
+  // shader -- the forward lean, the deeper chest pitch, the roll, the shoulder
+  // shrug -- quietly multiplied by zero and he ran bolt upright. It now tracks
+  // his real gait: a full run on the boots, a strong jog otherwise.
+  // Fixing the yaw (a shot, the climb, the pet) is not locomotion, so nothing
+  // flips `moving` there; read the live body state instead of the local flag.
+  const striding=moving||(mode==='playing'&&player.moving&&!player.falling&&!climbing&&!clearScene());
+  o.run=striding?(speedBoots?1:.78):0;
   const now=performance.now(),dt=Math.min(.1,(now-at)/1000);let dir=1,target=face*(moving?-1.14:-.66),row=moving?1:0,frame=sculptBeat(o.phase);
   if(turn>.01){target=face*(-.66-turn*2.36);row=1+Math.max(1,Math.round(turn*4));}
   if(climbing){target=-Math.PI;o.climb=1;o.pose=0;o.arm='climb';row=transfer?7:6;

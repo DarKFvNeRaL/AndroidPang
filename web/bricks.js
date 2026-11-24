@@ -53,11 +53,19 @@ function buildBricks(){
    // rail reads as an obstruction. That rules out clay inside the shaft (only
    // 42px of clearance either way), so the skirt starts 26px out from the rail.
    // 24px spacing keeps every course on the brick grid instead of ragged steps.
-   const near=rail+26,step=24;
+   // 21px spacing, just inside the 21.25px brick width, so neighbouring
+   // courses butt together: an arrow fired up a row must hit glass, not slip
+   // through a slit between two bricks.
+   // Each course is placed by edge, not by centre: the brick is 21.25px wide,
+   // so starting at rail+26 and stepping by exactly brickWidth leaves gaps of
+   // only a fraction of a pixel. The old fixed 21px step drifted, and the
+   // clamp on the outer lane opened a slit wide enough for an arrow.
+   const bw=coreWidth({large:false,columns:1});
+   const near=rail+26;
    const rows=[[[[0,-1]],1]];                 // deck
    for(const dy of [.9,2.1]){
      const cells=[];
-     for(let px=near;px<=width+1;px+=step)cells.push([px/PITCH,dy],[-px/PITCH,dy]);
+     for(let k=0;near+k*bw<=width+1;k++){const px=near+k*bw;cells.push([px/PITCH,dy],[-px/PITCH,dy]);}
      if(cells.length)rows.push([cells,0]);
    }
    for(const [cells,isDeck] of rows)for(const [x,dy] of cells){
@@ -94,11 +102,20 @@ function planStairs(){
  stairDecks=bricks.filter(p=>p.hasLadders);
  // Keep the clay and its loot. Lift any coincident face one course above
  // the solid beam (including its rail caps), clear of other clay courses.
- const occupied=bricks.filter(b=>b.large);
- for(const b of bricks)if(!b.large){while(occupied.some(p=>Math.abs(p.y-b.y)<8&&Math.abs(p.u-b.u)*W<(brickWidth(b)+brickWidth(p))/2+1))b.y-=10;occupied.push(b);}
+ // Clay must not overlap a deck or another course, but shoving a neighbour up
+ // by 10px opened a slit an arrow could fly through, which is exactly what the
+ // flush rows were built to avoid. Nudge only what actually overlaps a solid.
+ const solids=bricks.filter(b=>b.large);
+ for(const b of bricks)if(!b.large){
+   let guard=0;
+   while(solids.some(p=>Math.abs(p.y-b.y)<8&&Math.abs(p.u-b.u)*W<(brickWidth(b)+brickWidth(p))/2-1)&&guard++<8)b.y-=10;
+ }
 
 }
 function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
+// How far across the shaft he may shuffle. The ladder art is drawn 36px wide
+// (18px either side of the rail), so 11 keeps his whole body on the rungs.
+const climbReach=()=>11;
 // Glass crosses a shaft when its footprint overlaps the actual tapered rails
 // at that height. The top deck is the end of the shaft, not an obstruction.
 function stairGlass(c,from,to,down){
@@ -149,24 +166,21 @@ function moveOnStairs(dt){
      const c=player.climb;
      // The offset lives on the climb state because every branch below re-snaps
      // x to the rail; a bare x nudge would be overwritten each frame.
-     const reach=Math.max(4,coreWidth(c.deck)/2);
+     // The reach is the painted ladder half-width, not half the deck: half a
+     // deck (42px) put him hanging in mid-air beside the rails.
+     const reach=climbReach(c.deck);
      if(side)c.off=clamp((c.off||0)+side*46*dt,-reach,reach);
      player.x=edgeOf(c.deck,c.side)+c.off;
      // One footfall per rung: only a real change of height advances the stride.
      const stepped=Math.abs((c.moving||0)-(player.feet||0))>.01;
      c.moving=player.feet;player.moving=stepped||!!side;
-     if(c.off>=reach||c.off<=-reach){
-       // Carried past the rail: let go and fall.
-       player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;
-     }
      return;}
    const {deck,side:rail}=player.climb;const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
    // A held left/right shifts across the rung even mid-climb, so he can line a
    // foot up with a rung instead of being locked to the rail centre.
    const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
-   // The strafe reach matches the stair width: he can move anywhere between
-   // the two rails, which is what coreWidth describes.
-   const reach=Math.max(4,coreWidth(deck)/2);
+   // Same reach while moving: he stays inside the shaft he is climbing.
+   const reach=climbReach(deck);
    if(shuffle)player.climb.off=clamp((player.climb.off||0)+shuffle*46*dt,-reach,reach);
    player.x=edgeOf(deck,rail)+(player.climb.off||0);
    const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
