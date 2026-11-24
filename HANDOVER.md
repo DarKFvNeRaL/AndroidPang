@@ -1,5 +1,37 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Repository storage cleanup (history rewrite)
+
+The repository had been keeping every past build artifact in git: 78 copies of the
+standalone HTML, 78 browser zips, 55+40+19+20 APKs. `.git` was 4.5 GB of a 5 GB
+budget; the working tree was 335 MB.
+
+What changed:
+
+- **Derived outputs are no longer committed.** `PopAttack.html` is byte-identical to
+  the copy inside `PopAttack-browser.zip`, and `PopAttack-unsigned.apk` differs from
+  the signed one only by the signature block. Both are git-ignored; rebuild with
+  `tools/standalone.py` and `tools/package.py`.
+- **History rewritten** to drop the superseded copies of the top-level artifacts
+  (`git filter-repo --strip-blobs-with-ids` over the top-level `*.apk`, `*.zip`,
+  `*.html`, `*.gif` blobs, excluding the ones present at the tip). Sources, `web/`,
+  `art/`, `concepts/` and the tests are untouched in every commit. The two kept
+  artifacts (`PopAttack-test.apk`, `PopAttack-browser.zip`) keep their exact bytes,
+  so the SHA-256 in the README is still valid.
+- Every commit was rewritten, so **all commit hashes changed**. Old clones must be
+  re-cloned or reset: `git fetch origin && git reset --hard origin/<branch>`.
+- A backup of the pre-rewrite history was taken as a bundle before the rewrite and
+  is not committed (it was 1.7 GB). Anything lost is regenerable from `web/`.
+
+Result: `.git` **4.5 GB -> 313 MB**, working tree **335 MB -> 244 MB**. GitHub's own
+repo size read 2.03 GB right after the push and drops as its GC catches up.
+
+Still holding space, left deliberately: `main` (the original upload, 8 MB of music
+and video that the game also has in `web/assets/audio/`), `concepts/*.glb` (43 MB,
+art source), the two title GIFs (19 MB), `mainbuild.apk`/`testbuild.apk` (57 MB,
+A/B install slots), and the 40 MB signed APK plus 38 MB zip. If more is needed, the
+`concepts/*.glb` are the next candidates: nothing in `web/` or `tools/` reads them.
+
 ## 2026-11-25 - Pickup classes, fixed timers, and the PopAttack rename
 
 Droppable pickups (fruit and poop excluded) are now three classes. Implemented in
