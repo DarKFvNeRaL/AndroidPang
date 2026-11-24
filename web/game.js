@@ -173,9 +173,9 @@ function updatePickup(dt){
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenCycle++;greenLeft=boostSeconds();gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
-   else if(p.kind==='speed'){speedBoots=true;sfx('boots');}
+   else if(p.kind==='speed')speedBoots=true;
    else setTwinArrows(true);
-   pickups.splice(i,1);if(!duplicate)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'engine'})[p.kind]||'bark');
+   pickups.splice(i,1);if(!duplicate)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
    if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }

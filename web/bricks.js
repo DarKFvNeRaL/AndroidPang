@@ -2,15 +2,30 @@
 let bricks=[],rubble=[],stairDecks=[];
 const leftRail=[-1],rightRail=[1],pairedRails=[-1,1];
 function rollRails(){const r=Math.random();return r<.45?leftRail:r<.90?rightRail:pairedRails;}
-// Six pieces per motif. The first is reinforced; its five companions break.
-const motifs={
- peak:[[0,-1],[-.55,0],[.55,0],[-1.1,1],[0,1],[1.1,1]],
- cup:[[0,1],[-.55,0],[.55,0],[-1.1,-1],[0,-1],[1.1,-1]],
- square:[[0,1],[-1,0],[1,0],[-1,-1],[0,-1],[1,-1]],
- rectangle:[[0,-.7],[-1.5,-.7],[1.5,-.7],[-1.5,.7],[0,.7],[1.5,.7]],
- diamond:[[0,0],[-1,0],[1,0],[0,-1.4],[-.45,1],[.45,1]]
-};
-const brickMaps=[['peak'],['cup'],['square'],['rectangle','diamond'],['cup','peak'],['diamond','square'],['peak','rectangle','cup'],['square','diamond','square'],['rectangle','peak','cup'],['cup','square','diamond','rectangle']];
+// Authored layout table, one row per stage. Every row is a list of towers:
+//   [u, deck height above the quay, half-spread in view px, has-ladder]
+// A tower is one unbreakable deck with breakable clay stacked outside its
+// ladder rails (see buildBricks). `u` is the lane, 0 = left edge, 1 = right.
+//
+// Progression:
+//   1-2  one or two flat decks, nothing to climb yet
+//   3-5  a single tower at two or three heights, so the ladder has a lower
+//        and an upper station and the clay is on both
+//   6-8  two towers with clay bridging the gap at mid height
+//   9-10 three or four towers at three heights, staggered
+const layouts=[
+ // [u position, deck height, half-spread in view px, has-ladder]
+ [[.50,176,96,false]                                              ], // 1  ground only
+ [[.30,186,96,false],[.72,150,96,false]                           ], // 2  two islands
+ [[.50,232,96,true],[.50,104,96,false]                            ], // 3  first ladder
+ [[.24,196,96,true],[.76,120,96,false]                            ], // 4  two towers
+ [[.50,222,96,true],[.50,124,96,false],[.50,52,76,false]          ], // 5  stacked
+ [[.26,196,96,true],[.74,150,96,true],[.50,86,96,false]           ], // 6  two ladders
+ [[.22,214,96,true],[.78,118,96,true]                             ], // 7  wide pair
+ [[.26,232,108,true],[.74,86,108,true],[.50,158,76,false]           ], // 8  tall pair
+ [[.20,206,96,true],[.50,124,108,true],[.80,74,96,true]            ], // 9  three
+ [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,52,70,false] ] // 10
+];
 const brickHalf=2.55;
 const ladderHalf=8,transferRise=29,transferTime=.46;
 function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
@@ -19,23 +34,40 @@ function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
 // Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
 const temporaryRule1=true;
 function buildBricks(){
- bricks=[];rubble=[];const names=brickMaps[stage],cols=Math.min(2,names.length);
- // Choose once at stage load; resize only reprojects the chosen slots.
- const mirror=Math.random()<.5,shortLane=Math.floor(Math.random()*3);
- const side=.225+Math.random()*.012,railPlan=[rollRails(),rollRails(),rollRails()];
- names.forEach((name,i)=>{const row=Math.floor(i/cols),short=row>0||(cols===1&&shortLane===1);
-   const lane=short?(shortLane+i)%3:(i%2)*2;
-   const u=lane===1?.5:lane===0?side:1-side,center=mirror?1-u:u;
-   const y=short?274:names.length>2?94:143;
-   motifs[name].forEach(([x,dy],j)=>bricks.push({center,slot:x,u:center+x*Math.min(.14/cols,39/W),y:y+dy*23,large:j===0,railSides:j===0?railPlan[lane]:undefined,columns:cols,wood:Math.floor(Math.random()*woodShades.length)}));
+ bricks=[];rubble=[];const plan=layouts[Math.min(layouts.length-1,stage)];
+ const mirror=Math.random()<.5;
+ // Everything here is in view pixels, the same unit `slot` is reprojected in,
+ // so a layout means the same thing at any aspect ratio.
+ const PITCH=39;
+ plan.forEach(([u,lift,width,wantsLadder])=>{
+   const center=mirror?1-u:u;
+   // A tower: an unbreakable deck with a ladder at each end, and breakable
+   // clay stacked outside the ladder rails. `width` is the tower's half-spread
+   // in view pixels. Clay inside the shaft would stop the climb halfway up
+   // (stairGlass treats it as an obstruction), so the nearest course starts
+   // clear of the rails and marches outwards in 22px steps -- narrower than the
+   // 39px rung pitch, so each course reads as one brick row rather than dots.
+   const rail=coreWidth({large:true,columns:1})/2;
+   // stairGlass forgives a 5.6px (+2.4px per step up the shaft) brush past the
+   // rail, and clay is ~10.6px half-wide, so anything closer than 24px to the
+   // rail reads as an obstruction. That rules out clay inside the shaft (only
+   // 42px of clearance either way), so the skirt starts 26px out from the rail.
+   // 24px spacing keeps every course on the brick grid instead of ragged steps.
+   const near=rail+26,step=24;
+   const rows=[[[[0,-1]],1]];                 // deck
+   for(const dy of [.9,2.1]){
+     const cells=[];
+     for(let px=near;px<=width+1;px+=step)cells.push([px/PITCH,dy],[-px/PITCH,dy]);
+     if(cells.length)rows.push([cells,0]);
+   }
+   for(const [cells,isDeck] of rows)for(const [x,dy] of cells){
+     // `slot` counts rung pitches, the unit planStairs multiplies by 39/W.
+     bricks.push({center,slot:x,u:clamp(center+x*PITCH/W,20/W,1-20/W),
+       y:lift+dy*23,large:!!isDeck,wantLadder:!!wantsLadder,
+       railSides:isDeck?rollRails():undefined,
+       columns:1,wood:Math.floor(Math.random()*woodShades.length)});
+   }
  });
- // Relative to each map's original budget, compounded per stage; pieces
- // are indivisible. Spread the extra clay over the tops of the motifs.
- const base=bricks.length,total=Math.round(base*1.03**stage);
- for(let i=0;i<total-base;i++){
-   const root=bricks[(i%names.length)*6],slot=(i%3-1)*.7;
-   bricks.push({...root,large:false,slot,y:root.y-49-12*Math.floor(i/names.length)});
- }
  planStairs();
  if(temporaryRule1&&stage===0){
    const glass=bricks.filter(p=>!p.large).sort((a,b)=>a.u-b.u);
@@ -52,7 +84,11 @@ function planStairs(){
  const columns=new Map();for(const p of bricks)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
  for(const decks of columns.values()){
    decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=top.railSides??rollRails();
-   const active=decks.some(p=>bricks.some(q=>!q.large&&q.y<=p.y&&Math.abs(q.u-p.u)*W<=(coreWidth(p)+coreWidth(q))/2+2));
+   // The layout table says which towers are climbable. The old rule inferred
+   // it from whether any clay happened to share the deck's firing lane, which
+   // made ladder coverage accidental -- most authored stages came out
+   // unclimbable and a few had ladders nobody asked for.
+   const active=decks.some(p=>p.wantLadder);
    for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;p.shaftY=top.y;}
  }
  stairDecks=bricks.filter(p=>p.hasLadders);
@@ -86,7 +122,10 @@ function useStairs(down=false){
  }
  if(best){if(down&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
    if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
-   player.climb={...best,off:0};player.falling=false;player.deck=null;player.dy=0;}
+   // `off` is the position across the shaft, in view px. Arriving from a deck
+   // starts a transfer pose; arriving from the ground does not.
+   player.climb={...best,off:0,moving:0};
+   player.falling=false;player.deck=null;player.dy=0;}
 }
 // Both directions share the same hand-over-lip path. The last rung is
 // below the surface; the leading boot lands slightly inboard of the shaft.
@@ -101,23 +140,34 @@ function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
  if(vertical&&!player.climb)useStairs(vertical>0);
  if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
- if(player.climb){if(!vertical){player.moving=true;
-     // Holding left/right on the rungs shifts across the ladder instead of
-     // immediately letting go. A deliberate sideways *input* used to drop him
-     // off the climb the instant it was pressed; now he shuffles across the
-     // rung and only falls once he is carried past its edge.
+ if(player.climb){if(!vertical){
+     // No up/down: he holds his height on the rungs instead of dropping off.
+     // That is the stop-anywhere behaviour -- the climb is a position, not a
+     // committed animation. The only ways off are the ground, a deck, or a
+     // sideways shuffle to the edge of the shaft.
      const side=held.left.size>0? -1 : held.right.size>0? 1 : Math.sign(analog.x);
-     if(side){const c=player.climb;
-       // The offset lives on the climb state because every branch below
-       // re-snaps x to the rail; a bare x nudge was overwritten each frame.
-       c.off=clamp((c.off||0)+side*46*dt,-ladderHalf*1.5,ladderHalf*1.5);
-       player.x=edgeOf(c.deck,c.side)+c.off;player.moving=true;return;}
-     player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;return;}
+     const c=player.climb;
+     // The offset lives on the climb state because every branch below re-snaps
+     // x to the rail; a bare x nudge would be overwritten each frame.
+     const reach=Math.max(4,coreWidth(c.deck)/2);
+     if(side)c.off=clamp((c.off||0)+side*46*dt,-reach,reach);
+     player.x=edgeOf(c.deck,c.side)+c.off;
+     // One footfall per rung: only a real change of height advances the stride.
+     const stepped=Math.abs((c.moving||0)-(player.feet||0))>.01;
+     c.moving=player.feet;player.moving=stepped||!!side;
+     if(c.off>=reach||c.off<=-reach){
+       // Carried past the rail: let go and fall.
+       player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;
+     }
+     return;}
    const {deck,side:rail}=player.climb;const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
    // A held left/right shifts across the rung even mid-climb, so he can line a
    // foot up with a rung instead of being locked to the rail centre.
    const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
-   if(shuffle)player.climb.off=clamp((player.climb.off||0)+shuffle*46*dt,-ladderHalf*1.5,ladderHalf*1.5);
+   // The strafe reach matches the stair width: he can move anywhere between
+   // the two rails, which is what coreWidth describes.
+   const reach=Math.max(4,coreWidth(deck)/2);
+   if(shuffle)player.climb.off=clamp((player.climb.off||0)+shuffle*46*dt,-reach,reach);
    player.x=edgeOf(deck,rail)+(player.climb.off||0);
    const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
    player.climb.block=glass?.brick;if(glass){player.feet=glass.y;player.moving=false;
@@ -132,12 +182,13 @@ function moveOnStairs(dt){
    if(vertical>0){const next=player.feet+vertical*speed*dt;
      const stop=stairDecks.find(p=>p.u===deck.u&&p.y>deck.y&&player.feet<=p.y-brickHalf&&next>=p.y-brickHalf);
      if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,rail)-rail*Math.min(8,coreWidth(stop)/4)+(player.climb.off||0);player.deck=stop;player.climb=null;return;}}
-   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
+   const wasFeet=player.feet;player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
    // The stride phase used to advance while `move` stayed false, so the legs
    // cycled in place and never reached a rung. Drive the phase from distance
    // travelled and set `moving`, which is what the shader multiplies the leg
    // solve by -- so each foot now plants as he works up the ladder.
-   player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
+   const moved=Math.abs(player.feet-wasFeet)>.01;player.phase=(player.phase+8-vertical*12*dt)%8;
+   player.moving=moved;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
  player.deck=null;if(player.feet>=ground){player.falling=false;player.dy=0;return;}

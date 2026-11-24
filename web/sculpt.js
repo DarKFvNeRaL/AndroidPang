@@ -41,7 +41,14 @@ const Sculpt = (() => {
  float l=clamp(length(vec2(down,reach)),.07,.360),bend=acos(clamp((l*l-.20*.20-.16*.16)/(.064),-1.,1.));
  float thigh=-atan(reach,down)-atan(.16*sin(bend),.20+.16*cos(bend));
  thigh*=move;bend*=move;
- thigh=mix(thigh,-.36-.44*sin(phase+side*3.14159),extra.y);bend=mix(bend,.68+.44*sin(phase+side*3.14159),extra.y);
+ // Climb: the knee has to fold enough to lift the boot clear of the next rung
+ // and then straighten onto it. Rung pitch is 23px and the hip-to-ankle limb is
+ // .36 in bind units, so a 23px step is ~78% of the limb -- the knee needs a
+ // deep fold, not the shallow shuffle it had. Each leg runs its own half-cycle
+ // so one lifts while the other bears weight.
+ float climbSwing=sin(phase+side*3.14159);
+ thigh=mix(thigh,-.58-.78*climbSwing,extra.y);
+ bend=mix(bend,1.05+.62*climbSwing,extra.y);
  thigh=mix(thigh,(side-.55)*.95,action.z);bend=mix(bend,.55+.19*side,action.z);
  float mantle=action.x,top=action.y,press=sin(top*3.14159);
  float lead=sin(3.14159*clamp((top-side*.28)/.72,0.,1.));
@@ -50,8 +57,9 @@ const Sculpt = (() => {
  float align=(side-.5)*.64*foot;vec2 pivot=vec2(mix(-.182,.145,side),offset);
  p.xz=rot(align)*(p.xz-pivot)+pivot;n.xz=rot(align)*n.xz;
  p.x-=(side-.5)*.18*leg*(1.-smoothstep(-.41,-.07,point.y));
+ float climbLift=extra.y*(.040+.038*climbSwing);
  float roll=-(thigh+bend)+move*(arc*.17-.05*stride);
- p.yz=ankle+rot(foot*roll)*(p.yz-ankle);p.yz=knee+rot(shin*bend)*(p.yz-knee);p.yz=hip+rot(leg*thigh)*(p.yz-hip);n.yz=rot(foot*roll+shin*bend+leg*thigh)*n.yz;
+ p.yz=ankle+rot(foot*roll)*(p.yz-ankle);p.y+=climbLift*foot;p.yz=knee+rot(shin*bend)*(p.yz-knee);p.yz=hip+rot(leg*thigh)*(p.yz-hip);n.yz=rot(foot*roll+shin*bend+leg*thigh)*n.yz;
  float hipW=smoothstep(-.40,-.08,point.y),upper=smoothstep(-.035,.22,point.y),head=smoothstep(.25,.36,point.y);
  // Whole-body locomotion. A character running with a weapon carried in both
  // hands cannot swing the arms, so the gait is carried by everything else:
@@ -65,7 +73,7 @@ const Sculpt = (() => {
  // Counter-rotation: shoulders lead the pelvis, as in a real contralateral gait.
  p.xz=rot(trunk*(-.055*swingPhase))*p.xz; n.xz=rot(trunk*(-.055*swingPhase))*n.xz;
  // Forward lean, deeper when running.
- float leanRun=gait*(.052+.075*run);
+ float leanRun=gait*(.058+.098*run);
  p.yz=rot(-leanRun*upper)*p.yz; n.yz=rot(-leanRun*upper)*n.yz;
  // Chest pitch at twice stride frequency, and a small roll onto the stance leg.
  float chestPitch=trunk*gait*(.030*run+.012)*cos(phase*2.-.9);

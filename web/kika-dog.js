@@ -67,7 +67,10 @@ function clearDogPose(t){
  const target=player.x+(room<2*margin?-side:side)*gap;
  const dx=clamp(target,gap,W-gap)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
  const p=Math.min(1,t/duration),travel=p*(2-p);
- return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),scale:kikaScale,
+ // She grows *while she runs*, not after she arrives: the growth is tied to
+ // distance covered, so a short approach no longer reaches Marcos first and
+ // then swells on the spot while standing still.
+ return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),grow:travel,
    phase:pup.t+Math.abs(dx)*travel*.58+t*22,
    sitTime:t-duration};
 }
@@ -100,9 +103,12 @@ function dogPose(){
  const high=chewing&&pup.biteY<ground-biteHeight,jump=high?smooth(e/.18)*(1-smooth((e-.26)/.2)):0;
  const longCatch=high&&Math.abs(pup.x-(pup.launchX??pup.x))>=30;
  const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
+ // Running up to Marcos is also the growth: the same eased travel value drives
+// her scale from her normal size to the size she keeps for the celebration.
+ const grown=approach?kikaScale*(1+.55*approach.grow):kikaScale*celebrationScale();
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
- return {x,lift,dir,longCatch,scale:kikaScale*celebrationScale(),time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+ return {x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
 }
