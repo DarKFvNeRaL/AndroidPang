@@ -1,27 +1,44 @@
 # POP ATTACK — AndroidPang
 
-**Latest download (tag [`build-2026-11-20`](../../tree/build-2026-11-20)):**
+## Downloads are not in this repository
 
-- [`Pop-Panic-browser.zip`](https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip) — unzip and open `Pop-Panic.html`. No install, no server, no network.
-- Signing your own build: `python3 tools/package.py` writes `build/PopAttack-unsigned.apk`; sign it with
-  your key (see [Building](#building)). The unsigned APK is no longer committed — it was 38 MB of
-  near-duplicate of the signed one.
+The built files no longer live on GitHub. They are kept on the PC here:
 
-What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md); the sculpt-only renderer it ships is described below.
+```
+C:\Users\fvner\Documents\PopAttack
+```
 
-**Newest installable test build:** [**PopAttack-test.apk**](https://github.com/DarKFvNeRaL/AndroidPang/raw/title-build-2026-11-24/PopAttack-test.apk)
-(also committed on this branch as [`PopAttack-test.apk`](PopAttack-test.apk)) — current `web/`, including
-the authored stage layouts, a level-headed running lean on Marcos, Kika's seated pose with folded hind legs and her 16-cell run, game-over tears that start at his eyes,
-and the new pickup rules (see [HANDOVER.md](HANDOVER.md)). Neither Marcos nor Kika grows during the clear salute or the game-over cry. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
-Android 7.0+), *not* with any release key. Android will refuse to update an existing install signed by a
-different key, so back up or accept losing the saved best score — uninstall first if it complains.
-SHA-256 `0a3a3f81a44ccb06a7961d4be0ed034bd119edac58a1744470673a2580ccae2e`.
+That folder holds `PopAttack-test.apk` (signed with a local test key, APK Signature
+Scheme v2, installs on Android 7.0+), `PopAttack-browser.zip` (unzip and open
+`PopAttack.html`; no install, no server, no network), the older `mainbuild.apk` /
+`testbuild.apk` A/B pair, the two title GIFs and the painted sculpt `.glb` sources.
 
-**Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last *signed* sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data.
+Why: every rebuild used to add another ~40 MB to the repository's history. The repo
+now carries source only.
+
+**To rebuild:**
+
+```bash
+python3 tools/package.py          # -> build/PopAttack-unsigned.apk
+python3 tools/standalone.py       # -> PopAttack.html + PopAttack-browser.zip
+python3 tools/sign_apkv2.py --key KEY --cert CERT \
+    build/PopAttack-unsigned.apk PopAttack-test.apk
+```
+
+`build/` is git-ignored, so throwaway builds can sit there. Copy anything you want
+to keep into `C:\Users\fvner\Documents\PopAttack`.
+
+The signed APK needs the same signing key as the installed app to update in place;
+a different key means uninstalling first, which clears the saved best score. Last
+shipped build: SHA-256
+`0a3a3f81a44ccb06a7961d4be0ed034bd119edac58a1744470673a2580ccae2e`.
+
+What is in that build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md);
+the sculpt-only renderer it ships is described below.
 
 Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 
-A ten-stage, Super Pang–style harbor arcade game. `Pop-Panic.apk` is the original Android WebView game. The separately test-signed texture and lighting edition is `testbuild.apk` on this branch (previous signed builds were named `Pop-Panic-Harbor-Test.apk`). It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score). `testbuild.apk` on this branch holds that slot until the next signed build.
+A ten-stage, Super Pang–style harbor arcade game. The original Android WebView game is not committed either; the source and its signed build were kept alongside it. The separately test-signed texture and lighting edition was `testbuild.apk` (now in the PC folder) (previous signed builds were named `Pop-Panic-Harbor-Test.apk`). It has the same package name but a different signer: use a clean device/profile, or uninstall the original first (which removes its saved best score). That file holds that slot until the next signed build.
 
 Every stage starts with at least one largest-size ball. All ten ball trajectory speeds are 15% lower than the S20 recovery build (`192eb74`); their relative difficulty ramp and rebound heights are unchanged. The campaign opens with one slow big ball and adds one starting ball each stage. Midnight Marina opens with ten balls, five of them large and grants 135 seconds to pop them. Balls stay still for the first second after the countdown. All four ball radii, including hitboxes, are 10% smaller than the previous build (largest radius 37.3635 units); the material uses 98% opacity in both graphics modes. Each child is still half its parent’s diameter. Balls rebound immediately on floor contact, and popped bubbles shed curved, reflective fragments. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family. Each split slows its descendants by another 3%, with no change to other families.
 
@@ -39,7 +56,7 @@ Game Over, Game Paused and Stage Clear use baked extruded neon letters; reduced 
 
 Start Game opens a six-second **World 3 — Earth** arrival sequence before the stage 1 countdown. Continues return directly to their stage. Quit to main menu from Pause asks for confirmation; cancel keeps the game paused. Quit game, below Options, asks for confirmation before destroying the WebView and removing the Android game task from Recents. In browsers that cannot close their own tab, it silences the game and shows a close-tab message. Two compact brushed-metal time-circuit panels sit at mirrored insets (including cutout clearance) over the harbor without a full-width shaded strip. The HUD is 40% smaller than the previous version. Pause sits inside the Lives/Continues housing, enlarged 20% independently of the meters. The optional FPS badge sits inside the Score/Stage/Time housing at its original display size; only the current stage number is displayed. Red nameplates identify Score, Stage, Time, Lives and Continues; a bundled seven-segment font lights the numeric readouts, while Lives keeps its pixel hearts. Fruit, poop and non-life gull boxes fall 35% slower than the previous build. Heart boxes, expiry times and non-gull loot are unchanged.
 
-The 64-frame, 25 fps animated title mascot is available as `Pop-Panic-title-marcos.gif` (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for reduced motion. Vera runs the same 64-frame loop at the same phase (`tools/title_motion.py` holds the shared curves), so the two badges bob and sway together. The inked hero wears the same tether launcher as the gameplay model instead of a side pouch. The sculpted-look portrait casts a soft shadow on the badge; its rounded gold rim reflects two studio lights. These effects are baked, not rendered on the phone. Rebuild from `art/title-heroes/marcos-sculpt.png` with `tools/title_marcos.py` (Pillow, NumPy and Node.js).
+The 64-frame, 25 fps animated title mascot ships as `Pop-Panic-title-marcos.gif` in the PC folder (1920×1080). The menu uses the same frames, cropped and encoded in WebP, with a still for reduced motion. Vera runs the same 64-frame loop at the same phase (`tools/title_motion.py` holds the shared curves), so the two badges bob and sway together. The inked hero wears the same tether launcher as the gameplay model instead of a side pouch. The sculpted-look portrait casts a soft shadow on the badge; its rounded gold rim reflects two studio lights. These effects are baked, not rendered on the phone. Rebuild from `art/title-heroes/marcos-sculpt.png` with `tools/title_marcos.py` (Pillow, NumPy and Node.js).
 
 The yellow, red and blue **POP ATTACK** title has ink outlines and a beveled face that rocks in perspective. Its neon glow follows the lettering colors; GAME PAUSED, GAME OVER and STAGE CLEAR use the same yellow/red/blue treatment. Reduced motion shows it still. Rebuild the transparent wordmark with `python3 tools/attack_title.py`. The title screen places the hero on the left and Kika on the right, facing him, tilting her head and wagging her tail. `Pop-Panic-title-kika.gif` is the 640×640 transparent, 25 fps loop. It and the menu WebP/still are committed outputs; the one-off keying script that produced them is no longer kept.
 
@@ -111,7 +128,7 @@ regenerate both with `python3 tools/standalone.py` after editing `web/`.
 
 ### Gameplay character models and refresh rate
 
-Both characters are the painted sculpts baked by `tools/sculpt_lod.py` from `concepts/painted-sculpts/`: the hero at 14,500 triangles with a 2048² color atlas and portrait ink, Kika at 6,500 with a 1024² atlas. `web/sculpt.js` is the only renderer. It draws both into one 512px WebGL tile, uploads each atlas once, and paints the depth pass, the body and a projected quay silhouette for Kika. Kika's vertex shader drives four-beat walking, a staggered gallop, a hinged jaw, folded ears, a segmented brush tail and pouncing; the hero's drives the stride with hip load, pelvis tilt and counter-rotating shoulders, plus the climb, hatch, fall, salute and pet actions plus a separate sleeve-and-fingers arm for free-hand poses. Neither mesh changes hitboxes or loot rolls.
+Both characters are the painted sculpts baked by `tools/sculpt_lod.py` from the painted sculpts in `concepts/painted-sculpts/` (the `.glb` sources live in the PC folder): the hero at 14,500 triangles with a 2048² color atlas and portrait ink, Kika at 6,500 with a 1024² atlas. `web/sculpt.js` is the only renderer. It draws both into one 512px WebGL tile, uploads each atlas once, and paints the depth pass, the body and a projected quay silhouette for Kika. Kika's vertex shader drives four-beat walking, a staggered gallop, a hinged jaw, folded ears, a segmented brush tail and pouncing; the hero's drives the stride with hip load, pelvis tilt and counter-rotating shoulders, plus the climb, hatch, fall, salute and pet actions plus a separate sleeve-and-fingers arm for free-hand poses. Neither mesh changes hitboxes or loot rolls.
 
 Without WebGL, or with Low graphics on, `web/sculpt-play.js` draws the same poses from the baked atlas instead. Both paths render to the actor's projected pixel size, never to a full-screen buffer. Rebuild the meshes with `PYTHONPATH=tools python3 -c "from sculpt_lod import build; build('Marcos'); build('Kika')"` (NumPy, SciPy, Pillow, xatlas, fast-simplification), then the atlas with `node tools/bake_sculpt_poses.mjs` and a `CHROME_BIN` Chromium.
 
