@@ -134,6 +134,36 @@ Twelve more reports from play. Every fix below is in `web/`; QA lives in
 
 Debug knobs `extra.z`/`extra.w` and the uniform feed for them are gone.
 
+
+## 2026-11-24 · Hotfix: 1 FPS while running, and Marcos staying oversized
+
+The previous build was reported as "completely broken". Two regressions in it,
+both mine, both found by measuring rather than guessing:
+
+- **One frame per second while moving.** The game-over pass added an eye finder
+  that scanned the 512px posed tile with `getImageData` inside `paint()`. The
+  pose key changes every frame while he runs, so that readback ran every frame:
+  measured **95.2 ms per hero paint**, 61 FPS idle down to 1 FPS moving. It is
+  now a one-shot `measureHeroEyes()` that the crying overlay calls when it needs
+  the eye position, and paint costs **0.23 ms**. Keep it that way: never call
+  `getImageData` from a per-frame painter.
+- **Oversized after game over.** `heroGrow` was applied in the painter without
+  checking the mode, so he stayed 30% too big for the rest of the session
+  (`heroPaintRect.size` 78.7 in play). Growth now only applies in `knockout` and
+  resets when a fresh weep starts.
+
+Also in this build: the tiny-ball clearance is unchanged and verified (apex 297
+vs hitbox top 313.6), clay landing, ladder pass-through for balls, and the
+hold-to-drop off the ladder all still pass `physics.mjs`.
+
+Verification for this build: `physics.mjs`, `smoke3.mjs`, `zipcheck.mjs`,
+`filetest.mjs` (the packaged HTML from `file://`), `apktest.mjs` (assets
+unpacked out of the signed APK), plus `tears.mjs` for the game-over frame.
+A 1000x620 desktop run in software-rendered Chromium reads 61 FPS idle and
+7-14 FPS moving; that moving number is the SwiftShader software GL rasterising
+the 3D hero, not a browser-only regression -- it is equally present in the
+build from before this pass.
+
 ## Build log (append an entry for every build)
 
 ### 2026-11-20 · Original (`2942944`)

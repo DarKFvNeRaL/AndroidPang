@@ -3,7 +3,7 @@
 // collision, score, bite or time state. Live WebGL when available, else the
 // baked pose atlas (both at the actor's projected pixel footprint).
 // Plain declarations (not const) so the drawings can be looked up by name.
-var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPaintRect,heroEyes,heroGrow;
+var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPaintRect,heroEyes,heroGrow,measureHeroEyes;
 (()=>{
  // 10% bigger than the shipped 55, per the player's request. The hitbox in
  // game.js grew with it so the silhouette and the collision box still agree.
@@ -33,7 +33,9 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   }
   // The crying animation grows him the way a stage clear does. Sizing happens
   // here, in the painter, so the published paint rect stays truthful.
-  const grow=k==='hero'?(heroGrow||1):1,drawn=size*grow;
+  // Growth belongs to the game-over frame only. Reading the flag unconditionally
+  // left him 30% oversized for every later stage.
+  const grow=k==='hero'&&mode==='knockout'?(heroGrow||1):1,drawn=size*grow;
   ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(g.tile,-drawn/2,-drawn*.945,drawn,drawn);ctx.restore();
   // Publish where the hero actually landed, in the caller's coordinate space.
   // The cry overlay needs to sit on his eyes, and deriving that from sprite
@@ -44,7 +46,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   // factor -- sampling or overlaying in world space is the only space that
   // does not depend on the device.
   if(k==='hero')heroPaintRect={x, y, size:drawn, dir};
-  if(k==="hero")measureEyes(g.tile,g.key||key,g.tile.width);
+  // Scanning for the eyes costs a 512px readback, so it is NOT done per paint:
+  // the pose key changes every frame and that alone dropped play to 1 FPS.
+  // The crying overlay asks for the eye position once, when it needs it.
+  if(k==='hero'){heroFace={tile:g.tile,side:g.tile.width,key:g.key||key};heroEyes=null;eyeKey='';}
   return true;
  }
  // Locate the eyes in the posed tile. A fixed fraction of the sprite height was
@@ -52,7 +57,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // search for the iris caught the blue jacket instead. So find the patch of lit
  // face skin (warm and bright) in the head band and place the eyes at the
  // measured offsets inside it: 30% and 70% across, a quarter down.
- let eyeKey='';
+ let eyeKey='',heroFace=null;
  function measureEyes(tile,key,side){
   if(eyeKey===key||!tile.getContext)return;
   const g=tile.getContext('2d',{willReadFrequently:true});if(!g)return;
@@ -69,6 +74,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   const w=x1-x0,h=y1-y0;
   heroEyes={l:(x0+w*.30)/side,r:(x0+w*.70)/side,y:(y0+h*.24)/side};
  }
+ // Called once by the crying overlay, not once per frame.
+ measureHeroEyes=function(){const f=heroFace;if(!f)return null;
+  if(eyeKey!==f.key)measureEyes(f.tile,f.key,f.side);
+  return heroEyes;};
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   const o=heroSculptPose(turn,phase*Math.PI/4,moving,speedBoots),climbing=!!player.climb&&!clearScene(),transfer=climbing&&player.climb.transfer;
   // `run` was never set on the live pose, so every run-weighted term in the

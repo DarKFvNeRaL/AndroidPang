@@ -104,8 +104,13 @@ function drawCrying(){
  // translate: doing that painted the weeping hero one screen-height below the
  // quay and the game-over screen looked empty.
  heroGrow=1+.30*front*front*(3-2*front);
+ // A fresh knockout restarts the growth from the normal size.
+ if(cryTime<.02)heroGrow=1;
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- const r=window.heroPaintRect,e=window.heroEyes;
+ const r=window.heroPaintRect;
+ // Ask for the eye position only while he is weeping: measuring it inside the
+ // painter ran a pixel readback on every frame and cost 95 ms per paint.
+ const e=(typeof measureHeroEyes==='function')?measureHeroEyes():null;
  if(front<=.90||!r||!e)return;
  // Tears hang off the eyes the renderer actually found, not a fraction of the
  // sprite: the spine, the bob and the growth all move them.
