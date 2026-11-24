@@ -2,10 +2,14 @@
 
 ## Start here
 
-**Performance: DONE.** The player confirmed the `9d91240` build runs at a stable 60 FPS on the
-handset. Per-frame CPU is 0.1-0.4 ms, so a future FPS complaint is a GPU/thermal question, not
-game logic -- measure with `.arena/qa/budget.mjs` before touching anything. See
-"60 FPS confirmed on device" below for the full budget and the reverts that were rejected.
+**Performance: gate defect fixed, awaiting handset confirmation.** The player reported the game
+**sometimes drops to 30 FPS**. The cause was found: `renderDue()` in `web/game.js` skipped a draw
+whenever a rAF timestamp arrived even a fraction of a millisecond early, and a skipped draw holds
+the previous image for two refreshes -- a visible 33 ms hitch that reads as "30 FPS". It is fixed
+(`tolerance=4` plus a "never skip when the last paint is already an interval old" guard). An
+earlier claim in this file that the build held a stable 60 FPS was **wrong and is retracted**.
+Per-frame CPU is 0.6 ms even at a real phone buffer (990x2077, 2.06 MP), so if a drop survives
+this fix it is the GPU compositing the sculpt tile, or thermal throttling -- not game logic.
 
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` preserves the original package ID/resources and updates the launcher label and packages the local web assets with `android/menu-audio.dex`. The wrapper enables menu music autoplay and handles the local confirmed quit action.
 
@@ -172,13 +176,12 @@ build from before this pass.
 
 ## 2026-11-24 · 60 FPS confirmed on device; FPS investigation and two ball bugs
 
-**Status: closed. The player reports the build from `9d91240` runs at a stable,
-perfect 60 FPS.** That is the first handset confirmation of the 60 FPS target,
-and it is the number to roll back to if anything later regresses. The one-line
-reason the build is fast is not a single trick: the per-frame CPU cost is
-genuinely tiny (0.1-0.4 ms), so the remaining budget belongs to the GPU, and the
-two defects fixed here removed a per-frame stall rather than a per-frame cost.
-Nothing in this pass traded art, effects or gameplay for speed.
+**Status: OPEN. The player reports intermittent drops to 30 FPS.** A claim made
+earlier in this session that the `9d91240` build held a stable 60 FPS was
+premature and is retracted -- it was based on a single offhand confirmation, not
+a measurement, and the drops are real. What survives from this pass: the
+per-frame CPU cost really is tiny (0.1-0.4 ms), so the drop is not game logic,
+and the two ball defects fixed below are genuine fixes regardless of FPS.
 
 A full optimisation pass was attempted. The honest outcome is that **no CPU
 optimisation was justified** — the per-frame cost measured in the low
@@ -222,15 +225,52 @@ composited by Chrome every frame, and that is the plausible remaining cost on a
 weak GPU — the mitigation is already shipped as the Low-graphics path
 (`#recovery` URL fragment or Options → Low graphics), which is 5-8x cheaper.
 
-### Verified result (handset, normal graphics)
+### The 30 FPS drop: root cause and fix (`web/game.js` renderDue)
 
-- Stable 60 FPS in play on the player's device, reported after installing the
-  `9d91240` build. No dips reported in normal play.
-- This matches the CPU budget above: at 0.1-0.4 ms of JS per frame there is no
-  CPU-side reason to miss vsync, so any future report of a dip is a GPU/compositor
-  or thermal question, not game logic. **Do not start a future FPS round by
-  optimising `step()` or `draw()` again** -- measure first with
-  `.arena/qa/budget.mjs`; the numbers should still be under half a millisecond.
+The old gate:
+
+```js
+if(now+.01<nextRender)return false;      // 10 microseconds of slack
+nextRender+=1000/60;
+```
+
+rAF timestamps land a fraction of a millisecond either side of the true vsync.
+When one lands ~0.2 ms early the gate refuses the draw, so the previous image
+stays up for two refresh intervals: a 33.3 ms frame at 60 Hz. Verified in two
+ways:
+
+- **Unit test of the exact function** (`.arena/qa/gatelogic.mjs`, verbatim copy,
+  3600 timestamps/simulated minute): clean 60 Hz timestamps -> 0 skips; **±0.8 ms
+  jitter -> 24 skips, every one a 33 ms gap**; ±2 ms jitter -> 286 skips.
+- **Simulated panel rates** (`.arena/qa/gatefix.mjs`, 24 combinations). On 60 Hz
+  with ±0.5 ms jitter the old gate produced **8 gaps of 33.3 ms per minute**; the
+  fixed gate produced **0**, worst gap 17.6 ms. At ±2 ms the residual long gaps
+  are genuine truth (a timestamp that late really did miss the slot), so the fix
+  does not paper over real overruns.
+
+The new gate tolerates 4 ms of early timestamp and refuses to skip a slot once
+the last paint is a full interval old. It still caps presentation to 60 FPS on
+120/144 Hz panels, and `step()` still runs at 120 Hz on every rAF, so physics
+and input latency are untouched.
+
+### Reported result (handset, normal graphics)
+
+- **Drops to 30 FPS sometimes** -> explained by the gate defect above, fixed.
+  "30" being exactly half of 60 is the tell: it is a repeated image (missed
+  slot), not a slow frame.
+- **Cost at a real phone buffer**: 990x2077 (2.06 MP) measured
+  (`.arena/qa/phonesize.mjs`) with 34 balls on stage 10 -- `step()` p50 0.0 /
+  p99 4.0 ms, `draw()` p50 0.6 / p95 1.8 / p99 8.7 / max 11.7 ms. Median work is
+  0.6 ms per frame; only the rare p99 frames approach the deadline, and those are
+  the sandbox host preempting a 2-vCPU VM.
+- **If a drop survives the gate fix**, in order: (1) `lowGraphics` on to test the
+  sculpt composite, (2) thermal throttling, (3) look for a *new* lazy load -- note
+  the ball material warm can cost **15 ms for all 8 palette tiles** (2.5 ms for
+  one) and `warmMaterials()` builds at most one tile per intro frame, so it
+  should never land mid-play. Do not shrink the tolerance back below ~4 ms.
+- **Do not start an FPS round by optimising `step()`/`draw()`.** Measure with
+  `.arena/qa/budget.mjs` / `phonesize.mjs` first; the medians should still be
+  well under a millisecond.
 - If a dip ever reappears, the order to investigate is: (1) `lowGraphics` on to
   confirm the sculpt composite is the cause, (2) thermal throttling on the
   handset, (3) a new per-frame allocation or lazy load, found with

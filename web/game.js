@@ -73,12 +73,17 @@ function touchLayout(){
  $('move-side').textContent=reverseControls?'right':'left';$('fire-side').textContent=reverseControls?'left':'right';
 }
 touchLayout();$('option-reverse').onchange=()=>{clearAnalog();reverseControls=$('option-reverse').checked;save('pop-panic-reverse',reverseControls?'on':'off');touchLayout();};
-let nextRender=0;
+let nextRender=0,lastPaint=-1e9;
 function renderDue(now){
- const frameInterval=1000/60;
- if(now+.01<nextRender)return false;
+ const frameInterval=1000/60,tolerance=4;
+ // rAF timestamps land a fraction of a millisecond either side of vsync. Demanding
+ // a full interval's separation means one early timestamp skips a draw, and the
+ // display then holds the previous image for two refreshes -- an apparent drop to
+ // 30 FPS. Tolerate sub-millisecond jitter, and never skip a slot when the last
+ // painted frame is already an interval old. This still caps to 60 on 120/144 Hz.
+ if(now+tolerance<nextRender&&now-lastPaint<frameInterval-tolerance)return false;
  if(!nextRender||now-nextRender>frameInterval)nextRender=now;
- nextRender+=frameInterval;return true;
+ nextRender+=frameInterval;lastPaint=now;return true;
 }
 const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
 let showFPS=saved('pop-panic-fps','on')==='on',fpsSince=null,fpsFrames=0;
