@@ -4,3 +4,8 @@
 *.idsig
 node_modules/
 .arena/
+
+# Build artifacts: regenerate with tools/package.py and tools/standalone.py.
+# Only the current signed APK and the browser zip stay in the tree.
+/PopAttack.html
+/PopAttack-unsigned.apk

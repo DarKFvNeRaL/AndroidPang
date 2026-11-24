@@ -3,7 +3,9 @@
 **Latest download (tag [`build-2026-11-20`](../../tree/build-2026-11-20)):**
 
 - [`Pop-Panic-browser.zip`](https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip) — unzip and open `Pop-Panic.html`. No install, no server, no network.
-- [`Pop-Panic-unsigned.apk`](https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-unsigned.apk) — same build for Android, **unsigned**, so sign it with your key first.
+- Signing your own build: `python3 tools/package.py` writes `build/PopAttack-unsigned.apk`; sign it with
+  your key (see [Building](#building)). The unsigned APK is no longer committed — it was 38 MB of
+  near-duplicate of the signed one.
 
 What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md); the sculpt-only renderer it ships is described below.
 
@@ -103,7 +105,9 @@ apksigner verify --verbose build/Pop-Panic-signed.apk
 
 An in-place update to the original installation requires its original signing key. No signing keys are stored here.
 
-For offline browser play, download `Pop-Panic-browser.zip`, extract it, and open `Pop-Panic.html` in a browser. Regenerate it with `python3 tools/standalone.py` after editing `web/`.
+For offline browser play, download `PopAttack-browser.zip`, extract it, and open `PopAttack.html` in a
+browser. `PopAttack.html` is byte-identical to the copy inside the zip, so it is not committed separately;
+regenerate both with `python3 tools/standalone.py` after editing `web/`.
 
 ### Gameplay character models and refresh rate
 

@@ -57,9 +57,10 @@ Verified with `.arena/qa/aurarules.mjs` (14 cases, all pass) and
 `.arena/qa/hitrules.mjs` (the five ball-touch cases above, plus overtime stripping
 and stage-end clearing of boots/arrows).
 
-**Rename:** shipping artifacts are now `PopAttack-test.apk`, `PopAttack-unsigned.apk`,
-`PopAttack-browser.zip` and `PopAttack.html` (`tools/package.py`,
-`tools/standalone.py`, README links updated). The launcher label was already
+**Rename:** shipping artifacts are now `PopAttack-test.apk` and `PopAttack-browser.zip`
+(`tools/package.py`, `tools/standalone.py`, README links updated). `PopAttack.html` and
+`PopAttack-unsigned.apk` are build outputs and are now git-ignored: the HTML already sits inside
+the zip byte for byte, and the unsigned APK duplicates the signed one. The launcher label was already
 **POP ATTACK**, so only the filenames changed. This build:
 `PopAttack-test.apk` `0a3a3f81a44ccb06a7961d4be0ed034bd119edac58a1744470673a2580ccae2e`
 (40,531,199 B), `PopAttack-browser.zip`
