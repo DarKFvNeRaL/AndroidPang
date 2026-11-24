@@ -165,6 +165,82 @@ the 3D hero, not a browser-only regression -- it is equally present in the
 build from before this pass.
 
 
+## 2026-11-24 · FPS investigation: what the CPU actually costs, and two ball bugs
+
+A full optimisation pass was attempted. The honest outcome is that **no CPU
+optimisation was justified** — the per-frame cost measured in the low
+single-digit milliseconds — and two real defects were found and fixed. The
+performance numbers recorded here are the useful part.
+
+### Measurement method (and why averages from this sandbox are worthless)
+
+This sandbox has **2 vCPUs** shared with other tenants. A completely idle build
+measured 60, then 36, then 60, 60, 60, then 27, then 18 FPS in consecutive
+2-second windows, and an `about:blank` page is the only thing that stays at 60.
+Every average-FPS figure collected here is therefore noise, and none is quoted
+below. What is stable is **work per frame**: drive `step()` and `draw()`
+synchronously N times and take medians, in one process, warm.
+
+### Measured CPU budget (medians, 150-200 iterations, warm)
+
+| scene | step() | draw() | total | share of a 16.7 ms frame |
+|---|---|---|---|---|
+| stage 1, 1 ball | ~0.00 ms | 0.10 ms | **0.10 ms** | 0.6 % |
+| stage 10, 12 balls | ~0.00 ms | 0.20 ms | **0.20 ms** | 1.2 % |
+| stage 10, 32 balls (worst realistic) | ~0.00 ms | 0.40 ms | **0.40 ms** | 2.4 % |
+| same, Low graphics | ~0.00 ms | 0.10 ms | **0.10 ms** | 0.6 % |
+
+Per-frame allocation, sampling profiler: **88-310 bytes/frame** after warm-up
+(≈0.02 MB/s at 60 FPS). The earlier "10-19 KB/frame" readings were the profiler's
+own overhead plus one-off lazy loads, not steady-state churn.
+
+Draw calls per frame (counted by wrapping the 2D context): **37 on stage 1, ~100
+on stage 10** (50 drawImage, 53 fillRect, 19 paths, 8 gradients). That is a low
+batch count for a canvas game.
+
+### Browser-side cost, for the record
+
+A full-frame raster (`getImageData` flush, which is *not* how the game runs)
+costs 70-110 ms under SwiftShader with the sculpt hero on screen, ~16-20 ms in
+Low graphics, and ~90 ms with the hero replaced by the baked atlas. Those
+numbers include a forced software readback that the real pipeline never pays, so
+they are an upper bound, not a frame time. The live WebGL sculpt surface *is*
+composited by Chrome every frame, and that is the plausible remaining cost on a
+weak GPU — the mitigation is already shipped as the Low-graphics path
+(`#recovery` URL fragment or Options → Low graphics), which is 5-8x cheaper.
+
+### Tried and rejected (all measured, all reverted)
+
+- **Right-sizing the WebGL tile from a fixed 512² to the drawn size.** No change
+  (49.2 vs 50 FPS, host noise). Reverted.
+- **Replacing the hero outline's five-blit `source-in` composite with a
+  `shadowBlur` outline.** Warm same-process A/B: **8.55 ms vs 2.54 ms** — nearly
+  3x *worse*. My first favourable reading was a cold-cache artifact. Reverted;
+  the original outline is kept.
+- **`alpha:false` on the WebGL context.** Faster to read back, but the tile's
+  alpha *is* the character silhouette, so it painted a black box. Reverted.
+- **Hoisting the per-frame `[true,false]` array in `drawBricks` and the ladder
+  colour-stop tables.** Allocation is already ~300 bytes/frame; measured no
+  difference across repeats. Reverted to keep the diff honest.
+
+### Two real defects fixed (`web/materials.js`)
+
+1. **`promoteBallLit()` could leave the tile cache in a hole.** It assigned a
+   brand-new `ballTiles` array before rebuilding, and switched `ballArt` to the
+   ray-lit sheet before the new tiles existed. A referent taken earlier, or any
+   colour whose build was skipped, then read a gap: `drawBall` received
+   `undefined` and the ball vanished while its shadow stayed. It now empties the
+   array in place and only promotes the sheet once `ballReady` is true.
+2. **A ball could draw a shadow with nothing above it.** `drawBallShadow` now
+   checks the tile exists first and skips the shadow when it does not, so the
+   flat fallback sphere is what the player sees. Verified: after clearing the
+   cache mid-play the ball is drawn (4,498 sphere pixels) with no orphan shadow.
+
+These are the same class as the player's "shadow but no ball" report, now fixed
+at the source rather than only in `drawBall`.
+
+Checks after the change: `physics.mjs`, `smoke3.mjs`, `zipcheck.mjs` clean.
+
 ## 2026-11-24 · Character growth disabled
 
 The player asked for the three growth animations to be off. One switch, plus

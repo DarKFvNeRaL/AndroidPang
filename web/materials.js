@@ -14,8 +14,15 @@ function requestBallLit(){
 // pass, so no stage ever pays for seven 256px uploads on its first split.
 function promoteBallLit(){
  if(!ballArtLit||ballArt===ballLit||!ballLit.naturalWidth)return;
- ballArt=ballLit;ballTiles=[];tileStage=stage;ballReady=false;
+ // Wipe the per-ref arrays instead of replacing the outer one. `ballTiles`
+ // held the tinted chains' sub-arrays, and assigning a brand-new array left any
+ // reference taken earlier (or a colour whose build was skipped) reading a hole:
+ // drawBall then received `undefined` and the ball vanished, leaving its shadow.
+ ballTiles.length=0;tileStage=stage;ballReady=false;
  for(let c=0;c<colors.length;c++)ballTile(c);
+ // Only switch sheets once every palette tile really exists, so no frame can
+ // ask for a colour that has not been built yet.
+ if(ballReady)ballArt=ballLit;
 }
 function surface(w, h) {
   const c = document.createElement('canvas');
@@ -115,6 +122,10 @@ function drawGroundShade(x,height,rx,ry,opacity){if(lowGraphics)return;
  ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();
 }
 function drawBallShadow(b){
+ // A shadow is a lie when nothing is drawn above it. If this ball has no
+ // drawable tile yet (a split one frame before its colour is rebuilt), skip the
+ // shadow too and let drawBall paint the flat fallback sphere instead.
+ if(!(ballArt.naturalWidth&&ballTile(visibleBallColor(b),b.k)))return;
  const h=Math.max(0,ground-b.r-b.y),f=shadowFraction(h);
  drawGroundShade(b.x,h,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);
 }
