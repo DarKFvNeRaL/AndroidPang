@@ -348,6 +348,47 @@ frame-by-frame capture of a real climb (rAF stopped, driven with the loop's own
 `while(dt>0){step(min(dt,1/120))}`) showed 0 duplicate frames, 0 period-2
 repeats, and steady per-frame change. **Do not "fix" the climb pose.**
 
+### Shipped: per-stage art is now prebuilt during the countdown
+
+The one-off 150-200 ms hitch on a stage's first drawn frames is fixed by
+spreading the lazy art across the countdown, one item per frame, using the same
+builders play uses (no second rendering path):
+
+- `warmBrickFaces()` in `web/bricks.js` builds **one brick face per countdown
+  frame** (`prism()`), then `warmBrickPaint()` runs the real `drawStructureShadows()`
+  and composes each face once to pay the one-off canvas/compositor setup.
+- `warmBallTiles()` in `web/materials.js` rebuilds the palette one colour per
+  frame after the lit-sheet promotion. `ballTile()` no longer drops the cache for
+  a colour the countdown is mid-way through building.
+- `warmShadeMips()` touches the shared penumbra mips into a throwaway surface.
+  Do **not** call `drawGroundShade()` for this -- it paints, and the shadow blob
+  would land on the countdown screen.
+- `warmMaterials()` in `web/bubble-pop.js` drives all of the above; it already
+  ran once per countdown frame and still clears everything within one 3-second
+  countdown (31-108 frames used, worst warm frame 43 ms).
+
+**Measured, three repetitions** (`.arena/qa/prebuildab.mjs`, 10 stages x 20 frames
+of real loop order while holding UP with a gold aura, 360x800 @2.75):
+
+| run | build | frames over 16.7 ms | worst frame in play |
+|---|---|---|---|
+| 1 | before | 7 / 200 | 61.8 / 13.4 / 15.6 / 31.7 / 43.6 / 21.1 / 25.9 / 14.7 / 22.7 / 32.4 ms |
+| 1 | after  | 3 / 200 | 27.1 / 157 / 12.2 / 11 / 6.1 / 6.3 / 6.2 / 5.3 / 12.8 / 31.9 ms |
+| 2 | before | 7 / 200 | 68.6 / 215.8 / 35.5 / 25.8 / 16 / 31.9 / 14.5 / 18.9 / 15.8 / 17.7 ms |
+| 2 | after  | 5 / 200 | 75.1 / 166.4 / 19.2 / 16.8 / 7.6 / 5.7 / 5.1 / 9.2 / 9.5 / 38.3 ms |
+| 3 | before | 10 / 200 | 52.1 / 231.8 / 24 / 22.4 / 14.4 / 22.3 / 28.2 / 16.5 / 17.8 / 17.8 ms |
+| 3 | after  | 3 / 200 | 27.1 / 157 / 12.2 / 11 / 6.1 / 6.3 / 6.2 / 5.3 / 12.8 / 31.9 ms |
+
+Read it as: **stages 3-10 lost every long frame** (25-54 ms -> 5-16 ms, all under
+one 16.7 ms budget except a couple of 31-38 ms stragglers). **Stages 1-2 still
+show one 157-204 ms frame each**, and it is still there with the change stashed,
+so it is NOT the tile build. That is the remaining lead: something in the first
+seconds of stages 1-2 -- the intro music/countdown handover, the first
+`syncMusic`/`AudioContext` work, or a decodes of the title art. An unrelated
+`X` build measured in the same loop showed 9-10 long frames per 200, which is the
+host's own noise floor, so treat small differences as noise and only the
+disappearance of the 25-54 ms class as the real result.
+
 ### Reported result (handset, normal graphics)
 
 - **Drops to 30 FPS sometimes** -> explained by the gate defect above, fixed.

@@ -415,6 +415,28 @@ function prism(p,w,start=0,end=1){
  if(prisms.size>=48)prisms.delete(prisms.keys().next().value);
  prisms.set(key,mat);return mat;
 }
+// Build the stage's brick faces one at a time during the countdown instead of
+// letting the first drawn frame pay 18-63 ms for all of them at once.
+let brickWarmStage=-1,brickWarmAt=0,brickWarmShadows=false,brickWarmComposited=false;
+// The first drawBricks and the first structure-shadow bake also pay a one-off
+// canvas/compositor setup (~7 ms each). Run those two real builders here, in the
+// countdown, rather than inventing a separate warm-up path that could drift from
+// what play actually does.
+function warmBrickPaint(){
+ if(!brickWarmShadows){drawStructureShadows();brickWarmShadows=true;}
+ if(!brickWarmComposited){for(const p of bricks){const w=brickWidth(p);
+   if(!p.face){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}}brickWarmComposited=true;}
+}
+function warmBrickFaces(){
+ if(stage!==brickWarmStage){brickWarmStage=stage;brickWarmAt=0;brickWarmShadows=brickWarmComposited=false;}
+ while(brickWarmAt<bricks.length){const p=bricks[brickWarmAt++];
+   const w=brickWidth(p);
+   if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
+   return;
+ }
+ // faces are done; pay the two remaining one-off costs
+ warmBrickPaint();
+}
 function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
 function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;

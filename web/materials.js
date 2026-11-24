@@ -38,11 +38,23 @@ function cutTile(img,x,y,w,h){const c=surface(w,h);c.getContext('2d').drawImage(
 // Both sheets use the same square cells, so the cell size always comes from
 // the image: the half-size preview is 128 px, the lit atlas 256 px.
 const cellOf=img=>img.naturalWidth/8;
+// One ball palette + brick face is built per countdown frame, so a stage never
+// pays 150-200 ms for its tiles on its first drawn frame (that read as a stall
+// whenever the player happened to be moving). Only ever filled during the
+// countdown, and never by a draw, so play can still fetch on demand.
+let ballWarm={},ballWarmStage=-1;
+function warmBallTiles(){
+ if(ballWarmStage!==stage){ballWarmStage=stage;ballWarm={};}
+ if(!ballArt.naturalWidth)return;
+ for(let c=0;c<colors.length;c++)if(!ballTiles[c]){ballTile(c);ballWarm[c]=1;return;}
+}
 let tileStage=-1,ballTiles=[];
 // A ball tile costs a 1 MB upload plus a four-step mip chain. Build one per
 // call during the countdown so a split never pays for a missing colour.
 function ballTile(c,tier=3){
- if(tileStage!==stage){ballTiles=[];tileStage=stage;}
+ // The countdown prebuilds every palette colour in place; only a mid-play
+ // fetch may drop the cache, otherwise each warm step would repeat the work.
+ if(tileStage!==stage){if(!ballWarm[c])ballTiles=[];tileStage=stage;}
  if(!ballTiles[c]||!ballTiles[c][tier]){
    const px=cellOf(ballArt);
    // Filter once per stage/color rather than resampling a 256px sphere into
@@ -117,6 +129,14 @@ function shadowLevels(f,draw){
 }
 const shadeMips=[penumbra];
 for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(shadeMips[shadeMips.length-1],0,0,n,n);shadeMips.push(tile);}
+// Blit each penumbra mip into a throwaway surface once. The tiles are built at
+// load, but the first real blit is what uploads them to the compositor.
+let shadeWarmed=false;
+function warmShadeMips(){
+ if(shadeWarmed)return;shadeWarmed=true;
+ const c=surface(96,96),g=c.getContext('2d');
+ for(const t of shadeMips)g.drawImage(t,0,0,16,16);
+}
 function drawGroundShade(x,height,rx,ry,opacity){if(lowGraphics)return;
  const f=shadowFraction(height),cx=x+groundSlope(x)*height,cy=ground+1+4*f;
  ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();

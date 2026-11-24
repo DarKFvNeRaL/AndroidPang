@@ -18,6 +18,16 @@ function warmMaterials(){warmBallArt();
  // The tinted strip is already decoded, so every palette tile can be built in
  // this one pass.
  if(!ballReady&&ballArt.naturalWidth)for(let c=0;c<colors.length;c++)ballTile(c);
+ // Spread the rest of the stage's lazy art across the countdown's frames: the
+ // brick faces were the 18-63 ms hitch on a stage's first drawn frame, and the
+ // ball palette rebuild after the lit-sheet promotion is 2-26 ms. One item per
+ // frame keeps every countdown frame cheap and leaves play nothing to build.
+ warmBrickFaces();
+ if(ballArt.naturalWidth)warmBallTiles();
+ // Shadow mips are shared by balls, items and gull shadows. Touch them into a
+ // scratch surface so the first shadowed frame of play is not the one that pays
+ // -- drawing them here with drawGroundShade would paint on the countdown.
+ if(!lowGraphics)warmShadeMips();
 }
 function drawBubblePop(f){
  if(!popArt.naturalWidth)return;
