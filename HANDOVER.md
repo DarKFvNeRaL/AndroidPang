@@ -295,6 +295,59 @@ the sculpt path, not the aura draw; (2) if a pop still hitches on a stage's firs
 pop, the fix is to prewarm the pop sprite and the ball tiles harder during the
 countdown. Both are hypotheses; neither is proven yet.
 
+### Third FPS round: the flicker is a 304 ms stall, not a drawing fault
+
+New information from the player: the aura flickers **only while moving** on the
+stairs (up and down), **not** while standing on a rung; **gold and green flicker
+identically**; and it still happens in **Low graphics**. That rules out the aura
+art, the aura palette, the lightning sheet, and the WebGL composite. It also
+means the word "flicker" was misleading: he is not being drawn wrong, the screen
+is stalling while he moves.
+
+**Root cause, measured.** `stage=9; loadStage(); setMode('playing'); draw()` on a
+cold stage costs **152-208 ms** in a single frame, while the same draw warmed is
+0.3-1.5 ms. The stall has two parts (`predraw.mjs`, `brickwarm.mjs`):
+
+| lazy build | cost |
+|---|---|
+| brick faces for one stage (`prism()` x 27-108, one per brick) | 18-63 ms |
+| all 8 ball palette tiles for one stage (256px cut + 4-step mip chain each) | 2-26 ms |
+| one `glassFace` per-pixel gradient (128x36 JS loop), cold | 2.3 ms |
+| one `prism` build | ~0.3 ms |
+
+Everything is built lazily and cached **for the current stage only**
+(`tileStage`, `prisms`, `p.faceStage`). So every stage start, and anything that
+clears those caches mid-play, pays a one-off 150-200 ms hitch. When that lands
+while the player is holding a direction it reads exactly as "the aura flickers
+while he moves", and it is aura-independent and graphics-independent, which is
+what was observed.
+
+Why standing still hides it: `warmMaterials()` runs every **countdown** frame and
+builds ball tiles, but nothing rebuilds brick faces, and a stationary climb still
+calls `moveOnStairs` every frame -- the frame that finally pays the cost is
+whichever one triggers the build. If the player is holding up/down they see it
+coincide with movement.
+
+**Prototype measured, not shipped.** Building every stage's tiles up front costs
+**350 ms total for all ten stages**, i.e. **~35 ms per countdown** worst case
+(stage 9 is the worst at 65 ms, stage 1 at 27 ms). The 3-second countdown is 180
+frames, so this fits comfortably. The design to ship next is: a per-stage warm
+queue driven by `warmMaterials()` that builds one brick face (and one ball tile)
+per countdown frame, reusing the exact same `prism()`/`ballTile()` calls so the
+cached art is identical -- no new rendering path, no visual change. This was
+prototyped and measured but **not implemented** in this round, because it touches
+the stage-start path and needs a visual check that nothing in the countdown
+flickers while building.
+
+**Also measured and rejected this round:** the climb's pose selection. The double
+`sculptBeat` in `drawPlayer` does alternate banks 6/30 on every odd step, but at
+full resolution both banks are the same climbing stance and adjacent-frame pixel
+change inside bank 6 (up to 6.1%) is the same as the between-bank difference
+(2-6%) -- it is not a visible pose jump, so that is not a flicker source. A
+frame-by-frame capture of a real climb (rAF stopped, driven with the loop's own
+`while(dt>0){step(min(dt,1/120))}`) showed 0 duplicate frames, 0 period-2
+repeats, and steady per-frame change. **Do not "fix" the climb pose.**
+
 ### Reported result (handset, normal graphics)
 
 - **Drops to 30 FPS sometimes** -> explained by the gate defect above, fixed.
