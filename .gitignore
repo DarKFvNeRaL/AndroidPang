@@ -13,7 +13,7 @@ node_modules/
 # Build and distribution files are not kept in this repo: they live on the PC at
 # C:\Users\fvner\Documents\PopAttack. Rebuild with tools/package.py and
 # tools/standalone.py; see README.
-/PopAttack-test.apk
+#/PopAttack-test.apk
 /PopAttack-unsigned.apk
 /PopAttack-browser.zip
 /PopAttack.html

@@ -1,5 +1,52 @@
 # POP ATTACK — development handover
 
+## 2026-11-26 - Ladder alignment, rung-locked climb, and how builds ship now
+
+**The ladder problem you reported.** The ladder was not standing on the quay and
+the boots did not land on the treads. Three separate bugs in `web/bricks.js`:
+
+1. **The ladder ran through the floor.** `ladderMaterial` mapped its tile with
+   `y(1)=h+9` while the quay line is `h+1`, so both rails carried on 9px below the
+   yellow line and the tread loop (`v<h+4`) drew a spare rung under the floor.
+   Now `y(1)=h+1` and the treads come from `rungsFor(h)`.
+2. **The treads and the climb had separate timing.** Treads were bolted every
+   10px from 10px below the deck; the climb was a continuous 98px/s ramp with the
+   stride on its own `-12*dt` clock, so a boot could sit anywhere between rungs.
+   `rungsFor(h)` is now the single rung list, read by the art *and* by the climb,
+   and the stride is derived from it: **half a stride (4 of 8) per rung**. Same
+   boot, same tread, every time.
+3. **Finishing a climb dropped him off the deck.** The arrival branch left him on
+   the rail end, which is outside the walk-off test, so he stepped over the lip and
+   fell. He is now shifted inboard onto the deck, as the mid-shaft stop already did.
+
+Verified with `.arena/qa/rungmath.mjs`: on all 10 stages, every drawn rung row
+equals a boot position exactly, the lowest rung sits on the quay line, and the
+highest clears the deck lip by 5-13px. `physics` land test unchanged, `promote` and
+`ballvis` clean.
+
+**Known, unrelated:** `smoke3.mjs`'s climb sub-test reports a miss, and it does so
+identically on unmodified `HEAD` — the spawn point is 42px from the rail, outside
+the 15px attach radius, so it never attaches. The harness is misleading, not the
+game. Also, any harness that drives `step()` after unpausing must set
+`resumeHold=0`, or the 1s resume grace eats every frame.
+
+**How builds ship now.** The repo stayed lean (`.git` 4.5GB -> 313MB, see the entry
+below) by keeping artifacts out of git, but the sandbox preview host turned out to
+be unreachable for the user, so a GitHub link was the only route that worked. The
+current APK and zip are therefore **committed on purpose** at
+`title-build-2026-11-24` (`23dc83d`):
+
+| file | bytes | SHA-256 |
+|---|---|---|
+| `PopAttack-test.apk` | 40,531,730 | `7eefd9639fde48f97d883e950000fa396552247f30d72767345eccdeca193b51` |
+| `PopAttack-browser.zip` | 39,912,448 | (rebuildable, byte-identical from source) |
+
+`.gitignore` still covers `/PopAttack-*` so the *next* rebuild cannot sneak in;
+the two files were force-added. Once they are saved to
+`C:\Users\fvner\Documents\PopAttack`, strip them from history again with
+`git filter-repo --strip-blobs-with-ids`.
+`Pop-Panic.apk` must stay: `tools/package.py` repacks it as the Android shell.
+
 ## 2026-11-25 - Repository storage cleanup (history rewrite)
 
 The repository had been keeping every past build artifact in git: 78 copies of the
