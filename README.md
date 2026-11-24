@@ -13,6 +13,9 @@ Scheme v2, installs on Android 7.0+), `PopAttack-browser.zip` (unzip and open
 `PopAttack.html`; no install, no server, no network), the older `mainbuild.apk` /
 `testbuild.apk` A/B pair, the two title GIFs and the painted sculpt `.glb` sources.
 
+`Pop-Panic.apk` (401 KB) *is* still in the repo: `tools/package.py` repacks it as the
+Android shell, so it counts as a source file and cannot be rebuilt from `web/`.
+
 Why: every rebuild used to add another ~40 MB to the repository's history. The repo
 now carries source only.
 
