@@ -51,7 +51,7 @@ function deflectBalls(){
 function checkGullTouches(){for(const g of gulls){
  if(g.scared)continue;
  const contact=Math.abs(g.x-player.x)<18&&g.y+3.75>=player.feet-heroHeight+4&&g.y-3.75<=player.feet;
- if(contact&&!g.hitHero&&gullTime>=nextHeroGullTouch){g.hitHero=true;nextHeroGullTouch=gullTime+10;gullSlow=2;sfx('hurt');}
+ if(contact&&!g.hitHero&&gullTime>=nextHeroGullTouch){g.hitHero=true;nextHeroGullTouch=gullTime+10;gullSlow=2;}
 }}
 const gullAtlas=document.getElementById('gull-atlas');
 function scatterGull(i){const [g]=gulls.splice(i,1);deferGull();points(150);dropSourceLoot('gull',g.x,g.y);labels.push({x:g.x,y:g.y,t:.65,text:'+150'});sfx('gull');

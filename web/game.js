@@ -173,7 +173,7 @@ function updatePickup(dt){
    else if(p.kind==='clock')clockLeft=boostSeconds();
    else if(p.kind==='green'){greenCycle++;greenLeft=boostSeconds();gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
-   else if(p.kind==='speed')speedBoots=true;
+   else if(p.kind==='speed'){speedBoots=true;sfx('boots');}
    else setTwinArrows(true);
    pickups.splice(i,1);if(!duplicate)sfx(({shield:'yeah',green:'alright',arrows:'reload',bomb:'blast',clock:'clock',speed:'engine'})[p.kind]||'bark');
    if(duplicate||!['bomb','green','clock'].includes(p.kind))labels.push({x:player.x,y:player.feet-heroHeight-8,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
@@ -255,7 +255,7 @@ function fire(){
  player.kick=1;player.shotHold=.23;player.shotFace=player.face;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
- sfx('shot');
+ sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
 function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[80,120,170,250][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
@@ -346,8 +346,8 @@ function step(dt){
    pop(balls.indexOf(impact)); // Consume the actual hit once, even when a shield takes the damage.
    if(shield){
      shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;breakY=player.feet;
-     sfx('hurt');
-   }else{speedBoots=false;lives--;heartX=player.x;heartY=player.feet;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('hurt');
+     sfx('moan');
+   }else{speedBoots=false;lives--;heartX=player.x;heartY=player.feet;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);hurtSide=impact.x>=player.x?1:-1;hitFlash=hurtDuration;sfx('moan');
    if(!lives){cryTime=0;setMode('knockout');return}invul=2.15;}
    if(!balls.length)clearStage();
  }

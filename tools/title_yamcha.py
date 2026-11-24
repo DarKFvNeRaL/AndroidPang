@@ -76,6 +76,34 @@ def _tail_field(w, h, t):
     return xs - ry * ang, ys + rx * ang
 
 
+def warm_to_brown(figure):
+    """Push the coat from orange toward light brown.
+
+    The reference art's fur sits near 24 deg of hue, which reads orange at
+    gameplay scale. Rotating toward yellow, easing the saturation and lifting
+    the value turns it into tan. Cream bib, pink tongue and dark nose are
+    protected: very light pixels (the cream) only rotate a third as far, and
+    near-grey or near-black pixels are left alone.
+
+    HSV conversion goes through Pillow, which does it in C. A hand-rolled
+    vectorised version of the same transform produced inverted pinks.
+    """
+    rgb = figure.convert('RGB')
+    hsv = np.asarray(rgb.convert('HSV'), dtype=np.int16)
+    alpha = np.asarray(figure.getchannel('A'))
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+
+    coat = (s > 30) & (v > 30)          # skip grey and near-black
+    cream = v > 219                     # bib, socks, specular
+    h = np.where(coat, (h + np.where(cream, 2, 6)) % 256, h)
+    s = np.where(coat & ~cream, (s * .85).astype(np.int16), s)
+    v = np.where(coat & ~cream, np.minimum(255, v * 1.06).astype(np.int16), v)
+
+    out = Image.fromarray(np.dstack([h, s, v]).astype(np.uint8), 'HSV').convert('RGB')
+    out.putalpha(figure.getchannel('A'))
+    return out
+
+
 def frames(figure):
     """Swing the tail across 64 frames, sampling premultiplied to avoid halos."""
     w, h = figure.size
@@ -117,6 +145,7 @@ def main():
     figure = figure.resize((round(figure.width * scale), HEIGHT),
                            Image.Resampling.LANCZOS)
     figure = pad(figure)
+    figure = warm_to_brown(figure)
     seq = frames(figure)
     seq[0].save(f'{OUT}-still.webp', quality=92, method=6)
     seq[0].save(f'{OUT}.webp', save_all=True, append_images=seq[1:], quality=90,

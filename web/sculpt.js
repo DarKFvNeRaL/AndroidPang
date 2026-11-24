@@ -6,7 +6,7 @@ const Sculpt = (() => {
  const tile=document.createElement('canvas');tile.width=512;tile.height=512;
  let gl,attempted=false,program;const uniforms={},meshes={};
  const vs=`attribute vec3 point,normal;attribute vec2 uv;
- uniform vec4 motion,pose,extra,action;uniform mediump float dog;uniform float yaw;varying mediump vec2 st;varying mediump vec3 N,P;
+ uniform vec4 motion,pose,extra,action;uniform float dog;uniform float yaw;varying vec2 st;varying vec3 N,P;
  mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
  void main(){vec3 p=point,n=normal;st=uv;P=p;float phase=motion.x,move=motion.y,run=motion.z,jump=motion.w;
  if(dog>.5){float front=smoothstep(-.13,.06,p.z),side=step(0.,p.x),leg=1.-smoothstep(-.20,-.025,p.y);
@@ -53,6 +53,30 @@ const Sculpt = (() => {
  float roll=-(thigh+bend)+move*(arc*.17-.05*stride);
  p.yz=ankle+rot(foot*roll)*(p.yz-ankle);p.yz=knee+rot(shin*bend)*(p.yz-knee);p.yz=hip+rot(leg*thigh)*(p.yz-hip);n.yz=rot(foot*roll+shin*bend+leg*thigh)*n.yz;
  float hipW=smoothstep(-.40,-.08,point.y),upper=smoothstep(-.035,.22,point.y),head=smoothstep(.25,.36,point.y);
+ // Whole-body locomotion. A character running with a weapon carried in both
+ // hands cannot swing the arms, so the gait is carried by everything else:
+ // the pelvis and ribcage counter-rotate against the stride, the trunk leans
+ // into the run instead of standing upright, the chest pitches and rolls, and
+ // the shoulders shrug on the drive. Applied here, before the yaw, so it reads
+ // as the body driving the legs rather than the legs churning under a statue.
+ float gait=move*(1.-extra.y)*(1.-action.z)*(1.-action.x);
+ float swingPhase=cos(phase);                  // +1 = right leg forward
+ float trunk=upper*(1.-.55*head);
+ // Counter-rotation: shoulders lead the pelvis, as in a real contralateral gait.
+ p.xz=rot(trunk*(-.055*swingPhase))*p.xz; n.xz=rot(trunk*(-.055*swingPhase))*n.xz;
+ // Forward lean, deeper when running.
+ float leanRun=gait*(.052+.075*run);
+ p.yz=rot(-leanRun*upper)*p.yz; n.yz=rot(-leanRun*upper)*n.yz;
+ // Chest pitch at twice stride frequency, and a small roll onto the stance leg.
+ float chestPitch=trunk*gait*(.030*run+.012)*cos(phase*2.-.9);
+ p.yz=rot(chestPitch)*(p.yz-vec2(.0,.16))+vec2(.0,.16); n.yz=rot(chestPitch)*n.yz;
+ float rollBody=trunk*gait*(.028+.030*run)*cos(phase-.44);
+ p.xy=rot(rollBody)*(p.xy-vec2(-.025,-.045))+vec2(-.025,-.045); n.xy=rot(rollBody)*n.xy;
+ // Shoulder shrug: the arm carrying the weapon lifts slightly on the drive.
+ p.y+=trunk*gait*(.004+.006*run)*cos(phase*2.);
+ // Head stays level and looks where he is going, opposing the trunk lean.
+ float headKeep=head*(.052+.075*run)*gait;
+ p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
  p.xz=rot(counter*hipW)*p.xz;n.xz=rot(counter*hipW)*n.xz;
@@ -81,7 +105,16 @@ const Sculpt = (() => {
  }
  p.xz=rot(yaw)*p.xz;n.xz=rot(yaw)*n.xz;N=normalize(n);float scale=dog>.5?1.64:1.72;
  gl_Position=vec4(p.x*scale,(p.y-.065*p.z)*scale-.89,-p.z*.65,1.);}`;
- const fs=`precision mediump float;varying mediump vec2 st;varying mediump vec3 N,P;uniform sampler2D paint,rough;uniform vec3 light,sky;uniform vec4 finish;uniform float dog;uniform mediump float freeArm;
+ // highp in the fragment stage stops texture coordinates and normals from
+ // quantising: at mediump the 512px character atlas bands across the cheeks
+ // and the jacket gradient steps. highp is optional in GLSL ES 1.0 fragment
+ // shaders, so fall back cleanly where it is missing.
+ const fs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 st;varying vec3 N,P;uniform sampler2D paint,rough;uniform vec3 light,sky;uniform vec4 finish;uniform float dog;uniform float freeArm;
  void main(){vec3 n=normalize(N),base=texture2D(paint,st).rgb;float r=texture2D(rough,st).r;
  // Release the outside forearm and projecting barrel for the action hand.
  if(dog<.5 && freeArm>1.5 && P.y>.059 && P.y<.252 && (P.x<-.122 || P.z>.073))discard;
@@ -98,10 +131,17 @@ const Sculpt = (() => {
  if(dog<.5 && finish.x>.5 && P.y<-.34){base=mix(vec3(.8,.1,.16),vec3(.96,.85,.64),step(.44,base.r));}
  if(dog<.5 && finish.z>.5 && P.y>.267 && P.y<.34 && P.z>.066 && length((P.xy-vec2(-.067,.305))*vec2(1.,1.65))<.03)base=vec3(.40,.22,.11);
  vec3 L=normalize(light);float diffuse=max(0.,dot(n,L)),rim=pow(1.-abs(n.z),3.);
- vec3 c=base*(.66+.44*diffuse+.09*n.y)*sky;
+ // Shade in linear light, then re-encode. Multiplying a gamma-encoded albedo by
+ // a gamma-encoded light term (the old .66+.44*diffuse) makes mid-tones too
+ // light and kills the falloff, which is what left the jacket looking flat.
+ vec3 lin=pow(base,vec3(2.2));
+ vec3 c=lin*(.62+.46*diffuse+.10*n.y)*sky;
  vec3 refl=reflect(vec3(0.,0.,-1.),n);float gloss=pow(1.-r,2.);c+=gloss*(vec3(.10,.16,.23)*smoothstep(-.15,.35,refl.y)+vec3(.30,.24,.16)*exp(-9.*abs(refl.y+.12)));
  c+=vec3(1.,.96,.86)*pow(max(dot(n,normalize(L+vec3(0.,.05,1.))),0.),mix(68.,11.,r))*(.04+.45*(1.-r));
- if(finish.y>.5)c+=rim*(finish.y>2.5?vec3(.9,.63,.07):finish.y>1.5?vec3(.15,.86,.25):vec3(.15,.54,.97));gl_FragColor=vec4(c,1.);}`;
+ if(finish.y>.5)c+=rim*(finish.y>2.5?vec3(.9,.63,.07):finish.y>1.5?vec3(.15,.86,.25):vec3(.15,.54,.97));
+ // Speculars were added in gamma space; bring them into the same linear buffer.
+ c=pow(max(c,vec3(0.)),vec3(1./2.2));
+ gl_FragColor=vec4(c,1.);}`;
  function init(){attempted=true;gl=tile.getContext('webgl',{alpha:true,depth:true,antialias:true});if(!gl)return;
   const pr=gl.createProgram();for(const [type,text] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(type);gl.shaderSource(sh,text);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh);gl.deleteShader(sh);}
   gl.bindAttribLocation(pr,0,'point');gl.bindAttribLocation(pr,1,'normal');gl.bindAttribLocation(pr,2,'uv');gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);for(const k of ['motion','pose','extra','action','freeArm','dog','yaw','light','sky','finish','paint','rough'])uniforms[k]=gl.getUniformLocation(pr,k);gl.uniform1i(uniforms.paint,0);gl.uniform1i(uniforms.rough,1);gl.enable(gl.DEPTH_TEST);for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);program=pr;
