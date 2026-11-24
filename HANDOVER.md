@@ -430,11 +430,16 @@ Fix: `run = actor.moving || actor.climb`. Any deliberate locomotion (a walk or a
 climb) holds the aura steady; only a genuinely still hero lets it calm down. The
 breathe and sway still animate every frame, so nothing is frozen.
 
-**Caveat, stated plainly:** the video's aura reads as a *slow* oscillation rather
-than a 2-frame stutter, so this fix may not be the whole of what the player sees.
-It is a real defect and it is shipped, but if the flicker survives it, the next
-question to ask is whether the aura moves relative to **Marcos's body** (a
-snapping/sliding sprite) rather than pulsing in size — those have different fixes.
+**Outcome: this was the flicker.** The player tested the build containing this fix
+plus the countdown prebuild and reports it "works perfectly now". My caveat at the
+time was that the video's aura read as a slow oscillation rather than a 2-frame
+stutter, so I was unsure this was the whole cause -- it was. Why it was hard to see
+in numbers: the blocked rungs land at irregular intervals, so a stall analyser sees
+no fixed frequency, while the eye reads each size/shear jump against the steady
+ladder as a flicker.
+
+If anything like this returns, ask whether the aura moves relative to **Marcos's
+body** (a snapping sprite) rather than pulsing in size -- those have different fixes.
 
 ### Reported result (handset, normal graphics)
 
