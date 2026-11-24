@@ -1,5 +1,40 @@
 # POP ATTACK — development handover
 
+## 2026-11-24 - Gold aura timer is fixed at 4 s and a green refreshes it
+
+Requested rule: the fused gold aura runs on a fixed 4-second clock, and a green
+aura landing on top of it restarts that clock to 4 s.
+
+Implemented in `web/game.js`:
+
+- `const goldSeconds=4;` next to `boostSeconds()`.
+- The restart is applied **before** the duplicate test in `updatePickup`, because a
+  green arriving while green is still running is a *duplicate* pickup -- it pays
+  +500 and the duplicate branch skips the timer entirely. Putting the restart in
+  the `else if(p.kind==='green')` arm would never have fired for a green-on-gold.
+  ```js
+  if(p.kind==='green'&&heroAura()===3)greenLeft=goldSeconds;
+  ```
+- Plain green (green without a shield) still rolls the original random 2-5 s.
+  Shield-only with green expired still starts green at 2-5 s and reforms gold.
+
+Verified with `.arena/qa/goldtime2.mjs`, which establishes each aura state and then
+collects a real crate through `updatePickup()`:
+
+| case | before | after |
+|---|---|---|
+| gold, 1.5 s left | 1.5 | **4.0** |
+| gold, 4.9 s left | 4.9 | **4.0** (deliberately a restart, not a max) |
+| gold, 0.2 s left | 0.2 | **4.0** |
+| green only, 1.5 s left | 1.5 | 1.5 (+500, unchanged) |
+| shield only, green expired | 0 | 5.0 (random 2-5, gold reforms) |
+| 15 chained greens on gold | varied | **always 4.0** |
+| 30 plain greens | - | still rolls 2, 3, 4, 5 |
+
+The green-on-gold pickup still awards +500 and still does not refresh the shield,
+so the only new effect is the timer. Both packages rebuilt; `physics`, `smoke3`,
+`promote`, `ballvis` and `zipcheck` clean.
+
 ## Start here
 
 **Performance: CONFIRMED GOOD on the handset.** The player's verdict on build

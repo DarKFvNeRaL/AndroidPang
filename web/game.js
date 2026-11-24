@@ -147,6 +147,10 @@ function lifeProgress(){const next=lifeMilestones.find(mark=>mark>score);
 }
 function gainLife(){lives=Math.min(maxLives,lives+1);}
 function boostSeconds(){return 2+Math.floor(Math.random()*4);}
+// Fused gold runs on a fixed clock. A green that lands while gold is up restarts
+// it to the same 4 s, so chaining greens can never cut a gold short. Plain green
+// (no shield) keeps the random 2-5 s above.
+const goldSeconds=4;
 // A clock that lands while a slow-motion is already running does not stack and
 // must not be wasted: it re-rolls the remaining countdown, 3 to 5 seconds.
 function clockSeconds(){return 3+Math.floor(Math.random()*3);}
@@ -173,6 +177,10 @@ function updatePickup(dt){
    if(p.y===ground-pickupRadius)p.dy=0;
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>10.5+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
+   // Green arriving on fused gold restarts the gold clock to its fixed 4 s. It is
+   // still a duplicate pickup -- it pays +500 and re-arms nothing else -- so the
+   // restart has to happen here, before the duplicate branch skips the timer.
+   if(p.kind==='green'&&heroAura()===3)greenLeft=goldSeconds;
    const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?false:p.kind==='green'?greenLeft>0:p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
    const full=p.kind==='life'&&lives===maxLives;
    if(duplicate)points(500);
