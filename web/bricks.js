@@ -86,7 +86,7 @@ function useStairs(down=false){
  }
  if(best){if(down&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
    if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
-   player.climb=best;player.falling=false;player.deck=null;player.dy=0;}
+   player.climb={...best,off:0};player.falling=false;player.deck=null;player.dy=0;}
 }
 // Both directions share the same hand-over-lip path. The last rung is
 // below the surface; the leading boot lands slightly inboard of the shaft.
@@ -101,21 +101,43 @@ function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
  if(vertical&&!player.climb)useStairs(vertical>0);
  if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
- if(player.climb){if(!vertical){player.moving=false;if(!held.left.size&&!held.right.size&&!analog.x)return;player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;return;}
-   const {deck,side}=player.climb;player.x=edgeOf(deck,side);const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+ if(player.climb){if(!vertical){player.moving=true;
+     // Holding left/right on the rungs shifts across the ladder instead of
+     // immediately letting go. A deliberate sideways *input* used to drop him
+     // off the climb the instant it was pressed; now he shuffles across the
+     // rung and only falls once he is carried past its edge.
+     const side=held.left.size>0? -1 : held.right.size>0? 1 : Math.sign(analog.x);
+     if(side){const c=player.climb;
+       // The offset lives on the climb state because every branch below
+       // re-snaps x to the rail; a bare x nudge was overwritten each frame.
+       c.off=clamp((c.off||0)+side*46*dt,-ladderHalf*1.5,ladderHalf*1.5);
+       player.x=edgeOf(c.deck,c.side)+c.off;player.moving=true;return;}
+     player.climb=null;player.falling=player.feet<ground;player.dropStart=player.feet;player.dy=0;return;}
+   const {deck,side:rail}=player.climb;const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+   // A held left/right shifts across the rung even mid-climb, so he can line a
+   // foot up with a rung instead of being locked to the rail centre.
+   const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
+   if(shuffle)player.climb.off=clamp((player.climb.off||0)+shuffle*46*dt,-ladderHalf*1.5,ladderHalf*1.5);
+   player.x=edgeOf(deck,rail)+(player.climb.off||0);
    const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
    player.climb.block=glass?.brick;if(glass){player.feet=glass.y;player.moving=false;
      // Shift across the rung to brace under the near corner. The launcher
      // still fires straight up from the hero, even for an edge overlap.
-     const cx=glass.brick.u*W,half=brickWidth(glass.brick)/2;player.x=clamp(player.x,cx-half,cx+half);return;}
+     const cx=glass.brick.u*W,half=brickWidth(glass.brick)/2;player.x=clamp(player.x,cx-half,cx+half);return;
+   }
    const rung=deck.y-brickHalf+transferRise;
    if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
-     player.climb.transfer={down:false,t:0,deckX:player.x-side*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
+     player.climb.transfer={down:false,t:0,deckX:player.x-rail*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
      moveTransfer(player.climb,Math.max(0,remaining));return;}
    if(vertical>0){const next=player.feet+vertical*speed*dt;
      const stop=stairDecks.find(p=>p.u===deck.u&&p.y>deck.y&&player.feet<=p.y-brickHalf&&next>=p.y-brickHalf);
-     if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,side)-side*Math.min(8,coreWidth(stop)/4);player.deck=stop;player.climb=null;return;}}
-   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
+     if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,rail)-rail*Math.min(8,coreWidth(stop)/4)+(player.climb.off||0);player.deck=stop;player.climb=null;return;}}
+   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
+   // The stride phase used to advance while `move` stayed false, so the legs
+   // cycled in place and never reached a rung. Drive the phase from distance
+   // travelled and set `moving`, which is what the shader multiplies the leg
+   // solve by -- so each foot now plants as he works up the ladder.
+   player.phase=(player.phase+8-vertical*12*dt)%8;player.moving=true;
    if(player.feet===deck.y-brickHalf){player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
  if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2)return;
  player.deck=null;if(player.feet>=ground){player.falling=false;player.dy=0;return;}

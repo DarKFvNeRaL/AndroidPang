@@ -3,9 +3,9 @@
 // collision, score, bite or time state. Live WebGL when available, else the
 // baked pose atlas (both at the actor's projected pixel footprint).
 // Plain declarations (not const) so the drawings can be looked up by name.
-var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas;
+var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPaintRect;
 (()=>{
- const heroSize=55,kikaSize=44*.8;
+ const heroSize=55,kikaSize=44*.8;heroSpriteSize=heroSize;
  let yaw=-.66,at=-1,previousStage=-1,shadowDir=1,pace=0;
  const last={};
  function paint(k,o,cell,x,y,size,dir){let g=last[k];if(!g){const tile=document.createElement('canvas');tile.width=tile.height=224;g=last[k]={tile,c:tile.getContext('2d')};}
@@ -29,13 +29,27 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas;
     c.drawImage(im,sx,sy,w,w,0,0,side,side);
    }g.key=source||baked?key:null;
   }
-  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(g.tile,-size/2,-size*.945,size,size);ctx.restore();return true;
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.drawImage(g.tile,-size/2,-size*.945,size,size);ctx.restore();
+  // Publish where the hero actually landed, in the caller's coordinate space.
+  // The cry overlay needs to sit on his eyes, and deriving that from sprite
+  // constants alone broke once the knockout frame applied its own zoom: the
+  // tears ended up floating above his hair.
+  // Publish the paint rect in world units. draw() sets a uniform
+  // canvas.width/W scale on the context, so canvas pixels are world * that
+  // factor -- sampling or overlaying in world space is the only space that
+  // does not depend on the device.
+  if(k==='hero')heroPaintRect={x, y, size, dir};
+  return true;
  }
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   const o=heroSculptPose(turn,phase*Math.PI/4,moving,speedBoots),climbing=!!player.climb&&!clearScene(),transfer=climbing&&player.climb.transfer;
   const now=performance.now(),dt=Math.min(.1,(now-at)/1000);let dir=1,target=face*(moving?-1.14:-.66),row=moving?1:0,frame=sculptBeat(o.phase);
   if(turn>.01){target=face*(-.66-turn*2.36);row=1+Math.max(1,Math.round(turn*4));}
-  if(climbing){target=-Math.PI;o.climb=1;o.pose=0;o.arm='climb';row=transfer?7:6;if(transfer){const t=transfer.down?1-transfer.t:transfer.t;hatchPose(o,t);dir=-player.climb.side;target=o.yaw;frame=Math.round(t*7);}}
+  if(climbing){target=-Math.PI;o.climb=1;o.pose=0;o.arm='climb';row=transfer?7:6;
+   // A climb is a locomotion cycle, not a held pose. Without move=1 the shader
+   // multiplies the whole leg solve by zero, so the boots cycled in place and
+   // never planted. `moving` and a stride phase let each foot catch a rung.
+   o.move=transfer?0:1;o.phase=phase*Math.PI/4;if(transfer){const t=transfer.down?1-transfer.t:transfer.t;hatchPose(o,t);dir=-player.climb.side;target=o.yaw;frame=Math.round(t*7);}}
   else if(player.falling&&!clearScene()){target=face*-.4;o.fall=1;o.arm='fall';row=8;o.phase=player.dy*.022;frame=sculptBeat(o.phase);}
   if(victory<0){target*=1+victory;row=13;}
   if(victory>0||pet){dir=pet?(Math.sign(pet.x-x)||pet.side):face;target=pet?petYaw:.12;o.arm=pet?'pet':'peace';o.amount=pet?clamp((pet.sitTime+.28)/.55,0,1):victory;o.move=0;o.pose=0;

@@ -319,8 +319,11 @@ function step(dt){
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);hitFlash=Math.max(0,hitFlash-dt);
- const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);player.moving=!!n;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
- player.moving=nextX!==player.x;player.phase=(player.phase+Math.abs(nextX-player.x)*8/56)%8;player.x=nextX;moveOnStairs(dt);advanceBodyMotion(dt,n);advanceBomb(dt);updatePickup(dt);
+ const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);// Do not clear the locomotion flag while he is on the rungs: the stride
+ // cycle reads it, and zeroing it here made the climb pose freeze even
+ // though the climb itself was advancing.
+ player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
+ player.moving=(nextX!==player.x)||!!player.climb;player.phase=(player.phase+Math.abs(nextX-player.x)*8/56)%8;player.x=nextX;moveOnStairs(dt);advanceBodyMotion(dt,n);advanceBomb(dt);updatePickup(dt);
  player.kick=Math.max(0,player.kick-8*dt);
  player.shotHold=Math.max(0,player.shotHold-dt);
  player.turn=clamp(player.turn+(player.shotHold>0?10:-8)*dt,0,1);

@@ -74,6 +74,16 @@ const Sculpt = (() => {
  p.xy=rot(rollBody)*(p.xy-vec2(-.025,-.045))+vec2(-.025,-.045); n.xy=rot(rollBody)*n.xy;
  // Shoulder shrug: the arm carrying the weapon lifts slightly on the drive.
  p.y+=trunk*gait*(.004+.006*run)*cos(phase*2.);
+ // Waist. The belt line was effectively rigid: the pelvis turned under a trunk
+ // that turned on its own, with a fixed seam between them. Realising the waist
+ // needs a continuous twist across it, the pelvis leading and the ribcage
+ // catching up out of phase, so the hips and shoulders never lock together.
+ float waistBand=smoothstep(-.30,-.02,point.y)*(1.-upper);
+ float waistTwist=waistBand*gait*(.085+.055*run)*sin(phase-.62);
+ p.xz=rot(waistTwist)*p.xz; n.xz=rot(waistTwist)*n.xz;
+ // The belt also drops and lifts slightly as the stride compresses through it.
+ float waistDip=waistBand*gait*(.006+.005*run)*cos(phase*2.-.35);
+ p.y+=waistDip;
  // Head stays level and looks where he is going, opposing the trunk lean.
  float headKeep=head*(.052+.075*run)*gait;
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
@@ -122,7 +132,17 @@ varying vec2 st;varying vec3 N,P;uniform sampler2D paint,rough;uniform vec3 ligh
  if(dog>.5){
   vec3 h=P-vec3(.028,.336,.3705);float u=dot(h,vec3(.955,0.,-.298)),d=dot(h,vec3(.298,0.,.955));
   float brows=1.-smoothstep(.68,1.42,length(vec3((abs(u)-.060)/.033,(h.y-.028)/.016,(d+.014)/.049)));
-  float tip=smoothstep(.085,.17,P.y)*smoothstep(.26,.34,-P.z);
+  // Only the last stretch of the tail is black. Two things had to change: the
+  // old mask ramped in from y=.085, and the tail actually spans y -0.43..0.32
+  // in bind space, so that ramp started inside the *body* and never reached a
+  // tip. And the source texture is black for most of the tail's length, so
+  // narrowing a mask barely moves the colour -- the root has to be repainted
+  // back to coat tan as well.
+  float tailZone=smoothstep(.245,.320,-P.z);
+  float tailY=smoothstep(.205,.290,P.y);           // 0 at the root, 1 at the tip
+  float tip=tailY*tailZone;
+  float tailRoot=(1.-smoothstep(.205,.290,P.y))*tailZone;
+  base=mix(base,vec3(.72,.47,.26),tailRoot*.95);
   float belly=(1.-smoothstep(-.09,.056,P.y))*(1.-smoothstep(.19,.30,abs(P.z+.023)))*smoothstep(-.27,-.16,P.y);
   float bib=smoothstep(.19,.32,P.z)*smoothstep(-.17,-.014,P.y)*(1.-smoothstep(.12,.195,P.y));
   float grain=dot(base,vec3(.35,.5,.15));base=mix(base,vec3(.97,.95,.89)*(.88+.2*grain),max(bib,belly)*.94);

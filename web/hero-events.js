@@ -96,12 +96,38 @@ function tearSprite(){if(tearArt)return tearArt;
 function drawCrying(){
  const t=cryTime,front=easeOut(Math.min(1,t/.65));
  const sob=t<.6?0:Math.sin((t-.6)*13),x=clamp(player.x,20,W-20);
- ctx.save();ctx.translate(x,player.feet);const zoom=1+front*.8;ctx.scale(zoom,zoom*(1-.034*sob));ctx.translate(-x,-player.feet);
+ // Draw the hero first at his normal size, then work out where his eyes
+ // landed and build the distressed face there. The old code drew the hero
+ // under a 1.8x zoom and then anchored the tears at a fixed offset from his
+ // feet in that zoomed space, which put them above his hair.
+ ctx.save();ctx.translate(x,player.feet);
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
- if(front>.94){ctx.translate(x,player.feet-44.2);ctx.scale(.96/1.12,.96/1.12);ctx.strokeStyle='#542e40';ctx.lineWidth=.78;ctx.lineCap='round';
-   for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*4,-.4);ctx.quadraticCurveTo(side*2,-2,side*.8,-.4);ctx.stroke();
-     for(let i=0;i<4;i++){const q=(t*1.3+i/4)%1;const w=2.1+q*1.6,h=w*(1.12+q*.35);ctx.save();ctx.translate(side*(3+q*8),.6-4*Math.sin(Math.PI*q)+q*q*13);ctx.rotate(side*(.9-q*1.3));ctx.drawImage(tearSprite(),-w/2,-h/2,w,h);ctx.restore();}}
-   ctx.fillStyle='#5f2c40';ctx.beginPath();ctx.ellipse(0,3,1.65,1.1+.65*sob,0,0,Math.PI*2);ctx.fill();}
+ const r=window.heroPaintRect;
+ ctx.restore();
+ if(front<=.94||!r)return;
+ // Eye line from the renderer's own paint rect: the sprite is drawn from
+ // -size*.945 with height `size`, and the eyes sit 24.5% down from its top.
+ // Measured off the actual weeping atlas cell (row 13, frame 0): the iris row
+ // sits 35.5% of the way down the sprite and the eyes straddle its centre by
+ // 2.7%. Those two numbers are what put the tears on his face instead of his
+ // hair -- the earlier 31.8% had them starting above the hairline.
+ const eyeY=r.y-r.size*.945+r.size*.355;
+ const eyeOff=r.size*.027;      // eye separation, sprite-relative
+ ctx.save();ctx.translate(r.x,eyeY);ctx.scale(r.dir,1);
+ ctx.strokeStyle='#542e40';ctx.lineWidth=Math.max(.55,r.size*.011);ctx.lineCap='round';
+ for(const side of [-1,1]){
+   const ex=side*eyeOff;
+   ctx.beginPath();ctx.moveTo(ex,0);ctx.quadraticCurveTo(ex,1.1,ex*.72,.4);ctx.stroke();
+   for(let i=0;i<4;i++){
+     const q=(t*1.3+i/4)%1;
+     const w=r.size*.030*(1+q*.60),h=w*(1.12+q*.35);
+     ctx.save();ctx.translate(ex+side*q*r.size*.050,1.2+q*q*r.size*.155);ctx.rotate(side*(.9-q*1.3));
+     ctx.drawImage(tearSprite(),-w/2,-h/2,w,h);ctx.restore();
+   }
+ }
+ // Mouth sits below the eye line; the sob opens it vertically.
+ ctx.fillStyle='#5f2c40';ctx.beginPath();
+ ctx.ellipse(0,r.size*.045,r.size*.022,r.size*.015+.009*r.size*sob,0,0,Math.PI*2);ctx.fill();
  ctx.restore();
 }
 // A fresh run visits the Earth briefing before the regular stage countdown.

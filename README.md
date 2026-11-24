@@ -12,7 +12,7 @@ What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEA
 the recomposed title screen. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
 Android 7.0+), *not* with any release key. Android will refuse to update an existing install signed by a
 different key, so back up or accept losing the saved best score — uninstall first if it complains.
-SHA-256 `12a7135a421a9db1659caa3aaf4396a5edb491cafb70a432cb3f1853f9c5dc24`.
+SHA-256 `593dff8c977b8712c43a53729d5f313d2a1a63208b3497e220a1dff0f9cbb7d9`.
 
 **Android A/B builds:** [mainbuild.apk](mainbuild.apk) is a byte-for-byte backup of the last Harbor APK (pre-sculpt). [testbuild.apk](testbuild.apk) is the last *signed* sculpt build. Both have the same package ID and test signer; install one at a time. Reinstall `mainbuild.apk` over the test to go back without clearing game data.
 
