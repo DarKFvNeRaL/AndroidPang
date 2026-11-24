@@ -171,10 +171,13 @@ const Sculpt = (() => {
  // The belt also drops and lifts slightly as the stride compresses through it.
  float waistDip=waistBand*gait*(.006+.005*run)*cos(phase*2.-.35);
  p.y+=waistDip;
- // Head up, eyes forward. The lean above already tips the head forward with the
- // body; this cancels exactly that much and stops there. The old coefficient was
- // larger than the lean, so it over-rotated and he ended up looking at the quay.
- float headKeep=head*leanRun*upper;
+ // Head up, eyes forward. Three things tip the head while he runs: the forward
+ // lean, the twice-per-stride chest pitch and the roll onto the stance leg.
+ // Cancelling only the lean left the chest pitch -- re-added every frame -- to
+ // drop his chin on the down beat, so he read as looking at the quay. Cancel
+ // all three inside the neck band: the head keeps its own attitude while the
+ // torso, shoulders and arms keep the pose they already had.
+ float headKeep=head*upper*(leanRun+chestPitch+rollBody*.9)*2.2;
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
