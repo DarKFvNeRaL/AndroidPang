@@ -2,6 +2,11 @@
 
 ## Start here
 
+**Performance: DONE.** The player confirmed the `9d91240` build runs at a stable 60 FPS on the
+handset. Per-frame CPU is 0.1-0.4 ms, so a future FPS complaint is a GPU/thermal question, not
+game logic -- measure with `.arena/qa/budget.mjs` before touching anything. See
+"60 FPS confirmed on device" below for the full budget and the reverts that were rejected.
+
 Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` preserves the original package ID/resources and updates the launcher label and packages the local web assets with `android/menu-audio.dex`. The wrapper enables menu music autoplay and handles the local confirmed quit action.
 
 **What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. Use the original immediate floor rebound; current radii are 4.6704375/9.340875/18.68175/37.3635 (10% below the previous build). Each split inherits horizontal stride and compounds a 0.97 trajectory-time multiplier. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage motif families and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, with exactly one tethered arrow per fresh press; the arrow pickup allows two independent active arrows. Random drops also include a visible one-hit aura shield with one second of grace on break. Every boost has a five-second grounded lifetime. Hero base speed is 123.2 world units/s; speed boots cap it at 154 until an unshielded life loss, stage end or overtime. Each stage advances the harbor clock, from morning to a moonlit finale. Every stage starts with at least one largest ball. Clears show a front-facing peace sign when solo or petting when Kika is present, and ignore play controls for five wall-clock seconds, including time in Pause, before offering tap-to-advance. Each stage begins with a three-second countdown, reducible to one remaining second. Ask for feedback on dodge clearance and character readability before further tuning.
@@ -165,7 +170,15 @@ the 3D hero, not a browser-only regression -- it is equally present in the
 build from before this pass.
 
 
-## 2026-11-24 · FPS investigation: what the CPU actually costs, and two ball bugs
+## 2026-11-24 · 60 FPS confirmed on device; FPS investigation and two ball bugs
+
+**Status: closed. The player reports the build from `9d91240` runs at a stable,
+perfect 60 FPS.** That is the first handset confirmation of the 60 FPS target,
+and it is the number to roll back to if anything later regresses. The one-line
+reason the build is fast is not a single trick: the per-frame CPU cost is
+genuinely tiny (0.1-0.4 ms), so the remaining budget belongs to the GPU, and the
+two defects fixed here removed a per-frame stall rather than a per-frame cost.
+Nothing in this pass traded art, effects or gameplay for speed.
 
 A full optimisation pass was attempted. The honest outcome is that **no CPU
 optimisation was justified** — the per-frame cost measured in the low
@@ -208,6 +221,73 @@ they are an upper bound, not a frame time. The live WebGL sculpt surface *is*
 composited by Chrome every frame, and that is the plausible remaining cost on a
 weak GPU — the mitigation is already shipped as the Low-graphics path
 (`#recovery` URL fragment or Options → Low graphics), which is 5-8x cheaper.
+
+### Verified result (handset, normal graphics)
+
+- Stable 60 FPS in play on the player's device, reported after installing the
+  `9d91240` build. No dips reported in normal play.
+- This matches the CPU budget above: at 0.1-0.4 ms of JS per frame there is no
+  CPU-side reason to miss vsync, so any future report of a dip is a GPU/compositor
+  or thermal question, not game logic. **Do not start a future FPS round by
+  optimising `step()` or `draw()` again** -- measure first with
+  `.arena/qa/budget.mjs`; the numbers should still be under half a millisecond.
+- If a dip ever reappears, the order to investigate is: (1) `lowGraphics` on to
+  confirm the sculpt composite is the cause, (2) thermal throttling on the
+  handset, (3) a new per-frame allocation or lazy load, found with
+  `.arena/qa/allocprof.mjs` (steady state is 88-310 bytes/frame).
+
+### QA harnesses added this round (`.arena/qa/`, git-ignored -- recreate if absent)
+
+`.arena/` is in `.gitignore`, so a fresh checkout will **not** contain these. The
+method is what matters; each is ~30 lines of playwright-core and is rebuildable
+from the description below. Run them with
+`LD_LIBRARY_PATH=/tmp/al2023x/lib:/tmp/al2023x node .arena/qa/<name>.mjs`
+against `python3 -m http.server 8000 --directory web`, after clicking
+`#action` and waiting past the countdown.
+
+- **`budget.mjs`** -- the one to trust. For each scene (`stage 1/1 ball`,
+  `stage 10/11 balls`, `32 balls`, `32 balls + lowGraphics`): call `loadStage()`
+  then `setMode('playing')`, push extra balls with
+  `newBall(x,y,k,1,0,0,1)` and zero `dx`/`dy`, warm up 20 frames, then time
+  `step(1/60)` and `draw()` separately over ~150 iterations and report the
+  **median**. Ignore `performance.now()` outliers; the median is the signal.
+- **`allocprof.mjs`** -- `HeapProfiler.startSampling` at `samplingInterval:256`,
+  run 250 `step()+draw()` calls, sum `selfSize` over the profile tree, divide by
+  250. Reports 88-310 bytes/frame in steady state. Do **not** use
+  `performance.memory` heap deltas for this: GC timing made the same build read
+  1.2 KB and 9.2 KB on consecutive runs.
+- **`drawdeep.mjs`** -- wraps each named draw phase (`drawBall`, `drawBricks`,
+  `drawHeroEvent`, ...) with a timer, then reports ms/frame per phase. Use it to
+  find a *new* hotspot; note that wrapping a function inflates its own cost, so
+  use it to rank, not to measure absolute values.
+- **`herocost3.mjs`** -- draws 120 frames with the hero live, with
+  `drawHeroEvent` stubbed out, and with the pose frozen, in one process.
+  Confirms the hero costs 0.4-0.6 ms.
+- **`ballvis.mjs`** -- empties `ballTiles` / resets `tileStage`, draws one large
+  ball, and counts scarlet pixels around it in `getImageData`. Guards the
+  "shadow but no ball" defect: expect several thousand sphere pixels and no
+  orphan shadow.
+- **`promote.mjs`** -- plays through the real countdown, then asserts every
+  colour/tier in `ballTile(c,t)` exists and that `ballArt === ballLit` only once
+  `ballReady` is true.
+- **`ladderpix.mjs`** -- renders `ladderMaterial(200,1)` on stages 0, 3 and 9 and
+  hashes the tile; used to prove a refactor left the brick art pixel-identical.
+- **`bench60.mjs` / `finalbench.mjs`** -- rAF percentile harnesses. **Only
+  meaningful on a quiet host.** These are what produced the 60/36/60/18 noise
+  documented above; do not trust their averages in this sandbox.
+
+### Ship checklist for this branch
+
+1. `python3 tools/standalone.py` -> regenerates `Pop-Panic.html` **and**
+   `Pop-Panic-browser.zip`.
+2. `python3 tools/package.py` -> `build/Pop-Panic-unsigned.apk`; copy to the repo
+   root, then `python3 tools/sign_apkv2.py --key /tmp/tkey/test.key --cert
+   /tmp/tkey/test.crt Pop-Panic-unsigned.apk Pop-Panic-test.apk` and verify with
+   `--verify`.
+3. Check `.arena/qa/zipcheck.mjs` (runs from `file://`) and `.arena/qa/apktest.mjs`
+   (imports the APK's own assets), plus `physics.mjs` and `smoke3.mjs`.
+4. Record new sizes/SHA-256 in the README build block and add a dated HANDOVER
+   entry. Both artifacts are force-pushed to the `title-build-2026-11-24` tag.
 
 ### Tried and rejected (all measured, all reverted)
 

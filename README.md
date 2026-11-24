@@ -9,7 +9,7 @@ What is in this build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEA
 
 **Newest installable test build:** [**Pop-Panic-test.apk**](https://github.com/DarKFvNeRaL/AndroidPang/raw/title-build-2026-11-24/Pop-Panic-test.apk)
 (also committed on this branch as [`Pop-Panic-test.apk`](Pop-Panic-test.apk)) — current `web/`, including
-the authored stage layouts, a level-headed running lean on Marcos, Kika's seated pose with folded hind legs and her 16-cell run, and game-over tears that start at his eyes. Neither Marcos nor Kika grows during the clear salute or the game-over cry. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
+the authored stage layouts, a level-headed running lean on Marcos, Kika's seated pose with folded hind legs and her 16-cell run, and game-over tears that start at his eyes. Neither Marcos nor Kika grows during the clear salute or the game-over cry. This build runs at a stable 60 FPS on the handset. Signed with a **local test key** (APK Signature Scheme v2, so it installs on
 Android 7.0+), *not* with any release key. Android will refuse to update an existing install signed by a
 different key, so back up or accept losing the saved best score — uninstall first if it complains.
 SHA-256 `ef1603479b07c9e8fb2ef6de559e09fc1891071fcc123fb41e8b91614aebcf49`.
