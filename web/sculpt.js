@@ -191,7 +191,7 @@ const Sculpt = (() => {
  // The head band shares the forward lean's axes, where a POSITIVE angle tips
  // the top of the body the way he faces -- so lifting the chin means a
  // negative head angle. That sign is why two earlier attempts made it worse.
- float headKeep=-head*headBase*(.35+(leanRun+chestPitch+rollBody*.9)*gait+.075*gait);
+ float headKeep=0.; // ANIM-FREEZE: my head offsets are off; judge the raw model
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);

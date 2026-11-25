@@ -34,7 +34,7 @@ to keep into `C:\Users\fvner\Documents\PopAttack`.
 The signed APK needs the same signing key as the installed app to update in place;
 a different key means uninstalling first, which clears the saved best score. Last
 shipped build: SHA-256
-`a32364e7c5bf725a75bcf3b2bf1ce0e6aa0b75a369d2f96fe7eaa8d1e2067142` (44,666,610 bytes).
+`c355f1728cfb92b51a234bdacc334f916ea91df1bcb2ac96f8fc0954a06dec94` (43,748,646 bytes).
 
 What is in that build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md);
 the sculpt-only renderer it ships is described below.
