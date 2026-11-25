@@ -184,7 +184,7 @@ const Sculpt = (() => {
  // The small positive bias tips the face a touch back, so running reads as
  // eyes forward rather than a level stare at the horizon. It rides on the gait weight,
  // so standing still -- idle, a shot, a held pose -- is left exactly as it was.
- float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)+.16*gait);
+ float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)+.30*gait);
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);

@@ -61,10 +61,12 @@ function drawShieldLayer(actor,front,aura,opacity){
  // follow him instead of sitting inside his silhouette.
  const u=(typeof heroSpriteSize==='number'?heroSpriteSize:55)/55;
  const h=(54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn)*u;
- const w=(34+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2)*u;
+ // Wider than he is. At 34 the shield was narrower than his 64-unit sprite, so
+ // his shoulders and arms broke through the flame edge while he ran. 47 clears
+ // the sprite's own half-width with room for the running pose.
+ const w=(47+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2)*u;
  ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
  ctx.globalAlpha=opacity;if(!front&&aura!==3)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
- ctx.transform(1,0,actor.face*run*(.075+.035*wave),1,0,0);
  if(aura===3){
    // Same swaying, boot-anchored volume as the blue shield. Each frame has
    // its own rising gold flame behind the hero and branched blue plasma in front.
