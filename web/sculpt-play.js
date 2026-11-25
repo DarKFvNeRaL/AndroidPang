@@ -96,90 +96,67 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   return {w,h,half};
  }
 
- // One drawing, animated by transform. `feet` is his sole line.
+ // Two clips.
  //
- // Turn state: `side` eases 0 (facing the screen) -> 1 (side on) when he starts
- // moving and back when he stops, so the change is a weight shift rather than a
- // flip. He is not drawn in a second, side-on drawing -- that art does not
- // exist -- so the turn is read through squash, a forward lean and the stride
- // below. Increasing `side` also narrows him slightly, which is what sells a
- // body rotating away from camera more than anything else at this size.
- let side=0, breathPhase=0, lastTick=-1, bob=0;
+ //   run   a real 12-cell sprite atlas (web/assets/hero-run.webp): six distinct
+ //         run poses, each drawn twice so the leading leg alternates. The legs
+ //         actually extend, pass and lift -- this is drawn animation, not a
+ //         shear on a standing figure. It was built from generated side-view
+ //         reference art by tools/build_hero_run.py.
+ //   idle  the standing drawing, breathing.
+ //
+ // Both are anchored on the soles, so his boots stay on the quay in every frame.
+ let breathPhase=0, lastTick=-1;
+ const RUN_CELLS=12;
 
- function drawClip(clip,frame,x,feet,dir,phase){
-  const im=artImg('hero-stand');if(!im||!im.naturalWidth)return false;
+ function drawRun(im,x,feet,phase,dir){
+  // Atlas layout: 12 square cells in one row. Cells 0-5 are the six run poses
+  // facing RIGHT; cells 6-11 are the same six mirrored to face LEFT. So the
+  // facing is chosen by a +6 offset, not by flipping at draw time -- flipping at
+  // draw time would mirror the shading and the satchel onto the wrong hip.
+  const ch=im.naturalHeight, cw=ch;
+  const pose=Math.floor(((phase/8)*6)%6+6)%6;       // 0..5, one stride
+  const idx=pose+(dir<0?6:0);
   const drawn=heroSize*(heroGrow||1);
-
-  // ---- clocks. Both are dt-free on purpose: the game already owns them.
-  // `phase` is distance-driven so the stride stops when he stops and never
-  // drifts out of step with his actual speed.
-  const moving=!!player.moving;
-  if(moving){side=Math.min(1,side+.16);}else{side=Math.max(0,side-.16);}
-  // tick advances once per simulated frame; derive a stable breathing clock
-  // from it rather than accumulating our own, so pausing pauses the breath.
-  if(tick!==lastTick){lastTick=tick;breathPhase=(breathPhase+.055)%(Math.PI*2);}
-
-  const run=Math.sin(phase*Math.PI/4);          // stride, -1..1, 8 steps
-  const runAbs=Math.abs(run);
-  const breath=.5-.5*Math.cos(breathPhase);     // 0..1, eased in and out
-
-  // ---- vertical: breathing while standing, a two-per-stride bob while running.
-  // The bob is a squat, not a jump: he dips as the foot plants. Amplitudes are
-  // deliberately large enough to see -- at 56px a sub-pixel bob is invisible and
-  // an invisible change is not a feature.
-  const idleRise=breath*1.6;                    // chest lifts ~1.6 units
-  bob = moving ? (runAbs*4.8-2.4) : 0;
-
-  // ---- scale, anchored on the soles so growing him never moves his boots.
-  // Breathing swells the chest; running compresses him at the plant and narrows
-  // him side-on.
-  const sx=(1+(moving?0:breath*.024))*(1-side*.20);
-  const sy=1+idleRise/heroSize-(moving?runAbs*.030:0);
-
-  // ---- shear. Running leans him into the direction of travel and the shoulders
-  // counter-rotate against the hips. Bounded: past about .18 he reads as falling
-  // over rather than running.
-  //
-  // SIGN MATTERS. The sprite is drawn from y=-h (head) up to y=0 (soles), and the
-  // canvas shear puts x' = a*x + c*y, so the head lands at c*-h. A POSITIVE c
-  // therefore tips the head BACKWARDS. Forward lean needs c negative. This was
-  // written the wrong way round first and he leaned away from his run.
-  const lean=-(side*.19+run*.075);
-  const shoulder=run*.075*side;
-
+  const scale=drawn/ch;
+  const w=Math.round(cw*scale), h=Math.round(ch*scale);
+  const half=Math.max(1,Math.round(w/2));
   const wasSmooth=ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled=false;
-  const feetY=feet+bob+idleRise*.4;             // soles stay put; body rises
-  coreShadow(im,x,feetY,dir,drawn*im.naturalWidth/im.naturalHeight,drawn);
-  const g=blit(im,x,feetY,dir,sx,sy,lean+shoulder,0);
-
-  // Limb swing. Two faint passes of the same sprite, clipped to the lower and
-  // upper halves and sheared opposite ways, so the arms and legs visibly move
-  // against the body without inventing art that does not exist. The legs shear
-  // about the feet and the arms about the shoulders, which is the whole trick.
-  if(moving&&side>.35){
-   const clipHalf=(fromY,toY,extra,alpha)=>{
-     ctx.save();
-     ctx.beginPath();
-     ctx.rect(x-g.w*1.2,feetY-drawn*toY,g.w*2.4,drawn*(toY-fromY));
-     ctx.clip();
-     ctx.globalAlpha=alpha;
-     ctx.imageSmoothingEnabled=false;
-     blit(im,x,feetY,dir,sx, sy*(1+extra*.04), extra,0);
-     ctx.restore();
-   };
-   // legs, below the hip: swing with the stride
-   clipHalf(0,.52,-.11*run*side,.34*side);
-   // arms, chest to shoulder: swing against the legs
-   clipHalf(.42,.92,.085*run*side,.26*side);
-  }
-
+  ctx.save();
+  ctx.translate(Math.round(x),Math.round(feet));
+  ctx.drawImage(im,idx*cw,0,cw,ch,-half,-h,w,h);
+  ctx.restore();
   ctx.imageSmoothingEnabled=wasSmooth;
-  shadowDir=dir;
-  heroPaintRect={x,y:feet,size:drawn,dir,w:g.w,h:drawn,left:x-g.w/2,top:feet-drawn};
-  // His eye, as a fraction of the sprite. Measured off the new drawing; the
-  // game-over tears hang off this point.
-  heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y-Math.max(0,-bob-idleRise*.35)/drawn};
+  heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
+  return {w,h};
+ }
+
+ function drawIdle(im,x,feet,phase){
+  const drawn=heroSize*(heroGrow||1);
+  if(tick!==lastTick){lastTick=tick;breathPhase=(breathPhase+.055)%(Math.PI*2);}
+  const breath=.5-.5*Math.cos(breathPhase);
+  const rise=breath*1.6;
+  const sx=1+breath*.024, sy=1+rise/heroSize;
+  const wasSmooth=ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled=false;
+  coreShadow(im,x,feet+rise*.4,1,drawn*im.naturalWidth/im.naturalHeight,drawn);
+  const g=blit(im,x,feet+rise*.4,1,sx,sy,0,0);
+  ctx.imageSmoothingEnabled=wasSmooth;
+  heroPaintRect={x,y:feet,size:drawn,dir:1,w:g.w,h:drawn,left:x-g.w/2,top:feet-drawn};
+  return {w:g.w};
+ }
+
+ function drawClip(clip,frame,x,feet,dir,phase){
+  const im=artImg(clip);if(!im||!im.naturalWidth)return false;
+  if(clip==='run'){
+    drawRun(im,x,feet,phase,dir);
+    heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
+    return true;
+  }
+  coreShadow(im,x,feet,1,heroSize,heroSize);
+  drawIdle(im,x,feet,phase);
+  heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
   return true;
  }
  measureHeroEyes=function(){return heroEyes;};
@@ -188,9 +165,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // the run and the breathing are transforms on it. Shooting has no pose of its
  // own, so there is no shoot priority to apply.
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
+  // Real run art while moving, the breathing standing drawing when still.
   const dir=face>=0?1:-1;
-  // Face him the way he is moving so he is not moonwalking.
-  drawClip('stand',0,x,player.feet,dir,phase||0);
+  if(moving) drawClip('run',0,x,player.feet,dir,phase||0);
+  else drawClip('stand',0,x,player.feet,dir,phase||0);
  };
  drawPlayerShadow=function(){let h=Math.max(0,ground-player.feet),f=shadowFraction(h),s=groundSlope(player.x),zoom=celebrationScale();drawGroundShade(player.x,h,(10+9*f)*zoom,2.7+2*f,.58*(1-f)**2);
  };
