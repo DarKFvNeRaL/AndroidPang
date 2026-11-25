@@ -148,6 +148,26 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  }
 
  function drawClip(clip,frame,x,feet,dir,phase){
+  // The low-poly GLB is rendered into an offscreen WebGL tile and drawn through
+  // the same transform the sprite used. Low graphics / no WebGL keeps the newly
+  // drawn run cycle and breathing sprite as the fallback.
+  const model=(typeof Marcos3D!=='undefined'&&Marcos3D.available()&&
+               !(typeof lowGraphics!=='undefined'&&lowGraphics))?Marcos3D.image():null;
+  if(model){
+   const drawn=heroSize*(heroGrow||1);
+   const w=drawn*(model.width/model.height),h=drawn;
+   const wasSmooth=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+   Marcos3D.render();
+   ctx.save();
+   ctx.translate(Math.round(x),Math.round(feet));ctx.scale(dir,1);
+   const half=Math.max(1,Math.round(w/2));
+   ctx.drawImage(model,0,0,model.width,model.height,-half,-Math.round(h),Math.round(w),Math.round(h));
+   ctx.restore();ctx.imageSmoothingEnabled=wasSmooth;
+   shadowDir=dir;
+   heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
+   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
+   return true;
+  }
   const im=artImg(clip);if(!im||!im.naturalWidth)return false;
   if(clip==='run'){
     drawRun(im,x,feet,phase,dir);
