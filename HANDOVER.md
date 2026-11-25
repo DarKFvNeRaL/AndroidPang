@@ -1,5 +1,91 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - The white outline, and motion from one still
+
+Request: "there's still some sort of white outline or shader", then a running
+motion when he turns side-on and turns back, and a breathing animation while
+standing.
+
+### The outline had two causes, both mine
+
+1. **`rimLight()` in `web/sculpt-play.js`.** It blitted a near-white silhouette
+   (`rgb(255,238,205)`) offset one way and a dark one offset the other, both under
+   the sprite. Both silhouettes are the *whole figure*, so together they ringed him
+   completely in pale light. **A rim light cannot be produced by offsetting a full
+   silhouette** -- it has to be masked to the side facing away from the key. Replaced
+   by `coreShadow()`: one translucent dark silhouette, offset toward the shadow side,
+   then clipped to the sprite's own alpha with `destination-in`. Because it is
+   clipped, it *cannot* draw outside him. Measured on the real sprite: **0 pixels
+   outside the silhouette altered**, 5212 body pixels shaded.
+2. **The sprite itself.** `key_out_white()` is binary -- a pixel is kept or dropped --
+   but the source art is antialiased, so every edge kept a part-opaque pixel blended
+   toward the white studio background. At game size those scattered into specks and a
+   dusty fringe. New `clean_edges()` snaps alpha hard (cut 110) then drops pale pixels
+   (min channel >185, low chroma) within two pixels of transparency. The check was
+   safe because his palette is red, navy, brown, grey and yellow trim -- none of it
+   near-white. **Pale edge pixels 48 -> 6**, face, launcher and strap detail intact.
+   (Killing pale pixels with a looser tolerance reached 2 but started eating detail,
+   so 6 was taken.)
+
+### A third bug found on the way: the sprite was being rescaled every frame
+
+`build_hero_sprite.py` emitted art **144 tall** while the game draws at `heroSize=56`,
+so every frame was a **non-integer 0.39 nearest-neighbour squash** at runtime -- which
+is itself a speck-scatterer. `DRAWN_HEIGHT` is now **56** and the art is emitted at
+**28x56**, making the blit 1:1. `DRAWN_HEIGHT` and `heroSize` must be changed together.
+
+The builder's default source was also wrong: it fell back to the *painted* model
+(`/tmp/arena-coding-uploads/marcos_model_transparent_fixed.png`), a different
+character, silently. The default is now `art/marco-model-pixel.png`.
+
+### Motion, with no new art
+
+Everything is a canvas transform on the single still, pivoted on the soles so the
+boots never leave the ground or slide:
+
+- **idle** -- breathing clock derived from the global `tick`, so pausing pauses the
+  breath. Chest rise **1.6 units**, 1-2% vertical swell. Verified: 160 frames all
+  distinct, `sy` 1.0000-1.0286, translate-y 400.0-401.0.
+- **run** -- `side` eases 0 -> 1 over ~6 frames when `player.moving` goes true and back
+  when it stops, so he turns side-on to run and squares up when he stops. While
+  running: hip bob (4.8 units, two per stride), forward lean, shoulder
+  counter-rotation against the hips, a 20% sideways squash, and two faint passes of
+  the same sprite clipped to the lower and upper halves and sheared opposite ways to
+  read as arm and leg swing. Driven by the existing distance-based `player.phase`, so
+  the stride stops when he stops and never skates.
+- Amplitudes were chosen from a rendered comparison sheet, not guessed: the first set
+  (lean .12, squash .09, bob 3.4) was visible but too polite to read as a run, so it
+  went to **lean .19, squash .20, bob 4.8**.
+
+### Bugs caught before shipping
+
+- **`phase` was not in `drawClip`'s scope.** `drawPlayer` passes it; the inner
+  function referenced a bare `phase`, which is a ReferenceError -- it threw on every
+  frame and would have drawn **nothing**. Found by a headless canvas harness, not by
+  reading the code.
+- **The shear sign was inverted.** The sprite draws from y=-h (head) to y=0 (soles),
+  and canvas `transform(a,b,c,d,e,f)` gives `x' = a*x + c*y`, so the head lands at
+  `c*-h`. A **positive** c tips the head *backwards*. He was leaning away from his
+  run. Forward lean needs **negative** c.
+
+Harness result: 400 frames driven through idle -> run -> stop, **1279 drawImage
+calls, 0 non-finite transform values**.
+
+### Artifacts
+
+APK `39,970,309 B` sha256
+`e101ab44bd17c26081291ae1d96f1495d7fae82c293707abe773ee7957285b00`, commit `775b458`,
+pushed to `arena/ae4936c0-androidpang`. v2 signature verified. Confirmed the built
+`assets/sculpt-play.js` inside the APK contains the new code and contains no
+`255,238,205` halo colour.
+
+### Still open
+
+- Motion is transform-only. There is no second drawing: no true walk cycle, no aim
+  or shoot pose, no climb or hatch pose.
+- Nothing has been seen running on a real device from here. The frames were rendered
+  offline with PIL for comparison; there is no browser in this sandbox.
+
 ## 2026-11-25 - Marco rebuilt as pixel art, HD, then sized to the aura
 
 Request: the white box around the hero, an upscale to "full HD", shaders /

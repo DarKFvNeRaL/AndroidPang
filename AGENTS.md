@@ -7,8 +7,16 @@ deliberate design decisions, and the things that look broken but are not.
 
 ## Things that will waste your time if you skip them
 
-- **The hero is one still image.** `web/assets/hero-stand.webp`, drawn for every
-  state. There is no animation to tweak. Do not claim otherwise.
+- **The hero is one still image.** `web/assets/hero-stand.webp`, 28x56. Idle and run
+  are *transforms* of it (breathing, side-on turn, bob, lean, limb swing). There is no
+  second drawing, no walk cycle and no shoot pose. Do not claim otherwise.
+- **`DRAWN_HEIGHT` (builder) and `heroSize` (renderer) must be equal.** 56 both. A
+  mismatch rescales the sprite at runtime with nearest-neighbour and scatters its edge
+  pixels into a white-looking fringe.
+- **Never blit a bright silhouette offset from the sprite to fake a rim light.** That
+  is exactly what shipped the white outline twice: a whole-figure silhouette rings him
+  in light instead of lighting one side. Shade must be clipped to the sprite's own
+  alpha (`coreShadow()` is the working example).
 - **`web/hero3d.js` is not loaded** by `index.html`. Neither is `web/sculpt.js`.
   Several HANDOVER entries below describe a WebGL sculpt renderer that is not on
   screen in this build. Editing those files changes nothing.

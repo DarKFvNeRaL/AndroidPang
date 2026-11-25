@@ -8,11 +8,22 @@ Branch: `arena/ae4936c0-androidpang`.
 `web/kika-dog.js`); her code, art and hooks are all intact and she comes back by
 flipping that one switch.
 
-**He is one still image, and one pose.** `web/assets/hero-stand.webp` — 72×144, RGBA,
-transparent — is drawn for idle, walking, running, shooting, everything. There is no
-walk cycle, no run cycle, no aim or shoot pose, no hatched or climbing pose. If you
-ask for animation, that art has to be drawn first: nothing in the pipeline can
-interpolate it.
+**He is one still image, with procedural motion on top.** `web/assets/hero-stand.webp`
+— 28×56, RGBA, transparent — is the only hero art. Idle and run are both transforms
+of that one drawing: a breathing swell while standing, and a side-on turn, hip bob,
+forward lean, shoulder counter-rotation and clipped arm/leg swings while moving. If
+he ever needs a real walk cycle, an aim pose or a shoot pose, that art has to be drawn
+first; nothing here can interpolate a different silhouette.
+
+**The sprite is 28×56 and `heroSize` is 56, so the blit is 1:1.** Those two must stay
+in agreement. The builder used to emit 144-tall art that the game drew at 56, which
+made every frame a non-integer 0.39 nearest-neighbour squash that scattered the edge
+pixels into specks. If you change `heroSize`, re-run the builder.
+
+**Nothing may draw outside his alpha.** `coreShadow()` clips its shade to the sprite's
+own footprint, so it cannot halo him. That rule exists because an offset *bright*
+silhouette is what produced the white outline he reported twice; see the 2026-11-25
+entry in `HANDOVER.md` before adding any glow, rim or outline.
 
 **Lighting is baked 2D, not shader work.** `rimLight()` in `sculpt-play.js` blits two
 cached tinted silhouettes (warm sun side, cool shadow side) under the sprite. It runs
@@ -30,7 +41,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Marco has no animation | Open. One still drawing for every state. Needs hand-drawn clips in one consistent style. |
+| Marco has no drawn animation | Partly addressed. He now runs and breathes as **transforms of the one still**: side-on turn, bob, lean, limb swing, breathing. There is still no second drawing -- no true walk cycle, no aim or shoot pose. A real cycle needs hand-drawn clips. |
 | Shaders / reflections / ray tracing requested | **Refused, with reasoning.** No 3D geometry exists in a 2D canvas game. Real 3D hero is the only honest route; offer stands as a separate project. |
 | Frame rate on a physical phone | Never measured from this sandbox. No GPU here — see *Checking frame pacing*. |
 | Visual checks | No browser in the build sandbox, so sprite/size changes ship on measurement and code inspection, not on a screenshot. State this rather than implying a sight-check. |
@@ -43,7 +54,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build. **Committed on `arena/ae4936c0-androidpang`** — 39,986,837 B, sha256 `ee696a5df495535a6ca2c8649e864204cfab71148531793368e9552cc146bbbd`. |
+| `PopAttack-test.apk` | Signed test build. **Committed on `arena/ae4936c0-androidpang`** — 39,970,309 B, sha256 `e101ab44bd17c26081291ae1d96f1495d7fae82c293707abe773ee7957285b00`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
