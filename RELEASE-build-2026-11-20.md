@@ -1,5 +1,12 @@
 # POP ATTACK — build 2026-11-20
 
+> **Historical. Superseded.** This describes the 2026-11-20 sculpt-renderer build and
+> the deleted `Pop-Panic-unsigned.apk` / `Pop-Panic-browser.zip` pair. The current
+> build is `PopAttack-test.apk` at commit `249f73f` — see "Current state" and
+> "Current build" in [`README.md`](README.md), and the 2026-11-25 entry at the top of
+> [`HANDOVER.md`](HANDOVER.md). The sculpt renderer described below is **no longer
+> loaded by the game**; the hero is a 2D pixel-art sprite.
+
 Sculpt-only renderer, dead code and assets removed, mid-play hitch work. Source commit [`150d2f8`](https://github.com/DarKFvNeRaL/AndroidPang/commit/150d2f8) on `arena/ae4936c0-androidpang`.
 
 ## Downloads

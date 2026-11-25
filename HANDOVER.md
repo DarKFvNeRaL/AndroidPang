@@ -1,5 +1,83 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Marco rebuilt as pixel art, HD, then sized to the aura
+
+Request: the white box around the hero, an upscale to "full HD", shaders /
+reflections / ray tracing, then "the model is huge, make sure it fits inside the
+aura".
+
+**Scope was the hero only. No game code was restructured**, sounds and rules are
+untouched, Kika's files are intact and `temporaryRule1` is still `true`.
+
+### The white box
+
+`tools/build_hero_sprite.py` flattened the sprite onto a grey key colour and saved
+RGB, so the sprite drew as an opaque rectangle over the sky. Now it saves RGBA with
+`exact=True` (no `flatten()`), verified: mode RGBA, corner alpha 0, `alpha min 0`.
+
+### The softness
+
+The source is block-rendered pixel art on a **10 px grid** (`art/marco-model-pixel.png`,
+723×1436). Downsampling straight to 72 averaged ten source pixels into one and threw
+the edges away. `measure_block()` now finds the block factor, the image is BOX-reduced
+by exactly that factor to its native **72×144** grid, then scaled NEAREST. No
+averaging beyond the block, no blur, no sharpening (sharpening produced halos).
+
+### Size, and why 144 was wrong
+
+| | drawn | flame | verdict |
+| --- | --- | --- | --- |
+| first | 72 | 47×58 | too soft to read |
+| second | 144 | 47×58 | **53% wider and 148% taller than the flame** |
+| now | 56 | 47×58 | 28 wide, 2 units of headroom |
+
+The cause: `drawShieldLayer()` in `web/boosts.js` scales the flame by
+`heroSpriteSize/55`, and **`heroSpriteSize` is never assigned anywhere**, so `u` is
+always exactly 1 and the flame never grows. 56 is where he fits the flame and where
+the surrounding tuning already sat — the `10.8` ball-collision half-width and the `9`
+snack radius both assume a hero of that size. `heroHeight` went 140 → **52**.
+
+**If the hero ever needs to be bigger, assign `heroSpriteSize` as well** and the aura
+scales with him; that is the one-line fix for a larger Marco.
+
+### Lighting
+
+`rimLight()` caches two tinted silhouettes per size — warm `rgb(255,238,205)` on the
+sun side, cool `rgb(46,62,96)` opposite — and blits them under the sprite so only the
+fringe outside his outline shows. Cached rather than `shadowBlur`, which would smear
+the pixel edge and cost a blur pass per frame.
+
+### Refused
+
+Shaders, reflections and software ray tracing. This is a 2D canvas sprite; there is no
+geometry to trace, no normals and no reflection surface. A genuine 3D Marco is a
+multi-day rigging project and the earlier WebGL sculpt attempt produced mush the user
+rejected. The offer to build one stands, as separate work.
+
+### Verification actually run
+
+- Builder output: `block 10px -> native 72x144 -> drawn 72x144`.
+- Alpha: mode RGBA, corner alpha 0, `alpha min 0`.
+- Flame fit, computed from `boosts.js` literals: 47 wide / 58 tall vs 28 / 56.
+- `node --check web/sculpt-play.js web/game.js` clean.
+- APK v2 signature: content digest ok, signature ok, `verification passed`.
+- **Not** verified: how it looks. No browser in this sandbox.
+
+### Artifacts
+
+APK `39,986,837 B` sha256
+`ee696a5df495535a6ca2c8649e864204cfab71148531793368e9552cc146bbbd`, commit `249f73f`,
+pushed to `arena/ae4936c0-androidpang`. Superseded this pass: `39,986,756 B`
+`31d998d9…`, `39,828,244 B` `825d7b47…`, `39,811,799 B` `41f99a7c…`.
+
+### Still open
+
+- One pose for every state. No walk, run, shoot, climb or hatch art.
+- Frame rate on a physical phone unmeasured.
+- `tools/build_hero_art.py` is dead code; nothing loads its output.
+- `web/hero3d.js` is not loaded by `index.html`, and `hero-poses.webp` is not in the
+  tree — the WebGL-sculpt entries below describe work that is not in this build.
+
 ## 2026-11-29 - Eight-way stick, no Kika sit, aura shares the hero frame, one ladder cap
 
 Four fixes in one pass.
