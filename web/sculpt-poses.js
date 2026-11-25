@@ -5,7 +5,7 @@ const sculptTau=2*Math.PI, sculptBeat=(t,n=8)=>((Math.round(t*n/sculptTau)%n)+n)
 // in one fixed stance. phase 0 puts the legs at the contact frame, move 0 kills
 // the gait weights, run 0 kills the run-weighted terms, pose 0 keeps him on the
 // idle row, and the yaw sits at the plain side-on view he stands at.
-const HERO_ANIM_FREEZE=true;
+const HERO_ANIM_FREEZE=false;
 function heroSculptPose(turn,phase,move,boots=false){
  if(HERO_ANIM_FREEZE)return {yaw:-.66,phase:0,move:0,pose:0,boots};
  return {yaw:-.66-turn*2.36,phase,move:+move,pose:turn,boots};

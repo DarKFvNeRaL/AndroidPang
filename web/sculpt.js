@@ -111,7 +111,14 @@ const Sculpt = (() => {
  // the walk read as damaged rather than as a stride.
  float walk=move*(1.-extra.y)*(1.-action.z),load=cos(phase*2.-.42);
  float rootY=(0.0+.010*load)*walk;
- float reach=stride*.14*move,toeLift=arc*arc*.068*move,down=.360+rootY-toeLift;
+ // Stance and swing are not the same shape in the reference: contact reaches
+ // furthest, the down beat is short, passing brings the free foot under the
+ // hip, toe-off drives it back. A longer stance reach plus a small hip drop on
+ // the loaded beat is what makes the eight frames read as
+ // contact/down/passing/up instead of a smooth sine shuffle.
+ float stance=step(.57,cycle);                      // 1 while the boot is planted
+ float reach=stride*.17*move,toeLift=arc*arc*.075*move;
+ float down=.360+rootY-toeLift-.006*stance*(1.-stride*stride);
  float l=clamp(length(vec2(down,reach)),.07,.360),bend=acos(clamp((l*l-.20*.20-.16*.16)/(.064),-1.,1.));
  float thigh=-atan(reach,down)-atan(.16*sin(bend),.20+.16*cos(bend));
  thigh*=move;bend*=move;
@@ -148,22 +155,31 @@ const Sculpt = (() => {
  float swingPhase=cos(phase);                  // +1 = right leg forward
  float trunk=upper*(1.-.55*head);
  // Counter-rotation: shoulders lead the pelvis, as in a real contralateral gait.
- p.xz=rot(trunk*(-.055*swingPhase))*p.xz; n.xz=rot(trunk*(-.055*swingPhase))*n.xz;
+ p.xz=rot(trunk*(-.040*swingPhase))*p.xz; n.xz=rot(trunk*(-.040*swingPhase))*n.xz;
  // Forward lean, deeper when running. A positive rotation here tips the top of
  // the body towards +z, which is the direction he faces; the old negative sign
  // leaned him backwards, and because the pivot was the body origin it also
  // dragged his boots back with it. Rotate about the ankles so the feet stay
  // planted and only the body above them leans.
- float leanRun=gait*(.045+.062*run);
+  // The reference sheet asks for a SLIGHT forward lean for momentum, held at a
+ // constant angle, not a lean that deepens with speed. Kept shallow so the
+ // boots stay under the hips and the launcher stays level.
+ float leanRun=gait*(.050+.014*run);
  vec2 sole=vec2(-.408,0.0);
  p.yz=rot(leanRun*upper)*(p.yz-sole)+sole; n.yz=rot(leanRun*upper)*n.yz;
  // Chest pitch at twice stride frequency, and a small roll onto the stance leg.
- float chestPitch=trunk*gait*(.030*run+.012)*cos(phase*2.-.9);
+ float chestPitch=trunk*gait*(.011*run+.006)*cos(phase*2.-.9);
  p.yz=rot(chestPitch)*(p.yz-vec2(.0,.16))+vec2(.0,.16); n.yz=rot(chestPitch)*n.yz;
- float rollBody=trunk*gait*(.028+.030*run)*cos(phase-.44);
+ float rollBody=trunk*gait*(.013+.010*run)*cos(phase-.44);
  p.xy=rot(rollBody)*(p.xy-vec2(-.025,-.045))+vec2(-.025,-.045); n.xy=rot(rollBody)*n.xy;
  // Shoulder shrug: the arm carrying the weapon lifts slightly on the drive.
- p.y+=trunk*gait*(.004+.006*run)*cos(phase*2.);
+ p.y+=trunk*gait*(.002+.003*run)*cos(phase*2.);
+ // Vertical bob: twice per stride, the whole body rises over the planted leg.
+ // Without it the figure glides and the leg cycle looks like skating. The
+ // reference's own frames rise and fall by roughly a boot height between the
+ // down and up beats.
+ float bobY=gait*(.010+.005*run)*cos(phase*2.);
+ p.y+=bobY;
  // Waist. The belt line was effectively rigid: the pelvis turned under a trunk
  // that turned on its own, with a fixed seam between them. Realising the waist
  // needs a continuous twist across it, the pelvis leading and the ribcage
@@ -181,17 +197,13 @@ const Sculpt = (() => {
  // all three inside the neck band, about a pivot at the base of the neck rather
  // than the shoulder line: pivoting at the shoulders swung the neck and chin
  // through a wide arc, so the head's angle grew with the body's movement.
- // The small positive bias tips the face a touch back, so running reads as
- // eyes forward rather than a level stare at the horizon. It rides on the gait weight,
- // so standing still -- idle, a shot, a held pose -- is left exactly as it was.
-  // The standing bias is small and the running one tips the chin back; both
- // ride the gait weight, which relaxes to the standing value as he stops.
- // Standing is NOT left alone: idle, a shot and a held pose all sat at .055,
- // which the forward-set face turned into a stare at the flagstones.
- // The head band shares the forward lean's axes, where a POSITIVE angle tips
- // the top of the body the way he faces -- so lifting the chin means a
- // negative head angle. That sign is why two earlier attempts made it worse.
- float headKeep=0.; // ANIM-FREEZE: my head offsets are off; judge the raw model
+ // Measured, not reasoned: rendering the idle pose across a range of head
+ // angles shows a POSITIVE angle lifting the chin and a negative one burying
+ // it. Earlier attempts used a "backward tilt" comment as if it were
+ // authority and went the wrong way twice. The lean, chest pitch and roll are
+ // therefore cancelled with a negative angle, and the bias keeps the eyes
+ // level in the standing, shooting and running poses.
+ float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)*gait+.22);
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
