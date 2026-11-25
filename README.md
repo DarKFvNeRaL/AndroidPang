@@ -31,14 +31,10 @@ python3 tools/sign_apkv2.py --key KEY --cert CERT \
 `build/` is git-ignored, so throwaway builds can sit there. Copy anything you want
 to keep into `C:\Users\fvner\Documents\PopAttack`.
 
-`tools/sign_v2.py` signs the APK with APK Signature Scheme v2 when no JDK or
-apksigner is available (it verifies its own block before writing, but it is not
-a replacement for a real release key).
-
 The signed APK needs the same signing key as the installed app to update in place;
 a different key means uninstalling first, which clears the saved best score. Last
 shipped build: SHA-256
-`de2ab9af0c559dc0e308262058a14a92a1019a0e7811e2fa2ccbdb0223170f55` (45,024,009 bytes).
+`5d5f3f8a3e61de304d452241f9bbeb1c51f6edc87f596c117eb37cbd71d8a4d6` (45024025 bytes).
 
 What is in that build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md);
 the sculpt-only renderer it ships is described below.
