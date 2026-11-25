@@ -9,11 +9,14 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
 (()=>{
  // Drawn height, in field units on a 1280x720 field.
  //
- // The art is block-rendered pixel art on a ~10px grid. Drawing it at 72 averaged
- // ten source pixels into one and threw the detail away; the builder now recovers
- // the native 72x144 grid and scales by whole numbers, so it is drawn at 144 here
- // and stays sharp instead of soft. 144 of 720 is 20% of the field height.
- const heroSize=144;
+ // Sized to the shield aura, not to the field. The aura in boosts.js is built
+ // around a 55-unit hero: its envelope is 47 wide and 58 tall above the soles
+ // (heroSpriteSize is never assigned, so its `u` stays exactly 1 and the flame
+ // never scales). At 144 he burst out of the flame on every side, which is what
+ // the 144 build showed. 56 fits inside the flame with the head just under the
+ // tipped edge, and matches the collision numbers elsewhere in the game, which
+ // were all tuned around a hero of about this height.
+ const heroSize=56;
  let shadowDir=1;
  // Eye position as a fraction of the sprite, measured on the current drawing.
  const EYE_X=.44,EYE_Y=.20;
