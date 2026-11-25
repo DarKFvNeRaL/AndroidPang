@@ -69,7 +69,11 @@ function drawShieldLayer(actor,front,aura,opacity){
  if(!icon.naturalWidth)return;
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving||actor.climb?1:0;
  const u=(typeof heroSpriteSize==='number'?heroSpriteSize:55)/55;
+ // The sheet's solid flame stops ~2.6% short of its bottom edge (measured
+ // alpha), and it was cropped to the sole line, so his boots poked out under
+ // the aura. Grow it past the feet at both ends and for the drawing below.
  const h=(54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn)*u;
+ const hl=h*1.075;   // envelope height: 2.6% reaches the sole, the rest tucks under the shadow
  // Wider than he is. At 34 the shield was narrower than his 64-unit sprite, so
  // his shoulders and arms broke through the flame edge while he ran. 47 clears
  // the sprite's own half-width with room for the running pose.
@@ -77,27 +81,28 @@ function drawShieldLayer(actor,front,aura,opacity){
  ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
  ctx.globalAlpha=opacity;
  if(!front){
-   // Contact shadow first: a tight, dark pool under the boots so he reads as
+   // Coloured light under the boots, drawn first so the dark contact shadow
+   // still reads on top of it.
+   ctx.globalAlpha=.60*opacity;
+   ctx.drawImage(auraGlow[aura]||groundGlow,-21*u,-4,42*u,8);
+   // Contact shadow: a tight, dark pool under the boots so he reads as
    // standing on the quay instead of hovering inside the light.
    ctx.fillStyle='#0d1620';ctx.globalAlpha=.42*opacity;
    ctx.beginPath();ctx.ellipse(0,-.6,11.5*u,2.6*u,0,0,6.2832);ctx.fill();
-   // Coloured light spilling onto the flagstones, matched to the aura.
-   ctx.globalAlpha=.72*opacity;
-   ctx.drawImage(auraGlow[aura]||groundGlow,-21*u,-4,42*u,8);
  }
  if(aura===3){
    // Same swaying, boot-anchored volume as the blue shield. Each frame has its
    // own rising gold flame behind the hero and branched plasma in front.
    const i=Math.floor(tick*16)%16,cw=icon.naturalWidth/4,ch=icon.naturalHeight/8;
-   auraHalves(icon,i%4*cw,((i>>2)+(front?4:0))*ch,cw,ch,-w*.70,-h*1.16,w*1.4,h*1.18,
+   auraHalves(icon,i%4*cw,((i>>2)+(front?4:0))*ch,cw,ch,-w*.70,-hl*1.16,w*1.4,hl*1.18,
      front?.34*opacity:.60*opacity,tick);
  }else if(!front){
-   auraHalves(icon,0,0,icon.naturalWidth,icon.naturalHeight,-w/2,-h,w,h,.60*opacity,tick);
+   auraHalves(icon,0,0,icon.naturalWidth,icon.naturalHeight,-w/2,-hl,w,hl,.60*opacity,tick);
  }else{
    // Only the base of the flame crosses in front, at low alpha, so the face,
    // launcher and hands stay completely legible.
    const ih=icon.naturalHeight,frac=.14;
-   auraHalves(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac,.30*opacity,tick);
+   auraHalves(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-hl*frac,w,hl*frac,.30*opacity,tick);
  }
  ctx.restore();
 }

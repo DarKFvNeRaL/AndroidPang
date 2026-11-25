@@ -187,10 +187,11 @@ const Sculpt = (() => {
   // The standing bias is small and the running one tips the chin back; both
  // ride the gait weight, which relaxes to the standing value as he stops.
  // Standing is NOT left alone: idle, a shot and a held pose all sat at .055,
- // which the forward-set face turned into a stare at the flagstones, so the
- // standing bias is a real backward tilt. While running the three tips are
- // cancelled and a slight extra lift keeps the eyes level.
- float headKeep=head*headBase*(.185-(leanRun+chestPitch+rollBody*.9)*gait+.075*gait);
+ // which the forward-set face turned into a stare at the flagstones.
+ // The head band shares the forward lean's axes, where a POSITIVE angle tips
+ // the top of the body the way he faces -- so lifting the chin means a
+ // negative head angle. That sign is why two earlier attempts made it worse.
+ float headKeep=-head*headBase*(.35+(leanRun+chestPitch+rollBody*.9)*gait+.075*gait);
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
