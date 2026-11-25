@@ -120,10 +120,11 @@ function drawCrying(){
  if(front<=.90||!r||!e)return;
  // Tears hang off the eyes the renderer actually found, not a fraction of the
  // sprite: the spine, the bob and the growth all move them.
- // paint() puts the sprite's top-left corner at (x - size/2, y - size*.945),
- // so the eye offset measured inside the tile has to be added to that corner.
+ // The artist publishes the drawn rect, so the eye fraction measured inside the
+ // cell is simply added to its real top-left. This used to assume a square
+ // sprite drawn at y - size*.945, which is no longer true of the drawn art.
  const size=r.size;
- ctx.save();ctx.translate(r.x-size/2+(e.l+e.r)/2*size,r.y-size*.945+e.y*size);
+ ctx.save();ctx.translate(r.left+(e.l+e.r)/2*r.w,r.top+e.y*r.h);
  ctx.scale(r.dir,1);
  const spread=Math.max(size*.015,Math.abs(e.r-e.l)*size*.5);
 

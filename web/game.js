@@ -430,7 +430,7 @@ function paintShimmer(now,force=false){
  if(signSweep)signSweep.style.backgroundPositionX=(now%1400)*112/1400+'px';
  if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);advanceHeroClock(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
