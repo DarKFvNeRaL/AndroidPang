@@ -21,12 +21,9 @@ def add(archive, name, data, compression):
     archive.writestr(info, data)
 
 
-# WebGL refuses textures loaded from a file:// page (the WebView treats them as
-# cross-origin), so Kika's two sculpted sheets ship as data URIs inside
-# index.html instead of separate files. Marco is drawn from ordinary <img> art
-# now and needs no inlining; the rest of the art keeps relative paths and can be
-# decoded lazily.
-INLINE = ('kika-color.webp', 'kika-rough.webp')
+# Nothing needs a data URI any more: the WebGL sculpt is no longer loaded, and
+# Marco plus Kika are drawn from ordinary <img> atlases that decode lazily.
+INLINE = ()
 
 
 def inline_textures(html):

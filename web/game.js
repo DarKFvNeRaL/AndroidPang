@@ -157,7 +157,7 @@ const clockSeconds=3;
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 // Collision height of the hero's body (staff and hair tips are not hit
 // zones). Presentation may draw taller; the hitbox never changes.
-const heroHeight=59.9;   // the drawn sprite grew, but the hitbox is 5% smaller than it: dodging got friendlier
+const heroHeight=53.9;   // 10% smaller than the previous 59.9, with the sprite: the player asked for both to shrink together
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
@@ -282,6 +282,9 @@ function fire(){
  if(shotLock>0){sfx('error');return;}
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  player.kick=1;player.shotHold=.23;player.shotFace=player.face;
+ // Starts the 24-frame shoot-up rotation. It plays for the sheet's own 1.00s
+ // clip length, so it is still rotating after the arrow has gone up.
+ if(typeof startShoot==='function')startShoot();
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
  sfx('bow');

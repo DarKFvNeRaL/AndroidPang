@@ -18,8 +18,16 @@ function barkAtGulls(){
  flock.sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
  for(const g of flock.slice(0,2)){g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
 }
+// Kika is disabled for now, at the player's request. Every entry point below is
+// a no-op, so she never spawns, never bites and never draws, and the stage-clear
+// praise pose never appears. Her logic is all still here: set this to true and
+// she comes back exactly as she was. The heart-drop roll inside pop() is the one
+// thing that dies with her, and it was only 0.05%; the 1% drops from ball pops
+// and from bricks/gulls are in boosts.js and are untouched.
+const DOG_ENABLED=false;
 function resetDog(){pup=null;kikaBites=0;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
+ if(!DOG_ENABLED){pup=null;return;}
  let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0;for(const b of balls){if(b.k!==0||kikaBites>=stageBiteLimit)continue;tinyCount++;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
  const rescue=time<=30||tinyCount>=12;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
@@ -148,7 +156,7 @@ function kikaCell(o){let clip,t;
  return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
 function drawKikaAtlas(o){if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
  ctx.drawImage(kikaMotion,i%16*192,Math.floor(i/16)*168,192,168,-28,-37,56,42);}
-function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika();
+function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();if(!lowGraphics)prepareKika();
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
  if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
@@ -162,6 +170,7 @@ function drawDog(){if(!pup)return;const o=dogPose();if(!lowGraphics)prepareKika(
 }
 // Comic balloon stays inside the field even on a narrow deck or at the edge.
 function drawDogPraise(){
+ if(!DOG_ENABLED)return;
  if(mode!=='clear'||!pup||cheerTime<clearLeadIn)return;
  const v=Math.min(1,(cheerTime-clearLeadIn)/cheerDuration),ease=v*v*(3-2*v);
  const headY=player.feet+(ground-player.feet)*ease-heroHeight*celebrationScale();

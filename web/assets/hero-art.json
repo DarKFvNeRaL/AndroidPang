@@ -1,1 +1,1 @@
-{"cellW": 311, "cellH": 283, "cols": 6, "frames": 11, "backW": 186, "backH": 439}
+{"cellW": 135, "cellH": 161, "cols": 6, "clips": {"run": {"frames": 24, "w": 135, "h": 161, "rows": 4}, "idle": {"frames": 24, "w": 100, "h": 155, "rows": 4}, "shoot": {"frames": 24, "w": 109, "h": 155, "rows": 4}}}
