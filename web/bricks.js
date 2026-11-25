@@ -37,6 +37,9 @@ const rungPitch=10,rungFirst=10;
 const rungsFor=h=>{const out=[];for(let H=rungFirst;H<h-4;H+=rungPitch)out.push(H);return out;};
 function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
 // Extend only ladder decks, keeping the climb lines at the old beam ends.
+// Collision width, unchanged: landings and ball bounces still measure the full
+// beam. The ladder-side trim below is a paint-only cut, so the lower decks of a
+// stack stop at the shaft edge without moving anything the player stands on.
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
 // Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
 const temporaryRule1=true;
@@ -104,7 +107,11 @@ function planStairs(){
    // made ladder coverage accidental -- most authored stages came out
    // unclimbable and a few had ladders nobody asked for.
    const active=decks.some(p=>p.wantLadder);
-   for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;p.shaftY=top.y;}
+   // Only the top deck carries the ladder ends. Every deck in a stack used to
+   // get them, so the shaft was capped at each landing and the lower beams ran
+   // through it -- read as a second latch. The lower decks now butt up against
+   // the shaft edge instead, so the shaft is capped once, at the top.
+   for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;p.ladderFlare=active&&p===top;p.shaftY=top.y;}
  }
  stairDecks=bricks.filter(p=>p.hasLadders);
  // Keep the clay and its loot. Lift any coincident face one course above
@@ -462,9 +469,35 @@ function warmBrickFaces(){
  warmBrickPaint();
 }
 function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
+// A lower deck of a laddered stack is trimmed on its rail side so the beam
+// stops at the shaft edge instead of running through it. Paint only: the
+// collision width is untouched, so what he lands on does not change.
+// prism() stretches the sampled span across the width it is given, so a trim
+// has to hand it both a narrower width AND the matching source fraction --
+// passing fractions alone just squashes the beam. This mirrors what the hatch
+// animation already does with paintPrism().
+const shaftHalf=18;
+function deckTrim(p){
+ if(!p.hasLadders||p.ladderFlare)return null;
+ if(!p.railSides?.length)return null;
+ // The shaft is capped once, at the top deck. A lower deck keeps its core beam
+ // and loses the mount flare at the rail end, so the timber butts against the
+ // shaft edge instead of running behind it.
+ // The ladder art is a 36px-wide tile centred on the rail, so 18px of shaft
+ // sits either side of it. Cutting exactly that puts the beam's end flush
+ // against the shaft's outer edge: touching, never overlapping.
+ const full=brickWidth(p),cut=shaftHalf,left=p.railSides.includes(-1),right=p.railSides.includes(1);
+ const width=full-(left?cut:0)-(right?cut:0);
+ return {width,start:left?cut/full:0,end:right?1-cut/full:1,dx:left?cut:0};
+}
 function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
- if(!transfer){if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
+ if(!transfer){const trim=deckTrim(p);
+   if(trim){const m=prism(p,trim.width,trim.start,trim.end);ctx.save();if(!large)ctx.globalAlpha*=.98;
+     // Keep the surviving end where it was: the cut is taken off the ladder end,
+     // so the rest of the beam does not shift.
+     ctx.drawImage(m.tile,x+trim.dx,y-m.r,m.w,m.h);ctx.restore();continue;}
+   if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
    const m=p.face;ctx.save();if(!large)ctx.globalAlpha*=.98;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);ctx.restore();continue;}
  const right=climb.side>0,span=2*ladderHalf,f=span/w;
  paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);

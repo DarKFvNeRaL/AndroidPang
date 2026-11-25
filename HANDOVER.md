@@ -1,5 +1,51 @@
 # POP ATTACK — development handover
 
+## 2026-11-29 - Eight-way stick, no Kika sit, aura shares the hero frame, one ladder cap
+
+Four fixes in one pass.
+
+1. **The stick was four-way by construction.** `web/analog.js` decided
+   `vertical=Math.abs(dy)>Math.abs(dx)*1.2` and then made the axes mutually
+   exclusive, so x and y could never both be non-zero. Each axis is now compared
+   against **half** of the other (`diag=.5`): below that the small axis is noise,
+   above it the drag is diagonal and both fire. Verified by replaying the
+   pointermove geometry at 0/45/90/.../315 deg: all eight sectors report, and
+   20 deg / 70 deg stay pure axes. Consumers needed no change -- `game.js` clamps
+   `held + analog.x`, `bricks.js` adds `analog.y` for the climb and takes
+   `Math.sign(analog.x)` for the rung shuffle.
+2. **Kika no longer sits at stage clear.** She still runs up (the approach and
+   its path are untouched) and now stays standing beside Marcos. One switch,
+   `kikaSit` in `web/kika-dog.js`; the `sitDown`/`wag` clips are skipped because
+   `sit` is zero. Note `dogPose()` still needs a real `phase` -- a null became NaN
+   in the shader and drew nothing. A zero-fallback is in place. Harness reminder:
+   a hand-built `pup` must include `t:0` (the real spawn sets it), or her stride
+   phase goes NaN and she vanishes while the shadow still draws.
+3. **The aura lagged a moving hero.** The body is drawn inside a display shear
+   built from `player.lean` (a spring that trails his position); the aura was
+   drawn outside it from the raw actor position, so his torso drifted out of the
+   flame. `drawHeroAura()` in `web/hero-events.js` now opens the same matrix and
+   `web/game.js` calls it instead of `drawShieldLayer` directly (the stage-clear
+   fade still uses the old direct call). Proof, `.arena/qa/matrix.mjs`: read the
+   canvas transform inside both draws -- old build aura `c=0` vs hero `c=-.16`;
+   new build both `c=-.068`, same `e/f`.
+4. **One ladder cap per stack.** `planStairs()` gave every deck `hasLadders`, so
+   every landing in a stack got the ladder ends and the lower beams ran through
+   the shaft -- a second "latch". Only the top deck now sets `ladderFlare`; lower
+   decks are trimmed in `drawBricks()` via `deckTrim()`. The cut is **paint only**
+   -- `brickWidth` still drives collision, so landings and bounces are unchanged.
+   `prism()` stretches its source across the width given, so a trim must pass a
+   narrower width **and** matching source fractions (fractions alone squash the
+   beam). Cut is `shaftHalf=18`, the ladder art's own half-width, so the timber
+   butts flush against the shaft edge.
+
+Regression: `physics`, `promote`, `ballvis`, `aurarules` (14/14), `hitrules`,
+`laddergeom`, `rungmath` (rowMatchesRung true on every stage), `apktest`,
+`zipcheck` all clean.
+
+Rebuilt: APK `40,546,029 B` sha256
+`6a8a035308e341a3175348bb9ad4a38d244929979dbd1fdc147a4a93563ce38a`, browser zip
+`39,927,945 B`, pushed with the tag `title-build-2026-11-24`.
+
 ## 2026-11-28 - Head posture, the real cause: a shoulder pivot and a stale baked sheet
 
 The head still read chin-down after the previous pass, and the user's screenshot

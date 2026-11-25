@@ -42,8 +42,15 @@ function drawHeroEvent(){
  const hurt=!clear&&hitFlash>0?Math.sin(Math.PI*Math.min(1,t*2.4))*.45+Math.sin(Math.PI*t)*.55:0;
  const pet=clear&&pup&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
  const face=pet?pet.side:player.turn>0?player.shotFace:player.face;
- ctx.save();ctx.translate(player.x,player.feet+(pet?(ground-player.feet)*victory:0));
- const scale=celebrationScale();ctx.scale(scale,scale);
+ // Open the hero's display frame once and reuse it for both the body and the
+ // aura. The aura used to be drawn outside it, from the raw actor position,
+ // while the body was drawn inside a lean-driven shear. That shear springs
+ // behind his actual position, so while he moved the torso drifted out of a
+ // flame that had not drifted with it. Same matrix, so they cannot separate.
+ const rise=pet?(ground-player.feet)*victory:0;
+ const heroFrame=()=>{ctx.save();ctx.translate(player.x,player.feet+rise);
+  const scale=celebrationScale();ctx.scale(scale,scale);};
+ heroFrame();
  if(mode==='playing'&&!player.climb){
    // A low-cost display transform around the soles. Breathing does not require
    // rerasterizing an idle mesh on the worker.
@@ -58,6 +65,24 @@ function drawHeroEvent(){
  if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
  drawPlayer(player.x,face,!clear&&player.moving,player.turn*(1-victory),player.phase,clear?0:player.kick,heroAura(),victory,hurt,pet);
  ctx.restore();if(!clear&&hitFlash>0)drawHurt(player,hitFlash,hurtSide);
+}
+// Draw one aura pass inside the hero's own display matrix: same translate,
+// same celebration scale, same lean shear and the same hit recoil. Without
+// this the aura sat in world space and lagged a moving hero.
+function drawHeroAura(front){
+ const clear=clearScene(),v=clearProgress(),victory=v*v*(3-2*v);
+ const pet=clear&&pup&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
+ const opacity=1,aura=heroAura();
+ if(!aura)return;
+ ctx.save();ctx.translate(player.x,player.feet+(pet?(ground-player.feet)*victory:0));
+ const scale=celebrationScale();ctx.scale(scale,scale);
+ if(mode==='playing'&&!player.climb){
+   const breath=player.moving||player.falling?0:.008*Math.sin(tick*2.8),load=player.landing;
+   ctx.transform(1+.045*load,0,-.040*player.lean+.032*player.face*player.kick,1+breath-.064*load,0,0);
+ }
+ if(!clear&&!hitFlash&&invul)ctx.globalAlpha=.7+.3*Math.cos(invul*20);
+ drawShieldLayer(player,front,aura,opacity);
+ ctx.restore();
 }
 // Launch from the saved impact point. Arrive at center before splitting.
 const heartDuration=2;

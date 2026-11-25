@@ -22,8 +22,20 @@ function bindAnalog(area){
  area.addEventListener('pointermove',e=>{
    if(e.pointerId!==analog.owner)return;
    const dx=e.clientX-analog.startX,dy=e.clientY-analog.startY;
-   const engaged=Math.hypot(dx,dy)>=stickDeadZone,vertical=Math.abs(dy)>Math.abs(dx)*1.2;
-   analog.x=engaged&&!vertical?Math.sign(dx):0;analog.y=engaged&&vertical?Math.sign(dy):0;
+   // Eight sectors, not four. The old code decided `vertical` first and then
+   // made x and y mutually exclusive, so a drag at 45 degrees snapped to a pure
+   // up/down or a pure left/right and the stick could never report a diagonal.
+   // Each axis is compared against half of the other: below that the smaller
+   // one is noise (a nearly horizontal drag must not climb), above it the drag
+   // is genuinely diagonal and both axes fire -- a 20-degree lean stays a pure
+   // walk, 45 degrees climbs while it walks. That yields the eight arms of
+   // the reference: up, up-right, right, down-right, down, down-left, left,
+   // up-left. Consumers already take both at once -- the walk axis adds
+   // analog.x clamped to +/-1, the climb axis adds analog.y, and the rung
+   // shuffle reads the sign of analog.x.
+   const engaged=Math.hypot(dx,dy)>=stickDeadZone,ax=Math.abs(dx),ay=Math.abs(dy),diag=.5;
+   analog.x=engaged&&ax>=ay*diag?Math.sign(dx):0;
+   analog.y=engaged&&ay>=ax*diag?Math.sign(dy):0;
    if(engaged)stick.hidden=false;
    stick.firstElementChild.style.transform=`translate(${analog.x*4.2}px,${analog.y*4.2}px)`;
  });

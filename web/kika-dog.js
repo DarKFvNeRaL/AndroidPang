@@ -3,6 +3,8 @@
 // never against rendered frames; at 30 seconds rescue overrides the roll. She has no collision with hero, birds or loot.
 let pup=null,pupWait=0,kikaBites=0;
 const stageBiteLimit=20,kikaScale=1.2;
+// One switch for the stage-clear sit. Off: she runs up and stays standing.
+const kikaSit=false;
 const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
@@ -96,7 +98,11 @@ function dogPose(){
  const clear=clearScene(),remaining=pup.bite-(clear?cheerTime:0),chewing=remaining>1e-9;
  const e=chewing?pouncePoseTime(chompDuration*(1-remaining/(pup.biteSpan||chompDuration))):0;
  const approach=clear&&!chewing&&cheerTime>=clearLeadIn?clearDogPose(Math.max(0,cheerTime-Math.max(clearLeadIn,pup.bite))):null;
- const sit=approach?clamp(approach.sitTime/.34,0,1):0,barking=!approach&&!chewing&&pup.bark>0;
+ // She used to fold into a sit on arrival and wag there. The sit-and-wag is
+ // switched off: she runs up and stays on her paws beside Marcos, in her
+ // standing pose. `kikaSit` is the one switch, so folding her back down later
+ // means flipping this and nothing else.
+ const sit=kikaSit&&approach?clamp(approach.sitTime/.34,0,1):0,barking=!approach&&!chewing&&pup.bark>0;
  const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
  const bite=chewing?smooth(e/.13)*(1-smooth((e-.42)/1.4)):0;
  const gape=chewing?(e<.23?smooth(e/.18):e<.36?1-smooth((e-.23)/.13):e<1.32?(e<.84?.60:.35)*Math.sin(Math.PI*(e-.36)/.48)**2:0):barking?.4+.4*Math.sin(pup.bark*26):.05;
@@ -118,10 +124,14 @@ function dogPose(){
  // ctx.scale(scale), so the top of her head is 33.4*scale above the quay. The
  // petting hand aims there, which is what keeps it off her muzzle at 1.86x.
  const yWrist=clamp(33.4*grown,-6,64);
- const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),phase:approach?approach.phase*Math.PI/16:pup.stride||0,
+ const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),// Her stride falls back to a real number, never null: a null handed to the
+// shader becomes NaN and draws nothing.
+phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
- // A sitting dog's crown is a third lower than a standing one's.
+ // A sitting dog's crown is a third lower than a standing one's. Standing
+ // beside him (sit=0) her crown keeps its full height, so the petting hand
+ // stays where it already aims.
  out.yWrist*=1-.30*sit;return out;
 }
 // One flat Kika atlas feeds two purposes: the fallback sprite drawn whole, and

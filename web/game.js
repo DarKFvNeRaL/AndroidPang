@@ -410,10 +410,10 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  }
  const fading=clearAura&&(mode==='clear'||mode==='paused'&&pausedFrom==='clear'),opacity=fading?clearAuraOpacity():1;
  const aura=fading?clearAura:heroAura();
- if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
+ if(aura&&opacity>0){if(fading)drawShieldLayer(player,false,aura,opacity);else drawHeroAura(false);}
  if(!aura&&breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
  if(mode==='knockout')drawCrying();else if(lives>0)drawHeroEvent();
- if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
+ if(aura&&opacity>0){if(fading)drawShieldLayer(player,true,aura,opacity);else drawHeroAura(true);}
  drawStatus();drawLostHeart();drawDogPraise();
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
