@@ -32,15 +32,15 @@ SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
 # How tall he is drawn in the game, in field pixels. This has to match the number
 # the renderer uses or the sprite and the hitbox stop agreeing.
 #
-# 88, not 58. At 58 his head is 17 px and his face collapses into two smears --
-# measured, and confirmed by putting 58/72/88/104 side by side: the face, the eye
-# colour and the rifle only resolve from about 88 up. He is a 3.5-head figure, so
-# the head is a fixed share of his height and the only way it gets more pixels is
-# for him to get more pixels. 88 keeps him small in a 720-tall field.
+# 72, not 58. At 58 his head is 17 px and his face collapses into two smears --
+# measured, and confirmed by putting 58/72/88/104 side by side. 72 is the smallest
+# height at which the face, the eye colour, the hair spikes and the rifle still
+# read, and it keeps him the right weight relative to the 720-tall field. Splitting
+# the difference at 88 read better but made him look bigger than the reference.
 #
 # Filter choice and pre-blurring were also tested; LANCZOS direct from the source
 # is as good as anything and the blur variants dissolve the face entirely.
-DRAWN_HEIGHT = 88.0
+DRAWN_HEIGHT = 72.0
 
 # The game clears the canvas to this every frame, so the sprite is flattened onto
 # it. Keeping the alpha instead would let a pale fringe show against the quay.
@@ -57,6 +57,21 @@ def load(path):
     if im.mode != 'RGBA':
         im = im.convert('RGBA')
     return im
+
+
+def key_out_white(im, threshold=236):
+    """Turn a white studio background transparent.
+
+    The first model arrived with a real alpha channel; this one is drawn on white.
+    Without this the white margin is opaque and every drawn pixel keeps a pale
+    fringe that shows as a halo against the quay.
+    """
+    a = np.asarray(im).astype(np.int16).copy()
+    if (a[..., 3] < 250).any():
+        return im                      # already has transparency; leave it alone
+    white = (a[..., 0] >= threshold) & (a[..., 1] >= threshold) & (a[..., 2] >= threshold)
+    a[..., 3] = np.where(white, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
 def drop_shadow(im):
@@ -92,7 +107,7 @@ def flatten(im, key=KEY):
 
 def main():
     src = load(SOURCE)
-    fig = trim(drop_shadow(src))
+    fig = trim(drop_shadow(key_out_white(src)))
 
     # Scale so the figure is DRAWN_HEIGHT tall, preserving aspect. One resample,
     # straight from the 1464px painting to the size the game draws -- not the
