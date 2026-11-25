@@ -146,20 +146,11 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   return true;
  }
 
- // The low-poly marcos.glb is wired up and builds, but it is a STATIC mesh:
- // measured from the file it is 1 mesh / 1 node / 0 skins / 0 animations, i.e. a
- // single frozen pose with no articulated parts. Drawn through the game it is a
- // still figure sliding along the quay, which is not an animation at all. The
- // drawn run cycle and idle below are the animated pair, so they are what the
- // game uses. Flip this to true only once the GLB gains a skeleton and clips.
- // MEASURED, not assumed: marcos.glb is 1 mesh / 1 node / 0 skins / 0 animations,
- // and its 29 primitives are grouped BY MATERIAL, not by body part (the 'navy'
- // primitive spans y0.15-1.47, i.e. legs and torso together; 'red' spans torso
- // and both arms). There is no limb separation to pose, so the model cannot
- // animate at all -- switching this on trades a running character for a still
- // figure sliding along the quay, at 56 px. The drawn atlases are the shipped
- // hero. Set this true again if the model ever gains a skeleton and clips.
- const MARCOS_3D=false;
+ // The supplied hero_walk.glb is a 41-joint rig with a 1.04 s walk clip, and
+ // gun.glb is a separate mesh held in front of him. Both are rendered by
+ // Marcos3D through this same blit path, so the drawn atlases below are the
+ // Low-graphics / no-WebGL fallback. Flip to false to compare the two.
+ const MARCOS_3D=true;
 
  function drawClip(clip,frame,x,feet,dir,phase){
   // The low-poly GLB is rendered into an offscreen WebGL tile and drawn through
@@ -197,6 +188,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   // Real run art while moving, the breathing standing drawing when still.
   const dir=face>=0?1:-1;
+  if(typeof Marcos3D!=='undefined'&&Marcos3D.available())Marcos3D.setWalking(!!moving);
   if(moving) drawClip('run',0,x,player.feet,dir,phase||0);
   else drawClip('stand',0,x,player.feet,dir,phase||0);
  };
