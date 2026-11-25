@@ -44,21 +44,30 @@ const groundGlow=surface(96,24);
 const greenIcon=document.getElementById('green-icon');
 const greenGlow=surface(96,24);
 {const g=greenGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#59ff41';g.fillRect(0,0,96,24);}
+// Gold needs its own pool of light for the same reason green does: the blue
+// glow under a golden aura read as a colour clash.
+const goldGlow=surface(96,24);
+{const g=goldGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#ffc23d';g.fillRect(0,0,96,24);}
+const auraGlow={1:groundGlow,2:greenGlow,3:goldGlow};
 function heroAura(){return greenLeft>0?(shield?3:2):shield?1:0;}
 const goldIcon=document.getElementById('gold-icon');
+// Draw the aura as two overlapping halves whose heights breathe out of phase.
+// One image per side keeps it to two drawImage calls a pass and makes the
+// silhouette irregular instead of a mirrored, perfectly symmetric flame.
+// Both halves are anchored at the boots, so the fire stays planted while the
+// tips flicker.
+function auraHalves(icon,sx,sy,sw,sh,dx,dy,dw,dh,alpha,t){
+ const hw=sw/2,ov=dw*.035;
+ const g1=1+.055*Math.sin(t*6.1),g2=1+.055*Math.sin(t*6.1+2.4);
+ const wx=1.2*Math.sin(t*4.3),wxb=1.2*Math.sin(t*4.3+1.7);
+ ctx.globalAlpha=alpha;
+ ctx.drawImage(icon,sx,sy,hw,sh,dx+wx,dy+dh*(1-g1),dw/2+ov,dh*g1);
+ ctx.drawImage(icon,sx+hw,sy,hw,sh,dx+dw/2-ov+wxb,dy+dh*(1-g2),dw/2+ov,dh*g2);
+}
 function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
  if(!icon.naturalWidth)return;
- // `moving` tracks whether his feet advanced THIS frame, so it alternates while
- // he works up a ladder: a glass pane or a rung stops him for a frame and it
- // flips off. Gating the breathe (1.6 units), the sway and a 0.14 shear on a
- // per-frame boolean made the shield jump about, which read as flicker. Any
- // deliberate motion -- a walk or a climb -- now holds the aura steady, and only
- // a genuinely still hero lets it calm down.
  const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving||actor.climb?1:0;
- // Sized from the hero sprite, not from fixed numbers: 54x34 was the aura for a
- // 55-unit hero. If he grows again the shield, the glow and the fused flame all
- // follow him instead of sitting inside his silhouette.
  const u=(typeof heroSpriteSize==='number'?heroSpriteSize:55)/55;
  const h=(54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn)*u;
  // Wider than he is. At 34 the shield was narrower than his 64-unit sprite, so
@@ -66,16 +75,29 @@ function drawShieldLayer(actor,front,aura,opacity){
  // the sprite's own half-width with room for the running pose.
  const w=(47+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2)*u;
  ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
- ctx.globalAlpha=opacity;if(!front&&aura!==3)ctx.drawImage(aura===2?greenGlow:groundGlow,-21,-4,42,8);
+ ctx.globalAlpha=opacity;
+ if(!front){
+   // Contact shadow first: a tight, dark pool under the boots so he reads as
+   // standing on the quay instead of hovering inside the light.
+   ctx.fillStyle='#0d1620';ctx.globalAlpha=.42*opacity;
+   ctx.beginPath();ctx.ellipse(0,-.6,11.5*u,2.6*u,0,0,6.2832);ctx.fill();
+   // Coloured light spilling onto the flagstones, matched to the aura.
+   ctx.globalAlpha=.72*opacity;
+   ctx.drawImage(auraGlow[aura]||groundGlow,-21*u,-4,42*u,8);
+ }
  if(aura===3){
-   // Same swaying, boot-anchored volume as the blue shield. Each frame has
-   // its own rising gold flame behind the hero and branched blue plasma in front.
+   // Same swaying, boot-anchored volume as the blue shield. Each frame has its
+   // own rising gold flame behind the hero and branched plasma in front.
    const i=Math.floor(tick*16)%16,cw=icon.naturalWidth/4,ch=icon.naturalHeight/8;
-   ctx.drawImage(icon,i%4*cw,((i>>2)+(front?4:0))*ch,cw,ch,-w*.70,-h*1.16,w*1.4,h*1.18);
- }else if(!front){ctx.globalAlpha=.82*opacity;ctx.drawImage(icon,-w/2,-h,w,h);}
- else{
+   auraHalves(icon,i%4*cw,((i>>2)+(front?4:0))*ch,cw,ch,-w*.70,-h*1.16,w*1.4,h*1.18,
+     front?.34*opacity:.60*opacity,tick);
+ }else if(!front){
+   auraHalves(icon,0,0,icon.naturalWidth,icon.naturalHeight,-w/2,-h,w,h,.60*opacity,tick);
+ }else{
+   // Only the base of the flame crosses in front, at low alpha, so the face,
+   // launcher and hands stay completely legible.
    const ih=icon.naturalHeight,frac=.14;
-   ctx.globalAlpha=.60*opacity;ctx.drawImage(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac);
+   auraHalves(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-h*frac,w,h*frac,.30*opacity,tick);
  }
  ctx.restore();
 }
