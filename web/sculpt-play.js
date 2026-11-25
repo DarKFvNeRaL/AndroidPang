@@ -175,16 +175,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
    heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
    return true;
   }
-  const im=artImg(clip);if(!im||!im.naturalWidth)return false;
-  if(clip==='run'){
-    drawRun(im,x,feet,phase,dir);
-    heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
-    return true;
-  }
-  coreShadow(im,x,feet,1,heroSize,heroSize);
-  drawIdle(im,x,feet,phase);
-  const name=clip==='run'?'run':'idle';
-  if(!drawAtlas(name,x,feet,dir,phase||0)) return false;
+  // The real artwork: a side-view run cycle while moving, a front-view breathing
+  // idle when still. Both come from the artist's sheets, so the character keeps
+  // one costume and one style across every state.
+  if(!drawAtlas(clip==='run'?'run':'idle',x,feet,dir,phase||0))return false;
   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
   return true;
  }
