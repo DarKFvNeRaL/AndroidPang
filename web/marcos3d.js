@@ -15,7 +15,9 @@
   var ready = false, failed = false, walking = false, last = 0;
   var IDLE_TIME = 0.35;   // both hands nearest the rifle in the walk clip
   var WALK_YAW = 1.40;    // ~80 deg: mostly profile, face still readable
-  var yaw = 0, targetYaw = 0;
+  var CLIP_TIME = 1.0416667;
+  var GUN_X = 0.05, GUN_Y = -0.10, GUN_Z = 0.22, GUN_TILT = 0.33;
+  var yaw = 0, targetYaw = 0, kick = 0;
 
   function decodeBase64(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -82,9 +84,9 @@
 
       loader.parse(decodeBase64(MARCOS_GUN_BASE64), '', function (g) {
         gun = g.scene;
-        gun.position.set(0.05, -0.12, 0.22);
+        gun.position.set(GUN_X, GUN_Y, GUN_Z);
         gun.scale.setScalar(0.5);
-        gun.rotation.set(0, 0, 0.22);
+        gun.rotation.set(0, 0, GUN_TILT);
         root.add(gun);
         complete();
       }, function (e) { fail('gun: ' + (e && e.message ? e.message : e)); });
@@ -115,10 +117,18 @@
     last = now;
     yaw += (targetYaw - yaw) * Math.min(1, dt * 9);
     if (root) root.rotation.y = yaw;
-    // Counter-rotate the gun so its barrel still points along the direction of
-    // travel instead of into the screen when the hero turns.
-    if (gun) gun.rotation.y = -yaw;
     if (mixer && walking) mixer.update(dt);
+
+    // Noticeable two-beat bob locked to the stride, plus a short recoil kick on
+    // each shot. The gun counter-rotates so its barrel still points along travel.
+    if (gun) {
+      var phase = walking && action ? (action.time / CLIP_TIME) * Math.PI * 2 : 0;
+      var bob = Math.sin(phase * 2) * 0.075;
+      var sway = Math.sin(phase) * 0.075;
+      kick = Math.max(0, kick - dt * 5);
+      gun.position.set(GUN_X, GUN_Y + bob - kick * 0.025, GUN_Z + kick * 0.10);
+      gun.rotation.set(-kick * 0.20, -yaw, GUN_TILT + sway + kick * 0.10);
+    }
     renderer.render(scene, camera);
   }
 
@@ -127,6 +137,7 @@
     render: render,
     available: function () { return ready && !failed; },
     setWalking: setWalking,
+    kick: function () { kick = 1; },
     size: function () { return { w: canvas ? canvas.width : 0, h: canvas ? canvas.height : 0 }; }
   };
 

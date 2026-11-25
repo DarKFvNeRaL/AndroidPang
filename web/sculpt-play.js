@@ -35,7 +35,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  const artImg=id=>{let i=last[id];if(i===undefined){i=last[id]=document.getElementById(id);}return i;};
  // Hooks the game already calls. They stay so nothing in game.js changes, and
  // they become meaningful again the moment animated art lands.
- startShoot=()=>{};
+ startShoot=()=>{if(typeof Marcos3D!=='undefined'&&Marcos3D.available())Marcos3D.kick();};
  advanceHeroClock=dt=>{};
  // Directional shade, and it is IMAGE-MASKED so it cannot halo him.
  //
