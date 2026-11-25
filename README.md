@@ -8,13 +8,13 @@ Branch: `arena/ae4936c0-androidpang`.
 `web/kika-dog.js`); her code, art and hooks are all intact and she comes back by
 flipping that one switch.
 
-**Marco is a low-poly 3D model in Normal graphics.** `web/assets/marcos.glb`
-(889,388 B, built from the supplied anime reference by the generator in the PC
-folder) is rendered by `web/marcos3d.js` into an offscreen WebGL tile. `drawClip()`
-composites that tile through the same feet pivot, mirror, recoil and aura transform
-the sprite used, so no gameplay code or collision changed. It is **one static pose**:
-there is no 3D walk, run, shoot, climb or hatch animation. Low graphics and browsers
-without WebGL keep the drawn 2D sprites below.
+**Marco is a rigged 3D model in Normal graphics.** The supplied
+`web/assets/hero_walk.glb` (41 joints, one 1.04 s walk clip) and the separate
+`web/assets/gun.glb` are rendered by `web/marcos3d.js` with three.js into an
+offscreen WebGL tile. `drawClip()` composites that tile through the same feet pivot,
+mirror, recoil and aura transform the sprite used, so no gameplay code or collision
+changed. The walk clip plays while he moves and holds a two-handed pose on the gun
+when still. Low graphics and browsers without WebGL keep the drawn 2D atlases below.
 
 **The 2D fallback has two drawn atlases.** `web/assets/hero-idle.webp` is a 12-cell
 front-view breathing idle and `web/assets/hero-run.webp` is an 11-cell side-view run,
@@ -36,12 +36,15 @@ own footprint, so it cannot halo him. That rule exists because an offset *bright
 silhouette is what produced the white outline he reported twice; see the 2026-11-25
 entry in `HANDOVER.md` before adding any glow, rim or outline.
 
-**The 3D model is flat-shaded WebGL, not shader art.** `marcos3d.js` compiles a
-two-colour Lambert shader and draws the GLB's 29 material groups; there is no normal
-map, texture, reflection pass or ray tracing. It has no rig and no animation. The
-older `rimLight()` in `sculpt-play.js` still applies to the 2D fallback only. An
-earlier WebGL sculpt was rejected, so keep the model's place in the pipeline narrow:
-it only replaces the hero blit, not the camera, physics or effects.
+**The 3D assets were optimised for the phone.** The supplied GLBs were 38–51 MB
+each with ~500k triangles and 8192² PNG textures. Seam-aware vertex clustering and
+1024² JPEG textures bring them to 16.6 MB (107k triangles, rig + clip intact) and
+5.4 MB (70k triangles). The original archive is outside the repo under
+`C:\Users\fvner\OneDrive\Documents\PopAttack\artwork\Marcos3Dmodelpack\`, together
+with `optimize.py` (usage: `python optimize.py source.glb out.glb cell texture_size`).
+Re-run `tools/build_marcos_game_data.py` after changing either GLB. `three.min.js`
+and `GLTFLoader.js` are vendored at `web/` so the build stays offline. There is no
+reflection pass or ray tracing; the model only replaces the hero blit.
 
 **The hero is deliberately small.** He is drawn 56 units tall in a 1280×720 field and
 his hitbox is 52. That is not an oversight — it is what fits inside the shield aura
@@ -52,12 +55,12 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Run / idle animation | **Done on the 2D fallback.** 11-cell `hero-run.webp` and 12-cell `hero-idle.webp`, built by `tools/build_hero_atlas.py`. The 3D model stays one static pose. |
-| Aim / shoot / climb / hatch poses | Open in both renderers. Those states reuse the standing drawing / static mesh. Needs new art. |
-| 3D model animation | Open. `marcos.glb` has no rig or weight data; animating it means rebuilding the mesh with a skeleton. |
-| Shaders / reflections / ray tracing requested | **Not implemented.** The GLB uses one flat-shaded Lambert shader. No normals maps, reflections or ray tracing; none of that was requested for this build. |
-| Frame rate on a physical phone | Never measured from this sandbox. No GPU here — see *Checking frame pacing*. The 3D tile adds 29 draw calls/frame in Normal graphics. |
-| Visual checks | This build **was** sight-checked in a browser (title, world intro and live gameplay with the 3D hero). Physical Android visuals and FPS remain unmeasured. |
+| Run / idle animation | **Done in both renderers.** 3D walk clip in `hero_walk.glb`; 11-cell `hero-run.webp` and 12-cell `hero-idle.webp` on the 2D fallback. |
+| Aim / shoot / climb / hatch poses | Open. The 3D clip is a walk only; those states reuse the walk pose. Needs new clips. |
+| Gun attachment | Static transform, not bone-parented: hand position is tuned for the walk pose, so a future aim/climb clip needs its own gun offset. |
+| Shaders / reflections / ray tracing requested | **Not implemented.** three.js draws the supplied textures with hemisphere + directional light. No reflection pass or ray tracing. |
+| Frame rate on a physical phone | Never measured from this sandbox. The 3D path draws ~177k triangles/frame with skinning; this is the main unmeasured risk. |
+| Visual checks | This build **was** sight-checked in a browser (title, live gameplay, walk key, single hero). Physical Android visuals and FPS remain unmeasured. |
 | `tools/build_hero_art.py` | Dead. Its `hero-idle`/`hero-run`/`hero-shoot` output is loaded by nothing. Safe to delete. |
 | `web/sculpt.js`, `web/hero3d.js`, `hero-poses.webp` | Stale. `hero3d.js` is never loaded by `index.html`, and `hero-poses.webp` is not in the tree. Editing them changes nothing on screen. |
 | Ladder latch on two-column stacks | Raised by the user in feedback, never confirmed fixed. Re-check before closing. |
@@ -67,7 +70,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 40,104,004 B, sha256 `ca2802430830a97dc43955ceaf807387fa844a3a042a53984a9392ee7c387620`. |
+| `PopAttack-test.apk` | Signed test build with the rigged 3D hero and separate gun. **Committed on `arena/ae4936c0-androidpang`** — 63,045,291 B, sha256 `7990b5e40602b9c2387bd87835164b17938514f02c22242d39fb328f6666d8aa`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
@@ -91,7 +94,7 @@ PC folder so the repository's history does not grow by 40 MB per rebuild.
 # Marco's sprite, only when art/marco-model-pixel.png changes (needs Pillow + NumPy)
 /tmp/pwenv/bin/python tools/build_hero_sprite.py art/marco-model-pixel.png
 
-# After changing web/assets/marcos.glb, regenerate the embedded base64 data:
+# After changing hero_walk.glb or gun.glb, regenerate the embedded base64 data:
 python3 tools/build_marcos_game_data.py
 
 python3 tools/standalone.py       # -> PopAttack.html + PopAttack-browser.zip

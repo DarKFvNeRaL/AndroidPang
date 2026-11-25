@@ -1,5 +1,64 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Supplied rigged hero + separate gun replace the hand-built model
+
+**Request:** the hand-built low-poly model was rejected ("it's horrible"); the
+user supplied `C:\Users\fvner\OneDrive\Documents\PopAttack\artwork\Marcos3Dmodelpack.rar`
+containing four AI-generated GLBs: a posed hero holding a gun, a T-pose, a
+rigged hero with one walk clip, and the gun on its own.
+
+**Asset inspection.** All four were ~38–51 MB with ~500k triangles and 8192²
+PNG textures. The posed hero is the best-looking still, but has no rig. The
+T-pose has no rig. `Marocs animated3D.glb` is a Blender export with 41 joints,
+inverse bind matrices and one 1.04 s walk clip (26 keys, 123 channels). Its
+skinned vertices sit ~0.92 units above the origin, which is why the first preview
+showed only the lower half; a Y offset of −0.92 fixes it. The separate gun is a
+static 40 MB mesh.
+
+**Optimisation.** `Marcos3Dmodelpack/optimize.py` does seam-aware vertex
+clustering (position + UV + joints + weights in the key, so UV seams do not
+smear) and downscales the embedded textures to 1024² JPEG. Results:
+`hero_walk.glb` 16,604,296 B / 107k triangles (from 51 MB / 473k) and `gun.glb`
+5,397,256 B / 70k triangles (from 38 MB / 500k). Both are tracked under
+`web/assets/`; the originals and the tools stay outside the repo on the PC.
+The previous hand-built `web/assets/marcos.glb` was deleted.
+
+**Integration.** `web/three.min.js` and `web/GLTFLoader.js` (three.js r128,
+vendored from npm) run entirely offline. `web/marcos3d.js` parses the two GLBs
+from base64 in `web/marcos3d-data.js`, renders them with a hemisphere + key
+light into a transparent 320×640 offscreen canvas, offsets the rig by −0.92 Y,
+attaches the gun at `(0.05, −0.12, 0.22)`, scale 0.5, Z rotation 0.22, and
+exposes `setWalking()` so `drawPlayer()` starts/pauses the clip at a two-handed
+frame (t=0.35). `drawClip()` still composites through the same feet/mirror/recoil
+transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallback.
+`MARCOS_3D` is `true` in `web/sculpt-play.js`.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 63,045,291 | `7990b5e40602b9c2387bd87835164b17938514f02c22242d39fb328f6666d8aa` |
+| `PopAttack.html` | 78,003,188 | `cc7790b59438d7c22f6ac34fdfd602df6b45a0c9126d9edb19bd13eaa6a0ff9c` |
+| `PopAttack-browser.zip` | 48,444,051 | `87793ea27d49ca42b17251df4b19f26abf1640d02eef95c794e650bc28da2313` (local, regenerated; not re-committed) |
+
+**Checks actually run:** previewed all four source GLBs in three.js; measured the
+skin offset by replaying inverse bind matrices in numpy; previewed three
+optimisation passes and picked the seam-aware one; verified the gun attachment in
+a combined preview; browser-checked title, world intro and live gameplay with
+exactly one hero; confirmed the walk clip responds to a movement key; opened the
+standalone HTML from `file://` with WebGL and no console errors; ZIP HTML
+byte-identical to standalone; APK contains both GLBs and both vendor scripts;
+v2 signature verified (`content digest ok`, `signature ok`, `verification passed`).
+Not run: physical Android install or any on-device FPS measurement.
+
+**Remaining risks / feedback:** ~177k triangles with GPU skinning per frame is
+the main performance unknown on a phone; the APK grew from 40 MB to 63 MB and the
+offline HTML to 78 MB. The gun is statically attached, so a future aim/climb clip
+needs its own offset. The walk clip is the only 3D animation; shoot, climb and
+hatch reuse it. This build uses the same test key as the previous one, so an
+in-place upgrade is possible. Ask for a handset screenshot and FPS reading before
+any further art work.
+
 ## 2026-11-25 - Low-poly 3D Marco wired into the game, signed test APK
 
 **Request:** replace the disliked hero with a 3D model built from the supplied
