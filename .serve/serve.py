@@ -63,9 +63,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
 
     def do_GET(self):
-        if self.path in ('/', '/index.html'):
+        path = self.path.split('?')[0]
+        if path in ('/', '/index.html'):
             return self._send_index()
-        if self.path.split('?')[0].lstrip('/') == APK:
+        # Accept the download under any of these spellings so a link that worked
+        # once keeps working: /PopAttack-test.apk, /apk, /download.
+        if path.lstrip('/') in (APK, 'apk', 'download'):
             return self._stream(True)
         self.send_response(404)
         self._cors()
@@ -73,7 +76,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_HEAD(self):
-        if self.path.split('?')[0].lstrip('/') == APK:
+        if self.path.split('?')[0].lstrip('/') in (APK, 'apk', 'download'):
             return self._stream(False)
         self.send_response(404)
         self._cors()
