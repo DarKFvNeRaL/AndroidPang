@@ -1,5 +1,26 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Gun grip follows the animated hand
+
+**Request:** fix the complained-about hold: in the browser the hero did not look
+like he was holding his gun.
+
+The previous build positioned the gun with a fixed transform in front of the
+body, so the animated hands swung away from it. `web/marcos3d.js` now reads the
+`RightHand` bone's world position every frame, converts it into the hero root's
+local space and places the gun there with a small tuned offset
+`[0.25, 0.06, 0]`, scale `0.38`, Z tilt `0.33`. The barrel keeps a stable screen
+orientation (counter-rotated against the hero yaw) rather than inheriting the
+wrist twist, which pointed it the wrong way. The gun is loaded only after the
+hero so the bone exists. Bob comes from the real hand motion; the recoil kick is
+still applied on top. Dev-only tuning hooks were removed after the pose was
+settled.
+
+Verified in-browser at safe size and while moving both directions: the glove
+sits on the receiver/handguard and the barrel points up-right, with no console
+errors. Rebuilt and re-signed the APK; v2 verification passed. Handset check
+still outstanding.
+
 ## 2026-11-25 - Gun bob and recoil kick
 
 **Request:** implement the machine gun from the supplied anime reference and give
@@ -74,9 +95,9 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 63,045,815 | `557245d1b248645d27b20833984c9b329319fbe01440bbae5e0ec5920ad990f6` |
-| `PopAttack.html` | 78,004,454 | `55d1bf8f0f788ddd742518426a4c26dd83248aebb481927104e5142adae2b431` |
-| `PopAttack-browser.zip` | 48,444,523 | `22191153d7c0325e5b7abbc507c1a0237795959efe8f2bfade525b7b3908eea8` (local, regenerated; not re-committed) |
+| `PopAttack-test.apk` | 63,046,074 | `e18e8433687da8ccedd130abbde2b889dcd360e37d69d6eb0fa6c5a1fdb42816` |
+| `PopAttack.html` | 78,005,103 | `32053768de7b658b19fa2bfd2d454d61d9fee297bb3ea7e52922f18f7ee0af26` |
+| `PopAttack-browser.zip` | 48,444,783 | `5dc1ee07d6198646678d75892731c74858886e5b43287967e3a75be0ceefc507` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the
 skin offset by replaying inverse bind matrices in numpy; previewed three
