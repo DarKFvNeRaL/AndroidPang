@@ -51,3 +51,17 @@ which clears the saved best score. Say so when shipping after a key change.
 
 **Push early.** The sandbox resets and wipes uncommitted work. Commit and push before
 running anything long.
+
+## Hero rendering rules
+
+- Marco's art comes from `tools/build_hero_atlas.py`, which writes
+  `hero-run.webp` and `hero-idle.webp`. Do not hand-edit those WebPs; re-run the
+  builder so the sheet→atlas step stays reproducible.
+- All hero drawing goes through `drawAtlas()` in `web/sculpt-play.js`, with the
+  cell size taken from the image height so cell and feet always agree. Do not
+  reintroduce `drawRun`/`drawIdle` transforms.
+- Never key these sheets with a global colour threshold — the backdrop is a navy
+  gradient and the jeans are navy. The builder's per-row backdrop model is the
+  working method.
+- `MARCOS_3D` gates the static `marcos.glb`. The model has no skeleton or
+  animation clips; leaving it on replaces an animation with a still image.

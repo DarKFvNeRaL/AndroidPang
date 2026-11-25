@@ -307,20 +307,29 @@ def build(sheet_path, n, out_name, cell_w, cell_h, layout=None,
 
 
 def main():
-    # Measured layouts. Run: row y291-436, gutters at x=20..1355. Idle: the
-    # 24-frame row at y=470..600 on an 83 px pitch starting x=145.
-    # Run row: y291-436, gutters measured from the artwork. The final cell also
-    # needs its right edge at the last real gutter rather than the sheet edge.
+    """Build both atlases from the two measured sheet rows.
+
+    Both layouts were measured off the artwork, not assumed:
+      run  -- row y291..436, figure gutters at x20..1355, 11 cells.
+      idle -- row y478..536 (the row above the badge plates), 11 figures whose
+              centres run 258, 342, 426 ... 1096 on an 83.8 px pitch. A sheet
+              that labels its own frames 1..12 does not contain twelve idle
+              poses: slot 12 that the labels imply is covered by the info panel,
+              so cutting to x1209 drags the panel border into the atlas. Eleven
+              real cells at the true centres is the honest read.
+    """
     RUN_CUTS = [20, 152, 274, 393, 510, 631, 752, 869, 990, 1112, 1232, 1355]
     build(ART / 'marco-sheet-run.png', len(RUN_CUTS) - 1, 'hero-run', 62, 70,
           layout=(291, 436, RUN_CUTS))
-    # Idle row: y470-600 on a measured 83 px pitch starting at x=145.
-    # Idle row: figures y478-540, badge plates below at y534-572 (excluded), and
-    # a measured 83.0 px pitch. First badge plate spans x243-277, so cell 1 starts
-    # half a pitch to its left.
-    IDLE_X0 = 243 + (277 - 243) / 2 - 83.0 / 2
-    build(ART / 'marco-sheet-idle.png', 12, 'hero-idle', 46, 66,
-          layout=(478, 536, [round(IDLE_X0 + 83.0 * i) for i in range(13)]))
+
+    # Idle: derive the cut list from the measured figure centres rather than from
+    # the badge plates, which sit a few pixels off and run out of step.
+    IDLE_CENTRES = [258, 342, 426, 508, 590, 673, 758, 842, 926, 1010, 1096]
+    IDLE_PITCH = 83.8
+    idle_cuts = [round(IDLE_CENTRES[0] - IDLE_PITCH / 2 + IDLE_PITCH * i)
+                 for i in range(len(IDLE_CENTRES) + 1)]
+    build(ART / 'marco-sheet-idle.png', len(IDLE_CENTRES), 'hero-idle', 46, 66,
+          layout=(478, 536, idle_cuts))
 
 
 if __name__ == '__main__':

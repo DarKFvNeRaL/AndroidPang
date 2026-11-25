@@ -100,7 +100,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  //
  //   run   web/assets/hero-run.webp  -- 11 cells, side view, two-handed rifle
  //         carry, generated from the artist's 24-frame run sheet.
- //   idle  web/assets/hero-idle.webp -- 12 cells, front view, breathing, from the
+ //   idle  web/assets/hero-idle.webp -- 11 cells, front view, breathing, from the
  //         same sheet set.
  //
  // Cells are exactly heroSize tall with the soles on the cell's bottom edge, so a
@@ -109,7 +109,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // has to be smoothed (smoothing OFF would produce the speckled mess nearest-
  // neighbour gives a smooth-painted source).
  let breathPhase=0, lastTick=-1, curClip='', curIdx=-1;
- const CLIP={run:{img:'hero-run',cells:11,fps:24},idle:{img:'hero-idle',cells:12,fps:24}};
+ const CLIP={run:{img:'hero-run',cells:11,fps:24},idle:{img:'hero-idle',cells:11,fps:24}};
  // A clock that only advances while the game is actually playing: `tick` is the
  // existing simulated-frame counter, so idle breathing pauses with the game.
  function clipIndex(name,phase){

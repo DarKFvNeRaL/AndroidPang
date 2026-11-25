@@ -1870,3 +1870,37 @@ Six reports from play, all in `web/`.
 - **Kika's legs moved in pairs.** Every limb was `sin(phase + k)` with only a coarse `front`/`side` term, so both forelegs and both hindlegs swung together — a rabbit hop. The gait is now built from real footfall phase offsets: trot = diagonal pairs half a cycle apart; rotary gallop = LH 0, RH .25, RF .5, LF .75, blended by `run`, with a spine that arches at twice the stride rate and hind-limb tuck on the swing.
 
 Artifacts rebuilt: `bake_poses.mjs` (both atlases), `package.py`, `standalone.py`, v2-signed `Pop-Panic-test.apk` (verified), `zipcheck.mjs` clean.
+
+## Hero art, round 4 — drawn run + idle
+
+**Shipped:** `8b2de4c` (art) and the follow-up that replaced the idle cut list.
+APK `PopAttack-test.apk`, 40,261,615 bytes, v2 signed,
+sha256 `e8c6796d857cb9288295699468141696e12883f0512e250836a062b42f7504dd`.
+
+**What changed:** the hero is no longer a transformed still. Two atlases from the
+artist's sheets drive him: `hero-run.webp` (11 cells, 62×70, side view run) and
+`hero-idle.webp` (11 cells, 46×66, front view breathing). `web/sculpt-play.js`
+draws them through `drawAtlas()`; `drawClip()` chooses run or idle and nothing
+else touches the sprite.
+
+**Measured facts that matter if this is ever reopened:**
+
+- Run sheet `art/marco-sheet-run.png`: row y291..436, figure gutters
+  `[20,152,274,393,510,631,752,869,990,1112,1232,1355]`, 11 real cells.
+- Idle sheet `art/marco-sheet-idle.png`: the 24-frame row is `y478..536`; the
+  badge plates sit at y534..572 and must be cut **above**. Figure centres are
+  `[258,342,426,508,590,673,758,842,926,1010,1096]` on a **83.8 px** pitch — 11
+  figures, not the 12 the labels imply. Deriving cuts from the badge plates runs
+  out of step by ~17 px and drags the "Key Points" panel border into the last
+  cell.
+- Keying requires the **per-row backdrop model** (see README). A global threshold
+  or a fixed flood-fill colour both fail visibly on these sheets.
+
+**The GLB:** `web/assets/marcos.glb` is 1 mesh / 1 node / **0 skins / 0
+animations** — one static pose. `web/marcos3d.js` renders it fine, but there is
+nothing to animate. It is gated behind `MARCOS_3D` in `sculpt-play.js`
+(`false`). Un-gate it only after the model gains a skeleton and clips.
+
+**Still unbuilt:** the shoot-up rotation. `Marcos complete animation.png` has a
+24-frame side→¾-back→back→arms-up-firing rotation in band 3; it has never been
+cut into an atlas and the game has no shoot-up art at all.
