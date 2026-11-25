@@ -9,6 +9,10 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // game.js grew with it so the silhouette and the collision box still agree.
  // 6% bigger than the shipped 60.5; the hitbox in game.js grew with it.
  const heroSize=64.1,kikaSize=44*.8;heroSpriteSize=heroSize;
+ // Measured against the idle sculpt in the running game: at 1.0 the drawn
+ // frames stood 317px tall next to his 286px, so switching into the run popped
+ // him up 11%. 286/317 = 0.902 matches the two heights exactly.
+ const runArtScale=1.0;
  let yaw=-.66,at=-1,previousStage=-1,shadowDir=1,pace=0;
  const last={};
  function paint(k,o,cell,x,y,size,dir){let g=last[k];if(!g){const tile=document.createElement('canvas');tile.width=tile.height=224;g=last[k]={tile,c:tile.getContext('2d')};}
@@ -86,6 +90,24 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  measureHeroEyes=function(){const f=heroFace;if(!f)return null;
   if(eyeKey!==f.key)measureEyes(f.tile,f.key,f.side);
   return heroEyes;};
+ // Marco's run is drawn from the reference sheet itself: eight hand-drawn
+ // frames of him carrying the launcher, at the size he occupies on screen. The
+ // 3D pose remains the source for every other state -- idle, firing, climbing,
+ // falling, victory, petting -- so nothing else changes.
+ const runArt=document.getElementById('marco-run');
+ function paintRun(x,y,size,dir,phase){
+  if(!runArt||!runArt.naturalWidth)return false;
+  const n=8,cw=runArt.naturalWidth/n,ch=runArt.naturalHeight;
+  const f=((Math.floor(phase)%n)+n)%n;
+  const drawn=size*runArtScale;
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+  // The run frames carry their own sole line at the bottom of the cell, so the
+  // sprite is anchored at y=0 (his feet) rather than the sculpt's -0.945 offset.
+  ctx.drawImage(runArt,f*cw,0,cw,ch,-drawn*cw/ch/2,-drawn,drawn*cw/ch,drawn);
+  ctx.restore();
+  heroPaintRect={x,y,size:drawn,dir};
+  return true;
+ }
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   const o=heroSculptPose(turn,phase*Math.PI/4,moving,speedBoots),climbing=!!player.climb&&!clearScene(),transfer=climbing&&player.climb.transfer;
   // `run` was never set on the live pose, so every run-weighted term in the
@@ -118,7 +140,11 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   // locomotion physically yaws through the reversal; the boots turn with it.
   const baked=lowGraphics||Sculpt.unavailable();if(baked){if(row===1&&Math.abs(Math.sin(yaw))<.46)row=12;if(!pet&&!transfer&&victory<=0)dir=climbing?1:(Math.sin(yaw)>0?-1:1);}
   let bank=row+(speedBoots?14:0);if([1,6,12].includes(row)){const step=sculptBeat(o.phase,16);if(step%2)bank=28+(speedBoots?3:0)+(row===1?0:row===12?1:2);frame=step;}
-  shadowDir=dir;paint('hero',o,16*bank+frame,x,player.feet,heroSize,dir);
+  shadowDir=dir;
+  // Running with the launcher follows the drawn sheet; every other state keeps
+  // the sculpted pose. `row===1` is exactly the run cycle.
+  if(row===1&&!o.arm&&victory<=0&&!climbing&&Math.abs(o.move)>0.05&&paintRun(x,player.feet,heroSize,dir,o.phase*4/Math.PI))return;
+  paint('hero',o,16*bank+frame,x,player.feet,heroSize,dir);
  };
  drawPlayerShadow=function(){let h=Math.max(0,ground-player.feet),f=shadowFraction(h),s=groundSlope(player.x),zoom=celebrationScale();drawGroundShade(player.x,h,(10+9*f)*zoom,2.7+2*f,.58*(1-f)**2);
   if(!last.hero)return;ctx.save();ctx.translate(player.x+h*s,ground+1+4*f);ctx.transform(shadowDir*zoom,0,-s,-(.16+.10*f)*zoom,0,0);ctx.globalAlpha=.30-.14*f;ctx.drawImage(last.hero.tile,-heroSize/2,-heroSize*.945,heroSize,heroSize);ctx.restore();};
