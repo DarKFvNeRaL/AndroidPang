@@ -1,5 +1,23 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Gun bob and recoil kick
+
+**Request:** implement the machine gun from the supplied anime reference and give
+it a noticeable bob.
+
+The existing `gun.glb` (M4/carry-handle shape from the same asset pack) is kept:
+the reference shows the same weapon class. Its hold is retuned to match the art —
+position `(0.05, -0.10, 0.22)`, scale 0.5, Z tilt 0.33 rad (~19 deg, barrel
+up-right). `web/marcos3d.js` now adds a two-beat bob locked to the 1.04 s walk
+clip (±0.075 Y, ±0.075 Z sway) and a short recoil impulse (`kick()` → decay over
+~0.2 s: pull back, muzzle rise and a small tilt). `startShoot()` in
+`web/sculpt-play.js`, previously a no-op, now calls `Marcos3D.kick()` when a shot
+is accepted. The gun still counter-rotates against the hero's travel yaw.
+
+Verified in the browser: no console errors, `kick()` exposed and applied, live
+gameplay with the 3D hero. Rebuilt and re-signed the APK; v2 verification passed.
+Handset feel and whether the bob reads at phone size are still unmeasured.
+
 ## 2026-11-25 - Hero turns sideways while moving
 
 **Request:** the rigged hero looked good but walked toward the screen; he should
@@ -56,9 +74,9 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 63,045,599 | `424175fecf938c6d4466c2f18d8b717b2475787523a90eaa6d72667120bc6c55` |
-| `PopAttack.html` | 78,003,861 | `f9d9702f6f56380f7c6ca71e1cfa61b0bded50f0a0f8e0fc8aac1381f38b44b8` |
-| `PopAttack-browser.zip` | 48,444,327 | `8b7c770229377246498deedbc63115ebbc172c20c7adeb3053aca883fe61c49b` (local, regenerated; not re-committed) |
+| `PopAttack-test.apk` | 63,045,815 | `557245d1b248645d27b20833984c9b329319fbe01440bbae5e0ec5920ad990f6` |
+| `PopAttack.html` | 78,004,454 | `55d1bf8f0f788ddd742518426a4c26dd83248aebb481927104e5142adae2b431` |
+| `PopAttack-browser.zip` | 48,444,523 | `22191153d7c0325e5b7abbc507c1a0237795959efe8f2bfade525b7b3908eea8` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the
 skin offset by replaying inverse bind matrices in numpy; previewed three
