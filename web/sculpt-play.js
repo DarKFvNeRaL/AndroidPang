@@ -96,62 +96,69 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   return {w,h,half};
  }
 
- // Two clips.
+ // Two clips, both real drawn animation.
  //
- //   run   a real 12-cell sprite atlas (web/assets/hero-run.webp): six distinct
- //         run poses, each drawn twice so the leading leg alternates. The legs
- //         actually extend, pass and lift -- this is drawn animation, not a
- //         shear on a standing figure. It was built from generated side-view
- //         reference art by tools/build_hero_run.py.
- //   idle  the standing drawing, breathing.
+ //   run   web/assets/hero-run.webp  -- 11 cells, side view, two-handed rifle
+ //         carry, generated from the artist's 24-frame run sheet.
+ //   idle  web/assets/hero-idle.webp -- 12 cells, front view, breathing, from the
+ //         same sheet set.
  //
- // Both are anchored on the soles, so his boots stay on the quay in every frame.
- let breathPhase=0, lastTick=-1;
- const RUN_CELLS=12;
+ // Cells are exactly heroSize tall with the soles on the cell's bottom edge, so a
+ // cell maps 1:1 onto the feet. frame = width / height of one cell.
+ // The atlases are larger than 56 px internally, so the blit is a reduction and
+ // has to be smoothed (smoothing OFF would produce the speckled mess nearest-
+ // neighbour gives a smooth-painted source).
+ let breathPhase=0, lastTick=-1, curClip='', curIdx=-1;
+ const CLIP={run:{img:'hero-run',cells:11,fps:24},idle:{img:'hero-idle',cells:12,fps:24}};
+ // A clock that only advances while the game is actually playing: `tick` is the
+ // existing simulated-frame counter, so idle breathing pauses with the game.
+ function clipIndex(name,phase){
+  const c=CLIP[name];
+  if(name==='run'){
+   // distance-driven: locked to how fast he is actually travelling
+   return Math.floor(((phase/8)*c.cells)%c.cells+c.cells)%c.cells;
+  }
+  if(tick!==lastTick){lastTick=tick;breathPhase=(breathPhase+1/c.fps)%1;}
+  return Math.floor(breathPhase*c.cells)%c.cells;
+ }
 
- function drawRun(im,x,feet,phase,dir){
-  // Atlas layout: 12 square cells in one row. Cells 0-5 are the six run poses
-  // facing RIGHT; cells 6-11 are the same six mirrored to face LEFT. So the
-  // facing is chosen by a +6 offset, not by flipping at draw time -- flipping at
-  // draw time would mirror the shading and the satchel onto the wrong hip.
-  const ch=im.naturalHeight, cw=ch;
-  const pose=Math.floor(((phase/8)*6)%6+6)%6;       // 0..5, one stride
-  const idx=pose+(dir<0?6:0);
+ function drawAtlas(name,x,feet,dir,phase){
+  const im=artImg(CLIP[name].img);
+  if(!im||!im.naturalWidth)return false;
+  const idx=clipIndex(name,phase);
+  const cw=im.naturalHeight;                    // square cells
+  const ch=im.naturalHeight;
   const drawn=heroSize*(heroGrow||1);
-  const scale=drawn/ch;
-  const w=Math.round(cw*scale), h=Math.round(ch*scale);
+  const s=drawn/ch;
+  const w=Math.round(cw*s), h=Math.round(ch*s);
   const half=Math.max(1,Math.round(w/2));
   const wasSmooth=ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='low';
   ctx.save();
   ctx.translate(Math.round(x),Math.round(feet));
+  ctx.scale(dir,1);
   ctx.drawImage(im,idx*cw,0,cw,ch,-half,-h,w,h);
   ctx.restore();
   ctx.imageSmoothingEnabled=wasSmooth;
   heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
-  return {w,h};
+  curClip=name;curIdx=idx;
+  return true;
  }
 
- function drawIdle(im,x,feet,phase){
-  const drawn=heroSize*(heroGrow||1);
-  if(tick!==lastTick){lastTick=tick;breathPhase=(breathPhase+.055)%(Math.PI*2);}
-  const breath=.5-.5*Math.cos(breathPhase);
-  const rise=breath*1.6;
-  const sx=1+breath*.024, sy=1+rise/heroSize;
-  const wasSmooth=ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled=false;
-  coreShadow(im,x,feet+rise*.4,1,drawn*im.naturalWidth/im.naturalHeight,drawn);
-  const g=blit(im,x,feet+rise*.4,1,sx,sy,0,0);
-  ctx.imageSmoothingEnabled=wasSmooth;
-  heroPaintRect={x,y:feet,size:drawn,dir:1,w:g.w,h:drawn,left:x-g.w/2,top:feet-drawn};
-  return {w:g.w};
- }
+ // The low-poly marcos.glb is wired up and builds, but it is a STATIC mesh:
+ // measured from the file it is 1 mesh / 1 node / 0 skins / 0 animations, i.e. a
+ // single frozen pose with no articulated parts. Drawn through the game it is a
+ // still figure sliding along the quay, which is not an animation at all. The
+ // drawn run cycle and idle below are the animated pair, so they are what the
+ // game uses. Flip this to true only once the GLB gains a skeleton and clips.
+ const MARCOS_3D=false;
 
  function drawClip(clip,frame,x,feet,dir,phase){
   // The low-poly GLB is rendered into an offscreen WebGL tile and drawn through
   // the same transform the sprite used. Low graphics / no WebGL keeps the newly
   // drawn run cycle and breathing sprite as the fallback.
-  const model=(typeof Marcos3D!=='undefined'&&Marcos3D.available()&&
+  const model=(MARCOS_3D&&typeof Marcos3D!=='undefined'&&Marcos3D.available()&&
                !(typeof lowGraphics!=='undefined'&&lowGraphics))?Marcos3D.image():null;
   if(model){
    const drawn=heroSize*(heroGrow||1);
@@ -176,6 +183,8 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   }
   coreShadow(im,x,feet,1,heroSize,heroSize);
   drawIdle(im,x,feet,phase);
+  const name=clip==='run'?'run':'idle';
+  if(!drawAtlas(name,x,feet,dir,phase||0)) return false;
   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
   return true;
  }
