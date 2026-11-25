@@ -290,7 +290,13 @@ carries no dark rim onto the bright quay.
 
 There is a low-poly 3D Marcos in the repo and `web/marcos3d.js` renders it through
 WebGL. Measured from the file it is **1 mesh, 1 node, 0 skins, 0 animations** — a
-single frozen standing pose with no articulated parts, so in game it is a still
-figure sliding along the quay. It is wired up and builds, behind `MARCOS_3D` in
-`web/sculpt-play.js` (currently `false`). Turn it on once the model has a skeleton
-and clips; the drawn sheets are what animate today.
+single frozen standing pose with no articulated parts. Worse for animation, its
+29 primitives are grouped **by material, not by body part**: the `navy` primitive
+spans y0.15-1.47 (legs *and* torso), `red` spans torso and both arms. There is no
+limb separation to pose, so the model cannot be articulated as built — in game it
+is a still figure sliding along the quay.
+
+It stays wired up behind `MARCOS_3D` in `web/sculpt-play.js` (currently `false`).
+Turn it on once the model has a skeleton and clips; the drawn sheets animate.
+
+See `art/hero-art-comparison.png` for both at game scale 56 px.

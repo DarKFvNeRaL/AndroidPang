@@ -152,9 +152,14 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // still figure sliding along the quay, which is not an animation at all. The
  // drawn run cycle and idle below are the animated pair, so they are what the
  // game uses. Flip this to true only once the GLB gains a skeleton and clips.
- // The GLB is the shipped hero in Normal graphics; the drawn run/idle art stays
- // as the Low-graphics and no-WebGL fallback. Flip this off to compare the two.
- const MARCOS_3D=true;
+ // MEASURED, not assumed: marcos.glb is 1 mesh / 1 node / 0 skins / 0 animations,
+ // and its 29 primitives are grouped BY MATERIAL, not by body part (the 'navy'
+ // primitive spans y0.15-1.47, i.e. legs and torso together; 'red' spans torso
+ // and both arms). There is no limb separation to pose, so the model cannot
+ // animate at all -- switching this on trades a running character for a still
+ // figure sliding along the quay, at 56 px. The drawn atlases are the shipped
+ // hero. Set this true again if the model ever gains a skeleton and clips.
+ const MARCOS_3D=false;
 
  function drawClip(clip,frame,x,feet,dir,phase){
   // The low-poly GLB is rendered into an offscreen WebGL tile and drawn through

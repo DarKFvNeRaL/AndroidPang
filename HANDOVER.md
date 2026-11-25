@@ -1897,7 +1897,10 @@ else touches the sprite.
   or a fixed flood-fill colour both fail visibly on these sheets.
 
 **The GLB:** `web/assets/marcos.glb` is 1 mesh / 1 node / **0 skins / 0
-animations** — one static pose. `web/marcos3d.js` renders it fine, but there is
+animations** — one static pose. Its 29 primitives are split by MATERIAL, not by
+body part (`navy` spans y0.15-1.47 = legs plus torso; `red` spans torso and both
+arms), so there is no per-limb geometry to drive. It cannot be rigged without
+re-exporting the model per limb. `web/marcos3d.js` renders it fine, but there is
 nothing to animate. It is gated behind `MARCOS_3D` in `sculpt-play.js`
 (`false`). Un-gate it only after the model gains a skeleton and clips.
 
