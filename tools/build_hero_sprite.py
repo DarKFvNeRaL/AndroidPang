@@ -40,7 +40,7 @@ SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
 #
 # Filter choice and pre-blurring were also tested; LANCZOS direct from the source
 # is as good as anything and the blur variants dissolve the face entirely.
-DRAWN_HEIGHT = 72.0
+DRAWN_HEIGHT = 144.0
 
 # The game clears the canvas to this every frame, so the sprite is flattened onto
 # it. Keeping the alpha instead would let a pale fringe show against the quay.
@@ -105,6 +105,29 @@ def flatten(im, key=KEY):
     return bg
 
 
+def measure_block(img):
+    """Screen pixels per logical pixel in the source art.
+
+    The model is pixel art rendered large: its pixels are about ten screen pixels
+    square. Downsampling straight to game size averages ten source pixels into one
+    and destroys the very edges that make it read, which is why he looked soft.
+    Reducing by exactly the block factor first recovers the native grid at no cost,
+    and nearest-neighbour from there keeps every edge hard.
+    """
+    g = np.asarray(img.convert('L')).astype(float)
+    spacings = []
+    for frac in (0.25, 0.5, 0.75):
+        row = g[int(g.shape[0] * frac)]
+        edges = np.where(np.abs(np.diff(row)) > 8)[0]
+        if len(edges) > 2:
+            d = np.diff(edges)
+            spacings += [int(v) for v in d[d > 1]]
+    if not spacings:
+        return 1
+    vals, counts = np.unique(spacings, return_counts=True)
+    return max(1, int(vals[counts.argmax()]))
+
+
 def main():
     src = load(SOURCE)
     fig = trim(drop_shadow(key_out_white(src)))
@@ -117,22 +140,30 @@ def main():
     # the smoothing that is supposed to stop "noise" instead dissolves the face,
     # the rifle and the strap detail into a smear. A plain LANCZOS reduction is
     # softer per-pixel but keeps the shapes, and that is what reads at 58 px.
-    scale = DRAWN_HEIGHT / fig.height
-    w = max(1, round(fig.width * scale))
-    h = max(1, round(fig.height * scale))
+    block = measure_block(fig)
+    nat_w = max(1, round(fig.width / block))
+    nat_h = max(1, round(fig.height / block))
+    native = fig.resize((nat_w, nat_h), Image.BOX)
+
+    h = int(round(DRAWN_HEIGHT))
+    scale = h / native.height
+    w = max(1, round(native.width * scale))
+    print(f'  block {block}px -> native {nat_w}x{nat_h} -> drawn {w}x{h}')
     # Cropping the sides to "concentrate" him was tried and is wrong: width comes
     # from the aspect ratio, so trimming the boots does not give the body more
     # pixels, it just cuts his feet off. Height is the only lever, and that is
     # fixed by the agreed sprite size.
-    small = fig.resize((w, h), Image.LANCZOS)
+    small = native.resize((w, h), Image.NEAREST)
 
     OUT.mkdir(parents=True, exist_ok=True)
     ART.mkdir(parents=True, exist_ok=True)
 
     # Two files on purpose: the flat one is what ships, the alpha one is for
     # compositing anywhere the key colour would be wrong.
-    flat = flatten(small)
-    flat.save(OUT / 'hero-stand.webp', 'WEBP', quality=92, method=6)
+    # Ship WITH transparency. Flattening onto a key colour was wrong -- the canvas
+    # is cleared to the sky, not to grey, so the flattened version drew as an
+    # opaque rectangle around him. WebP keeps alpha, so no flattening is needed.
+    small.save(OUT / 'hero-stand.webp', 'WEBP', quality=95, method=6, exact=True)
     small.save(OUT / 'hero-stand-alpha.png')
 
     # A 6x proof so the result can be checked by eye without opening the game.
