@@ -1,5 +1,24 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Hero turns sideways while moving
+
+**Request:** the rigged hero looked good but walked toward the screen; he should
+turn sideways when moving left or right, respectively.
+
+`web/marcos3d.js` now places the hero and gun under one `THREE.Group` and eases
+its Y rotation from 0 (front view when standing) to 1.40 rad (~80 deg, mostly
+profile with the face still readable) while moving. The gun counter-rotates by
+`-yaw` so its barrel keeps pointing along the direction of travel instead of into
+the screen. `drawClip()` still mirrors the tile for left-facing movement, so one
+yaw covers both directions. Runtime flag: `setWalking()` drives both the clip and
+the yaw.
+
+Verified in the browser: right movement shows a right-facing profile with the
+rifle pointing right; left movement shows the mirrored left-facing profile;
+standing returns to the front view. Checked with fresh runs because a modal can
+suppress synthetic key input. Rebuilt and re-signed the APK; v2 verification
+passed. Phone FPS and handset appearance remain unmeasured.
+
 ## 2026-11-25 - Supplied rigged hero + separate gun replace the hand-built model
 
 **Request:** the hand-built low-poly model was rejected ("it's horrible"); the
@@ -37,9 +56,9 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 63,045,291 | `7990b5e40602b9c2387bd87835164b17938514f02c22242d39fb328f6666d8aa` |
-| `PopAttack.html` | 78,003,188 | `cc7790b59438d7c22f6ac34fdfd602df6b45a0c9126d9edb19bd13eaa6a0ff9c` |
-| `PopAttack-browser.zip` | 48,444,051 | `87793ea27d49ca42b17251df4b19f26abf1640d02eef95c794e650bc28da2313` (local, regenerated; not re-committed) |
+| `PopAttack-test.apk` | 63,045,599 | `424175fecf938c6d4466c2f18d8b717b2475787523a90eaa6d72667120bc6c55` |
+| `PopAttack.html` | 78,003,861 | `f9d9702f6f56380f7c6ca71e1cfa61b0bded50f0a0f8e0fc8aac1381f38b44b8` |
+| `PopAttack-browser.zip` | 48,444,327 | `8b7c770229377246498deedbc63115ebbc172c20c7adeb3053aca883fe61c49b` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the
 skin offset by replaying inverse bind matrices in numpy; previewed three
