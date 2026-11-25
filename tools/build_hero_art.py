@@ -26,24 +26,36 @@ ART   = pathlib.Path('/home/user/AndroidPang/art')
 # the first frame were read off the sheet's own number badges -- splitting on the
 # gaps between sprites does not work, because neighbouring frames overlap: the
 # rifle of one crosses the boot of the next. Rows are (sprite band y0, y1).
-STRIPS = dict(
-    #  first column centre, column pitch, [(row0 sprite y0, y1), (row1 y0, y1)]
-    # Pitch is NOT constant across the sheet, so each strip carries its own
-    # lattice, fitted to the sheet's own frame-number badges (which sit under
-    # every frame's centre). A single guessed pitch drifted half a frame by the
-    # last column and sliced his head off.
-    # The y bands are the sprite-only extents measured per column; the badges sit
-    # below them, so a taller band drags "1", "2", "3" into the atlas.
-    run   = (264.0, 82.20, [(54, 120), (141, 204)]),
-    idle  = (258.0, 83.70, [(397, 460), (480, 542)]),
-    # Measured: the shoot strip's caption text runs to y=703 and the sprites
-    # begin at y=711. Starting the band any higher drags the words "Rotate to
-    # Back + Shoot Up" into the atlas.
-    shoot = (330.0, 71.70, [(712, 800), (824, 892)]),
-)
-X_LIMIT = 1200      # the settings panel starts here; never sample past it
+# Measured column centres, not a fitted lattice. Each strip is a 12-wide row of
+# drawings, but the settings panel on the right of the sheet covers the 12th
+# drawing of the run and idle rows -- there is genuinely nothing to extract
+# there -- so those two strips carry the 11 that are visible. Shoot is clear and
+# keeps all 12. The lattice equations were drifting a few pixels by the last
+# column, which sliced heads, so the centres are written out.
+STRIPS = {
+    #  name: (sprite y bands, [row0 centres], [row1 centres])
+    'run':   ([(52, 128), (140, 212)],
+              [262, 342, 426, 508, 589, 670, 752, 836, 918, 1002, 1084],
+              [264, 339, 426, 507, 590, 670, 752, 836, 917, 1001, 1084]),
+    'idle':  ([(396, 479), (478, 553)],
+              [260, 342, 425, 508, 590, 673, 758, 843, 926, 1010, 1096],
+              [260, 342, 426, 508, 592, 674, 758, 843, 928, 1013, 1096]),
+    'shoot': ([(708, 806), (822, 898)],
+              [331, 402, 474, 546, 617, 689, 760, 832, 908, 976, 1046, 1118],
+              [332, 406, 476, 546, 618, 690, 762, 833, 906, 977, 1049, 1122]),
+}
+# Half a column of clearance around each centre; wide enough for the rifle.
+HALF_W = 41
+# The sheet prints a numbered pill under every drawing, and on the idle and shoot
+# strips it overlaps the soles vertically, so a row band alone cannot exclude it.
+# These row ranges are the pills; they are painted out before anything is
+# measured, which also stops a badge from inflating a frame's height.
+BADGE_ROWS = [(118, 141), (205, 229), (459, 477), (541, 563), (800, 824), (890, 914)]
+# The settings panel's teal border sits at x=1174 and was landing in the atlas as
+# a stray cyan sliver, so no sample may reach past this.
+X_LIMIT = 1170
 
-SCALE = 2.2          # 49px source -> ~108px cells, a clean downscale at gameplay size
+SCALE = 1.0
 COLS  = 6
 
 
@@ -152,57 +164,75 @@ def largest_blob(mask):
 
 
 def build(name, spec):
-    """Cut one strip into its 24 frames on the fitted column lattice.
+    """Cut one strip into frames at its measured column centres.
 
     A fixed column is used rather than blob-picking: the sheet's frames overlap
     badly -- one frame's rifle crosses the next frame's boot -- so connected
     components merge, and picking the "largest blob" instead latched onto the
     rifle and cropped the body out.
+
+    What counts as "Marco" comes from cut()'s background removal, not from a
+    colour threshold. His trousers are the same near-black as the sheet's
+    backdrop, so any "is it bright enough" test ate him at the waist and the
+    idle cells came out as half a character.
     """
-    start, pitch, rows = spec
+    rows, c0, c1 = spec
     img = Image.open(SHEET)
-    rgb = np.asarray(img.convert('RGB')).astype(int)
-    # Marco is saturated red/blue/yellow. Using "is it bright at all" also
-    # matched the sheet's white caption text and dragged words into the atlas;
-    # requiring colour keeps the text out and never drops any of him.
-    fg = rgb.max(axis=2) > 48
-    sprite = (rgb.max(axis=2) > 48) & ((rgb.max(axis=2) - rgb.min(axis=2)) > 40)
-    out = []
-    for (y0, y1) in rows:
-        for col in range(12):
-            cx = start + pitch * col
-            x0 = int(round(cx - pitch / 2)); x1 = int(round(cx + pitch / 2))
+    # Paint the numbered pills out before measuring anything.
+    img = np.array(img.convert('RGB'))
+    for by0, by1 in BADGE_ROWS:
+        img[by0:by1, :] = img[by0:by1, 0:1, :]
+    img = Image.fromarray(img)
+    frames = []
+    # Each row of the strip is its own set of drawings: row 1 continues the cycle
+    # where row 0 stopped. They must be cropped as separate groups -- sharing one
+    # bottom edge across both rows stretched every cell to the height of the gap
+    # between them.
+    for row_i, (y0, y1) in enumerate(rows):
+        out = []
+        for cx in (c0 if row_i == 0 else c1):
+            x0, x1 = int(round(cx - HALF_W)), int(round(cx + HALF_W))
             x0, x1 = max(0, x0), min(X_LIMIT, x1)
             if x1 <= x0:
                 continue
-            m = sprite[y0:y1, x0:x1]
-            xs = np.where(m.any(axis=0))[0]
-            ys = np.where(m.any(axis=1))[0]
-            if not len(xs) or not len(ys):
+            # Background-remove the window first, then trust the alpha.
+            cutw = np.asarray(cut(img.crop((x0, y0, x1, y1))))[..., 3] > 40
+            if not cutw.any():
                 continue
-            # Anything separated from the sprite by a clear gap is sheet debris
-            # (a caption word that happens to sit inside this column's window).
-            # Keep only the band of rows that actually holds the figure, by
-            # taking the tallest run of consecutive occupied rows.
-            occupied = m.any(axis=1)
-            best_run = (0, 0); run_start = None
+            # Keep the tallest run of consecutive occupied rows: that is the
+            # figure. A caption word or a badge that drifted into the window
+            # sits apart from it and is dropped here.
+            occupied = cutw.any(axis=1)
+            best = (0, 0); start = None
             for yy in range(len(occupied) + 1):
                 on = yy < len(occupied) and occupied[yy]
-                if on and run_start is None:
-                    run_start = yy
-                elif not on and run_start is not None:
-                    if yy - run_start > best_run[1] - best_run[0]:
-                        best_run = (run_start, yy)
-                    run_start = None
-            by0, by1 = best_run
+                if on and start is None:
+                    start = yy
+                elif not on and start is not None:
+                    if yy - start > best[1] - best[0]:
+                        best = (start, yy)
+                    start = None
+            by0, by1 = best
             if by1 <= by0:
                 continue
-            m2 = m[by0:by1]
+            m2 = cutw[by0:by1]
             xs2 = np.where(m2.any(axis=0))[0]
-            crop = img.crop((x0 + int(xs2.min()), y0 + by0,
-                             x0 + int(xs2.max()) + 1, y0 + by1))
-            out.append(despeckle(cut(crop), min_px=200))
-    return out
+            out.append(dict(bx0=x0 + int(xs2.min()), bx1=x0 + int(xs2.max()) + 1,
+                            by0=y0 + by0, by1=y0 + by1, cx=float(cx), img=img))
+        if not out:
+            continue
+        # One horizontal half-width for every frame in this row, from whichever
+        # frame reaches furthest either way from its column centre. Cropping each
+        # frame to its own box and re-centring made the figure jump left and right
+        # as the rifle swung -- that was the flicker.
+        hw = max(max(o['cx'] - o['bx0'], o['bx1'] - o['cx']) for o in out)
+        # ...and one bottom edge, so he does not bob up and down either.
+        bottom = max(o['by1'] for o in out)
+        for o in out:
+            left = int(round(o['cx'] - hw)); right = int(round(o['cx'] + hw))
+            frames.append(despeckle(cut(img.crop((left, o['by0'], right, bottom))),
+                                    min_px=200))
+    return frames
 
 
 def main():
@@ -220,23 +250,27 @@ def main():
             a = np.asarray(s); rows_ = np.where((a[..., 3] > 40).any(axis=1))[0]
             soles.append(int(rows_.max()) + 1 if len(rows_) else s.size[1])
         widest = max(s.size[0] for s in spr)
-        cw = round(widest * SCALE) + 14
+        cw = round(widest * SCALE) + 8
         # Cell height from the TALLEST frame: the shoot strip grows a raised
         # rifle overhead, and sizing to the sole line clipped it.
-        ch = round(max(s.size[1] for s in spr) * SCALE) + 16
+        ch = round(max(s.size[1] for s in spr) * SCALE) + 8
         rows = (len(spr) + COLS - 1) // COLS
         atlas = Image.new('RGBA', (COLS * cw, rows * ch), (0, 0, 0, 0))
         for i, s in enumerate(spr):
             nw, nh = round(s.size[0] * SCALE), round(s.size[1] * SCALE)
-            r = s.resize((nw, nh), Image.LANCZOS)
+            r = s.resize((nw, nh), Image.LANCZOS) if (nw, nh) != s.size else s
             # centre horizontally on the figure, sole on the cell's bottom pad
             ax = (i % COLS) * cw + round(cw / 2 - nw / 2)
-            ay = (i // COLS) * ch + round(ch - 7 - nh)  # trimmed, so bottom row is the sole
+            # Trimmed frames end on the sole, so the sole row in the cell is
+            # exactly this -- exported below so the painter can plant the feet
+            # on it instead of guessing a pad.
+            ay = (i // COLS) * ch + round(ch - 4 - nh)
             atlas.paste(r, (max(0, ax), max(0, ay)), r)
         atlas.save(OUT / f'hero-{name}.webp', 'WEBP', quality=92, method=6)
         flat = Image.new('RGB', atlas.size, (236, 226, 206)); flat.paste(atlas, (0, 0), atlas)
         flat.save(ART / f'hero-{name}-atlas.png')
-        meta['clips'][name] = dict(frames=len(spr), w=cw, h=ch, rows=rows)
+        meta['clips'][name] = dict(frames=len(spr), w=cw, h=ch, rows=rows,
+                                   sole=ch - 5)
         meta['cellW'] = max(meta['cellW'], cw); meta['cellH'] = max(meta['cellH'], ch)
         print(f'{name}: {len(spr)} frames  cell {cw}x{ch}  atlas {atlas.size}')
     (OUT / 'hero-art.json').write_text(json.dumps(meta))
