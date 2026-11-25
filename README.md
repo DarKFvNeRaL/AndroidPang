@@ -8,12 +8,14 @@ Branch: `arena/ae4936c0-androidpang`.
 `web/kika-dog.js`); her code, art and hooks are all intact and she comes back by
 flipping that one switch.
 
-**He is one still image, with procedural motion on top.** `web/assets/hero-stand.webp`
-— 28×56, RGBA, transparent — is the only hero art. Idle and run are both transforms
-of that one drawing: a breathing swell while standing, and a side-on turn, hip bob,
-forward lean, shoulder counter-rotation and clipped arm/leg swings while moving. If
-he ever needs a real walk cycle, an aim pose or a shoot pose, that art has to be drawn
-first; nothing here can interpolate a different silhouette.
+**Two clips now.** `web/assets/hero-stand.webp` (28×56) is the standing drawing and is
+used for idle only, with a breathing transform. `web/assets/hero-run.webp` is a real
+**12-cell drawn run cycle** — six distinct side-view poses, each mirrored, so the
+leading leg alternates — selected by the existing stride clock. His legs actually
+extend, pass and lift; it is not a warp of the standing image.
+
+Still missing: an aim/shoot pose, a climb pose, and a hatch pose. Those states reuse
+the standing drawing. Adding them means drawing them, same as the run was.
 
 **The sprite is 28×56 and `heroSize` is 56, so the blit is 1:1.** Those two must stay
 in agreement. The builder used to emit 144-tall art that the game drew at 56, which
@@ -41,7 +43,8 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Marco has no drawn animation | Partly addressed. He now runs and breathes as **transforms of the one still**: side-on turn, bob, lean, limb swing, breathing. There is still no second drawing -- no true walk cycle, no aim or shoot pose. A real cycle needs hand-drawn clips. |
+| Run animation | **Done.** 12-cell drawn cycle in `hero-run.webp`, built by `tools/build_hero_run.py`. |
+| Aim / shoot / climb / hatch poses | Open. Those states reuse the standing drawing. Needs new art. |
 | Shaders / reflections / ray tracing requested | **Refused, with reasoning.** No 3D geometry exists in a 2D canvas game. Real 3D hero is the only honest route; offer stands as a separate project. |
 | Frame rate on a physical phone | Never measured from this sandbox. No GPU here — see *Checking frame pacing*. |
 | Visual checks | No browser in the build sandbox, so sprite/size changes ship on measurement and code inspection, not on a screenshot. State this rather than implying a sight-check. |
@@ -54,7 +57,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build. **Committed on `arena/ae4936c0-androidpang`** — 39,970,309 B, sha256 `e101ab44bd17c26081291ae1d96f1495d7fae82c293707abe773ee7957285b00`. |
+| `PopAttack-test.apk` | Signed test build. **Committed on `arena/ae4936c0-androidpang`** — 39,949,115 B, sha256 `4ebfde01aeb180336be6fc2b3461310bcfd1d8bb965102adbcc114fdee86deeb`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
@@ -132,7 +135,8 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
-| **`hero-stand.webp`** (Marco — the only hero art) | **`tools/build_hero_sprite.py`** | **Pillow, NumPy** |
+| **`hero-stand.webp`** (Marco standing / idle) | **`tools/build_hero_sprite.py`** | **Pillow, NumPy** |
+| **`hero-run.webp`** (Marco run, 12 cells) | **`tools/build_hero_run.py`** (from `art/run-cycle-sheet.png`) | **Pillow, NumPy** |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
 | `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
 | `title-marcos-wave.webp`, `title-marcos-still.webp` | `tools/title_marcos.py` | Pillow, NumPy, Node.js |

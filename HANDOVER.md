@@ -1,5 +1,62 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - A real drawn run cycle
+
+Request: the sheared run was "horrible, can you create actual motion animations? get
+reference for the leg movement here" (a 5x6 grid of side-view run poses).
+
+The shear was never salvageable. The standing sprite's legs are a single rigid mass --
+there is no gap to open and no knee to bend -- so every transform on them reads as a
+cardboard cut-out sliding sideways. Running legs have to be *redrawn*.
+
+### The art
+
+Generated a 12-cell side-view run cycle from the reference: same character (spiky
+brown hair, red hoodie with blue chest panel, navy jeans, red boots with yellow
+soles, brown satchel), consistent across all cells.
+
+- `tools/build_hero_run.py` does the conversion, and each step exists for a reason:
+  - **key**: border flood fill on white. A threshold-only key would eat highlights
+    inside the character.
+  - **grid**: the sheet is pixel art on an **8 px** grid (measured). Each 8x8 block is
+    collapsed to its **median**, which recovers the native pixels. A plain resize
+    averages neighbours and reintroduces exactly the softness that made the standing
+    sprite look out of focus.
+  - **order**: the generated sheet's second row repeats its first, so only **six**
+    poses are genuinely distinct. The loop order `4,5,11,6,7,10` was found by
+    searching 12-permutations for the minimum total pixel difference around the cycle
+    (cost 57.3; individual steps 5.3-12.9).
+  - **anchor**: every frame is normalised to one body height with a fixed ground line
+    and the **hip** (horizontal centre of the waist band) at a fixed x. Without it the
+    body jitters between frames for reasons unrelated to the animation.
+- 12 cells = 6 poses x 2 mirrored, so the leading leg alternates.
+  **Cells 0-5 face right, 6-11 face left**, so facing is a `+6` offset rather than a
+  flip at draw time — flipping at draw time would mirror the satchel and the shading
+  onto the wrong hip.
+
+### The renderer
+
+`drawRun()` blits one cell of `web/assets/hero-run.webp`, indexed by the existing
+distance-driven stride clock, so the cycle stays locked to his speed and stops when he
+stops. The standing drawing is now idle-only and keeps its 1.6-unit breathing. Both
+are anchored on the soles, so his boots stay on the quay in every frame.
+
+Verified with the headless canvas harness: over one stride all six poses are used, in
+order, and facing correctly selects the mirrored set. 0 non-finite transforms.
+
+### Artifacts
+
+APK `39,949,115 B` sha256
+`4ebfde01aeb180336be6fc2b3461310bcfd1d8bb965102adbcc114fdee86deeb`, commit `383210a`.
+v2 signature verified; `hero-run.webp` confirmed inside the APK and `drawRun` present
+in the packaged `sculpt-play.js`.
+
+### Still open
+
+- No aim/shoot, climb or hatch pose; those states reuse the standing drawing.
+- Not seen running on a device from here — verified by offline frame rendering and
+  the headless harness, not by watching it.
+
 ## 2026-11-25 - The white outline, and motion from one still
 
 Request: "there's still some sort of white outline or shader", then a running
