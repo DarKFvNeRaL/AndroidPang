@@ -10,10 +10,12 @@
 (function () {
   'use strict';
 
-  var canvas = null, renderer = null, scene = null, camera = null;
+  var canvas = null, renderer = null, scene = null, camera = null, root = null;
   var hero = null, gun = null, mixer = null, action = null;
   var ready = false, failed = false, walking = false, last = 0;
   var IDLE_TIME = 0.35;   // both hands nearest the rifle in the walk clip
+  var WALK_YAW = 1.40;    // ~80 deg: mostly profile, face still readable
+  var yaw = 0, targetYaw = 0;
 
   function decodeBase64(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -51,6 +53,8 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
 
       scene = new THREE.Scene();
+      root = new THREE.Group();          // hero + gun turn together
+      scene.add(root);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.15));
       var key = new THREE.DirectionalLight(0xffffff, 1.0);
       key.position.set(-2, 4, 5); scene.add(key);
@@ -65,7 +69,7 @@
       loader.parse(decodeBase64(MARCOS_HERO_BASE64), '', function (g) {
         hero = g.scene;
         hero.position.y = -0.92;          // rig root offset -> soles on y=0
-        scene.add(hero);
+        root.add(hero);
         if (g.animations && g.animations.length) {
           mixer = new THREE.AnimationMixer(hero);
           action = mixer.clipAction(g.animations[0]);
@@ -81,7 +85,7 @@
         gun.position.set(0.05, -0.12, 0.22);
         gun.scale.setScalar(0.5);
         gun.rotation.set(0, 0, 0.22);
-        scene.add(gun);
+        root.add(gun);
         complete();
       }, function (e) { fail('gun: ' + (e && e.message ? e.message : e)); });
 
@@ -95,6 +99,9 @@
 
   function setWalking(on) {
     walking = !!on;
+    // Front view when standing, near-profile when travelling. drawClip() still
+    // mirrors the tile for left-facing movement, so one yaw covers both ways.
+    targetYaw = walking ? WALK_YAW : 0;
     if (action) {
       if (walking) { action.paused = false; action.play(); }
       else { action.paused = true; action.time = IDLE_TIME; if (mixer) mixer.update(0); }
@@ -106,6 +113,11 @@
     var now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
+    yaw += (targetYaw - yaw) * Math.min(1, dt * 9);
+    if (root) root.rotation.y = yaw;
+    // Counter-rotate the gun so its barrel still points along the direction of
+    // travel instead of into the screen when the hero turns.
+    if (gun) gun.rotation.y = -yaw;
     if (mixer && walking) mixer.update(dt);
     renderer.render(scene, camera);
   }
