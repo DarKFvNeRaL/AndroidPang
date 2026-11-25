@@ -16,12 +16,11 @@ the sprite used, so no gameplay code or collision changed. It is **one static po
 there is no 3D walk, run, shoot, climb or hatch animation. Low graphics and browsers
 without WebGL keep the drawn 2D sprites below.
 
-**The 2D fallback has two clips.** `web/assets/hero-stand.webp` (28×56) is the standing
-drawing and is used for idle only, with a breathing transform.
-`web/assets/hero-run.webp` is a real **12-cell drawn run cycle** — six distinct
-side-view poses, each mirrored, so the leading leg alternates — selected by the
-existing stride clock. His legs actually extend, pass and lift; it is not a warp of
-the standing image.
+**The 2D fallback has two drawn atlases.** `web/assets/hero-idle.webp` is a 12-cell
+front-view breathing idle and `web/assets/hero-run.webp` is an 11-cell side-view run,
+both built from the artist's supplied sheets by `tools/build_hero_atlas.py`. The
+stride clock selects the run cell. Both are 28×56 per cell with the soles on the
+bottom edge; those are real redrawn poses, not warps of a still.
 
 Still missing in both renderers: an aim/shoot pose, a climb pose, and a hatch pose.
 Those states reuse the standing drawing. Adding them means drawing them, same as the
@@ -53,7 +52,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Run animation | **Done on the 2D fallback.** 12-cell drawn cycle in `hero-run.webp`, built by `tools/build_hero_run.py`. The 3D model stays one static pose. |
+| Run / idle animation | **Done on the 2D fallback.** 11-cell `hero-run.webp` and 12-cell `hero-idle.webp`, built by `tools/build_hero_atlas.py`. The 3D model stays one static pose. |
 | Aim / shoot / climb / hatch poses | Open in both renderers. Those states reuse the standing drawing / static mesh. Needs new art. |
 | 3D model animation | Open. `marcos.glb` has no rig or weight data; animating it means rebuilding the mesh with a skeleton. |
 | Shaders / reflections / ray tracing requested | **Not implemented.** The GLB uses one flat-shaded Lambert shader. No normals maps, reflections or ray tracing; none of that was requested for this build. |
@@ -68,7 +67,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 40,123,840 B, sha256 `353480020356a4ef19d5a466ed9fc34b36f752c8f98ac1e680004d69994884a2`. |
+| `PopAttack-test.apk` | Signed test build with the 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 40,104,004 B, sha256 `ca2802430830a97dc43955ceaf807387fa844a3a042a53984a9392ee7c387620`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 

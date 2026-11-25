@@ -152,7 +152,9 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // still figure sliding along the quay, which is not an animation at all. The
  // drawn run cycle and idle below are the animated pair, so they are what the
  // game uses. Flip this to true only once the GLB gains a skeleton and clips.
- const MARCOS_3D=false;
+ // The GLB is the shipped hero in Normal graphics; the drawn run/idle art stays
+ // as the Low-graphics and no-WebGL fallback. Flip this off to compare the two.
+ const MARCOS_3D=true;
 
  function drawClip(clip,frame,x,feet,dir,phase){
   // The low-poly GLB is rendered into an offscreen WebGL tile and drawn through

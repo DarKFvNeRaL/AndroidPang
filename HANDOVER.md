@@ -21,13 +21,16 @@ orthographic projection and a two-light Lambert shader.
 without a fetch or a new asset MIME rule. `drawClip()` in `web/sculpt-play.js`
 now composites that tile through the **same** feet pivot, facing mirror, recoil
 and aura transform as the sprite; no gameplay, camera, collision or effect code
-changed. Low graphics and no-WebGL browsers keep the newly drawn 2D run cycle /
-idle sprite. Scripts were added to `web/index.html` before `sculpt-play.js`.
+changed. Low graphics and no-WebGL browsers keep the artist's drawn 11-cell run
+and 12-cell idle atlases. Scripts were added to `web/index.html` before
+`sculpt-play.js`.
 
-**Rebased onto concurrent work.** The remote branch gained the 12-cell drawn run
-cycle and outline fix (`9143aac`) while this was in progress. The commit was
-rebased onto it: the 3D branch sits at the top of `drawClip()` and the drawn run
-cycle remains the fallback. No remote work was overwritten.
+**Rebased onto concurrent work.** The remote branch gained the drawn run cycle,
+the outline fix (`9143aac`) and then the artist's idle/run sheets with the GLB
+behind `MARCOS_3D=false` (`8d28d2c`, `8b2de4c`) while this was in progress. The
+commits were rebased onto that tip: `MARCOS_3D` is back to `true` for Normal
+graphics, the 3D branch sits at the top of `drawClip()`, and the drawn atlases
+are the fallback. No remote work was overwritten.
 
 **Build fixes committed:** `tools/standalone.py` now writes the standalone HTML
 with `write_bytes` so it stays byte-identical to the ZIP entry on Windows;
@@ -38,9 +41,9 @@ works on Windows.
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 40,123,840 | `353480020356a4ef19d5a466ed9fc34b36f752c8f98ac1e680004d69994884a2` |
-| `PopAttack-browser.zip` | 35,987,748 | `444b6c04b7535ca07410a5e43e5a613e47d8fed1d0d34b3b937fd796b736d75c` (local, regenerated; not re-committed) |
-| `PopAttack.html` | 49,137,911 | `2c2ec55ff91a67bfde427d8efef92f28281b022549e93de1b11bcc0b1c81c25d` |
+| `PopAttack-test.apk` | 40,104,004 | `ca2802430830a97dc43955ceaf807387fa844a3a042a53984a9392ee7c387620` |
+| `PopAttack-browser.zip` | 36,002,715 | `5387545668cbdb80feccfc71a60cf9742c087692308405f15e10e956ccf72fbb` (local, regenerated; not re-committed) |
+| `PopAttack.html` | 49,158,480 | `72db8c4454a71b03a0451d3c2f89dc5f7d6d2a65ac5cd4a04a600971565bd801` |
 | `web/assets/marcos.glb` | 889,388 | `cbe397546b5373b61ed714740fbde160455b65b8c02bbe015843d03b3ff3ee89` |
 
 **Checks actually run:** browser sight-check of title, world intro and live
