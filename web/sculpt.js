@@ -203,7 +203,12 @@ const Sculpt = (() => {
  // authority and went the wrong way twice. The lean, chest pitch and roll are
  // therefore cancelled with a negative angle, and the bias keeps the eyes
  // level in the standing, shooting and running poses.
- float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)*gait+.30);
+ // A rigid head turns as ONE piece: every vertex above the neck takes the same
+ // angle. Weighting it by the head mask scaled the rotation with height -- 0 at
+ // the jaw, 1 at the crown -- which sheared the skull instead of turning it and
+ // never moved the face. That is why no value of the bias lifted his chin.
+ float neck=headBase*(-(leanRun+chestPitch+rollBody*.9)*gait+.30);
+ float headKeep=neck;
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
