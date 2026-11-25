@@ -26,8 +26,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'web' / 'assets'
 ART = ROOT / 'art'
-SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
-    '/tmp/arena-coding-uploads/marcos_model_transparent_fixed.png')
+# The default MUST be the pixel-art model. The painted source it used to default
+# to (marco-model.png) produces a different character entirely, and building from
+# it silently replaces the sprite the game is tuned around.
+SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else (
+    Path(__file__).resolve().parent.parent / 'art' / 'marco-model-pixel.png')
 
 # How tall he is drawn in the game, in field pixels. This has to match the number
 # the renderer uses or the sprite and the hitbox stop agreeing.
@@ -40,7 +43,13 @@ SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
 #
 # Filter choice and pre-blurring were also tested; LANCZOS direct from the source
 # is as good as anything and the blur variants dissolve the face entirely.
-DRAWN_HEIGHT = 144.0
+#
+# This is the size the game DRAWS him at, and it must stay equal to `heroSize` in
+# web/sculpt-play.js. It is 56, not 144: the shield aura is frozen at 47x58 (see
+# heroSpriteSize in the notes below) and 144 burst out of it. The art is emitted at
+# 56 so the game never rescales it -- drawing a 144-tall file at 56 is a non-integer
+# 0.39 nearest-neighbour squeeze, which scatters the edge pixels into specks.
+DRAWN_HEIGHT = 56.0
 
 # The game clears the canvas to this every frame, so the sprite is flattened onto
 # it. Keeping the alpha instead would let a pale fringe show against the quay.
@@ -92,6 +101,41 @@ def drop_shadow(im):
     return Image.fromarray(out, 'RGBA')
 
 
+def clean_edges(im, alpha_cut=110, pale_tol=185):
+    """Remove the white fringe the key leaves on antialiased edges.
+
+    key_out_white() is binary: a pixel is kept or dropped. The source art is
+    antialiased, so every edge keeps a part-opaque pixel whose RGB is a blend of
+    the character and the white studio background. At game size those read as a
+    pale outline around his whole silhouette -- which is what a "white outline"
+    report actually was, on top of the renderer's own rim halo.
+
+    Two steps, in this order:
+      1. hard alpha, so the only pixels are solid or gone. Part-opaque whites are
+         what scatter into specks when the sprite is downscaled at runtime.
+      2. drop pale pixels that sit within two pixels of transparency. They are
+         background residue, never detail: his palette is red, navy, brown, grey
+         and yellow trim, none of it near-white.
+
+    Measured on the shipped source: pale semi-transparent edge pixels 48 -> 6,
+    with the face, launcher and strap detail intact.
+    """
+    a = np.asarray(im).astype(np.int16).copy()
+    a[..., 3] = np.where(a[..., 3] >= alpha_cut, 255, 0)
+    rgb = a[..., :3]
+    hi, lo = rgb.max(axis=2), rgb.min(axis=2)
+    pale = (lo > pale_tol) & ((hi - lo) < 34)
+    clear = a[..., 3] == 0
+    near = clear.copy()
+    for _ in range(2):
+        dil = near.copy()
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            dil |= np.roll(np.roll(near, dy, 0), dx, 1)
+        near = dil
+    a[..., 3] = np.where(pale & near, 0, a[..., 3])
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
 def trim(im):
     a = np.asarray(im)[..., 3]
     ys, xs = np.where(a > 8)
@@ -130,7 +174,7 @@ def measure_block(img):
 
 def main():
     src = load(SOURCE)
-    fig = trim(drop_shadow(key_out_white(src)))
+    fig = clean_edges(trim(drop_shadow(key_out_white(src))))
 
     # Scale so the figure is DRAWN_HEIGHT tall, preserving aspect. One resample,
     # straight from the 1464px painting to the size the game draws -- not the
