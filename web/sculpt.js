@@ -164,7 +164,7 @@ const Sculpt = (() => {
   // The reference sheet asks for a SLIGHT forward lean for momentum, held at a
  // constant angle, not a lean that deepens with speed. Kept shallow so the
  // boots stay under the hips and the launcher stays level.
- float leanRun=gait*(.050+.014*run);
+ float leanRun=gait*(.085+.030*run);
  vec2 sole=vec2(-.408,0.0);
  p.yz=rot(leanRun*upper)*(p.yz-sole)+sole; n.yz=rot(leanRun*upper)*n.yz;
  // Chest pitch at twice stride frequency, and a small roll onto the stance leg.
@@ -203,7 +203,7 @@ const Sculpt = (() => {
  // authority and went the wrong way twice. The lean, chest pitch and roll are
  // therefore cancelled with a negative angle, and the bias keeps the eyes
  // level in the standing, shooting and running poses.
- float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)*gait+.22);
+ float headKeep=head*headBase*(-(leanRun+chestPitch+rollBody*.9)*gait+.30);
  p.yz=rot(headKeep)*(p.yz-vec2(.0,.335))+vec2(.0,.335); n.yz=rot(headKeep)*n.yz;
  float shift=sin(phase-.44)*walk,rollHip=.083*shift,turnHip=.18*cos(phase-.16)*walk;
  float counter=mix(turnHip,-.165*cos(phase-.36)*walk,upper)*(1.-.58*head);
