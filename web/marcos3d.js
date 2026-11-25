@@ -15,8 +15,13 @@
   var ready = false, failed = false, walking = false, last = 0;
   var IDLE_TIME = 0.35;   // both hands nearest the rifle in the walk clip
   var WALK_YAW = 1.40;    // ~80 deg: mostly profile, face still readable
-  var CLIP_TIME = 1.0416667;
-  var GUN_X = 0.05, GUN_Y = -0.10, GUN_Z = 0.22, GUN_TILT = 0.33;
+  // The grip follows the animated right hand's position, but the barrel keeps a
+  // fixed screen-facing orientation instead of inheriting the wrist twist.
+  var GUN_OFFSET = [0.25, 0.06, 0.0];
+  var GUN_TILT = 0.33;
+  var GUN_SCALE = 0.38;
+  var GUN_FLIP = 0;
+  var handBone = null, handWorld = null;
   var yaw = 0, targetYaw = 0, kick = 0;
 
   function decodeBase64(text) {
@@ -28,6 +33,20 @@
   function fail(msg) {
     failed = true;
     if (typeof console !== 'undefined' && console.warn) console.warn('Marcos3D disabled:', msg);
+  }
+
+  function applyGun(kickValue) {
+    if (!gun || !handBone || !handWorld) return;
+    var k = kickValue || 0;
+    handBone.getWorldPosition(handWorld);
+    root.worldToLocal(handWorld);
+    gun.position.set(handWorld.x + GUN_OFFSET[0],
+                     handWorld.y + GUN_OFFSET[1] - k * 0.02,
+                     handWorld.z + GUN_OFFSET[2] + k * 0.08);
+    // Counter-rotate against the hero yaw so the barrel keeps pointing along
+    // travel, and ignore the wrist's own twist (it points the wrong way).
+    gun.rotation.set(-k * 0.18, -yaw, GUN_TILT + GUN_FLIP + k * 0.08);
+    scene.updateMatrixWorld(true);
   }
 
   function complete() {
@@ -79,17 +98,18 @@
           mixer.setTime(IDLE_TIME);
           action.paused = true;
         }
-        complete();
+        // Load the gun only after the rig exists, so its hand bone is present.
+        loader.parse(decodeBase64(MARCOS_GUN_BASE64), '', function (gg) {
+          gun = gg.scene;
+          gun.scale.setScalar(GUN_SCALE);
+          handBone = hero.getObjectByName('RightHand');
+          if (!handBone) { fail('RightHand bone not found'); return; }
+          handWorld = new THREE.Vector3();
+          root.add(gun);
+          applyGun(0);
+          complete();
+        }, function (e) { fail('gun: ' + (e && e.message ? e.message : e)); });
       }, function (e) { fail('hero: ' + (e && e.message ? e.message : e)); });
-
-      loader.parse(decodeBase64(MARCOS_GUN_BASE64), '', function (g) {
-        gun = g.scene;
-        gun.position.set(GUN_X, GUN_Y, GUN_Z);
-        gun.scale.setScalar(0.5);
-        gun.rotation.set(0, 0, GUN_TILT);
-        root.add(gun);
-        complete();
-      }, function (e) { fail('gun: ' + (e && e.message ? e.message : e)); });
 
       canvas.addEventListener('webglcontextlost', function (e) {
         e.preventDefault(); failed = true;
@@ -118,17 +138,10 @@
     yaw += (targetYaw - yaw) * Math.min(1, dt * 9);
     if (root) root.rotation.y = yaw;
     if (mixer && walking) mixer.update(dt);
-
-    // Noticeable two-beat bob locked to the stride, plus a short recoil kick on
-    // each shot. The gun counter-rotates so its barrel still points along travel.
-    if (gun) {
-      var phase = walking && action ? (action.time / CLIP_TIME) * Math.PI * 2 : 0;
-      var bob = Math.sin(phase * 2) * 0.075;
-      var sway = Math.sin(phase) * 0.075;
-      kick = Math.max(0, kick - dt * 5);
-      gun.position.set(GUN_X, GUN_Y + bob - kick * 0.025, GUN_Z + kick * 0.10);
-      gun.rotation.set(-kick * 0.20, -yaw, GUN_TILT + sway + kick * 0.10);
-    }
+    // Grip position follows the animated hand; orientation is stable, with only
+    // the short recoil impulse added on top.
+    kick = Math.max(0, kick - dt * 5);
+    applyGun(kick);
     renderer.render(scene, camera);
   }
 
@@ -138,6 +151,7 @@
     available: function () { return ready && !failed; },
     setWalking: setWalking,
     kick: function () { kick = 1; },
+
     size: function () { return { w: canvas ? canvas.width : 0, h: canvas ? canvas.height : 0 }; }
   };
 
