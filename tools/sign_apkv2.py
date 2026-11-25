@@ -125,16 +125,24 @@ def build_v2_block(digest_chunk, cert_der, sign):
 
 
 def sign_digest(key_path, passphrase, data):
-    """RSASSA-PKCS1-v1_5 / SHA-256 over `data`, via openssl dgst -sign."""
-    with tempfile.NamedTemporaryFile() as payload, tempfile.NamedTemporaryFile() as out:
-        payload.write(data)
-        payload.flush()
+    """RSASSA-PKCS1-v1_5 / SHA-256 over `data`, via openssl dgst -sign.
+
+    The payload and output are closed files in their own directory: on Windows
+    an open NamedTemporaryFile cannot be written by openssl (or read back).
+    """
+    directory = Path(tempfile.mkdtemp())
+    try:
+        payload, out = directory / 'payload.bin', directory / 'signature.bin'
+        payload.write_bytes(data)
         cmd = ['openssl', 'dgst', '-sha256', '-sign', str(key_path),
-               '-keyform', 'PEM', '-out', out.name, payload.name]
+               '-keyform', 'PEM', '-out', str(out), str(payload)]
         if passphrase:
             cmd += ['-passin', f'pass:{passphrase}']
         subprocess.run(cmd, check=True)
-        return Path(out.name).read_bytes()
+        return out.read_bytes()
+    finally:
+        import shutil
+        shutil.rmtree(directory, ignore_errors=True)
 
 
 def rsa_subject_public_key_info(cert_der):

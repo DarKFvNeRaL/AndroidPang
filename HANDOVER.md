@@ -1,5 +1,66 @@
 # POP ATTACK — development handover
 
+## 2026-11-25 - Low-poly 3D Marco wired into the game, signed test APK
+
+**Request:** replace the disliked hero with a 3D model built from the supplied
+anime reference (`C:\Users\fvner\Documents\PopAttack\artwork\POP\marcos model.png`),
+wire it into the game, and ship a test APK.
+
+**Model.** A hand-built stylized low-poly GLB was generated in
+`C:\Users\fvner\Documents\PopAttack\artwork\POP\marcos3d\` (`build_marcos.py`):
+10,326 flat-shaded triangles, 29 materials, spiky hair, red/blue hoodie, chest
+emblem, satchel, gloves, rifle, cargo trousers, knee pads and laced boots. It is
+an interpretation of the 2D art, not a scan; there is no rig, weights, texture or
+animation. The source GLB is tracked at `web/assets/marcos.glb` (889,388 B).
+
+**Integration.** `web/marcos3d.js` is a dependency-free WebGL renderer that parses
+the GLB container and draws it into a hidden 320×640 canvas with a fitting
+orthographic projection and a two-light Lambert shader.
+`tools/build_marcos_game_data.py` embeds the GLB as base64 in
+`web/marcos3d-data.js`, so both the offline HTML and the APK carry the model
+without a fetch or a new asset MIME rule. `drawClip()` in `web/sculpt-play.js`
+now composites that tile through the **same** feet pivot, facing mirror, recoil
+and aura transform as the sprite; no gameplay, camera, collision or effect code
+changed. Low graphics and no-WebGL browsers keep the newly drawn 2D run cycle /
+idle sprite. Scripts were added to `web/index.html` before `sculpt-play.js`.
+
+**Rebased onto concurrent work.** The remote branch gained the 12-cell drawn run
+cycle and outline fix (`9143aac`) while this was in progress. The commit was
+rebased onto it: the 3D branch sits at the top of `drawClip()` and the drawn run
+cycle remains the fallback. No remote work was overwritten.
+
+**Build fixes committed:** `tools/standalone.py` now writes the standalone HTML
+with `write_bytes` so it stays byte-identical to the ZIP entry on Windows;
+`tools/sign_apkv2.py` uses closed temp files for the openssl bridge so signing
+works on Windows.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 40,123,840 | `353480020356a4ef19d5a466ed9fc34b36f752c8f98ac1e680004d69994884a2` |
+| `PopAttack-browser.zip` | 35,987,748 | `444b6c04b7535ca07410a5e43e5a613e47d8fed1d0d34b3b937fd796b736d75c` (local, regenerated; not re-committed) |
+| `PopAttack.html` | 49,137,911 | `2c2ec55ff91a67bfde427d8efef92f28281b022549e93de1b11bcc0b1c81c25d` |
+| `web/assets/marcos.glb` | 889,388 | `cbe397546b5373b61ed714740fbde160455b65b8c02bbe015843d03b3ff3ee89` |
+
+**Checks actually run:** browser sight-check of title, world intro and live
+gameplay with the 3D hero (no console errors); GLB chunk/accessor validation;
+`node --check` on all three JS files; standalone HTML opened from `file://` with
+the embedded GLB and WebGL active; ZIP entry byte-identical to standalone HTML;
+APK assets confirmed to contain both new scripts and the GLB; APK v2 signature
+verified (`content digest ok`, `signature ok`, `verification passed`).
+Not run: a physical Android install, sustained FPS, or the repo's Playwright
+harnesses (not present in this checkout).
+
+**Remaining risks / feedback:** the 3D hero is one static pose — running, climbing,
+shooting and hatching still use that pose, so the drawn run cycle is only visible
+in Low graphics. It adds 29 draw calls per frame in Normal mode; phone FPS is
+unknown. The model's side/back were invented where the illustration gives no
+information. This build uses a freshly generated test key: the phone must
+uninstall the previous build before installing, which clears the saved best
+score. Ask for a screenshot of the hero at real phone size before any further
+art work.
+
 ## 2026-11-25 - A real drawn run cycle
 
 Request: the sheared run was "horrible, can you create actual motion animations? get

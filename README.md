@@ -8,14 +8,24 @@ Branch: `arena/ae4936c0-androidpang`.
 `web/kika-dog.js`); her code, art and hooks are all intact and she comes back by
 flipping that one switch.
 
-**Two clips now.** `web/assets/hero-stand.webp` (28×56) is the standing drawing and is
-used for idle only, with a breathing transform. `web/assets/hero-run.webp` is a real
-**12-cell drawn run cycle** — six distinct side-view poses, each mirrored, so the
-leading leg alternates — selected by the existing stride clock. His legs actually
-extend, pass and lift; it is not a warp of the standing image.
+**Marco is a low-poly 3D model in Normal graphics.** `web/assets/marcos.glb`
+(889,388 B, built from the supplied anime reference by the generator in the PC
+folder) is rendered by `web/marcos3d.js` into an offscreen WebGL tile. `drawClip()`
+composites that tile through the same feet pivot, mirror, recoil and aura transform
+the sprite used, so no gameplay code or collision changed. It is **one static pose**:
+there is no 3D walk, run, shoot, climb or hatch animation. Low graphics and browsers
+without WebGL keep the drawn 2D sprites below.
 
-Still missing: an aim/shoot pose, a climb pose, and a hatch pose. Those states reuse
-the standing drawing. Adding them means drawing them, same as the run was.
+**The 2D fallback has two clips.** `web/assets/hero-stand.webp` (28×56) is the standing
+drawing and is used for idle only, with a breathing transform.
+`web/assets/hero-run.webp` is a real **12-cell drawn run cycle** — six distinct
+side-view poses, each mirrored, so the leading leg alternates — selected by the
+existing stride clock. His legs actually extend, pass and lift; it is not a warp of
+the standing image.
+
+Still missing in both renderers: an aim/shoot pose, a climb pose, and a hatch pose.
+Those states reuse the standing drawing. Adding them means drawing them, same as the
+run was.
 
 **The sprite is 28×56 and `heroSize` is 56, so the blit is 1:1.** Those two must stay
 in agreement. The builder used to emit 144-tall art that the game drew at 56, which
@@ -27,12 +37,12 @@ own footprint, so it cannot halo him. That rule exists because an offset *bright
 silhouette is what produced the white outline he reported twice; see the 2026-11-25
 entry in `HANDOVER.md` before adding any glow, rim or outline.
 
-**Lighting is baked 2D, not shader work.** `rimLight()` in `sculpt-play.js` blits two
-cached tinted silhouettes (warm sun side, cool shadow side) under the sprite. It runs
-on the 2D canvas. There is no WebGL hero, no normal map, no reflection pass and no
-ray tracing — a 2D canvas sprite has no geometry to trace against. Asking for shaders
-or reflections here means building a real 3D hero, which is a separate project, and
-an earlier attempt at one produced a sculpt the user rejected.
+**The 3D model is flat-shaded WebGL, not shader art.** `marcos3d.js` compiles a
+two-colour Lambert shader and draws the GLB's 29 material groups; there is no normal
+map, texture, reflection pass or ray tracing. It has no rig and no animation. The
+older `rimLight()` in `sculpt-play.js` still applies to the 2D fallback only. An
+earlier WebGL sculpt was rejected, so keep the model's place in the pipeline narrow:
+it only replaces the hero blit, not the camera, physics or effects.
 
 **The hero is deliberately small.** He is drawn 56 units tall in a 1280×720 field and
 his hitbox is 52. That is not an oversight — it is what fits inside the shield aura
@@ -43,11 +53,12 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Run animation | **Done.** 12-cell drawn cycle in `hero-run.webp`, built by `tools/build_hero_run.py`. |
-| Aim / shoot / climb / hatch poses | Open. Those states reuse the standing drawing. Needs new art. |
-| Shaders / reflections / ray tracing requested | **Refused, with reasoning.** No 3D geometry exists in a 2D canvas game. Real 3D hero is the only honest route; offer stands as a separate project. |
-| Frame rate on a physical phone | Never measured from this sandbox. No GPU here — see *Checking frame pacing*. |
-| Visual checks | No browser in the build sandbox, so sprite/size changes ship on measurement and code inspection, not on a screenshot. State this rather than implying a sight-check. |
+| Run animation | **Done on the 2D fallback.** 12-cell drawn cycle in `hero-run.webp`, built by `tools/build_hero_run.py`. The 3D model stays one static pose. |
+| Aim / shoot / climb / hatch poses | Open in both renderers. Those states reuse the standing drawing / static mesh. Needs new art. |
+| 3D model animation | Open. `marcos.glb` has no rig or weight data; animating it means rebuilding the mesh with a skeleton. |
+| Shaders / reflections / ray tracing requested | **Not implemented.** The GLB uses one flat-shaded Lambert shader. No normals maps, reflections or ray tracing; none of that was requested for this build. |
+| Frame rate on a physical phone | Never measured from this sandbox. No GPU here — see *Checking frame pacing*. The 3D tile adds 29 draw calls/frame in Normal graphics. |
+| Visual checks | This build **was** sight-checked in a browser (title, world intro and live gameplay with the 3D hero). Physical Android visuals and FPS remain unmeasured. |
 | `tools/build_hero_art.py` | Dead. Its `hero-idle`/`hero-run`/`hero-shoot` output is loaded by nothing. Safe to delete. |
 | `web/sculpt.js`, `web/hero3d.js`, `hero-poses.webp` | Stale. `hero3d.js` is never loaded by `index.html`, and `hero-poses.webp` is not in the tree. Editing them changes nothing on screen. |
 | Ladder latch on two-column stacks | Raised by the user in feedback, never confirmed fixed. Re-check before closing. |
@@ -57,7 +68,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build. **Committed on `arena/ae4936c0-androidpang`** — 39,949,115 B, sha256 `4ebfde01aeb180336be6fc2b3461310bcfd1d8bb965102adbcc114fdee86deeb`. |
+| `PopAttack-test.apk` | Signed test build with the 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 40,123,840 B, sha256 `353480020356a4ef19d5a466ed9fc34b36f752c8f98ac1e680004d69994884a2`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
@@ -81,12 +92,22 @@ PC folder so the repository's history does not grow by 40 MB per rebuild.
 # Marco's sprite, only when art/marco-model-pixel.png changes (needs Pillow + NumPy)
 /tmp/pwenv/bin/python tools/build_hero_sprite.py art/marco-model-pixel.png
 
+# After changing web/assets/marcos.glb, regenerate the embedded base64 data:
+python3 tools/build_marcos_game_data.py
+
 python3 tools/standalone.py       # -> PopAttack.html + PopAttack-browser.zip
 python3 tools/package.py          # -> build/PopAttack-unsigned.apk
 python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk PopAttack-test.apk \
     --key /tmp/tkey/key.pem --cert /tmp/tkey/cert.pem
 python3 tools/sign_apkv2.py --verify --cert /tmp/tkey/cert.pem PopAttack-test.apk
 ```
+
+On Windows, run those commands with `$env:PYTHONUTF8='1'` (the stdlib builders use
+`read_text()` without an encoding) and add `C:\Program Files\Git\usr\bin` to `PATH`
+so the signer's `openssl` calls resolve. The test key is generated per session and
+is deliberately outside the repo, e.g. `C:\Users\fvner\AppData\Local\Temp\opencode\tkey`;
+a fresh key means the phone must uninstall the old build first, which clears the
+saved best score.
 
 `build/` is git-ignored, so throwaway builds can sit there. Copy anything you want
 to keep into `C:\Users\fvner\Documents\PopAttack`.

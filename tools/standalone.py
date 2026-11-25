@@ -24,7 +24,9 @@ html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>',
 html = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
 licenses = '\n'.join(p.read_text() for p in sorted((web / 'assets').glob('*-license.txt')))
 html = html.replace('</head>', f'<script type="text/plain" id="font-licenses">{licenses}</script></head>')
-(root / 'PopAttack.html').write_text(html)
+# write_bytes (not write_text): on Windows text mode would translate LF to CRLF
+# and the standalone file would no longer be byte-identical to the ZIP entry.
+(root / 'PopAttack.html').write_bytes(html.encode())
 
 with ZipFile(root / 'PopAttack-browser.zip', 'w') as out:
     out.writestr(ZipInfo('PopAttack.html'), html.encode(), compress_type=ZIP_DEFLATED)
