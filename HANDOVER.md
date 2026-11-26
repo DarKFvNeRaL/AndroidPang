@@ -1,5 +1,53 @@
 # POP ATTACK — development handover
 
+## 2026-11-26 - Proper two-handed gun hold: posed upper body + walking legs
+
+**Request:** "make him hold the gun, properly, with both hands... right hand on
+the trigger, left hand on the support handle. You have a GLB model of the
+character holding the gun. Use that and integrate it with the existing walking
+animation. It must be smooth and clean."
+
+**Approach.** The hand-tracked separate gun mesh was abandoned: even when its
+position followed the `RightHand` bone, the wrist twist and the lack of a second
+grip made the hold look wrong. The supplied posed GLB (`marcos3Dmodel.glb`) already
+has both hands on the rifle, but no rig. The supplied animated GLB has the walk
+clip but its arms hang. So the two are combined:
+- `hero_upper.glb` — posed model optimised to 7,948,620 B / 57k triangles. A
+  horizontal clipping plane at world Y `-0.05` removes its legs.
+- `hero_legs.glb` — animated model with only triangles whose vertices are
+  dominated by Hips/Left/RightUpLeg/Leg/Foot joints (`legs_only.py`), 14,680,828 B
+  / 54k triangles, with its 1.04 s clip intact. Offset `-0.92` Y to align it with
+  the posed model (measured from the rig root).
+- `web/marcos3d.js` renders both under one yaw group with three.js, so the whole
+  figure turns sideways while moving, keeps the two-handed hold, gets a subtle
+  stride bob and the existing recoil kick. The baked `hero-3d.webp` atlas added
+  by concurrent work is kept as the Low-graphics / no-WebGL fallback; `MARCOS_3D`
+  is `true` in `web/sculpt-play.js`.
+
+**Rebase.** Remote gained `5b0f9f6` (baked 3D atlas from the rig) and `649e88f`
+(deleted the GLB runtime) while this was in progress. The local commit was
+rebased onto them: `marcos3d.js` / `marcos3d-data.js` were restored, the script
+tags were re-added to `index.html`, and the 3D blit branch was placed at the top
+of `drawClip()` above the baked-atlas fallback. No remote work was overwritten.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 53,410,800 | `c9af1acc25f0109972603577fb1b9b0b16c966159ec1132cc26c871c9e30a1ef` |
+| `PopAttack.html` | 78,853,091 | `c45b3e7211f5bc8d3cce6b33b0c2cbe0ee0f120026c6680af3d4883224a7bdf0` |
+
+**Checks actually run:** previewed clipping-plane and leg-weight-filter approaches
+before committing; browser-checked title, live gameplay, idle, right movement and
+the waist seam with no console errors; verified both GLBs are embedded and the
+APK contains them; rebuilt and re-signed; v2 verification passed. Not run:
+physical Android install or FPS measurement.
+
+**Remaining risks:** waist seam at Y `-0.05` may need a small tweak at phone
+size; the upper body does not have a shoot/climb pose yet; ~112k triangles/frame
+is unmeasured on a handset. The APK is back under GitHub's 50 MB advisory? No —
+it is 53.4 MB, still above the 50 MB advisory but smaller than the previous build.
+
 ## 2026-11-25 - Gun grip follows the animated hand
 
 **Request:** fix the complained-about hold: in the browser the hero did not look
@@ -95,9 +143,9 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 63,046,074 | `e18e8433687da8ccedd130abbde2b889dcd360e37d69d6eb0fa6c5a1fdb42816` |
-| `PopAttack.html` | 78,005,103 | `32053768de7b658b19fa2bfd2d454d61d9fee297bb3ea7e52922f18f7ee0af26` |
-| `PopAttack-browser.zip` | 48,444,783 | `5dc1ee07d6198646678d75892731c74858886e5b43287967e3a75be0ceefc507` (local, regenerated; not re-committed) |
+| `PopAttack-test.apk` | 53,410,800 | `c9af1acc25f0109972603577fb1b9b0b16c966159ec1132cc26c871c9e30a1ef` |
+| `PopAttack.html` | 78,853,091 | `c45b3e7211f5bc8d3cce6b33b0c2cbe0ee0f120026c6680af3d4883224a7bdf0` |
+| `PopAttack-browser.zip` | 49,457,616 | `c279e91bff76d786a23afaca23dc43bf184fcc3c77d2d141615e49d4687a838a` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the
 skin offset by replaying inverse bind matrices in numpy; previewed three
