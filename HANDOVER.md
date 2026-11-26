@@ -1,5 +1,50 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Shooting-rig investigation (no new build)
+
+**Request:** keep trying to re-rig the supplied original Marco toward the user's
+left/right turning references and raised-rifle pose in the authorized 4K APK,
+without changing his authored walk, textures, aura, size or hitbox. Fire must
+launch immediately, including while moving or stopped in either direction.
+
+**Status:** no candidate is visually acceptable, no shooting animation was
+integrated, and no APK was built. The game, original model, 4K and 8K APKs and
+user-modified browser ZIP were left unchanged. The separate 4K APK remains
+83,313,612 bytes, SHA-256
+`937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`;
+`PopAttack-test.apk` remains 98,934,871 bytes, SHA-256
+`266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`.
+The protected ZIP remains SHA-256
+`4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`.
+
+- `docs/marco-rig-investigation.md` and its clearly labelled diagnostic image
+  record the attempts and reproducible findings. `tools/audit_marcos_rig.py`
+  independently evaluates the original GLB at the actual 0.11-second idle and
+  reports bone origins, a rear-torso weight probe and position-welded topology.
+  `tools/marcos_rig_overlay.mjs` captures the posed joints over the original or
+  the verified 4K model using Three.js; it is not a gameplay preview. The named
+  hand bones are outside the posed mesh x bounds, and many rear-torso records
+  are hand-weighted, so their coordinates are not valid anatomical IK handles.
+- Lower-rifle targets, UV-island seam separation, continuous geodesic blending
+  and caps were investigated in addition to earlier ARAP, mask and patch trials.
+  They produced flaps, gaps, fragments, stretched rifles or artificial plates.
+  A synthetic turn/walk sequence is *not* an integrated test. Do not ship any
+  of these failed poses, and do not hide defects by deleting faces.
+- Five diagnostic tests passed with the verified original. Three.js 4K bone
+  coordinates matched the independent Python original-model audit within
+  `1.82e-7` model units; the independently skinned positions matched a separate
+  Three.js skin-state capture within `3.58e-7`. SHA-256 checks confirmed the
+  original GLB and both APKs unchanged. No new shooting, gameplay, offline/APK,
+  Android-device or performance test has been completed.
+
+**Next:** repair the original fused contact topology and weights with intact
+textured surfaces before integration. Inspect all intermediate angles and walk
+phases. If credible, implement fire-time left/right direction locking, immediate
+arrows and natural recovery, then test stopped/moving fire, rapid shots,
+reversals, Normal, Low, no-WebGL and offline/APK packaging. Build/sign/verify
+only the authorized `popattack4k.apk`, remotely confirm it, and record the new
+build and its actual tests. Preserve the approved 8K APK and modified ZIP.
+
 ## 2026-11-20 — Separate 4K-texture comparison build
 
 **Request:** make a separate `popattack4k` test APK with Marco's two original

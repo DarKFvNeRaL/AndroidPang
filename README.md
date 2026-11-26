@@ -38,6 +38,12 @@ byte-identical except the renderer, which has a new model-length check,
 original unchanged fallback atlases, so compare the two live models in Normal
 graphics. The original GLB and 8K APK are retained.
 
+**Shooting-rig investigation:** the requested raised-rifle shooting animation
+is not implemented or shipped. Experiments on the original model still have
+visible deformation or seams, so the existing APKs remain unchanged. See
+[`docs/marco-rig-investigation.md`](docs/marco-rig-investigation.md) for the
+joint/topology diagnostics, rejected trials and remaining work.
+
 The model is in Git LFS at
 `art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. The source web page
 fetches it from that path; the default APK and standalone builders embed the
