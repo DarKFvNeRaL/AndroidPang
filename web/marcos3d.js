@@ -33,7 +33,9 @@
       if (typeof MARCOS_HERO_BASE64 === 'undefined') throw new Error('marcos3d-data.js not loaded');
 
       canvas = document.createElement('canvas');
-      canvas.width = 320; canvas.height = 640;
+      // Wider tile: the profile pose (and the rifle) is much broader than the
+      // front view, so a 0.5-aspect tile clipped his boots and barrel.
+      canvas.width = 400; canvas.height = 640;
       renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true,
                                            preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
