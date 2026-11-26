@@ -115,6 +115,8 @@ function drawCrying(){
  // A fresh knockout restarts the growth from the normal size.
  if(cryTime<.02)heroGrow=1;
  drawPlayer(x,player.face,false,0,0,0,false,-front,0);
+ // The 3D hero has no crying pose or tears wired up yet; skip that overlay.
+ if(typeof Marcos3D!=='undefined'&&Marcos3D.available())return;
  const r=window.heroPaintRect;
  // Ask for the eye position only while he is weeping: measuring it inside the
  // painter ran a pixel readback on every frame and cost 95 ms per paint.
