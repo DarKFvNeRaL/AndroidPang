@@ -1,17 +1,17 @@
 /*
- * Marcos3D -- the properly rigged hero model made in Blender.
+ * Marcos3D -- the supplied posed hero model, drawn as one static 3D mesh.
  *
- * hero_upper.glb is the supplied held-gun model with the supplied walk rig
- * transferred onto it: one mesh, 41 joints, one walk clip, both hands holding
- * the rifle. The arms have no animation so the grip never breaks; the legs walk.
- * The GLB is embedded as base64 by marcos3d-data.js (offline / APK safe).
+ * marcos3dwithgun.glb: the supplied static mesh, already holding the rifle.
+ * No rig, no gun attachment, no animation -- nothing to get out of alignment. The GLB is embedded as base64 by
+ * marcos3d-data.js: no network, works from file:// and inside the APK.
+ * drawClip() composites the offscreen canvas through the sprite transform.
  */
 (function () {
   'use strict';
 
-  var canvas, renderer, scene, camera, root, hero = null, mixer = null, action = null;
+  var canvas, renderer, scene, camera, root, hero = null;
   var ready = false, failed = false, walking = false, last = 0;
-  var IDLE_TIME = 0.35, WALK_YAW = 1.40, Y_OFFSET = -0.90;
+  var WALK_YAW = 1.40;
 
   function decodeBase64(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -29,7 +29,7 @@
     try {
       if (typeof THREE === 'undefined' || typeof THREE.GLTFLoader === 'undefined')
         throw new Error('three.js / GLTFLoader not loaded');
-      if (typeof MARCOS_UPPER_BASE64 === 'undefined') throw new Error('marcos3d-data.js not loaded');
+      if (typeof MARCOS_HERO_BASE64 === 'undefined') throw new Error('marcos3d-data.js not loaded');
 
       canvas = document.createElement('canvas');
       canvas.width = 320; canvas.height = 640;
@@ -48,15 +48,17 @@
       camera = new THREE.OrthographicCamera(-0.55, 0.55, 1.0, -1.0, 0.01, 100);
       camera.position.set(0, 0, 6); camera.lookAt(0, 0, 0);
 
-      new THREE.GLTFLoader().parse(decodeBase64(MARCOS_UPPER_BASE64), '', function (g) {
+      new THREE.GLTFLoader().parse(decodeBase64(MARCOS_HERO_BASE64), '', function (g) {
         hero = g.scene;
-        hero.position.y = Y_OFFSET;   // Blender export stands 0..1.8; centre him
         root.add(hero);
-        if (g.animations && g.animations.length) {
-          mixer = new THREE.AnimationMixer(hero);
-          action = mixer.clipAction(g.animations[0]);
-          action.play(); mixer.setTime(IDLE_TIME); action.paused = true;
-        }
+        // Frame the mesh by its own bounds. The model is 1.8 units tall with Y
+        // up; a hardcoded box would crop his boots or empty the canvas.
+        var box = new THREE.Box3().setFromObject(hero), size = box.getSize(new THREE.Vector3()),
+            ctr = box.getCenter(new THREE.Vector3()), aspect = canvas.width / canvas.height;
+        var h = Math.max(size.y, 1e-6) * 0.52, w = h * aspect;
+        camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
+        camera.updateProjectionMatrix();
+        camera.position.set(ctr.x, ctr.y, 6); camera.lookAt(ctr.x, ctr.y, ctr.z);
         ready = true;
         last = (typeof performance !== 'undefined' ? performance.now() : Date.now());
         render();
@@ -67,11 +69,7 @@
   }
 
   function setWalking(on) {
-    walking = !!on;
-    if (action) {
-      if (walking) { action.paused = false; action.play(); }
-      else { action.paused = true; action.time = IDLE_TIME; if (mixer) mixer.update(0); }
-    }
+    walking = !!on;   // only used to face the direction of travel
   }
 
   function render() {
@@ -81,7 +79,6 @@
     last = now;
     var target = walking ? WALK_YAW : 0;
     root.rotation.y += (target - root.rotation.y) * Math.min(1, dt * 9);
-    if (mixer && walking) mixer.update(dt);
     renderer.render(scene, camera);
   }
 
