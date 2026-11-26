@@ -1,11 +1,12 @@
 // Development only. Run with playwright-core available and CHROME_BIN set.
+// CHROME_ARGS may supply a JSON array of Chromium flags for headless machines.
 // Capture the existing stage palettes directly from the web game; generated
 // lossless WebP art is served as ordinary local files in all three builds.
 import { chromium } from 'playwright-core';
 import { resolve,join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const root=resolve(process.argv[2]||'.');
-const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-gpu']});
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:JSON.parse(process.env.CHROME_ARGS||'["--no-sandbox","--disable-gpu"]')});
 try{
  const page=await browser.newPage();await page.goto(pathToFileURL(join(root,'web/index.html')).href);
  const images=await page.evaluate(()=>{

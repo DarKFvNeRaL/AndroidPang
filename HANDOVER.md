@@ -1,5 +1,75 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Repository audit and behavior-preserving cleanup
+
+**Request:** audit the code and GitHub repository, remove files/code that the
+current game does not use, fix safe support-tool issues, verify the build and
+update this handover without changing the approved game or Marco.
+
+- Removed unused legacy Marco renderers/generators and still/run/idle assets,
+  orphaned UI artwork, Python bytecode and the stale duplicate APK under
+  `.serve/`. Historical versions remain in Git. The original `Pop-Panic.apk`
+  is the Android shell input and was preserved. Kika remains disabled; her
+  retained logic/art are not re-enabled, and `drawKikaAtlas`/`prepareKika` are
+  still no-ops. The in-game guide and README no longer promise that she spawns.
+- Removed unreachable renderer helpers and no-op calls, kept dynamically used
+  globals, and moved `ballPalettes` into the offline material baker that uses
+  it. Initialized a dormant Kika pose's `yWrist` (no effect while disabled).
+  Restored the title-art launcher builder with the same 400 historical faces;
+  added the three.js MIT license. The material baker accepts `CHROME_ARGS`.
+- Fixed the Android smoke script's default APK path and quoting, and made the
+  download server stream the current root APK with current size/hash instead of
+  a stale duplicate. Added support, package and disabled-Kika tests, and updated
+  obsolete browser-test fixtures without altering gameplay. README build, Kika,
+  boost, controls, FPS and test instructions now describe the current game.
+- Preserved the exact original `walkingmarcostest.glb`, authored walk, two 8K
+  textures, 61.6-unit presentation, hitbox, idle, turning and aura. The current
+  package embeds the same original GLB bytes and same-model fallback atlases.
+
+**Artifact:** `PopAttack-test.apk` is **98,934,871 bytes**, SHA-256
+`266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`.
+Its test certificate is the same as the immediately preceding approved APK,
+SHA-256 `ebb90d07c1fd521300025ac598cfa1cdae6c2d3de46369292d4cadcc1ffa0176`.
+A differently signed installation still requires uninstalling first, which
+clears its saved score. The user's pre-existing `PopAttack-browser.zip` was not
+overwritten or staged (SHA-256 `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`).
+
+**Checks actually run:**
+
+- Compared the signed APK entries with the previous approved APK: six unused
+  WebPs removed, the three.js license added, and only `game.js`, `index.html`,
+  `kika-dog.js` and `sculpt-play.js` otherwise differ. All other entry contents
+  are byte-identical. The model/atlas, source-reference, package and license
+  checks passed; both the project v2 verifier and Android `apksigner -Werr`
+  passed with the certificate above.
+- `tests/marcos-walking.mjs` passed on the cleaned APK in Normal (software
+  WebGL), Low and no-WebGL: original-model drawing, idle footing, turning,
+  aura, hitbox edges and collisions as applicable. The full-HD gameplay suite
+  passed against both old and cleaned APKs, with the same conservative route
+  warnings in both; stage integration, disabled-Kika, soundtrack, two-thumb,
+  display density, recovery and largest-split checks also passed in no-WebGL.
+- A 600-paint desktop no-WebGL/atlas comparison at 1920×1025 returned 59.90
+  vs 59.81 FPS, p95 17.6 vs 17.7 ms and one interval over 25 ms on each build
+  (old vs cleaned). This is not a physical-phone performance measurement.
+- Built an offline browser copy under ignored `build/browser-audit/`; its ZIP
+  matched its HTML and its embedded GLB hash matched the original. Recovery
+  and stage integration passed from the standalone HTML. The historical and
+  relocated-palette material bakers produced byte-identical output in isolated
+  fixtures. The 840² title-launcher render matched the historical version;
+  Android-script, download-server, signer and title-builder unit checks passed.
+
+**Remaining risks / follow-up:** No physical Android install, sustained phone
+FPS or phone-memory test has been done. Software WebGL needed substantial
+sandbox memory (~3.33 GB observed on the successful test); the first guarded
+attempt was stopped near the sandbox limit. At a simulated 144 Hz the existing
+4 ms render tolerance yields 72 paints/second, not the intended 60. A limited
+stage probe also reports possible blocked-rung/glass routes in stages 5, 8 and
+10, identically in the previous build; it does not explore every fall and does
+not prove the glass is unreachable. `STRICT_STAGE_REACHABILITY=1` makes those
+warnings fail. Geometry and timing were intentionally left unchanged; investigate
+and obtain approval before altering gameplay. The LFS pointer must be hydrated
+or `MARCOS_HERO_GLB` set to the verified original before future builds.
+
 ## 2026-11-20 — Planted idle and unmirrored left turn
 
 **Request:** keep the approved original walking model, animation, aura, size and
