@@ -1,6 +1,34 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Shooting-rig investigation (no new build)
+## 2026-11-26 — New Marco animation files; investigation in progress (no build)
+
+The user supplied three animated files on `origin/main` at commit
+`db171ca929fb1c343909cc30116ffb659882294e`: `marcos simple walking.glb`,
+`Marcos dancing 1.glb`, and `marcos dancing 2.glb`. They contain the same
+308,048-vertex skinned mesh, 41 joint names and inverse bind matrices. The
+simple walk is byte-identical to the earlier `Marocs animated3D.glb`. The
+user wants these examined as a way to achieve a clean two-handed upward
+shooting pose, using the separate 4K version; no new pose or APK has yet been
+approved or delivered. `marcos3dwithgun.glb` on main is a static character with
+the gun, not a separate gun object. The earlier model pack does contain the
+separate `art/uploads/marcos-3d-model-pack/marcos GUN.glb`. Examine its fit and
+the different walking character carefully rather than assuming compatibility.
+
+After a workspace refresh the previous modified `PopAttack-browser.zip`
+(SHA-256 `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`)
+was not present. The recovered tracked GitHub copy has a different SHA-256,
+`6ab12222a3eb25fab747dc66f5655fcde052f0ea1fcf5d81057102526aba0de8`;
+do not treat it as the user's modified ZIP or regenerate it. The user has been
+informed. A verified archive of the pre-recovery worktree is in
+`recovery-snapshot/pre-recovery-worktree.tar.gz`, also saved in the Git stash;
+do not discard either. The approved 8K and 4K APK hashes remain as below. The
+original and 4K GLBs were recovered byte-for-byte from those APKs into ignored
+`build/recovered/`; their authoritative source remains the APKs, not the LFS
+pointer. The approved signing key was not found after the refresh; recheck it
+before promising an in-place update. No shooting gameplay or build test has
+passed yet.
+
+## 2026-11-26 — Shooting-rig investigation (no new build)
 
 **Request:** keep trying to re-rig the supplied original Marco toward the user's
 left/right turning references and raised-rifle pose in the authorized 4K APK,

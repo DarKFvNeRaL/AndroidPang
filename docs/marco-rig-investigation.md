@@ -1,6 +1,6 @@
 # Marco shooting-rig investigation — not a release
 
-**Status, 2026-11-20:** the requested shooting animation is **not implemented**
+**Status, 2026-11-26:** the requested shooting animation is **not implemented**
 and no new APK was built. The separately authorized 4K APK and the approved 8K
 APK are unchanged. The images below are diagnostic poses, not gameplay captures
 or approved art. The aim is to keep the supplied model and textures, authored
