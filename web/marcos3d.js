@@ -12,7 +12,7 @@
 
   var canvas, renderer, scene, camera, root, hero = null, mixer = null, action = null;
   var ready = false, failed = false, walking = false, last = 0;
-  var IDLE_TIME = 0.35, WALK_YAW = 1.40;
+  var IDLE_TIME = 0.0, WALK_YAW = 1.40;   // clip start has both feet planted
 
   function decodeBase64(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -35,7 +35,7 @@
       canvas = document.createElement('canvas');
       // Wider tile: the profile pose (and the rifle) is much broader than the
       // front view, so a 0.5-aspect tile clipped his boots and barrel.
-      canvas.width = 400; canvas.height = 640;
+      canvas.width = 480; canvas.height = 640;
       renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true,
                                            preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
