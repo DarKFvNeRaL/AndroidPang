@@ -21,7 +21,8 @@ try {
     const context = await browser.newContext({viewport: {width: 1280, height: 720}});
     await context.addInitScript(kind => {
       if (kind === 'low') localStorage.setItem('pop-panic-low', 'on');
-      window.marcoTest = {live: 0, fallback: 0, frames: [], lastCell: null, glDraws: 0, captureAura: false, auraSequence: []};
+      window.marcoTest = {live: 0, fallback: 0, frames: [], lastCell: null, lastSprite: null,
+                          mirrored: 0, glDraws: 0, captureAura: false, auraSequence: []};
       const getContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, ...args) {
         const isGL = type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl';
@@ -39,13 +40,20 @@ try {
       const original = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
         if (this.canvas.id === 'game') {
-          const fallback = source && source.id === 'hero-3d';
+          const fallback = source && ['hero-3d', 'hero-3d-left'].includes(source.id);
           const live = source && window.Marcos3D && source === Marcos3D.image();
+          if (fallback || live) {
+            const matrix = this.getTransform();
+            if (matrix.a * matrix.d - matrix.b * matrix.c < 0) marcoTest.mirrored++;
+            marcoTest.lastSprite = {source: fallback ? source.id : 'live', args: [...args],
+              matrix: {a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d, e: matrix.e, f: matrix.f}};
+          }
           if (fallback) {
             marcoTest.fallback++;
             const cell = args[0] + ',' + args[1];
             marcoTest.lastCell = cell;
-            if (!marcoTest.frames.includes(cell)) marcoTest.frames.push(cell);
+            const frame = source.id + ':' + cell;
+            if (!marcoTest.frames.includes(frame)) marcoTest.frames.push(frame);
           } else if (live) marcoTest.live++;
           if (marcoTest.captureAura) {
             const id = fallback || live ? 'hero' : source && source.id;
@@ -90,8 +98,7 @@ try {
     await page.waitForFunction(() => ['aura-icon', 'green-icon', 'gold-icon', 'hero-3d'].every(id =>
       document.getElementById(id).naturalWidth > 0), null, {timeout: 60000});
     const idleSoles = await page.evaluate(async atlasURL => {
-      // The last atlas cell is the front-facing idle pose. Check its two shoes
-      // are level and close to the tile bottom without clipping either shoe.
+      // The last atlas cell is the 0.11s front-facing pose from the walk clip.
       const img = new Image(); img.src = atlasURL; await img.decode();
       const canvas = document.createElement('canvas'); canvas.width = 480; canvas.height = 640;
       const g = canvas.getContext('2d');
@@ -101,8 +108,38 @@ try {
         if (data[(y * 480 + x) * 4 + 3] > 128) bottom[x < 240 ? 0 : 1] = y;
       return bottom;
     }, atlasURL);
-    assert.ok(Math.abs(idleSoles[0] - idleSoles[1]) <= 2 && Math.min(...idleSoles) >= 615 &&
-              Math.max(...idleSoles) < 639, `idle shoes should be level and uncropped: ${idleSoles}`);
+    assert.deepEqual(idleSoles, [609, 609], 'both uncropped shoes should meet the same idle baseline');
+    if (kind === 'normal') {
+      const liveSoles = await page.evaluate(() => {
+        const image = Marcos3D.image(), canvas = document.createElement('canvas');
+        canvas.width = image.width; canvas.height = image.height;
+        const g = canvas.getContext('2d'); g.drawImage(image, 0, 0);
+        const data = g.getImageData(0, 0, canvas.width, canvas.height).data, bottom = [-1, -1];
+        for (let y = 450; y < 640; y++) for (let x = 0; x < 640; x++)
+          if (data[(y * 640 + x) * 4 + 3] > 128) bottom[x < 320 ? 0 : 1] = y;
+        return bottom;
+      });
+      assert.deepEqual(liveSoles, idleSoles, 'live and fallback idle use the same planted animation frame');
+    }
+    const groundContacts = await page.evaluate(bottom => {
+      // Check the actual game draw transform, not only pixels inside the tile:
+      // each shoe's bottom edge should land at player.feet on floor or deck.
+      player.moving = false; player.landing = 0; hitFlash = 0;
+      const contacts = [ground, ground - 80].map(feet => {
+        player.feet = feet; draw();
+        const sprite = marcoTest.lastSprite, m = sprite.matrix, a = sprite.args;
+        return {source: sprite.source, tilt: m.b, floor: feet * canvas.height / H,
+          shoes: bottom.map(y => m.f + m.d * (a[5] + (y + 1) / a[3] * a[7]))};
+      });
+      player.feet = ground; draw();
+      return contacts;
+    }, idleSoles);
+    for (const contact of groundContacts) {
+      assert.ok(Math.abs(contact.tilt) < 1e-8);
+      for (const shoe of contact.shoes)
+        assert.ok(Math.abs(shoe - contact.floor) < .25,
+                  `idle shoe should meet the floor: ${JSON.stringify(contact)}`);
+    }
     const auras = await page.evaluate(() => {
       const results = [];
       for (const [hasShield, hasGreen] of [[true, false], [false, true], [true, true]]) {
@@ -143,18 +180,51 @@ try {
     await page.keyboard.down('ArrowRight');
     await page.waitForFunction(() => player.moving && heroPaintRect.dir === 1, null, {timeout: 60000});
     const first = kind === 'normal' ? await page.evaluate(() => Marcos3D.image().toDataURL()) : null;
-    await page.waitForTimeout(1200);
-    const walking = await page.evaluate(() => ({x: player.x, moving: player.moving, frames: [...marcoTest.frames]}));
+    if (kind === 'normal')
+      await page.waitForFunction(() => Marcos3D.yaw() > 1.2, null, {timeout: 90000});
+    else await page.waitForFunction(() => marcoTest.lastSprite.source === 'hero-3d' &&
+                                           marcoTest.frames.filter(f => f.startsWith('hero-3d:')).length > 1,
+                                    null, {timeout: 60000});
+    const walking = await page.evaluate(() => ({x: player.x, moving: player.moving, yaw: Marcos3D.yaw(),
+                                                sprite: marcoTest.lastSprite, frames: [...marcoTest.frames]}));
     assert.ok(walking.moving && walking.x > initial.rect.x);
     if (kind === 'normal') {
       const second = await page.evaluate(() => Marcos3D.image().toDataURL());
+      assert.equal(walking.sprite.source, 'live');
+      assert.ok(walking.yaw > 1.2, 'rightward walking turns the 3D rig right');
       assert.notEqual(first, idle);
       assert.notEqual(second, first);
-    } else assert.ok(walking.frames.length > 1, 'same-model fallback walk must advance');
+    } else assert.ok(walking.frames.filter(f => f.startsWith('hero-3d:')).length > 1,
+                     'same-model right-facing fallback walk must advance');
     await page.keyboard.up('ArrowRight');
     await page.waitForFunction(() => !player.moving, null, {timeout: 60000});
     await page.keyboard.down('ArrowLeft');
     await page.waitForFunction(() => player.moving && heroPaintRect.dir === -1, null, {timeout: 60000});
+    if (kind === 'normal')
+      await page.waitForFunction(() => Marcos3D.yaw() < -1.2, null, {timeout: 90000});
+    else await page.waitForFunction(() => marcoTest.lastSprite.source === 'hero-3d-left' &&
+                                           marcoTest.frames.filter(f => f.startsWith('hero-3d-left:')).length > 1,
+                                    null, {timeout: 60000});
+    const leftWalking = await page.evaluate(() => ({x: player.x, yaw: Marcos3D.yaw(), sprite: marcoTest.lastSprite}));
+    assert.ok(leftWalking.x < walking.x, 'leftward input moves left');
+    if (kind === 'normal') {
+      assert.equal(leftWalking.sprite.source, 'live');
+      assert.ok(leftWalking.yaw < -1.2, 'leftward walking turns the actual 3D rig left');
+    } else assert.equal(leftWalking.sprite.source, 'hero-3d-left', 'left fallback is a real opposite-facing render');
+    const shotReversal = await page.evaluate(() => {
+      // A shot fired to the right must not keep the character facing right
+      // after actual movement has reversed left.
+      const turn = player.turn, shotFace = player.shotFace;
+      player.turn = 1; player.shotFace = 1; draw();
+      const result = {face: player.face, moving: player.moving, direction: heroPaintRect.dir,
+                      source: marcoTest.lastSprite.source};
+      player.turn = turn; player.shotFace = shotFace;
+      return result;
+    });
+    assert.equal(shotReversal.moving, true);
+    assert.equal(shotReversal.face, -1);
+    assert.equal(shotReversal.direction, -1, 'walking direction takes priority over a stale shot facing');
+    if (kind !== 'normal') assert.equal(shotReversal.source, 'hero-3d-left');
     await page.keyboard.up('ArrowLeft');
     await page.waitForFunction(() => !player.moving, null, {timeout: 60000});
     if (kind === 'normal')
@@ -182,9 +252,10 @@ try {
       assert.deepEqual(impact.absorbed, {shield: false, lives: impact.life, count: 1, invul: 1});
       assert.deepEqual(impact.damaged, {lives: impact.life - 1, count: 1});
     }
+    assert.equal(await page.evaluate(() => marcoTest.mirrored), 0, 'the hero must never be mirrored');
     assert.equal(await page.evaluate(() => stageFault), false);
     assert.deepEqual(errors, []);
-    console.log('PASS', kind, 'hitbox edges, aura layers, planted idle, walking both directions and stopping');
+    console.log('PASS', kind, 'hitbox, aura, grounded idle, genuine unmirrored turns and stopping');
     await context.close();
   }
 } finally {

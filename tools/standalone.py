@@ -4,6 +4,7 @@ import base64
 import re
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from build_marcos_game_data import embedded_script
 
 root = Path(__file__).resolve().parents[1]
 web = root / 'web'
@@ -27,7 +28,8 @@ css = re.sub(r'url\((assets/[^)]+)\)', lambda m: f'url({data_uri(m[1])})', css)
 html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
 def inline_script(match):
     name = match[1]
-    return '<script>' + (web / name).read_text() + '</script>'
+    script = embedded_script().decode('ascii') if name == 'marcos3d-data.js' else (web / name).read_text()
+    return '<script>' + script + '</script>'
 
 
 html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)

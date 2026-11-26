@@ -30,6 +30,11 @@ OLD_MARCO_ASSETS = {
     'assets/hero-run.webp', 'assets/hero-idle.webp', 'assets/hero-shoot.webp',
     'assets/hero-art.json', 'assets/hero-sprite.json',
 }
+# These historical source images are not referenced by the current game. Keep
+# them in the repository, but omit unused copies from the signed APK.
+UNUSED_HISTORICAL_ASSETS = {
+    'assets/title-hero-wave.webp', 'assets/harbor-dog.webp', 'assets/dog-sit.webp',
+}
 
 
 def inline_textures(html):
@@ -57,7 +62,7 @@ if __name__ == '__main__':
             if path.is_file():
                 relative = path.relative_to(WEB).as_posix()
                 name = 'assets/' + relative
-                if relative in INLINE or relative in OLD_MARCO_ASSETS:
+                if relative in INLINE or relative in OLD_MARCO_ASSETS or relative in UNUSED_HISTORICAL_ASSETS:
                     continue
                 if relative.endswith('.glb'):
                     continue  # The exact original is embedded in marcos3d-data.js.

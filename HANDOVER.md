@@ -1,5 +1,56 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Planted idle and unmirrored left turn
+
+**Request:** keep the approved original walking model, animation, aura, size and
+hitbox, but choose a walk frame with both feet planted for idle and turn the
+actual model left so its rifle points toward the viewer without flipping hands.
+
+- Idle now samples the original clip at **0.11 seconds**. A sweep of skinned
+  sole vertices found heel/toe regions nearly level at this point; both shoe
+  bottoms are at row 609 of the 640px render. The 30px transparent margin is
+  compensated when compositing, so the soles meet `player.feet` rather than
+  hovering above the game floor. The same compensation works while turning back
+  to idle and on raised decks.
+- Moving left targets **−1.40 radians** of actual 3D yaw, moving right targets
+  +1.40, and idle eases back to the front. Neither the live image nor the atlas
+  is mirrored. The model's authored grip is unchanged, and active travel direction
+  takes priority over a stale shot direction during a reversal. Aura drawing,
+  `heroSize=61.6`, hitbox and game rules remain unchanged.
+- The right fallback has 47 original-model walk frames and the new idle; the
+  newly rendered `hero-3d-left.webp` has 47 genuine left-facing walk frames.
+  Both are lossless 480×640 cells, at the same scale and lighting as the live
+  model. SHA-256: right `685e236d85e2d71aec78437eab71b4347cb280749c27429c1617fcf03e39cc0c`;
+  left `2e8912fcbd95e62b2c4d7cd18cd25aaf8263f6acfe4609c48788527740fd3309`.
+  The left atlas loads only when fallback rendering is needed. No alternative
+  Marco model is used. The later branch's 3D cry-overlay guard is retained;
+  its tracked `hero_upper.glb` is a different, unused asset and is not packaged.
+- To keep the signed APK below GitHub's 100 MB ordinary-blob limit, the packager
+  omits three historical images with no current web references:
+  `title-hero-wave.webp`, `harbor-dog.webp` and `dog-sit.webp`. They remain in
+  the repository. The original model is still embedded byte-for-byte.
+
+**Artifact:** `PopAttack-test.apk` is 99,365,568 bytes; SHA-256
+`db9eac6ef2d9bd68d59454c7fe317df340f2a89eb8da7db0525363e4db8d27ca`.
+It uses the same test certificate as the preceding approved APK (certificate
+SHA-256 `ebb90d07c1fd521300025ac598cfa1cdae6c2d3de46369292d4cadcc1ffa0176`).
+The user's pre-existing modified `PopAttack-browser.zip` was not overwritten.
+
+**Checks:** `tests/test_marcos_build.py` confirms the exact original GLB, 8K
+textures, rig, clip, both atlas hashes and packaged sources. All 47 frames of
+both walk sheets and the new idle were checked against their original renders;
+the left frames fit inside their crops; 80 left-turn/stride samples did not
+clip the live frame. `tests/marcos-walking.mjs` passed on extracted APK assets
+in Normal, Low and no-WebGL: actual floor and raised-deck draw transforms for
+both idle soles, live yaw / opposite-facing fallback, no negative sprite
+transforms, reversals including a stale shot facing, aura layers, hitbox edges,
+shield consumption and life loss. Chromium gameplay screenshots were inspected
+in Normal and Low. Offline standalone Low-to-Normal playback, source HTTP with
+the verified LFS object, native and bundled gzip, and a simulated 4096px texture
+limit also passed. Project v2 verification, signer regression and Android
+`apksigner -Werr` all passed. **No physical Android installation, memory or
+sustained-FPS test was performed.**
+
 ## 2026-11-20 — Original walking Marco, enlarged model and hitbox
 
 **Request:** use the exact original walking model and animation, preserve its

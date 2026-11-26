@@ -17,7 +17,10 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 APK = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'PopAttack-test.apk'
 MODEL_HASH = 'fd2fd13043b93052ccfade669f4b1cd983ca5ae75171a5ab2710711dbebd67f9'
-FALLBACK_HASH = 'c65a2152b1a444977d715b1b1f4340ec0a8a8eeaaf84664a61443d9cd9ead7bd'
+FALLBACK_HASHES = {
+    'hero-3d.webp': '685e236d85e2d71aec78437eab71b4347cb280749c27429c1617fcf03e39cc0c',
+    'hero-3d-left.webp': '2e8912fcbd95e62b2c4d7cd18cd25aaf8263f6acfe4609c48788527740fd3309',
+}
 
 
 def sha(data):
@@ -50,17 +53,26 @@ with ZipFile(APK) as apk:
         assert struct.unpack_from('>II', model, offset + 16) == (8192, 8192)
     assert len(gltf['images']) == 2
 
-    atlas = apk.read('assets/assets/hero-3d.webp')
-    assert sha(atlas) == FALLBACK_HASH, 'the same-model fallback was replaced'
-    assert atlas[:4] == b'RIFF' and atlas[8:16] == b'WEBPVP8L' and atlas[20] == 0x2f
-    bits = struct.unpack_from('<I', atlas, 21)[0]
-    assert ((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1) == (3840, 3840)
+    for name, expected in FALLBACK_HASHES.items():
+        atlas = apk.read('assets/assets/' + name)
+        assert sha(atlas) == expected, f'the same-model fallback was replaced: {name}'
+        assert atlas == (ROOT / 'web/assets' / name).read_bytes()
+        assert atlas[:4] == b'RIFF' and atlas[8:16] == b'WEBPVP8L' and atlas[20] == 0x2f
+        bits = struct.unpack_from('<I', atlas, 21)[0]
+        assert ((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1) == (3840, 3840)
 
     for old in ('hero_upper.glb', 'hero-stand.webp', 'hero-run.webp', 'hero-idle.webp', 'hero-shoot.webp'):
         assert not any(name.endswith('/' + old) for name in names), f'old Marco asset shipped: {old}'
     html = apk.read('assets/index.html')
-    assert b'id="hero-3d"' in html
+    assert b'id="hero-3d"' in html and b'id="hero-3d-left"' in html
+    assert b'data-src="assets/hero-3d-left.webp"' in html
     assert not any(('id="' + old + '"').encode() in html for old in ('hero-stand', 'hero-run', 'hero-idle'))
+    # These old source assets are not referenced by the loaded game.
+    for name in ('title-hero-wave.webp', 'harbor-dog.webp', 'dog-sit.webp'):
+        assert 'assets/assets/' + name not in names
+        for source in (ROOT / 'web').glob('*'):
+            if source.suffix in ('.js', '.css', '.html') and source.is_file():
+                assert name not in source.read_text(), f'unused asset is now referenced: {name}'
     for name in ('marcos3d.js', 'sculpt-play.js', 'fflate.min.js', 'kika-dog.js',
                  'game.js', 'hero-events.js', 'bricks.js', 'boosts.js', 'assets/kika-motions.webp'):
         assert apk.read('assets/' + name) == (ROOT / 'web' / name).read_bytes(), f'wrong packaged {name}'

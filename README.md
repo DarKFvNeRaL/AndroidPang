@@ -13,15 +13,19 @@ in-game Marco model. Its 1,499,130 vertices, 41-joint rig, authored walk and two
 8192×8192 PNG textures are unchanged. Normal graphics uses the full model and
 plays its walk while moving. `web/marcos3d.js` renders it to a 640×640 tile;
 that wider frame prevents the long stride from clipping. The newer branch's
-61.6-unit presentation size, forward lean and shield aura are retained. The
-idle frame is chosen from the original clip so both soles are level.
+61.6-unit presentation size, forward lean and shield aura are retained. Idle
+uses the original walk at 0.11 seconds, with both soles aligned to the ground.
+Walking turns the actual rig toward the direction of travel; the left view points
+the rifle toward the camera without flipping the model or changing its grip.
 
-**Low graphics and no-WebGL use the same model.** `web/assets/hero-3d.webp` is a
-lossless atlas of 47 walk samples and one idle frame rendered from this exact
-GLB at the same 640-pixel height (only transparent sides are cropped). It also
-appears while the full model loads or if the GPU cannot support the original
-8192-pixel textures. Low/recovery graphics avoids loading the large model until
-normal graphics is selected. No older Marco model or atlas is used.
+**Low graphics and no-WebGL use the same model.** `web/assets/hero-3d.webp` has
+47 right-facing walk samples and one front idle; `hero-3d-left.webp` has 47
+separately rendered left-facing walk samples. Both are lossless renders of the
+same GLB at the live 640-pixel height (only transparent sides are cropped). They
+also appear while the full model loads or if the GPU cannot support the original
+8192-pixel textures. The left sheet loads when a fallback is needed; Low/recovery
+graphics avoids loading the large model until normal graphics is selected. No
+older Marco model or atlas is used.
 
 The model is in Git LFS at
 `art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. The source web page
@@ -39,7 +43,7 @@ size and hitbox* under [Art and preview](#art-and-preview).
 | Issue | State |
 | --- | --- |
 | Gun hold | Part of the one supplied model; no separate gun mesh is attached. |
-| Walk animation | The original rig's clip plays while moving; low/no-WebGL uses lossless samples of the same clip. |
+| Walk animation | The original rig's clip plays while moving; each direction turns without mirroring. Low/no-WebGL uses separately rendered, lossless samples of the same clip. |
 | Aim / shoot / climb / hatch poses | The supplied model has no separate clips for these states. |
 | Frame rate / memory on a physical phone | **Not measured.** The full model has about 500k triangles and two 8K textures; Low graphics avoids loading it on startup. |
 | Visual checks | Extracted APK assets were checked in desktop Chromium during idle and walking in Normal, Low and no-WebGL modes. Android hardware remains untested. |
@@ -51,12 +55,13 @@ size and hitbox* under [Art and preview](#art-and-preview).
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 99,446,249 B, sha256 `5471c310084c00d2e054f86ba8ce25c4597f85925ebb6720b7608fb741c90984`. |
+| `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 99,365,568 B, sha256 `db9eac6ef2d9bd68d59454c7fe317df340f2a89eb8da7db0525363e4db8d27ca`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build outputs. This change did not overwrite the pre-existing browser ZIP; see the safe output directory below. |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
-The signed APK needs the same signing key as the installed app to update in place; a
-different key means uninstalling first, which clears the saved best score.
+This APK uses the same test certificate as the preceding approved build, so it
+can update that build in place. Updating a differently signed installation
+requires uninstalling it first, which clears the saved best score.
 
 Downloads are private to the repo. The plain link is
 `https://github.com/DarKFvNeRaL/AndroidPang/blob/arena/ae4936c0-androidpang/PopAttack-test.apk?raw=true`
