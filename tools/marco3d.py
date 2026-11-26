@@ -261,18 +261,37 @@ class Rig:
 
 # --------------------------------------------------------------- rasteriser
 
+def _bilinear(texture, u, v):
+    """Bilinear sample. Nearest-neighbour turns the UV atlas into confetti at
+    these sizes; most triangles are smaller than a texel."""
+    th, tw = texture.shape[:2]
+    x = np.clip(u * (tw - 1), 0, tw - 1)
+    y = np.clip(v * (th - 1), 0, th - 1)
+    x0 = np.floor(x).astype(np.int32); y0 = np.floor(y).astype(np.int32)
+    x1 = np.minimum(x0 + 1, tw - 1); y1 = np.minimum(y0 + 1, th - 1)
+    fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
+    c00 = texture[y0, x0]; c10 = texture[y0, x1]
+    c01 = texture[y1, x0]; c11 = texture[y1, x1]
+    top = c00 * (1 - fx) + c10 * fx
+    bot = c01 * (1 - fx) + c11 * fx
+    return top * (1 - fy) + bot * fy
+
+
 def rasterise(pos, nrm, tris, width, height, uv=None, texture=None,
               view='front', light=(-0.45, 0.85, 0.75),
-              min_area=0.18, base_color=(0.75, 0.32, 0.30), cam=None):
-    """Flat-shaded rasterisation with optional texture sampling.
+              min_area=0.0, base_color=(0.75, 0.32, 0.30), cam=None,
+              textures=None, tri_tex=None):
+    """Flat-shaded rasterisation with PER-PIXEL texture sampling.
 
-    Sub-pixel triangles are dropped before any work happens: this mesh is a
-    scan of ~322k triangles, and over 99% of them cover less than half a pixel
-    at the size we draw. Discarding them is what makes software rendering of
-    this model practical, and it is invisible in the result.
+    The model's whole look lives in a 1024x1024 UV atlas. Sampling it once per
+    triangle and flooding the triangle with that colour destroys almost all of
+    it -- hair strands, the logo, boot laces, the satchel all collapse into
+    blotches. Texturing is interpolated across each pixel with bilinear
+    filtering instead, which is what makes the result look like the actual
+    model rather than a mosaic of it.
 
-    Depth is resolved with a z-buffer; shading is per-triangle flat, which is
-    what keeps the silhouette crisp once the frame is downscaled to game size.
+    Depth uses a z-buffer; lighting is per-triangle flat, which keeps the
+    silhouette crisp after the frame is downscaled to game size.
     """
     if view == 'front':      # looking along -Z
         U, V, DEPTH = 0, 1, 2
@@ -281,63 +300,50 @@ def rasterise(pos, nrm, tris, width, height, uv=None, texture=None,
     lv = np.array(light, dtype=np.float64)
     lv /= np.linalg.norm(lv)
 
-    tri = tris
-    # A FIXED camera is essential: recomputing framing per frame makes the
-    # character jitter and pop as his bounding box changes mid-stride. The
-    # caller passes one camera derived from every pose in the clip.
-    if cam is None:
-        cu = (pos[:, U].min() + pos[:, U].max()) / 2
-        cv = (pos[:, V].min() + pos[:, V].max()) / 2
-        hgt = max(float(pos[:, V].max() - pos[:, V].min()), 1e-6)
-        scale = height * 0.96 / hgt
-    else:
+    cu = (pos[:, U].min() + pos[:, U].max()) / 2
+    cv = (pos[:, V].min() + pos[:, V].max()) / 2
+    hgt = max(float(pos[:, V].max() - pos[:, V].min()), 1e-6)
+    scale = height * 0.96 / hgt
+    if cam is not None:
         cu, cv, scale = cam
     su = (pos[:, U] - cu) * scale + width / 2
     sv = height / 2 - (pos[:, V] - cv) * scale
     sd = pos[:, DEPTH]
 
-    # cheap culling: projected screen-space area
+    tri = tris
     ax, ay = su[tri[:, 0]], sv[tri[:, 0]]
     bx, by = su[tri[:, 1]], sv[tri[:, 1]]
     cx, cy = su[tri[:, 2]], sv[tri[:, 2]]
     area = np.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) * 0.5
     keep = area > min_area
-    # and reject anything entirely off-canvas
     keep &= (np.minimum(np.minimum(ax, bx), cx) < width) & \
             (np.maximum(np.maximum(ax, bx), cx) > 0) & \
             (np.minimum(np.minimum(ay, by), cy) < height) & \
             (np.maximum(np.maximum(ay, by), cy) > 0)
     tri = tri[keep]
-    area = area[keep]
 
-    # per-triangle flat colour: face normal lighting * texture (or base colour)
     P0, P1, P2 = pos[tri[:, 0]], pos[tri[:, 1]], pos[tri[:, 2]]
     fn = np.cross(P1 - P0, P2 - P0)
     ln = np.linalg.norm(fn, axis=1, keepdims=True)
     ln[ln == 0] = 1.0
     fn = fn / ln
-    shade = np.clip(0.34 + 0.66 * np.maximum(fn @ lv, 0.0), 0.0, 1.0)
-
-    if texture is not None and uv is not None:
-        tuv = (uv[tri[:, 0]] + uv[tri[:, 1]] + uv[tri[:, 2]]) / 3.0
-        th, tw = texture.shape[:2]
-        uu = np.clip((tuv[:, 0] % 1.0) * (tw - 1), 0, tw - 1).astype(np.int32)
-        vv = np.clip((tuv[:, 1] % 1.0) * (th - 1), 0, th - 1).astype(np.int32)
-        tri_col = texture[vv, uu] / 255.0
-    else:
-        tri_col = np.tile(np.array(base_color), (len(tri), 1))
-    tri_col = tri_col * shade[:, None]
+    shade = np.clip(0.42 + 0.58 * np.maximum(fn @ lv, 0.0), 0.0, 1.0)
 
     img = np.zeros((height, width, 3), dtype=np.float32)
     zb = np.full((height, width), -1e18, dtype=np.float64)
     hit = np.zeros((height, width), dtype=bool)
 
-    # bucket triangles by their topmost scanline so each pixel is written once
-    ytop = np.minimum(np.minimum(ay, by), cy)[keep].astype(np.int32)
+    ytop = np.minimum(np.minimum(ay, by), cy)[keep]
     order = np.argsort(ytop)
     tri = tri[order]
-    tri_col = tri_col[order]
+    shade = shade[order]
+    if tri_tex is not None:
+        tri_tex = np.asarray(tri_tex)[order]
 
+    has_tex = texture is not None and uv is not None
+    # Several meshes in one pass (hero + gun) each carry their own UV atlas, so
+    # the texture is chosen per triangle rather than globally.
+    multi = textures is not None and tri_tex is not None and uv is not None
     for n in range(len(tri)):
         i0, i1, i2 = tri[n]
         x0, x1, x2 = su[i0], su[i1], su[i2]
@@ -349,37 +355,47 @@ def rasterise(pos, nrm, tris, width, height, uv=None, texture=None,
         if minx > maxx or miny > maxy:
             continue
         den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-        if abs(den) < 1e-9:
+        if abs(den) < 1e-12:
             continue
-        ys = np.arange(miny, maxy + 1)
-        X, Y = np.meshgrid(np.arange(minx, maxx + 1), ys)
+        X, Y = np.meshgrid(np.arange(minx, maxx + 1), np.arange(miny, maxy + 1))
         w0 = ((y1 - y2) * (X - x2) + (x2 - x1) * (Y - y2)) / den
         w1 = ((y2 - y0) * (X - x2) + (x0 - x2) * (Y - y2)) / den
-        w2d = 1.0 - w0 - w1
-        m = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2d >= -1e-4)
+        w2 = 1.0 - w0 - w1
+        m = (w0 >= -1e-4) & (w1 >= -1e-4) & (w2 >= -1e-4)
         if not m.any():
             continue
-        dep = w0 * sd[i0] + w1 * sd[i1] + w2d * sd[i2]
+        dep = w0 * sd[i0] + w1 * sd[i1] + w2 * sd[i2]
         sub = zb[miny:maxy + 1, minx:maxx + 1]
         upd = m & (dep > sub)
         if not upd.any():
             continue
         sub[upd] = dep[upd]
-        img[miny:maxy + 1, minx:maxx + 1][upd] = tri_col[n]
+
+        if multi:
+            tx = textures[tri_tex[n]]
+            tu = (w0[upd] * uv[i0, 0] + w1[upd] * uv[i1, 0] + w2[upd] * uv[i2, 0])
+            tv = (w0[upd] * uv[i0, 1] + w1[upd] * uv[i1, 1] + w2[upd] * uv[i2, 1])
+            col = _bilinear(tx, tu, tv) / 255.0
+        elif has_tex:
+            tu = (w0[upd] * uv[i0, 0] + w1[upd] * uv[i1, 0] + w2[upd] * uv[i2, 0])
+            tv = (w0[upd] * uv[i0, 1] + w1[upd] * uv[i1, 1] + w2[upd] * uv[i2, 1])
+            col = _bilinear(texture, tu, tv) / 255.0
+        else:
+            col = np.tile(np.array(base_color), (int(upd.sum()), 1))
+        col = col * shade[n]
+        block = img[miny:maxy + 1, minx:maxx + 1]
+        block[upd] = col
         hit[miny:maxy + 1, minx:maxx + 1][upd] = True
 
     return np.clip(img, 0, 1), hit
 
 
-# ------------------------------------------------------------------- outlining
-
 def alpha_composite_outline(img, hit, outline=(0.06, 0.05, 0.09), thick=2):
     """Dark outline outside the silhouette.
 
-    This is the single most important step for readability at 56 px. Shrinking a
-    soft-shaded illustration collapses it into mush against the bright quay; a
-    hard rim keeps the silhouette legible no matter what is behind him. The
-    sheets could never give us this -- a mesh-derived mask can.
+    The single most important step for readability at game size. Shrinking a
+    soft-shaded model against a bright quay collapses it into mush; a hard rim
+    keeps the silhouette legible no matter what is behind him.
     """
     a = hit.astype(np.uint8)
     out = img.copy()
@@ -398,7 +414,8 @@ def alpha_composite_outline(img, hit, outline=(0.06, 0.05, 0.09), thick=2):
 
 
 def trim_to_cell(img, alpha, w, h, pad_ratio=0.04):
-    """Scale the figure to fit a cell, feet on the bottom edge."""
+    """Scale a figure to fit a cell with its feet on the bottom edge."""
+    from PIL import Image as _Im
     ys, xs = np.where(alpha > 0)
     if len(ys) == 0:
         return np.zeros((h, w, 4), np.uint8)
@@ -408,7 +425,6 @@ def trim_to_cell(img, alpha, w, h, pad_ratio=0.04):
     scale = (h * (1 - pad_ratio)) / body_h
     if body_w * scale > w * 0.98:
         scale = (w * 0.98) / body_w
-    from PIL import Image as _Im
     rgba = np.dstack([np.clip(img, 0, 1) * 255, alpha]).astype(np.uint8)
     im = _Im.fromarray(rgba, 'RGBA').crop((x0, y0, x1 + 1, y1 + 1))
     nw, nh = max(1, int(round(body_w * scale))), max(1, int(round(body_h * scale)))
@@ -416,19 +432,3 @@ def trim_to_cell(img, alpha, w, h, pad_ratio=0.04):
     out = _Im.new('RGBA', (w, h), (0, 0, 0, 0))
     out.paste(im, ((w - nw) // 2, h - nh), im)
     return np.array(out)
-
-
-def supersample(pos, nrm, tris, uv, texture, size, ss=2, outline=True):
-    """Render at ss x size, outline, then downscale to size."""
-    big = size * ss
-    img, hit = rasterise(pos, nrm, tris, big, big, uv=uv, texture=texture,
-                         view='front', min_area=0.001)
-    if outline:
-        img, alpha = alpha_composite_outline(img, hit)
-    else:
-        alpha = np.where(hit, 255, 0).astype(np.uint8)
-    from PIL import Image as _Im
-    rgba = np.dstack([np.clip(img, 0, 1) ** (1 / 2.2) * 255, alpha]).astype(np.uint8)
-    im = _Im.fromarray(rgba, 'RGBA').resize((size, size), _Im.LANCZOS)
-    arr = np.array(im).astype(np.float64)
-    return arr[:, :, :3] / 255.0, arr[:, :, 3]

@@ -116,7 +116,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  //   frames 0-7   RUN    the authored walk clip, side view
  //   frames 8-13  IDLE   standing, breathing on the spine bones
  //   frames 14-17 SHOOT  back to camera, arms overhead, rifle vertical
- const ATLAS={img:'hero-3d',cell:64,run:{from:0,n:8},idle:{from:8,n:6},shoot:{from:14,n:4}};
+ const ATLAS={img:'hero-3d',cell:128,run:{from:0,n:8},idle:{from:8,n:6},shoot:{from:14,n:4}};
  const SHOOT_TIME=0.34;                 // seconds the shoot pose holds
  let shootLeft=0, shootWasDown=false, walkPhase=0;
  const clipIndex=()=>0;
@@ -142,9 +142,9 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   const cw=ATLAS.cell, ch=ATLAS.cell;
   // He occupies half the cell height, so drawing the cell at 2x heroSize makes
   // him heroSize tall on screen, soles on the ground.
-  // The atlas cell is 64 px and the figure fills rows 2..61 of it, so drawing
-  // the cell at 1.1x heroSize puts heroSize of figure on the ground.
-  const drawn=heroSize*(heroGrow||1)*1.1;
+  // The baked cell is 128 px and the figure fills almost all of it, so drawing
+  // the cell at ~1.05x heroSize puts heroSize of figure on the ground.
+  const drawn=heroSize*(heroGrow||1)*1.05;
   const s=drawn/ch;
   const w=Math.round(cw*s), h=Math.round(ch*s);
   const half=Math.max(1,Math.round(w/2));

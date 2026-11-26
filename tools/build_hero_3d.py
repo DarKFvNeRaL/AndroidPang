@@ -18,6 +18,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0] + '/tools')
+from marco_gun import (load_gun, pose_arms, hand_offset, gun_world, transform,
+                       AIM_UP)
 from marco3d import (Rig, rasterise, alpha_composite_outline, trim_to_cell,
                      load_glb, accessor, quat_from_axis)
 
@@ -27,8 +29,8 @@ ART = os.path.join(ROOT, 'art')
 OUT = os.path.join(ROOT, 'web', 'assets')
 
 FAST = '--fast' in sys.argv
-SS = 2 if FAST else 3        # supersample factor
-CELL = 64                    # baked cell = 2x the 32 px he is drawn at in game
+SS = 1 if FAST else 2        # CELL already exceeds the drawn size
+CELL = 128                   # baked cell; he is drawn at heroSize on screen
 RUN_FRAMES = 8
 IDLE_FRAMES = 6
 SHOOT_FRAMES = 4
@@ -103,7 +105,7 @@ def raise_arms(rig, side_view):
 CAM = {}
 
 
-def camera_for(rig, tex, poses, view):
+def camera_for(rig, tex, poses, view, with_gun=True):
     """One camera for every frame of a state, from the union of its bboxes.
 
     Deriving framing per frame makes him jitter and jump as his bounds change
@@ -113,8 +115,17 @@ def camera_for(rig, tex, poses, view):
     lo_u = lo_v = 1e9
     hi_u = hi_v = -1e9
     for tr, ro, extra in poses:
-        glob = rig.global_matrices(tr, ro, None, extra)
-        pos, _ = rig.skin(glob)
+        if with_gun:
+            merged = dict(extra or {})
+            merged.update(pose_arms(rig, ro))
+            glob = rig.global_matrices(tr, ro, None, merged)
+            pos, _ = rig.skin(glob)
+            gp, _, _, _ = GUN
+            gw = gun_world(glob, hand_offset(rig, glob), rig.name.index('RightHand'))
+            pos = np.vstack([pos, transform(gp, gw)])
+        else:
+            glob = rig.global_matrices(tr, ro, None, extra)
+            pos, _ = rig.skin(glob)
         lo_u = min(lo_u, pos[:, U].min()); hi_u = max(hi_u, pos[:, U].max())
         lo_v = min(lo_v, pos[:, V].min()); hi_v = max(hi_v, pos[:, V].max())
     cu = (lo_u + hi_u) / 2
@@ -126,12 +137,43 @@ def camera_for(rig, tex, poses, view):
     return (cu, cv, (CELL * SS) / max(hi_v - lo_v, 1e-6) * 0.94)
 
 
-def frame(rig, tex, trans=None, rots=None, extra=None, view='side', cam=None):
+GUN = None   # (positions, uvs, tris, texture) loaded once in main()
+
+
+def frame(rig, tex, trans=None, rots=None, extra=None, view='side', cam=None,
+          gun_pose=None, aim_up=False):
+    """Render one cell.  gun_pose, when given, is the arm overrides + gun
+    offset for this frame, so the rifle is baked into the same image as the
+    body instead of being drawn as a separate sprite."""
+    if gun_pose is not None:
+        arm_extra, = gun_pose
+        merged = dict(extra or {})
+        merged.update(arm_extra)
+        extra = merged
     glob = rig.global_matrices(trans, rots, None, extra)
     pos, nrm = rig.skin(glob)
     big = CELL * SS
-    img, hit = rasterise(pos, nrm, rig.idx, big, big, uv=rig.uv,
-                         texture=tex, view=view, min_area=0.0008, cam=cam)
+    tris = rig.idx
+    uvs = rig.uv
+    textures = [tex]
+    tri_tex = np.zeros(len(tris), dtype=np.int64)
+    if gun_pose is not None and GUN is not None:
+        gpos, guv, gtris, gtex = GUN
+        hi = rig.name.index('RightHand')
+        if aim_up:
+            world = gun_world(glob, hand_offset(rig, glob, aim=AIM_UP,
+                                                aim_at=(glob[hi][0, 3], glob[hi][1, 3], 0.0)), hi)
+        else:
+            world = gun_world(glob, hand_offset(rig, glob), hi)
+        gworld = transform(gpos, world)
+        pos = np.vstack([pos, gworld])
+        tris = np.vstack([tris, gtris + len(pos) - len(gworld)])
+        uvs = np.vstack([uvs, guv])
+        tri_tex = np.concatenate([tri_tex, np.ones(len(gtris), dtype=np.int64)])
+        textures = [tex, gtex]
+    img, hit = rasterise(pos, nrm if gun_pose is None else np.pad(nrm, ((0, len(pos) - len(nrm)), (0, 0))),
+                         tris, big, big, uv=uvs, view=view, min_area=0.0008, cam=cam,
+                         textures=textures, tri_tex=tri_tex)
     if not hit.any():
         raise RuntimeError('empty render')
     img, alpha = alpha_composite_outline(img, hit, thick=max(1, SS - 1))
@@ -141,20 +183,24 @@ def frame(rig, tex, trans=None, rots=None, extra=None, view='side', cam=None):
 
 
 def main():
+    global GUN
     js, bn = load_glb(os.path.join(OUT, 'hero_walk.glb'))
     rig = Rig(os.path.join(OUT, 'hero_walk.glb'))
     tex = texture_of(js, bn)
+    GUN = load_gun(os.path.join(OUT, 'gun.glb'))
+    print('gun loaded:', len(GUN[0]), 'verts')
     span = rig.t1 - rig.t0
 
     cells = []
     poses = {}
 
-    # ---- RUN: the authored clip
+    # ---- RUN: the authored clip, arms overridden into a two-handed hold so
+    # the rifle rides the right hand through the whole stride.
     rp = []
     for k in range(RUN_FRAMES):
         tr, ro, sc = rig.pose_at(rig.t0 + span * k / RUN_FRAMES)
         rp.append((tr, ro, None))
-    poses['run'] = (rp, 'side')
+    poses['run'] = (rp, 'side', True)
 
     # ---- IDLE: hold a stance, then breathe on the bones
     # The stance frame is chosen by measurement: at t0 the feet are 0.19
@@ -165,7 +211,7 @@ def main():
     for k in range(IDLE_FRAMES):
         ph = 2 * np.pi * k / IDLE_FRAMES
         ip.append((tr, ro, breathe(rig, 0.045 * np.sin(ph), dict(ro))))
-    poses['idle'] = (ip, 'front')
+    poses['idle'] = (ip, 'front', True)
 
     # ---- SHOOT: turned away, arms up, rifle vertical
     sp = []
@@ -174,14 +220,16 @@ def main():
         extra = yaw(rig, np.pi)
         extra.update(raise_arms(rig, False))
         sp.append((tr, ro, extra))
-    poses['shoot'] = (sp, 'front')
+    poses['shoot'] = (sp, 'front', 'up')
 
     for name in ('run', 'idle', 'shoot'):
-        plist, view = poses[name]
-        cam = camera_for(rig, tex, plist, view)
+        plist, view, armed = poses[name]
+        cam = camera_for(rig, tex, plist, view, with_gun=bool(armed))
         for k, (p_tr, p_ro, p_extra) in enumerate(plist):
             cells.append(frame(rig, tex, p_tr, p_ro, p_extra,
-                              view=view, cam=cam))
+                              view=view, cam=cam,
+                              gun_pose=(pose_arms(rig, p_ro),) if armed else None,
+                              aim_up=(armed == 'up')))
             print(f'  {name} {k + 1}/{len(plist)}', flush=True)
 
     # Measured, not assumed: report the figure's bbox in the cell so the game
