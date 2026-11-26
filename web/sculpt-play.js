@@ -217,7 +217,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // separate clips never existed as art -- this is still a single still image, and
  // the run and the breathing are transforms on it. Shooting has no pose of its
  // own, so there is no shoot priority to apply.
- startShoot=()=>{if(typeof Marcos3D!=='undefined'&&Marcos3D.available())Marcos3D.kick();};
+ startShoot=()=>{};
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   // Real run art while moving, the breathing standing drawing when still.
   const dir=face>=0?1:-1;

@@ -11,7 +11,7 @@
   'use strict';
 
   var canvas, renderer, scene, camera, root, hero = null;
-  var ready = false, failed = false, walking = false, last = 0, kick = 0;
+  var ready = false, failed = false, walking = false, last = 0;
   var WALK_YAW = 1.40;
 
   function decodeBase64(text) {
@@ -72,11 +72,6 @@
     last = now;
     var target = walking ? WALK_YAW : 0;
     root.rotation.y += (target - root.rotation.y) * Math.min(1, dt * 9);
-    kick = Math.max(0, kick - dt * 5);
-    if (hero) {
-      hero.position.set(0, -kick * 0.015, kick * 0.03);
-      hero.rotation.x = -kick * 0.05;
-    }
     renderer.render(scene, camera);
   }
 
@@ -85,7 +80,6 @@
     render: render,
     available: function () { return ready && !failed; },
     setWalking: setWalking,
-    kick: function () { kick = 1; },
     size: function () { return { w: canvas ? canvas.width : 0, h: canvas ? canvas.height : 0 }; }
   };
 
