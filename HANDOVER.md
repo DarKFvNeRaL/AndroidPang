@@ -11,8 +11,24 @@ user wants these examined as a way to achieve a clean two-handed upward
 shooting pose, using the separate 4K version; no new pose or APK has yet been
 approved or delivered. `marcos3dwithgun.glb` on main is a static character with
 the gun, not a separate gun object. The earlier model pack does contain the
-separate `art/uploads/marcos-3d-model-pack/marcos GUN.glb`. Examine its fit and
-the different walking character carefully rather than assuming compatibility.
+separate `art/uploads/marcos-3d-model-pack/marcos GUN.glb`. The walking model
+is a different mesh/texture from the current held-gun character, so do not
+claim its appearance is byte-identical. Its lower-body walk tracks match the
+current model's corresponding sampled channels to within roughly `2e-6`.
+
+- A non-shipping 4K-texture preview now raises the separate rifle using the
+  walking model's arm and finger joints; it follows the user's static held-gun
+  reference rather than trying to split the fused model. `variants/marco-4k/pose.js`
+  contains the upper-body pose, and `variants/marco-4k/turn.js` contains the
+  direction-aware visual turn. These are **not integrated into the game** yet.
+- `tests/marco-rifle-pose.mjs` passed 672 gait/aim combinations on the preview:
+  max wrist-to-target residual `1.09e-5`, max reach ratio `.904`, lower-body
+  joint channels unchanged, sampled joint-step angle under `.209` radians,
+  muzzle pointing up and representative 640px renders unclipped. The preview
+  was visually inspected from front, side and back; numerical wrist proximity
+  is not a collision-proof measurement of finger contact. `tests/marco-shot-turn.cjs`
+  passed directional/recovery/reversal/repeated-shot yaw-state tests. Neither
+  test is an integrated gameplay, Low/no-WebGL, performance or APK test.
 
 After a workspace refresh the previous modified `PopAttack-browser.zip`
 (SHA-256 `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`)
