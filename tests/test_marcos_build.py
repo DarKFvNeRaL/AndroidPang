@@ -17,7 +17,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 APK = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'PopAttack-test.apk'
 MODEL_HASH = 'fd2fd13043b93052ccfade669f4b1cd983ca5ae75171a5ab2710711dbebd67f9'
-FALLBACK_HASH = '2deb1053e238195ad237d4404ba00476b358bab7be19efd5736ac4c11aceb5ee'
+FALLBACK_HASH = 'c65a2152b1a444977d715b1b1f4340ec0a8a8eeaaf84664a61443d9cd9ead7bd'
 
 
 def sha(data):
@@ -62,10 +62,11 @@ with ZipFile(APK) as apk:
     assert b'id="hero-3d"' in html
     assert not any(('id="' + old + '"').encode() in html for old in ('hero-stand', 'hero-run', 'hero-idle'))
     for name in ('marcos3d.js', 'sculpt-play.js', 'fflate.min.js', 'kika-dog.js',
-                 'game.js', 'bricks.js', 'boosts.js', 'assets/kika-motions.webp'):
+                 'game.js', 'hero-events.js', 'bricks.js', 'boosts.js', 'assets/kika-motions.webp'):
         assert apk.read('assets/' + name) == (ROOT / 'web' / name).read_bytes(), f'wrong packaged {name}'
     assert b'const temporaryRule1=true' in apk.read('assets/bricks.js')
-    assert b'const heroSize=56' in apk.read('assets/sculpt-play.js')
+    assert b'const heroSize=61.6' in apk.read('assets/sculpt-play.js')
+    assert b'const heroHeight=57.2, heroHitHalfWidth=11.88' in apk.read('assets/game.js')
     assert 'assets/assets/fflate-license.txt' in names
 
 print('PASS: exact original GLB, 8K textures/rig/animation, lossless same-model fallback, and no old Marco assets')

@@ -8,7 +8,8 @@
 
   var canvas, renderer, scene, camera, root, hero = null, mixer = null, action = null;
   var ready = false, failed = false, started = false, walking = false, restingFrame = false, last = 0;
-  var IDLE_TIME = 0.35, WALK_YAW = 1.40, MODEL_BYTES = 121665676;
+  // At this point in the original clip the two idle soles are level.
+  var IDLE_TIME = 0.40, WALK_YAW = 1.40, MODEL_BYTES = 121665676;
 
   function decodeChunk(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -129,7 +130,7 @@
             camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
             camera.updateProjectionMatrix();
             // Preserve the branch's forward lean and ground-line framing.
-            var framedY = ctr.y + 0.08;
+            var framedY = ctr.y + 0.09;
             camera.position.set(ctr.x, framedY, 6); camera.lookAt(ctr.x, framedY, ctr.z);
             hero.rotation.x = 0.10;
             root.add(hero);

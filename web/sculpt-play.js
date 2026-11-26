@@ -80,9 +80,9 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // 640x640 resolution. Frame 47 is idle; frames 0-46 sample its walk. Only
  // empty sides of the frame are cropped. Used in low graphics or without WebGL.
  const ATLAS={img:'hero-3d',width:480,height:640,columns:8,run:47,idle:47,duration:1.0416666666666667};
- let fallbackTime=.35,fallbackTick=null;
+ let fallbackTime=.40,fallbackTick=null;
  function atlasIndex(moving){
-  if(!moving){fallbackTime=.35;fallbackTick=tick;return ATLAS.idle;}
+  if(!moving){fallbackTime=.40;fallbackTick=tick;return ATLAS.idle;}
   if(fallbackTick!==null)fallbackTime=(fallbackTime+Math.max(0,tick-fallbackTick)*1.25)%ATLAS.duration;
   fallbackTick=tick;
   return Math.min(ATLAS.run-1,Math.floor(fallbackTime/ATLAS.duration*ATLAS.run));

@@ -112,9 +112,9 @@ def build_v2_block(digest_chunk, cert_der, sign):
     """
     digests = lp(lp(entry(0x0103, digest_chunk)))
     certs = lp(lp(cert_der))
-    # v2 defines exactly one attribute, stripping protection: the APK must also
-    # carry a v3 signature, or this signature counts as a downgrade attempt.
-    attrs = lp(lp(entry(0xBEEFF00D, struct.pack('<I', 3))))
+    # This signer emits v2 only. Do not claim that a v3 signature exists:
+    # Android's stripping-protection attribute is for APKs that actually have it.
+    attrs = lp(b'')
     signed_data = digests + certs + attrs
     # v2 signatures are computed over the signed-data *bytes*, not over the
     # content digest.

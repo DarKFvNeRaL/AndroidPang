@@ -51,7 +51,9 @@ function drawHeroEvent(){
    // No lateral shear while running. The lean it added lagged a frame behind
    // his position, which made the body slide out of its own aura. The pose
    // already leans, so dropping the shear removes the lag at its source.
-   ctx.transform(1+.045*load,0,.032*player.face*player.kick,1+breath-.064*load,0,0);
+   // No shot shear: tilting the whole figure read as a flicker on each arrow.
+   // The supplied model has no separate recoil clip.
+   ctx.transform(1+.045*load,0,0,1+breath-.064*load,0,0);
  }
  ctx.translate(-hurtSide*hurt*3,-hurt*2);
  ctx.rotate(-hurtSide*hurt*.19);ctx.translate(-player.x,-player.feet);

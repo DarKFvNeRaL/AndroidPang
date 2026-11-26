@@ -2,66 +2,27 @@ Read `HANDOVER.md` before changing the game. For every build, add a dated entry 
 
 ## Read first
 
-`README.md` → "Current state — read this first". It carries the known bugs, the
-deliberate design decisions, and the things that look broken but are not.
+`README.md` → "Current state — read this first" carries the known bugs, deliberate design decisions, and build instructions. The top HANDOVER entry describes the current build; entries below it are historical.
 
-## Things that will waste your time if you skip them
+## Current Marco model
 
-- **The hero is one still image.** `web/assets/hero-stand.webp`, 28x56. Idle and run
-  are *transforms* of it (breathing, side-on turn, bob, lean, limb swing). There is no
-  second drawing, no walk cycle and no shoot pose. Do not claim otherwise.
-- **`DRAWN_HEIGHT` (builder) and `heroSize` (renderer) must be equal.** 56 both. A
-  mismatch rescales the sprite at runtime with nearest-neighbour and scatters its edge
-  pixels into a white-looking fringe.
-- **Never blit a bright silhouette offset from the sprite to fake a rim light.** That
-  is exactly what shipped the white outline twice: a whole-figure silhouette rings him
-  in light instead of lighting one side. Shade must be clipped to the sprite's own
-  alpha (`coreShadow()` is the working example).
-- **`web/hero3d.js` is not loaded** by `index.html`. Neither is `web/sculpt.js`.
-  Several HANDOVER entries below describe a WebGL sculpt renderer that is not on
-  screen in this build. Editing those files changes nothing.
-- **`heroSpriteSize` is never assigned**, so the shield aura never scales and stays
-  at 47 wide × 58 tall. That is the constraint the hero's `heroSize` (56) and
-  `heroHeight` (52) were chosen to satisfy.
-- **`tools/build_hero_art.py` is dead.** Its `hero-idle`/`hero-run`/`hero-shoot`
-  output is loaded by nothing. `tools/build_hero_sprite.py` is the live one.
-- **`tools/package.py` and `tools/standalone.py` are stdlib only.** Only
-  `build_hero_sprite.py` (Pillow, NumPy) and `sign_apkv2.py` (`cryptography`)
-  need a venv.
-- **Never flatten the sprite.** It must stay RGBA. WebP supports alpha; flattening
-  onto a key colour is what shipped an opaque white box once already.
+- Marco is the exact supplied `walkingmarcostest.glb`, with its original rig, walk and 8K textures. Do not replace it, resize its textures, or remove his aura without the user's direction.
+- `web/marcos3d.js` renders the live model and walk. `web/sculpt-play.js` draws it at 61.6 field units; its low/no-WebGL atlas contains lossless frames of that same model. The 640-pixel render frame prevents stride clipping.
+- The scaled collision dimensions are in `web/game.js`; see README before changing the model size or hitbox. `heroSpriteSize` is unassigned, so the aura itself remains unchanged.
+- The GLB is in Git LFS. An LFS pointer is not a build input. The builders embed the verified original bytes losslessly for offline play; see README for `MARCOS_HERO_GLB`.
+- `web/hero3d.js`, `web/sculpt.js`, and the legacy still/run/idle art generators are not used for current Marco gameplay. Kika is disabled by `DOG_ENABLED=false`, but her assets and code are retained.
+- Keep sprites transparent; never flatten RGBA onto a key colour or add an offset silhouette to fake a rim light.
 
 ## Shipping
 
-Sign every build, verify it, and report the size and sha256. A build is not delivered
-until a working download link is in the message, and never send a link you have not
-confirmed exists on the remote:
+Sign every build, verify it, and report the size and SHA-256. A build is not delivered until a working download link is in the message, and never send a link you have not confirmed exists on the remote:
 
 ```
 gh api repos/DarKFvNeRaL/AndroidPang/contents/PopAttack-test.apk?ref=arena/ae4936c0-androidpang --jq .size
 ```
 
-Only `PopAttack-test.apk` is tracked. `PopAttack.html`, `PopAttack-unsigned.apk` and
-`PopAttack-browser.zip` are git-ignored by design — do not force-add them.
+`PopAttack-test.apk` is the tracked distributable APK. The browser ZIP may already be tracked despite the ignore rules; do not overwrite or stage a user's pre-existing modified output. `PopAttack.html` and the unsigned APK are ignored build outputs.
 
-**Signing key.** The test key lives outside the repo (`/tmp/tkey`) and is lost when
-the sandbox resets, so it is regenerated per session. This means a new build installs
-**over** an old one only if the key matches; otherwise the phone must uninstall first,
-which clears the saved best score. Say so when shipping after a key change.
+**Signing key.** The test key lives outside the repo (`/tmp/tkey`) and is lost when the sandbox resets, so it is regenerated per session. A build updates an installed APK only if their signing keys match; otherwise the phone must uninstall first, which clears the saved best score. Say so when shipping after a key change.
 
-**Push early.** The sandbox resets and wipes uncommitted work. Commit and push before
-running anything long.
-
-## Hero rendering rules
-
-- Marco's art comes from `tools/build_hero_atlas.py`, which writes
-  `hero-run.webp` and `hero-idle.webp`. Do not hand-edit those WebPs; re-run the
-  builder so the sheet→atlas step stays reproducible.
-- All hero drawing goes through `drawAtlas()` in `web/sculpt-play.js`, with the
-  cell size taken from the image height so cell and feet always agree. Do not
-  reintroduce `drawRun`/`drawIdle` transforms.
-- Never key these sheets with a global colour threshold — the backdrop is a navy
-  gradient and the jeans are navy. The builder's per-row backdrop model is the
-  working method.
-- `MARCOS_3D` gates the static `marcos.glb`. The model has no skeleton or
-  animation clips; leaving it on replaces an animation with a still image.
+**Push early.** The sandbox resets and wipes uncommitted work. Commit and push before running anything long.

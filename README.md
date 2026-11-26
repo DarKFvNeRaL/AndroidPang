@@ -12,8 +12,9 @@ flipping that one switch.
 in-game Marco model. Its 1,499,130 vertices, 41-joint rig, authored walk and two
 8192×8192 PNG textures are unchanged. Normal graphics uses the full model and
 plays its walk while moving. `web/marcos3d.js` renders it to a 640×640 tile;
-that wider frame prevents the long stride from clipping, without changing the
-56-unit presentation height or the shield aura.
+that wider frame prevents the long stride from clipping. The newer branch's
+61.6-unit presentation size, forward lean and shield aura are retained. The
+idle frame is chosen from the original clip so both soles are level.
 
 **Low graphics and no-WebGL use the same model.** `web/assets/hero-3d.webp` is a
 lossless atlas of 47 walk samples and one idle frame rendered from this exact
@@ -26,12 +27,12 @@ The model is in Git LFS at
 `art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. The source web page
 fetches it from that path; APK and standalone builders embed the **same original
 bytes** using lossless gzip so they work offline. An LFS pointer alone is not a
-build input. Existing Kika assets, gameplay rules, sounds and aura are unchanged.
+build input. Kika, sounds and aura remain unchanged; the hitbox is scaled to the
+larger model at the user's request.
 
-**The hero is deliberately small.** He is drawn 56 units tall in a 1280×720 field and
-his hitbox is 52. That is not an oversight — it is what fits inside the shield aura
-and what the rest of the tuning assumes. See *Changing Marco's size* under
-[Art and preview](#art-and-preview) before you change either number.
+**Marco's size and hitbox.** The branch draws a 61.6-unit tile. The body hitbox
+is scaled proportionally from the previous 56-unit presentation; see *Marco's
+size and hitbox* under [Art and preview](#art-and-preview).
 
 ### Known bugs and open work
 
@@ -50,7 +51,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 99,464,250 B, sha256 `8342454ef143a6168d38750c05d8ddf6fecbcc3ee1e06679a061e8f5a76b6078`. |
+| `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 99,446,249 B, sha256 `5471c310084c00d2e054f86ba8ce25c4597f85925ebb6720b7608fb741c90984`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build outputs. This change did not overwrite the pre-existing browser ZIP; see the safe output directory below. |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
@@ -162,28 +163,18 @@ is used in Low graphics and when WebGL is unavailable. The older still/run/idle
 art and `web/sculpt.js` / `web/hero3d.js` are not loaded. Kika's files and
 switch remain intact (`DOG_ENABLED=false`).
 
-**Changing Marco's size.** Two numbers, and they must agree:
+**Marco's size and hitbox.** `heroSize` in `web/sculpt-play.js` is **61.6**
+field units. `web/game.js` scales the former 56-unit model's body collision
+bounds by the same 10%: `heroHeight=57.2`, half-width `11.88`, head inset `5.5`
+and foot inset `2.2`. The resulting rectangle extends from 51.7 units above the
+feet to 2.2 units above them; the model's hair tips and rifle are not intended
+as hit zones. `heroHeight` also anchors pickup, shot and other existing game
+calculations. Any future size change should review these values together.
 
-- `heroSize` in `web/sculpt-play.js` — how tall he is **drawn**, in field units on a
-  1280×720 field. Currently **56**.
-- `heroHeight` in `web/game.js` — his **collision** height. Currently **52**, i.e.
-  drawn height minus a little so the box stops above his soles.
-
-He was drawn at 144 for one build, which was far too large and burst out of the
-shield aura; see the aura maths below. 56 is the number the rest of the game was
-tuned around — the `10.8` half-width in the ball-collision test and the `9` snack
-radius both assume a hero of roughly this size.
-
-**Fitting inside the aura.** `drawShieldLayer()` in `web/boosts.js` scales the flame
-by `heroSpriteSize/55`, but **`heroSpriteSize` is never assigned anywhere in the
-codebase**, so that expression always returns `55/55 = 1`. The flame is therefore
-frozen at its literal envelope: **47 wide, 58 tall above the soles**. At `heroSize=56`
-The live render tile is 56×56 units; the visible model occupies only part of it,
-and the authored extended stride or rifle can project sideways. The aura itself
-has not been resized. Anything above about **58** tall or **47** wide can draw
-outside the flame. If you
-ever want a bigger hero, set `var heroSpriteSize` in `sculpt-play.js` as well and the
-aura will scale with him.
+**Aura.** `drawShieldLayer()` in `web/boosts.js` scales the flame by
+`heroSpriteSize/55`, but `heroSpriteSize` is not assigned, so its envelope
+remains **47 wide × 58 tall**. The 61.6-unit tile contains transparent space,
+but the long stride or rifle can extend beyond the unchanged aura.
 
 `tools/build_hero_art.py` is the superseded hand-authored atlas generator; nothing
 loads `hero-idle`/`hero-run`/`hero-shoot` or `hero-art.json`, so its output is unused.
@@ -193,7 +184,7 @@ loads `hero-idle`/`hero-run`/`hero-shoot` or `hero-art.json`, so its output is u
 
 The lives meter always has five slots (three filled at the start). Active readouts stack at the top center: **Invencible**, **Time manipulation**, **Jammed**, then **Slowed**. A bomb cascade takes over the stack, showing **PopATTACK** only on actual split waves. Other notices return if still active after the final flash. Notices have brighter glow without opaque panels. The wordmark appears with the pop frames and disappears between waves; tiny-only pickups do not flash. Reduced motion keeps the glow static.
 
-The hero’s run alternates planted steps and tucked-knee recovery, with the two-handed launcher following each stride. A damped upper-body lean responds to starts, stops and reversals; a fall ends with knee compression proportional to landing speed. These are visual responses only, not input smoothing or different collision bounds. [Movement preview](art/hero-footwork.gif).
+Marco uses the supplied model's authored walk while moving and a frame from that clip for idle. The older [movement preview](art/hero-footwork.gif) shows a superseded version, not the current model.
 
 Options keeps the existing picture levels and offers three saved saturation presets: **Normal** (default, unchanged), **Vivid** (+15%), and **Cinematic** (−10%). In a short viewport, drag the wide gold scrollbar on the right or use the wheel over it. The setting rows themselves do not scroll on swipe or wheel. Bricks have textured tops, bevels and shaded ends; ladders stand out from the platforms on mounting brackets, with projecting treads, shaded rail sides and a wider stance at the feet. Both project shadows onto the quay in normal graphics. Kika uses the hero’s dark ink contour in every gameplay pose. Center notices have extruded edges and a quick metallic shimmer. Game Paused and Stage Clear share a 1.4-second light sweep; PopATTACK shimmers rapidly during each bomb wave (static with reduced motion).
 
@@ -228,17 +219,19 @@ apksigner verify --verbose build/Pop-Panic-signed.apk
 
 An in-place update to the original installation requires its original signing key. No signing keys are stored here.
 
-For offline browser play, download `PopAttack-browser.zip`, extract it, and open `PopAttack.html` in a
-browser. `PopAttack.html` is byte-identical to the copy inside the zip, so it is not committed separately;
-regenerate both with `python3 tools/standalone.py` after editing `web/`.
+For offline browser play, generate a fresh standalone HTML and ZIP using the safe
+output directory described above. The pre-existing root ZIP was not overwritten
+and may predate this build. The generated HTML is identical to its ZIP copy.
 
 ### Gameplay character models and refresh rate
 
-**This section describes the previous renderer and is kept for history.** The painted sculpts in `concepts/painted-sculpts/` were baked into a WebGL mesh renderer (`web/sculpt.js`), which is no longer loaded. The hero is now a single still pixel-art image and Kika is switched off. Nothing here runs on the phone in the current build.
+Normal graphics uses the original animated GLB; Low and no-WebGL use the
+same-model atlas described above. The former painted-sculpt renderer and its
+mesh/pose baking commands are historical and do not produce the current hero.
+Kika remains switched off.
 
-Without WebGL, or with Low graphics on, `web/sculpt-play.js` draws the same poses from the baked atlas instead. Both paths render to the actor's projected pixel size, never to a full-screen buffer. Rebuild the meshes with `PYTHONPATH=tools python3 -c "from sculpt_lod import build; build('Marcos'); build('Kika')"` (NumPy, SciPy, Pillow, xatlas, fast-simplification), then the atlas with `node tools/bake_sculpt_poses.mjs` and a `CHROME_BIN` Chromium.
-
-The four WebGL textures ship as data URIs inside the APK's `index.html` because a `file://` WebView refuses them as cross-origin; `tools/package.py` inlines them and drops the standalone copies. The ball atlas is split so the title and menu decode a 1024×1280 preview instead of the 2048×2560 lit sheet, which is fetched during the stage countdown. All shader compilation, texture upload and palette-tile generation happen during that countdown, so no stage pays for them mid-play.
+The ball atlas is split so the title and menu decode a 1024×1280 preview
+instead of the 2048×2560 lit sheet, which is fetched during the stage countdown.
 
 Normal and Low graphics both cap game rendering at 60 FPS without changing physics, controls or the stage clock. The Android launcher leaves refresh rate and display mode selection to the system; no phone settings changes are needed.
 
