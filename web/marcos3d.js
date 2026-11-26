@@ -51,6 +51,7 @@
       new THREE.GLTFLoader().parse(decodeBase64(MARCOS_HERO_BASE64), '', function (g) {
         hero = g.scene;
         root.add(hero);
+<<<<<<< HEAD
         // Frame the mesh by its own bounds. The model is 1.8 units tall with Y
         // up; a hardcoded box would crop his boots or empty the canvas.
         var box = new THREE.Box3().setFromObject(hero), size = box.getSize(new THREE.Vector3()),
@@ -59,6 +60,14 @@
         camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
         camera.updateProjectionMatrix();
         camera.position.set(ctr.x, ctr.y, 6); camera.lookAt(ctr.x, ctr.y, ctr.z);
+=======
+        if (g.animations && g.animations.length) {
+          mixer = new THREE.AnimationMixer(hero);
+          action = mixer.clipAction(g.animations[0]);
+          action.timeScale = 0.6;   // source clip is a brisk high-step; slow it
+          action.play(); mixer.setTime(IDLE_TIME); action.paused = true;
+        }
+>>>>>>> 4445e3a (Use hand-weighted Blender rig with slowed walk in browser build)
         ready = true;
         last = (typeof performance !== 'undefined' ? performance.now() : Date.now());
         render();
