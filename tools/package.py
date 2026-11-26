@@ -53,6 +53,12 @@ if __name__ == '__main__':
                 name = 'assets/' + relative
                 if relative in INLINE:
                     continue  # Already embedded in index.html above.
+                if relative.endswith('.glb'):
+                    # The GLBs are build inputs, not runtime assets: the hero is
+                    # baked from them into hero-3d.webp by tools/build_hero_3d.py.
+                    # Shipping them would add ~20 MB to every download for no
+                    # benefit, so they are skipped here.
+                    continue
                 data = path.read_bytes()
                 if relative == 'index.html':
                     data = index_html

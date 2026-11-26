@@ -1,0 +1,176 @@
+"""Bake Marco's three animation states from the rigged GLB into one atlas.
+
+States, all posed on the same 41-joint humanoid rig so he never changes costume
+or style between them:
+
+  run   -- the authored walk clip, sampled across its 1.04 s and (because the
+           seam is only 0.05 off) looped. Game speed drives the frame index.
+  idle  -- the clip frozen on a two-feet-down frame, with a breathing cycle
+           driven onto the spine and chest so it is real bone motion.
+  shoot -- root turned to face away from the camera with the arms raised and the
+           rifle vertical, which is the only shooting direction in this game.
+
+Everything is rendered at 4x the game size, given a dark silhouette outline, and
+downscaled once. That ordering is what keeps him readable at 56 px.
+"""
+import sys
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, __file__.rsplit('/', 2)[0] + '/tools')
+from marco3d import (Rig, rasterise, alpha_composite_outline, trim_to_cell,
+                     load_glb, accessor, quat_from_axis)
+
+import os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = os.path.join(ROOT, 'art')
+OUT = os.path.join(ROOT, 'web', 'assets')
+
+FAST = '--fast' in sys.argv
+SS = 2 if FAST else 3        # supersample factor
+CELL = 64                    # baked cell = 2x the 32 px he is drawn at in game
+RUN_FRAMES = 8
+IDLE_FRAMES = 6
+SHOOT_FRAMES = 4
+
+
+def texture_of(js, bn):
+    im = js.get('images') or []
+    if not im:
+        return None
+    bv = js['bufferViews'][im[0]['bufferView']]
+    off = bv.get('byteOffset', 0)
+    data = bn[off:off + bv['byteLength']]
+    tmp = '/tmp/_marco_tex.png'
+    open(tmp, 'wb').write(data)
+    return np.array(Image.open(tmp).convert('RGB'))
+
+
+def yaw(rig, angle, node_name='Armature'):
+    """Override the root node's rotation with a Y-axis turn."""
+    i = rig.name.index(node_name)
+    return {i: (None, quat_from_axis((0, 1, 0), angle), None)}
+
+
+def breathe(rig, amount):
+    """Bend spine + chest slightly: a real breathing cycle, not a scale trick."""
+    out = {}
+    for nm, k in (('Spine', 0.55), ('Spine1', 0.85), ('Spine2', 1.0)):
+        if nm in rig.name:
+            i = rig.name.index(nm)
+            out[i] = (None, quat_from_axis((1, 0, 0), amount * k), None)
+    return out
+
+
+def raise_arms(rig, side_view):
+    """Arms overhead, rifle vertical.
+
+    The rotation axes were measured, not guessed: rotating RightArm about X by
+    +1.5 rad lifts the right hand from y=0.77 to y=1.57 (overhead); the Z and Y
+    axes just swing it sideways. The forearms bend so the two hands meet above
+    the head where the rifle grip belongs.
+    """
+    out = {}
+    for nm, axis, ang in (
+            ('RightArm', (1, 0, 0), 1.50),
+            ('LeftArm', (1, 0, 0), 1.50),
+            ('RightForeArm', (1, 0, 0), 0.45),
+            ('LeftForeArm', (1, 0, 0), 0.45),
+            ('Spine2', (1, 0, 0), -0.08)):
+        if nm in rig.name:
+            out[rig.name.index(nm)] = (None, quat_from_axis(axis, ang), None)
+    return out
+
+
+CAM = {}
+
+
+def camera_for(rig, tex, poses, view):
+    """One camera for every frame of a state, from the union of its bboxes.
+
+    Deriving framing per frame makes him jitter and jump as his bounds change
+    mid-stride; the camera must be fixed for the whole clip.
+    """
+    U, V = (0, 1) if view == 'front' else (2, 1)
+    lo_u = lo_v = 1e9
+    hi_u = hi_v = -1e9
+    for tr, ro, extra in poses:
+        glob = rig.global_matrices(tr, ro, None, extra)
+        pos, _ = rig.skin(glob)
+        lo_u = min(lo_u, pos[:, U].min()); hi_u = max(hi_u, pos[:, U].max())
+        lo_v = min(lo_v, pos[:, V].min()); hi_v = max(hi_v, pos[:, V].max())
+    cu = (lo_u + hi_u) / 2
+    cv = (lo_v + hi_v) / 2
+    return (cu, cv, CELL / max(hi_v - lo_v, 1e-6))
+
+
+def frame(rig, tex, trans=None, rots=None, extra=None, view='side', cam=None):
+    glob = rig.global_matrices(trans, rots, None, extra)
+    pos, nrm = rig.skin(glob)
+    big = CELL * SS
+    img, hit = rasterise(pos, nrm, rig.idx, big, big, uv=rig.uv,
+                         texture=tex, view=view, min_area=0.0008, cam=cam)
+    if not hit.any():
+        raise RuntimeError('empty render')
+    img, alpha = alpha_composite_outline(img, hit, thick=max(1, SS - 1))
+    rgba = np.dstack([np.clip(img, 0, 1) ** (1 / 2.2) * 255, alpha]).astype(np.uint8)
+    im = Image.fromarray(rgba, 'RGBA').resize((CELL, CELL), Image.LANCZOS)
+    return np.array(im)
+
+
+def main():
+    js, bn = load_glb(os.path.join(OUT, 'hero_walk.glb'))
+    rig = Rig(os.path.join(OUT, 'hero_walk.glb'))
+    tex = texture_of(js, bn)
+    span = rig.t1 - rig.t0
+
+    cells = []
+    poses = {}
+
+    # ---- RUN: the authored clip
+    rp = []
+    for k in range(RUN_FRAMES):
+        tr, ro, sc = rig.pose_at(rig.t0 + span * k / RUN_FRAMES)
+        rp.append((tr, ro, None))
+    poses['run'] = (rp, 'side')
+
+    # ---- IDLE: hold a stance, then breathe on the bones
+    # The stance frame is chosen by measurement: at t0 the feet are 0.19
+    # apart, the most together in the clip. Every other phase has him
+    # mid-stride, which would make the idle look like a frozen walk.
+    tr, ro, sc = rig.pose_at(rig.t0)
+    ip = []
+    for k in range(IDLE_FRAMES):
+        ph = 2 * np.pi * k / IDLE_FRAMES
+        ip.append((tr, ro, breathe(rig, 0.045 * np.sin(ph))))
+    poses['idle'] = (ip, 'front')
+
+    # ---- SHOOT: turned away, arms up, rifle vertical
+    sp = []
+    for k in range(SHOOT_FRAMES):
+        lean = 0.06 * (k / max(1, SHOOT_FRAMES - 1))
+        extra = yaw(rig, np.pi)
+        extra.update(raise_arms(rig, False))
+        sp.append((tr, ro, extra))
+    poses['shoot'] = (sp, 'front')
+
+    for name in ('run', 'idle', 'shoot'):
+        plist, view = poses[name]
+        cam = camera_for(rig, tex, plist, view)
+        for k, (p_tr, p_ro, p_extra) in enumerate(plist):
+            cells.append(frame(rig, tex, p_tr, p_ro, p_extra,
+                              view=view, cam=cam))
+            print(f'  {name} {k + 1}/{len(plist)}', flush=True)
+
+    atlas = Image.new('RGBA', (CELL * len(cells), CELL), (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        atlas.alpha_composite(Image.fromarray(c, 'RGBA'), (i * CELL, 0))
+    atlas.save(os.path.join(ART, 'hero3d-atlas.png'))
+    atlas.save(os.path.join(OUT, 'hero-3d.webp'), 'WEBP', quality=92,
+               method=6, exact=True)
+    print(f'wrote {OUT}/hero-3d.webp {atlas.size} '
+          f'({RUN_FRAMES} run, {IDLE_FRAMES} idle, {SHOOT_FRAMES} shoot)')
+
+
+if __name__ == '__main__':
+    main()

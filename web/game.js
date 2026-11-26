@@ -285,6 +285,9 @@ function fire(){
  // Starts the 24-frame shoot-up rotation. It plays for the sheet's own 1.00s
  // clip length, so it is still rotating after the arrow has gone up.
  if(typeof startShoot==='function')startShoot();
+ // Tell the hero renderer to turn his back and raise the rifle. Rendering only:
+ // nothing here changes cooldowns, projectile spawning or collisions.
+ if(typeof heroShoot==='function')heroShoot();
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
  sfx('bow');

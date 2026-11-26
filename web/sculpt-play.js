@@ -109,26 +109,40 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // has to be smoothed (smoothing OFF would produce the speckled mess nearest-
  // neighbour gives a smooth-painted source).
  let breathPhase=0, lastTick=-1, curClip='', curIdx=-1;
- const CLIP={run:{img:'hero-run',cells:11,fps:24},idle:{img:'hero-idle',cells:11,fps:24}};
- // A clock that only advances while the game is actually playing: `tick` is the
- // existing simulated-frame counter, so idle breathing pauses with the game.
- function clipIndex(name,phase){
-  const c=CLIP[name];
-  if(name==='run'){
-   // distance-driven: locked to how fast he is actually travelling
-   return Math.floor(((phase/8)*c.cells)%c.cells+c.cells)%c.cells;
+ // One atlas, three states, all posed from the same 41-joint rig so he keeps one
+ // costume and one silhouette between them. Cells are 64x64 and he is 32 of
+ // those 64 tall inside the cell, matching heroSize.
+ //
+ //   frames 0-7   RUN    the authored walk clip, side view
+ //   frames 8-13  IDLE   standing, breathing on the spine bones
+ //   frames 14-17 SHOOT  back to camera, arms overhead, rifle vertical
+ const ATLAS={img:'hero-3d',cell:64,run:{from:0,n:8},idle:{from:8,n:6},shoot:{from:14,n:4}};
+ const SHOOT_TIME=0.34;                 // seconds the shoot pose holds
+ let shootLeft=0, shootWasDown=false, walkPhase=0;
+ const clipIndex=()=>0;
+ // Distance-driven run: the stride advances with how far he has actually moved,
+ // so the feet never slide. walkPhase accumulates in game distance units.
+ function atlasIndex(state,phase){
+  if(state==='run'){
+   walkPhase=phase||0;
+   return ATLAS.run.from+Math.floor((walkPhase/8)*ATLAS.run.n)%ATLAS.run.n;
   }
-  if(tick!==lastTick){lastTick=tick;breathPhase=(breathPhase+1/c.fps)%1;}
-  return Math.floor(breathPhase*c.cells)%c.cells;
+  if(state==='shoot'){
+   const f=Math.min(ATLAS.shoot.n-1,Math.floor((1-shootLeft/SHOOT_TIME)*ATLAS.shoot.n));
+   return ATLAS.shoot.from+Math.max(0,f);
+  }
+  if(tick!==lastTick){lastTick=tick;breathPhase=(breathPhase+1/24)%1;}
+  return ATLAS.idle.from+Math.floor(breathPhase*ATLAS.idle.n)%ATLAS.idle.n;
  }
 
  function drawAtlas(name,x,feet,dir,phase){
-  const im=artImg(CLIP[name].img);
+  const im=artImg(ATLAS.img);
   if(!im||!im.naturalWidth)return false;
-  const idx=clipIndex(name,phase);
-  const cw=im.naturalHeight;                    // square cells
-  const ch=im.naturalHeight;
-  const drawn=heroSize*(heroGrow||1);
+  const idx=name==='atlas'?phase:atlasIndex(name,phase);
+  const cw=ATLAS.cell, ch=ATLAS.cell;
+  // He occupies half the cell height, so drawing the cell at 2x heroSize makes
+  // him heroSize tall on screen, soles on the ground.
+  const drawn=heroSize*(heroGrow||1)*2;
   const s=drawn/ch;
   const w=Math.round(cw*s), h=Math.round(ch*s);
   const half=Math.max(1,Math.round(w/2));
@@ -141,42 +155,37 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   ctx.drawImage(im,idx*cw,0,cw,ch,-half,-h,w,h);
   ctx.restore();
   ctx.imageSmoothingEnabled=wasSmooth;
-  heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
+  heroPaintRect={x,y:feet,size:heroSize,dir,w,h,left:x-w/2,top:feet-h};
   curClip=name;curIdx=idx;
   return true;
  }
 
- // The supplied hero_walk.glb is a 41-joint rig with a 1.04 s walk clip, and
- // gun.glb is a separate mesh held in front of him. Both are rendered by
- // Marcos3D through this same blit path, so the drawn atlases below are the
- // Low-graphics / no-WebGL fallback. Flip to false to compare the two.
- const MARCOS_3D=true;
+ // Called by the game the moment a shot is fired. The renderer only needs to
+ // know that it happened: gameplay, cooldowns and projectiles stay untouched.
+ function heroShoot(){
+  shootLeft=SHOOT_TIME;
+ }
+ // Decay the shoot hold once per simulated frame, driven by the same `tick`
+ // counter the rest of the renderer uses, so it pauses with the game.
+ let lastShootTick=-1;
+ function heroTickShoot(){
+  if(lastShootTick===tick)return;
+  lastShootTick=tick;
+  if(shootLeft>0)shootLeft=Math.max(0,shootLeft-1/60);
+ }
+
+ function heroState(moving){
+  if(shootLeft>0)return 'shoot';
+  return moving?'run':'idle';
+ }
 
  function drawClip(clip,frame,x,feet,dir,phase){
-  // The low-poly GLB is rendered into an offscreen WebGL tile and drawn through
-  // the same transform the sprite used. Low graphics / no WebGL keeps the newly
-  // drawn run cycle and breathing sprite as the fallback.
-  const model=(MARCOS_3D&&typeof Marcos3D!=='undefined'&&Marcos3D.available()&&
-               !(typeof lowGraphics!=='undefined'&&lowGraphics))?Marcos3D.image():null;
-  if(model){
-   const drawn=heroSize*(heroGrow||1);
-   const w=drawn*(model.width/model.height),h=drawn;
-   const wasSmooth=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
-   Marcos3D.render();
-   ctx.save();
-   ctx.translate(Math.round(x),Math.round(feet));ctx.scale(dir,1);
-   const half=Math.max(1,Math.round(w/2));
-   ctx.drawImage(model,0,0,model.width,model.height,-half,-Math.round(h),Math.round(w),Math.round(h));
-   ctx.restore();ctx.imageSmoothingEnabled=wasSmooth;
-   shadowDir=dir;
-   heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
-   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
-   return true;
-  }
-  // The real artwork: a side-view run cycle while moving, a front-view breathing
-  // idle when still. Both come from the artist's sheets, so the character keeps
-  // one costume and one style across every state.
-  if(!drawAtlas(clip==='run'?'run':'idle',x,feet,dir,phase||0))return false;
+  // One rig, one costume, three states. Shooting outranks movement, and when it
+  // ends he returns to whatever movement state he was in, still facing the same
+  // way (the pose itself turns his back to the camera, the mirroring does not).
+  heroTickShoot();
+  const state=heroState(clip==='run');
+  if(!drawAtlas(state,x,feet,dir,phase||0))return false;
   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
   return true;
  }
@@ -199,4 +208,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // atlas are no longer loaded.
  prepareKika=()=>{};
  drawKikaAtlas=function(){};
+ // This module is an IIFE: nothing inside is reachable from game.js unless it is
+ // published here. fire() calls this to trigger the shoot-up pose.
+ window.heroShoot=heroShoot;
 })();
