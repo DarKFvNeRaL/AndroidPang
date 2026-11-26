@@ -27,7 +27,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // the 144 build showed. 56 fits inside the flame with the head just under the
  // tipped edge, and matches the collision numbers elsewhere in the game, which
  // were all tuned around a hero of about this height.
- const heroSize=56;
+ const heroSize=61.6;
  let shadowDir=1;
  // Eye position as a fraction of the sprite, measured on the current drawing.
  const EYE_X=.44,EYE_Y=.20;

@@ -58,6 +58,7 @@
         camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
         camera.updateProjectionMatrix();
         camera.position.set(ctr.x, ctr.y, 6); camera.lookAt(ctr.x, ctr.y, ctr.z);
+        hero.rotation.x = 0.10;   // ~6 deg forward lean, opposed to the bind pose
         root.add(hero);
         if (g.animations && g.animations.length) {
           mixer = new THREE.AnimationMixer(hero);
