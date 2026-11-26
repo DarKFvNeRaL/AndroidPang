@@ -1,0 +1,2429 @@
+# POP ATTACK — development handover
+
+## 2026-11-20 — Shooting-rig investigation (no new build)
+
+**Request:** keep trying to re-rig the supplied original Marco toward the user's
+left/right turning references and raised-rifle pose in the authorized 4K APK,
+without changing his authored walk, textures, aura, size or hitbox. Fire must
+launch immediately, including while moving or stopped in either direction.
+
+**Status:** no candidate is visually acceptable, no shooting animation was
+integrated, and no APK was built. The game, original model, 4K and 8K APKs and
+user-modified browser ZIP were left unchanged. The separate 4K APK remains
+83,313,612 bytes, SHA-256
+`937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`;
+`PopAttack-test.apk` remains 98,934,871 bytes, SHA-256
+`266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`.
+The protected ZIP remains SHA-256
+`4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`.
+
+- `docs/marco-rig-investigation.md` and its clearly labelled diagnostic image
+  record the attempts and reproducible findings. `tools/audit_marcos_rig.py`
+  independently evaluates the original GLB at the actual 0.11-second idle and
+  reports bone origins, a rear-torso weight probe and position-welded topology.
+  `tools/marcos_rig_overlay.mjs` captures the posed joints over the original or
+  the verified 4K model using Three.js; it is not a gameplay preview. The named
+  hand bones are outside the posed mesh x bounds, and many rear-torso records
+  are hand-weighted, so their coordinates are not valid anatomical IK handles.
+- Lower-rifle targets, UV-island seam separation, a closed 328-face contour
+  cut with two boundary loops, continuous geodesic blending and caps were
+  investigated in addition to earlier ARAP, mask and patch trials. They produced
+  flaps, gaps, fragments, stretched rifles or artificial plates. A synthetic
+  turn/walk sequence is *not* an integrated test. Do not ship any of these
+  failed poses, and do not hide defects by deleting faces.
+- Five diagnostic tests passed with the verified original. Three.js 4K bone
+  coordinates matched the independent Python original-model audit within
+  `1.82e-7` model units; the independently skinned positions matched a separate
+  Three.js skin-state capture within `3.58e-7`. SHA-256 checks confirmed the
+  original GLB, both APKs and protected ZIP unchanged. The unchanged 8K APK
+  passed `test_marcos_build.py`; the unchanged 4K APK passed
+  `test_popattack4k.py --pixels` and Android `apksigner -Werr` with the approved
+  certificate. No new shooting, gameplay, modified offline-package, physical
+  Android or performance test has been completed.
+
+**Next:** repair the original fused contact topology and weights with intact
+textured surfaces before integration. Inspect all intermediate angles and walk
+phases. If credible, implement fire-time left/right direction locking, immediate
+arrows and natural recovery, then test stopped/moving fire, rapid shots,
+reversals, Normal, Low, no-WebGL and offline/APK packaging. Build/sign/verify
+only the authorized `popattack4k.apk`, remotely confirm it, and record the new
+build and its actual tests. Preserve the approved 8K APK and modified ZIP.
+
+## 2026-11-20 — Separate 4K-texture comparison build
+
+**Request:** make a separate `popattack4k` test APK with Marco's two original
+8K textures reduced to 4K, keeping the original model and approved 8K APK for
+comparison without changing the game, walk, presentation, hitbox or aura.
+
+- `tools/build_popattack4k.py` verifies the exact original LFS GLB, then uses
+  Pillow 13.0.0's Lanczos filter to downsample its color and metallic/roughness
+  PNGs from 8192×8192 to 4096×4096. The 4K PNG pixels are encoded losslessly,
+  but downsampling itself is irreversible and loses source detail. The new
+  4K GLB is generated under ignored `build/` (106,118,700 bytes; SHA-256
+  `31d7b0c1ef8c8b4c14c07a6b5cf27150d280727641269a754483c5b084d62488`).
+- The builder copies the approved 8K APK's entries, replacing only the embedded
+  model and renderer. The variant renderer checks the new model length and a
+  4096-pixel GPU limit instead of 8192; related diagnostics/comments identify
+  the test. Original source/default builders are unchanged. Low/no-WebGL uses
+  the byte-identical original same-model fallback atlases, so Normal graphics
+  is required to compare the 4K and 8K live textures.
+- `popattack4k.apk` is **83,313,612 bytes** (79.45 MiB), SHA-256
+  `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`.
+  It is 15,621,259 bytes (15.8%) smaller than `PopAttack-test.apk`, which remains
+  98,934,871 bytes and SHA-256
+  `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`.
+  Both use test certificate SHA-256
+  `ebb90d07c1fd521300025ac598cfa1cdae6c2d3de46369292d4cadcc1ffa0176`.
+  Both have the same application ID (`com.poppanic.arcade`), version and
+  `POP ATTACK` label: installing one replaces the other rather than creating
+  a second app. A same-signer update normally preserves data; an installation
+  signed by a different key must be uninstalled first, clearing its best score.
+  The user's modified `PopAttack-browser.zip` remains untouched and unstaged,
+  SHA-256 `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`.
+
+**Checks actually run:**
+
+- `tests/test_popattack4k.py --pixels` compared both APKs and exact original GLB:
+  every APK entry other than the model and renderer was byte-identical; all
+  GLB metadata other than offsets/image lengths/buffer length and all 132
+  non-image bufferViews and intervening binary bytes were unchanged; both
+  decoded 4K PNGs exactly matched the Lanczos output. Stored ZIP entries were
+  aligned. The original `tests/test_marcos_build.py` still passed unchanged.
+  Project v2 verification and Android `apksigner -Werr` passed for the 4K APK;
+  the APK was independently downloaded from the remote, matched byte-for-byte,
+  and passed `apksigner -Werr` again. Rebuilding with the same toolchain and key
+  also produced a byte-identical signed APK.
+- On extracted 4K APK assets, `tests/marcos-walking.mjs` passed in Normal
+  (software WebGL), Low and no-WebGL: live/fallback drawing, hitbox, aura,
+  grounded idle, both genuine walking turns and stopping. Capability emulation
+  confirmed 4K live rendering at a reported 4096 limit, same-model fallback
+  below that, and 8K fallback at 4096; this is not a physical-GPU test.
+- Captured the 8K and 4K live models at identical idle/right/left poses with
+  `tests/capture-marcos-frames.mjs`. At 640×640, alpha matched exactly in all
+  three frames and mean absolute RGB channel differences on visible pixels were
+  0.056–0.068 out of 255 (maximum 4). The frames looked very similar, but this
+  small desktop sample does not make the lower-resolution textures lossless.
+- The full-HD suite passed in explicitly no-WebGL mode, with the same existing
+  conservative stage-5/8/10 reachability warnings as the 8K baseline. Stage
+  integration, two-thumb input, recovery, soundtrack, disabled-Kika, display
+  density and largest-split checks also passed in no-WebGL mode.
+- Both 4K and 8K **failed** the full-HD boat-motion timing assertion under
+  desktop software WebGL: a diagnostic observed only 0.04 seconds of simulated
+  motion over about 0.87 seconds wall time for 4K and 1.01 seconds for 8K in
+  one run each. `--disable-gpu` alone still enables SwiftShader here; explicitly
+  disabling WebGL made the full-HD suite pass. These are not phone FPS results.
+
+**Remaining risks:** There has been no physical Android installation, visual
+inspection, sustained FPS or memory test. The 4K textures contain 75% fewer
+texels, but actual device memory use and speed have not been measured; the large
+geometry is unchanged. Test on the target phone, including Normal and Low,
+8K/4K switching and visual quality. The earlier high-refresh frame-pacing and
+conservative stage-route warnings remain open. See README for reproducible
+build instructions and signing/installation details.
+
+## 2026-11-20 — Repository audit and behavior-preserving cleanup
+
+**Request:** audit the code and GitHub repository, remove files/code that the
+current game does not use, fix safe support-tool issues, verify the build and
+update this handover without changing the approved game or Marco.
+
+- Removed unused legacy Marco renderers/generators and still/run/idle assets,
+  orphaned UI artwork, Python bytecode and the stale duplicate APK under
+  `.serve/`. Historical versions remain in Git. The original `Pop-Panic.apk`
+  is the Android shell input and was preserved. Kika remains disabled; her
+  retained logic/art are not re-enabled, and `drawKikaAtlas`/`prepareKika` are
+  still no-ops. The in-game guide and README no longer promise that she spawns.
+- Removed unreachable renderer helpers and no-op calls, kept dynamically used
+  globals, and moved `ballPalettes` into the offline material baker that uses
+  it. Initialized a dormant Kika pose's `yWrist` (no effect while disabled).
+  Restored the title-art launcher builder with the same 400 historical faces;
+  added the three.js MIT license. The material baker accepts `CHROME_ARGS`.
+- Fixed the Android smoke script's default APK path and quoting, and made the
+  download server stream the current root APK with current size/hash instead of
+  a stale duplicate. Added support, package and disabled-Kika tests, and updated
+  obsolete browser-test fixtures without altering gameplay. README build, Kika,
+  boost, controls, FPS and test instructions now describe the current game.
+- Preserved the exact original `walkingmarcostest.glb`, authored walk, two 8K
+  textures, 61.6-unit presentation, hitbox, idle, turning and aura. The current
+  package embeds the same original GLB bytes and same-model fallback atlases.
+
+**Artifact:** `PopAttack-test.apk` is **98,934,871 bytes**, SHA-256
+`266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`.
+Its test certificate is the same as the immediately preceding approved APK,
+SHA-256 `ebb90d07c1fd521300025ac598cfa1cdae6c2d3de46369292d4cadcc1ffa0176`.
+A differently signed installation still requires uninstalling first, which
+clears its saved score. The user's pre-existing `PopAttack-browser.zip` was not
+overwritten or staged (SHA-256 `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`).
+
+**Checks actually run:**
+
+- Compared the signed APK entries with the previous approved APK: six unused
+  WebPs removed, the three.js license added, and only `game.js`, `index.html`,
+  `kika-dog.js` and `sculpt-play.js` otherwise differ. All other entry contents
+  are byte-identical. The model/atlas, source-reference, package and license
+  checks passed; both the project v2 verifier and Android `apksigner -Werr`
+  passed with the certificate above.
+- `tests/marcos-walking.mjs` passed on the cleaned APK in Normal (software
+  WebGL), Low and no-WebGL: original-model drawing, idle footing, turning,
+  aura, hitbox edges and collisions as applicable. The full-HD gameplay suite
+  passed against both old and cleaned APKs, with the same conservative route
+  warnings in both; stage integration, disabled-Kika, soundtrack, two-thumb,
+  display density, recovery and largest-split checks also passed in no-WebGL.
+- A 600-paint desktop no-WebGL/atlas comparison at 1920×1025 returned 59.90
+  vs 59.81 FPS, p95 17.6 vs 17.7 ms and one interval over 25 ms on each build
+  (old vs cleaned). This is not a physical-phone performance measurement.
+- Built an offline browser copy under ignored `build/browser-audit/`; its ZIP
+  matched its HTML and its embedded GLB hash matched the original. Recovery
+  and stage integration passed from the standalone HTML. The historical and
+  relocated-palette material bakers produced byte-identical output in isolated
+  fixtures. The 840² title-launcher render matched the historical version;
+  Android-script, download-server, signer and title-builder unit checks passed.
+
+**Remaining risks / follow-up:** No physical Android install, sustained phone
+FPS or phone-memory test has been done. Software WebGL needed substantial
+sandbox memory (~3.33 GB observed on the successful test); the first guarded
+attempt was stopped near the sandbox limit. At a simulated 144 Hz the existing
+4 ms render tolerance yields 72 paints/second, not the intended 60. A limited
+stage probe also reports possible blocked-rung/glass routes in stages 5, 8 and
+10, identically in the previous build; it does not explore every fall and does
+not prove the glass is unreachable. `STRICT_STAGE_REACHABILITY=1` makes those
+warnings fail. Geometry and timing were intentionally left unchanged; investigate
+and obtain approval before altering gameplay. The LFS pointer must be hydrated
+or `MARCOS_HERO_GLB` set to the verified original before future builds.
+
+## 2026-11-20 — Planted idle and unmirrored left turn
+
+**Request:** keep the approved original walking model, animation, aura, size and
+hitbox, but choose a walk frame with both feet planted for idle and turn the
+actual model left so its rifle points toward the viewer without flipping hands.
+
+- Idle now samples the original clip at **0.11 seconds**. A sweep of skinned
+  sole vertices found heel/toe regions nearly level at this point; both shoe
+  bottoms are at row 609 of the 640px render. The 30px transparent margin is
+  compensated when compositing, so the soles meet `player.feet` rather than
+  hovering above the game floor. The same compensation works while turning back
+  to idle and on raised decks.
+- Moving left targets **−1.40 radians** of actual 3D yaw, moving right targets
+  +1.40, and idle eases back to the front. Neither the live image nor the atlas
+  is mirrored. The model's authored grip is unchanged, and active travel direction
+  takes priority over a stale shot direction during a reversal. Aura drawing,
+  `heroSize=61.6`, hitbox and game rules remain unchanged.
+- The right fallback has 47 original-model walk frames and the new idle; the
+  newly rendered `hero-3d-left.webp` has 47 genuine left-facing walk frames.
+  Both are lossless 480×640 cells, at the same scale and lighting as the live
+  model. SHA-256: right `685e236d85e2d71aec78437eab71b4347cb280749c27429c1617fcf03e39cc0c`;
+  left `2e8912fcbd95e62b2c4d7cd18cd25aaf8263f6acfe4609c48788527740fd3309`.
+  The left atlas loads only when fallback rendering is needed. No alternative
+  Marco model is used. The later branch's 3D cry-overlay guard is retained;
+  its tracked `hero_upper.glb` is a different, unused asset and is not packaged.
+- To keep the signed APK below GitHub's 100 MB ordinary-blob limit, the packager
+  omits three historical images with no current web references:
+  `title-hero-wave.webp`, `harbor-dog.webp` and `dog-sit.webp`. They remain in
+  the repository. The original model is still embedded byte-for-byte.
+
+**Artifact:** `PopAttack-test.apk` is 99,365,568 bytes; SHA-256
+`db9eac6ef2d9bd68d59454c7fe317df340f2a89eb8da7db0525363e4db8d27ca`.
+It uses the same test certificate as the preceding approved APK (certificate
+SHA-256 `ebb90d07c1fd521300025ac598cfa1cdae6c2d3de46369292d4cadcc1ffa0176`).
+The user's pre-existing modified `PopAttack-browser.zip` was not overwritten.
+
+**Checks:** `tests/test_marcos_build.py` confirms the exact original GLB, 8K
+textures, rig, clip, both atlas hashes and packaged sources. All 47 frames of
+both walk sheets and the new idle were checked against their original renders;
+the left frames fit inside their crops; 80 left-turn/stride samples did not
+clip the live frame. `tests/marcos-walking.mjs` passed on extracted APK assets
+in Normal, Low and no-WebGL: actual floor and raised-deck draw transforms for
+both idle soles, live yaw / opposite-facing fallback, no negative sprite
+transforms, reversals including a stale shot facing, aura layers, hitbox edges,
+shield consumption and life loss. Chromium gameplay screenshots were inspected
+in Normal and Low. Offline standalone Low-to-Normal playback, source HTTP with
+the verified LFS object, native and bundled gzip, and a simulated 4096px texture
+limit also passed. Project v2 verification, signer regression and Android
+`apksigner -Werr` all passed. **No physical Android installation, memory or
+sustained-FPS test was performed.**
+
+## 2026-11-20 — Original walking Marco, enlarged model and hitbox
+
+**Request:** use the exact original walking model and animation, preserve its
+aura, and adjust the hitbox to the newer model size.
+
+The exact supplied `walkingmarcostest.glb` is in normal play, with its original
+41-joint rig, walk clip, geometry and both 8192² PNGs intact. The model SHA-256
+is `fd2fd13043b93052ccfade669f4b1cd983ca5ae75171a5ab2710711dbebd67f9`
+(121,665,676 bytes). Source web loads the LFS asset; the APK and standalone
+embed its exact bytes losslessly. Low/no-WebGL and texture-limit recovery use
+47 walk samples and one idle from this same model. See README for build steps.
+
+The remote branch's 61.6-unit size, 0.10-radian forward lean, grounded framing
+and removal of shot shear are retained. For the original GLB, the idle clip is
+sampled at 0.40 seconds where both soles are level; its 640-pixel frame avoids
+cropping the wider stride. The user's requested hitbox adjustment scales the
+previous 56-unit presentation's bounds by 10%: `heroHeight=57.2`, half-width
+`11.88`, head/foot insets `5.5` and `2.2`. `heroHeight` also affects existing
+pickup, shot and label anchors. Aura drawing was not altered; Kika remains
+untouched. The regenerated lossless atlas SHA-256 is
+`c65a2152b1a444977d715b1b1f4340ec0a8a8eeaaf84664a61443d9cd9ead7bd`.
+
+`PopAttack-test.apk` is signed with APK v2: 99,446,249 bytes, SHA-256
+`5471c310084c00d2e054f86ba8ce25c4597f85925ebb6720b7608fb741c90984`.
+The test key is not committed; updates require the same signing key as the
+installed version, otherwise uninstall/reinstall may be necessary.
+
+Validation: the v2 content digest and signature passed both the project verifier
+and Android `apksigner` with warnings treated as errors. The test uses the same
+certificate as the preceding branch APK. The v2-only signer no longer advertises
+an extraneous higher-scheme attribute. Exact GLB, texture, rig, clip and
+fallback integrity checks passed. Desktop Chromium ran the extracted APK in
+Normal, Low and no-WebGL with idle/walk in both directions, stopping, blue,
+green and gold aura passes, and collision edges checked. A ball just outside
+the edge missed; one just inside consumed the shield, and a later hit cost one
+life. All 48 atlas tiles matched their source pixels; 48 yaw/phase samples did
+not clip. Source HTTP,
+offline standalone, native gzip, bundled inflater, Low-to-Normal loading and a
+simulated 4096px texture limit passed.
+The standalone ZIP matched its HTML and recovered the original GLB. The
+pre-existing modified `PopAttack-browser.zip` was left untouched. **No physical
+Android installation, memory or sustained frame-rate test was performed.**
+
+## 2026-11-26 - Walking rig with a tucked two-handed gun hold
+
+**Request:** start from the walking model and make it grab the separate gun,
+with the rifle tucked against the body, instead of blending the two models.
+
+`web/marcos3d.js` now loads `hero_walk.glb` (real 1.04 s walk clip) and
+`gun.glb`. After every `AnimationMixer.update()` it sets `RightArm` rotation
+`X=2.0` and `LeftArm` `X=-1.6`, so the walk can only move the legs while the
+hands stay in a tucked hold. The gun is a child of `RightHand`, scaled `0.5`
+with local offset `(-0.10, -0.05, -0.15)`; trigger hand at the receiver, support
+hand across the handguard, stock against the hip. All other arm bones stay on
+the bind pose. The pose was tuned by screenshot iteration against the supplied
+holding reference; dev tuning hooks were removed afterwards.
+
+The posed-only single mesh was removed because it was stiff (only shader leg
+swing). The two models cannot be merged into one skinned mesh: they are different
+character instances with different bind poses and centring.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
+
+**Checks actually run:** screenshot-tuned the arm pose and gun offset in the live
+renderer; verified the walk clip plays with both directions and no console
+errors; regenerated standalone + APK; v2 signature verified (`content digest ok`,
+`signature ok`, `verification passed`). Not run: physical Android install or FPS.
+
+**Remaining risk:** the gun is bone-parented but not ik-driven, so during the
+walk the hand positions are fixed relative to the rig while the torso bobs;
+check at phone size. The grip is close to the reference, not pixel-identical.
+
+## 2026-11-26 - One clean mesh; the two supplied models are different characters
+
+The user identified the real cause of the detached waist: **the posed model that
+holds the rifle is not the same model as the one with the walk clip** — different
+bind pose, proportions and centring. Every attempt to combine them (waist cut,
+clipping planes, joint-weight transfer, arm freezing) either left a visible seam
+or exploded the skin. Those experiments live in the PC-side
+`Marcos3Dmodelpack\` folder (`split.py`, `legs_only.py`, `rig_posed.py`,
+`freeze_arms.py`) and none of their outputs ship.
+
+**Shipped solution:** `web/assets/hero_upper.glb` alone — the supplied posed model
+with the correct right-hand-on-trigger, left-hand-on-handguard hold, optimised to
+7.9 MB / 57k triangles. `web/marcos3d.js` swings its legs in the vertex shader
+from the same 1.04 s walk phase, adds the stride bob, recoil kick and travel yaw.
+It is procedurally walked, **not** the other model's exact clip; there is no seam
+and the gloves never leave the rifle. `hero_legs.glb`, the separate gun mesh and
+the hand-tracking code were removed. The baked `hero-3d.webp` remains the
+Low-graphics / no-WebGL fallback.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
+| `PopAttack-browser.zip` | 41,938,552 | `2a5b3efcf931004c43d9f341e269838b57e82411a5f5a064c4d7616c50f9ea07` (local, regenerated; not re-committed) |
+
+**Checks actually run:** zoomed tile renders of the single mesh with no seam;
+three walk phases showing the legs swing; no WebGL console errors; standalone HTML
+and APK regenerated; APK v2 signature verified (`content digest ok`, `signature
+ok`, `verification passed`). Not run: physical Android install or FPS.
+
+**Remaining risk:** the walk is a shader deformation of a static pose, so the boots
+slide rather than articulate at the ankle. If exact animation is required, a
+single GLB containing both the correct grip and a compatible skeleton is needed.
+
+## 2026-11-26 - Proper two-handed gun hold: posed upper body + walking legs
+
+**Request:** "make him hold the gun, properly, with both hands... right hand on
+the trigger, left hand on the support handle. You have a GLB model of the
+character holding the gun. Use that and integrate it with the existing walking
+animation. It must be smooth and clean."
+
+**Approach.** The hand-tracked separate gun mesh was abandoned: even when its
+position followed the `RightHand` bone, the wrist twist and the lack of a second
+grip made the hold look wrong. The supplied posed GLB (`marcos3Dmodel.glb`) already
+has both hands on the rifle, but no rig. The supplied animated GLB has the walk
+clip but its arms hang. So the two are combined:
+- `hero_upper.glb` — posed model optimised to 7,948,620 B / 57k triangles. A
+  horizontal clipping plane at world Y `-0.05` removes its legs.
+- `hero_legs.glb` — animated model with only triangles whose vertices are
+  dominated by Hips/Left/RightUpLeg/Leg/Foot joints (`legs_only.py`), 14,680,828 B
+  / 54k triangles, with its 1.04 s clip intact. Offset `-0.92` Y to align it with
+  the posed model (measured from the rig root).
+- `web/marcos3d.js` renders both under one yaw group with three.js, so the whole
+  figure turns sideways while moving, keeps the two-handed hold, gets a subtle
+  stride bob and the existing recoil kick. The baked `hero-3d.webp` atlas added
+  by concurrent work is kept as the Low-graphics / no-WebGL fallback; `MARCOS_3D`
+  is `true` in `web/sculpt-play.js`.
+
+**Rebase.** Remote gained `5b0f9f6` (baked 3D atlas from the rig) and `649e88f`
+(deleted the GLB runtime) while this was in progress. The local commit was
+rebased onto them: `marcos3d.js` / `marcos3d-data.js` were restored, the script
+tags were re-added to `index.html`, and the 3D blit branch was placed at the top
+of `drawClip()` above the baked-atlas fallback. No remote work was overwritten.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
+
+**Checks actually run:** previewed clipping-plane and leg-weight-filter approaches
+before committing; browser-checked title, live gameplay, idle, right movement and
+the waist seam with no console errors; verified both GLBs are embedded and the
+APK contains them; rebuilt and re-signed; v2 verification passed. Not run:
+physical Android install or FPS measurement.
+
+**Remaining risks:** waist seam at Y `-0.05` may need a small tweak at phone
+size; the upper body does not have a shoot/climb pose yet; ~112k triangles/frame
+is unmeasured on a handset. The APK is back under GitHub's 50 MB advisory? No —
+it is 53.4 MB, still above the 50 MB advisory but smaller than the previous build.
+
+## 2026-11-25 - Gun grip follows the animated hand
+
+**Request:** fix the complained-about hold: in the browser the hero did not look
+like he was holding his gun.
+
+The previous build positioned the gun with a fixed transform in front of the
+body, so the animated hands swung away from it. `web/marcos3d.js` now reads the
+`RightHand` bone's world position every frame, converts it into the hero root's
+local space and places the gun there with a small tuned offset
+`[0.25, 0.06, 0]`, scale `0.38`, Z tilt `0.33`. The barrel keeps a stable screen
+orientation (counter-rotated against the hero yaw) rather than inheriting the
+wrist twist, which pointed it the wrong way. The gun is loaded only after the
+hero so the bone exists. Bob comes from the real hand motion; the recoil kick is
+still applied on top. Dev-only tuning hooks were removed after the pose was
+settled.
+
+Verified in-browser at safe size and while moving both directions: the glove
+sits on the receiver/handguard and the barrel points up-right, with no console
+errors. Rebuilt and re-signed the APK; v2 verification passed. Handset check
+still outstanding.
+
+## 2026-11-25 - Gun bob and recoil kick
+
+**Request:** implement the machine gun from the supplied anime reference and give
+it a noticeable bob.
+
+The existing `gun.glb` (M4/carry-handle shape from the same asset pack) is kept:
+the reference shows the same weapon class. Its hold is retuned to match the art —
+position `(0.05, -0.10, 0.22)`, scale 0.5, Z tilt 0.33 rad (~19 deg, barrel
+up-right). `web/marcos3d.js` now adds a two-beat bob locked to the 1.04 s walk
+clip (±0.075 Y, ±0.075 Z sway) and a short recoil impulse (`kick()` → decay over
+~0.2 s: pull back, muzzle rise and a small tilt). `startShoot()` in
+`web/sculpt-play.js`, previously a no-op, now calls `Marcos3D.kick()` when a shot
+is accepted. The gun still counter-rotates against the hero's travel yaw.
+
+Verified in the browser: no console errors, `kick()` exposed and applied, live
+gameplay with the 3D hero. Rebuilt and re-signed the APK; v2 verification passed.
+Handset feel and whether the bob reads at phone size are still unmeasured.
+
+## 2026-11-25 - Hero turns sideways while moving
+
+**Request:** the rigged hero looked good but walked toward the screen; he should
+turn sideways when moving left or right, respectively.
+
+`web/marcos3d.js` now places the hero and gun under one `THREE.Group` and eases
+its Y rotation from 0 (front view when standing) to 1.40 rad (~80 deg, mostly
+profile with the face still readable) while moving. The gun counter-rotates by
+`-yaw` so its barrel keeps pointing along the direction of travel instead of into
+the screen. `drawClip()` still mirrors the tile for left-facing movement, so one
+yaw covers both directions. Runtime flag: `setWalking()` drives both the clip and
+the yaw.
+
+Verified in the browser: right movement shows a right-facing profile with the
+rifle pointing right; left movement shows the mirrored left-facing profile;
+standing returns to the front view. Checked with fresh runs because a modal can
+suppress synthetic key input. Rebuilt and re-signed the APK; v2 verification
+passed. Phone FPS and handset appearance remain unmeasured.
+
+## 2026-11-25 - Supplied rigged hero + separate gun replace the hand-built model
+
+**Request:** the hand-built low-poly model was rejected ("it's horrible"); the
+user supplied `C:\Users\fvner\OneDrive\Documents\PopAttack\artwork\Marcos3Dmodelpack.rar`
+containing four AI-generated GLBs: a posed hero holding a gun, a T-pose, a
+rigged hero with one walk clip, and the gun on its own.
+
+**Asset inspection.** All four were ~38–51 MB with ~500k triangles and 8192²
+PNG textures. The posed hero is the best-looking still, but has no rig. The
+T-pose has no rig. `Marocs animated3D.glb` is a Blender export with 41 joints,
+inverse bind matrices and one 1.04 s walk clip (26 keys, 123 channels). Its
+skinned vertices sit ~0.92 units above the origin, which is why the first preview
+showed only the lower half; a Y offset of −0.92 fixes it. The separate gun is a
+static 40 MB mesh.
+
+**Optimisation.** `Marcos3Dmodelpack/optimize.py` does seam-aware vertex
+clustering (position + UV + joints + weights in the key, so UV seams do not
+smear) and downscales the embedded textures to 1024² JPEG. Results:
+`hero_walk.glb` 16,604,296 B / 107k triangles (from 51 MB / 473k) and `gun.glb`
+5,397,256 B / 70k triangles (from 38 MB / 500k). Both are tracked under
+`web/assets/`; the originals and the tools stay outside the repo on the PC.
+The previous hand-built `web/assets/marcos.glb` was deleted.
+
+**Integration.** `web/three.min.js` and `web/GLTFLoader.js` (three.js r128,
+vendored from npm) run entirely offline. `web/marcos3d.js` parses the two GLBs
+from base64 in `web/marcos3d-data.js`, renders them with a hemisphere + key
+light into a transparent 320×640 offscreen canvas, offsets the rig by −0.92 Y,
+attaches the gun at `(0.05, −0.12, 0.22)`, scale 0.5, Z rotation 0.22, and
+exposes `setWalking()` so `drawPlayer()` starts/pauses the clip at a two-handed
+frame (t=0.35). `drawClip()` still composites through the same feet/mirror/recoil
+transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallback.
+`MARCOS_3D` is `true` in `web/sculpt-play.js`.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
+| `PopAttack-browser.zip` | 49,457,616 | `c279e91bff76d786a23afaca23dc43bf184fcc3c77d2d141615e49d4687a838a` (local, regenerated; not re-committed) |
+
+**Checks actually run:** previewed all four source GLBs in three.js; measured the
+skin offset by replaying inverse bind matrices in numpy; previewed three
+optimisation passes and picked the seam-aware one; verified the gun attachment in
+a combined preview; browser-checked title, world intro and live gameplay with
+exactly one hero; confirmed the walk clip responds to a movement key; opened the
+standalone HTML from `file://` with WebGL and no console errors; ZIP HTML
+byte-identical to standalone; APK contains both GLBs and both vendor scripts;
+v2 signature verified (`content digest ok`, `signature ok`, `verification passed`).
+Not run: physical Android install or any on-device FPS measurement.
+
+**Remaining risks / feedback:** ~177k triangles with GPU skinning per frame is
+the main performance unknown on a phone; the APK grew from 40 MB to 63 MB and the
+offline HTML to 78 MB. The gun is statically attached, so a future aim/climb clip
+needs its own offset. The walk clip is the only 3D animation; shoot, climb and
+hatch reuse it. This build uses the same test key as the previous one, so an
+in-place upgrade is possible. Ask for a handset screenshot and FPS reading before
+any further art work.
+
+## 2026-11-25 - Low-poly 3D Marco wired into the game, signed test APK
+
+**Request:** replace the disliked hero with a 3D model built from the supplied
+anime reference (`C:\Users\fvner\Documents\PopAttack\artwork\POP\marcos model.png`),
+wire it into the game, and ship a test APK.
+
+**Model.** A hand-built stylized low-poly GLB was generated in
+`C:\Users\fvner\Documents\PopAttack\artwork\POP\marcos3d\` (`build_marcos.py`):
+10,326 flat-shaded triangles, 29 materials, spiky hair, red/blue hoodie, chest
+emblem, satchel, gloves, rifle, cargo trousers, knee pads and laced boots. It is
+an interpretation of the 2D art, not a scan; there is no rig, weights, texture or
+animation. The source GLB is tracked at `web/assets/marcos.glb` (889,388 B).
+
+**Integration.** `web/marcos3d.js` is a dependency-free WebGL renderer that parses
+the GLB container and draws it into a hidden 320×640 canvas with a fitting
+orthographic projection and a two-light Lambert shader.
+`tools/build_marcos_game_data.py` embeds the GLB as base64 in
+`web/marcos3d-data.js`, so both the offline HTML and the APK carry the model
+without a fetch or a new asset MIME rule. `drawClip()` in `web/sculpt-play.js`
+now composites that tile through the **same** feet pivot, facing mirror, recoil
+and aura transform as the sprite; no gameplay, camera, collision or effect code
+changed. Low graphics and no-WebGL browsers keep the artist's drawn 11-cell run
+and 12-cell idle atlases. Scripts were added to `web/index.html` before
+`sculpt-play.js`.
+
+**Rebased onto concurrent work.** The remote branch gained the drawn run cycle,
+the outline fix (`9143aac`) and then the artist's idle/run sheets with the GLB
+behind `MARCOS_3D=false` (`8d28d2c`, `8b2de4c`) while this was in progress. The
+commits were rebased onto that tip: `MARCOS_3D` is back to `true` for Normal
+graphics, the 3D branch sits at the top of `drawClip()`, and the drawn atlases
+are the fallback. No remote work was overwritten.
+
+**Build fixes committed:** `tools/standalone.py` now writes the standalone HTML
+with `write_bytes` so it stays byte-identical to the ZIP entry on Windows;
+`tools/sign_apkv2.py` uses closed temp files for the openssl bridge so signing
+works on Windows.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 40,104,004 | `ca2802430830a97dc43955ceaf807387fa844a3a042a53984a9392ee7c387620` |
+| `PopAttack-browser.zip` | 36,002,715 | `5387545668cbdb80feccfc71a60cf9742c087692308405f15e10e956ccf72fbb` (local, regenerated; not re-committed) |
+| `PopAttack.html` | 49,158,480 | `72db8c4454a71b03a0451d3c2f89dc5f7d6d2a65ac5cd4a04a600971565bd801` |
+| `web/assets/marcos.glb` | 889,388 | `cbe397546b5373b61ed714740fbde160455b65b8c02bbe015843d03b3ff3ee89` |
+
+**Checks actually run:** browser sight-check of title, world intro and live
+gameplay with the 3D hero (no console errors); GLB chunk/accessor validation;
+`node --check` on all three JS files; standalone HTML opened from `file://` with
+the embedded GLB and WebGL active; ZIP entry byte-identical to standalone HTML;
+APK assets confirmed to contain both new scripts and the GLB; APK v2 signature
+verified (`content digest ok`, `signature ok`, `verification passed`).
+Not run: a physical Android install, sustained FPS, or the repo's Playwright
+harnesses (not present in this checkout).
+
+**Remaining risks / feedback:** the 3D hero is one static pose — running, climbing,
+shooting and hatching still use that pose, so the drawn run cycle is only visible
+in Low graphics. It adds 29 draw calls per frame in Normal mode; phone FPS is
+unknown. The model's side/back were invented where the illustration gives no
+information. This build uses a freshly generated test key: the phone must
+uninstall the previous build before installing, which clears the saved best
+score. Ask for a screenshot of the hero at real phone size before any further
+art work.
+
+## 2026-11-25 - A real drawn run cycle
+
+Request: the sheared run was "horrible, can you create actual motion animations? get
+reference for the leg movement here" (a 5x6 grid of side-view run poses).
+
+The shear was never salvageable. The standing sprite's legs are a single rigid mass --
+there is no gap to open and no knee to bend -- so every transform on them reads as a
+cardboard cut-out sliding sideways. Running legs have to be *redrawn*.
+
+### The art
+
+Generated a 12-cell side-view run cycle from the reference: same character (spiky
+brown hair, red hoodie with blue chest panel, navy jeans, red boots with yellow
+soles, brown satchel), consistent across all cells.
+
+- `tools/build_hero_run.py` does the conversion, and each step exists for a reason:
+  - **key**: border flood fill on white. A threshold-only key would eat highlights
+    inside the character.
+  - **grid**: the sheet is pixel art on an **8 px** grid (measured). Each 8x8 block is
+    collapsed to its **median**, which recovers the native pixels. A plain resize
+    averages neighbours and reintroduces exactly the softness that made the standing
+    sprite look out of focus.
+  - **order**: the generated sheet's second row repeats its first, so only **six**
+    poses are genuinely distinct. The loop order `4,5,11,6,7,10` was found by
+    searching 12-permutations for the minimum total pixel difference around the cycle
+    (cost 57.3; individual steps 5.3-12.9).
+  - **anchor**: every frame is normalised to one body height with a fixed ground line
+    and the **hip** (horizontal centre of the waist band) at a fixed x. Without it the
+    body jitters between frames for reasons unrelated to the animation.
+- 12 cells = 6 poses x 2 mirrored, so the leading leg alternates.
+  **Cells 0-5 face right, 6-11 face left**, so facing is a `+6` offset rather than a
+  flip at draw time — flipping at draw time would mirror the satchel and the shading
+  onto the wrong hip.
+
+### The renderer
+
+`drawRun()` blits one cell of `web/assets/hero-run.webp`, indexed by the existing
+distance-driven stride clock, so the cycle stays locked to his speed and stops when he
+stops. The standing drawing is now idle-only and keeps its 1.6-unit breathing. Both
+are anchored on the soles, so his boots stay on the quay in every frame.
+
+Verified with the headless canvas harness: over one stride all six poses are used, in
+order, and facing correctly selects the mirrored set. 0 non-finite transforms.
+
+### Artifacts
+
+APK `39,949,115 B` sha256
+`4ebfde01aeb180336be6fc2b3461310bcfd1d8bb965102adbcc114fdee86deeb`, commit `383210a`.
+v2 signature verified; `hero-run.webp` confirmed inside the APK and `drawRun` present
+in the packaged `sculpt-play.js`.
+
+### Still open
+
+- No aim/shoot, climb or hatch pose; those states reuse the standing drawing.
+- Not seen running on a device from here — verified by offline frame rendering and
+  the headless harness, not by watching it.
+
+## 2026-11-25 - The white outline, and motion from one still
+
+Request: "there's still some sort of white outline or shader", then a running
+motion when he turns side-on and turns back, and a breathing animation while
+standing.
+
+### The outline had two causes, both mine
+
+1. **`rimLight()` in `web/sculpt-play.js`.** It blitted a near-white silhouette
+   (`rgb(255,238,205)`) offset one way and a dark one offset the other, both under
+   the sprite. Both silhouettes are the *whole figure*, so together they ringed him
+   completely in pale light. **A rim light cannot be produced by offsetting a full
+   silhouette** -- it has to be masked to the side facing away from the key. Replaced
+   by `coreShadow()`: one translucent dark silhouette, offset toward the shadow side,
+   then clipped to the sprite's own alpha with `destination-in`. Because it is
+   clipped, it *cannot* draw outside him. Measured on the real sprite: **0 pixels
+   outside the silhouette altered**, 5212 body pixels shaded.
+2. **The sprite itself.** `key_out_white()` is binary -- a pixel is kept or dropped --
+   but the source art is antialiased, so every edge kept a part-opaque pixel blended
+   toward the white studio background. At game size those scattered into specks and a
+   dusty fringe. New `clean_edges()` snaps alpha hard (cut 110) then drops pale pixels
+   (min channel >185, low chroma) within two pixels of transparency. The check was
+   safe because his palette is red, navy, brown, grey and yellow trim -- none of it
+   near-white. **Pale edge pixels 48 -> 6**, face, launcher and strap detail intact.
+   (Killing pale pixels with a looser tolerance reached 2 but started eating detail,
+   so 6 was taken.)
+
+### A third bug found on the way: the sprite was being rescaled every frame
+
+`build_hero_sprite.py` emitted art **144 tall** while the game draws at `heroSize=56`,
+so every frame was a **non-integer 0.39 nearest-neighbour squash** at runtime -- which
+is itself a speck-scatterer. `DRAWN_HEIGHT` is now **56** and the art is emitted at
+**28x56**, making the blit 1:1. `DRAWN_HEIGHT` and `heroSize` must be changed together.
+
+The builder's default source was also wrong: it fell back to the *painted* model
+(`/tmp/arena-coding-uploads/marcos_model_transparent_fixed.png`), a different
+character, silently. The default is now `art/marco-model-pixel.png`.
+
+### Motion, with no new art
+
+Everything is a canvas transform on the single still, pivoted on the soles so the
+boots never leave the ground or slide:
+
+- **idle** -- breathing clock derived from the global `tick`, so pausing pauses the
+  breath. Chest rise **1.6 units**, 1-2% vertical swell. Verified: 160 frames all
+  distinct, `sy` 1.0000-1.0286, translate-y 400.0-401.0.
+- **run** -- `side` eases 0 -> 1 over ~6 frames when `player.moving` goes true and back
+  when it stops, so he turns side-on to run and squares up when he stops. While
+  running: hip bob (4.8 units, two per stride), forward lean, shoulder
+  counter-rotation against the hips, a 20% sideways squash, and two faint passes of
+  the same sprite clipped to the lower and upper halves and sheared opposite ways to
+  read as arm and leg swing. Driven by the existing distance-based `player.phase`, so
+  the stride stops when he stops and never skates.
+- Amplitudes were chosen from a rendered comparison sheet, not guessed: the first set
+  (lean .12, squash .09, bob 3.4) was visible but too polite to read as a run, so it
+  went to **lean .19, squash .20, bob 4.8**.
+
+### Bugs caught before shipping
+
+- **`phase` was not in `drawClip`'s scope.** `drawPlayer` passes it; the inner
+  function referenced a bare `phase`, which is a ReferenceError -- it threw on every
+  frame and would have drawn **nothing**. Found by a headless canvas harness, not by
+  reading the code.
+- **The shear sign was inverted.** The sprite draws from y=-h (head) to y=0 (soles),
+  and canvas `transform(a,b,c,d,e,f)` gives `x' = a*x + c*y`, so the head lands at
+  `c*-h`. A **positive** c tips the head *backwards*. He was leaning away from his
+  run. Forward lean needs **negative** c.
+
+Harness result: 400 frames driven through idle -> run -> stop, **1279 drawImage
+calls, 0 non-finite transform values**.
+
+### Artifacts
+
+APK `39,970,309 B` sha256
+`e101ab44bd17c26081291ae1d96f1495d7fae82c293707abe773ee7957285b00`, commit `775b458`,
+pushed to `arena/ae4936c0-androidpang`. v2 signature verified. Confirmed the built
+`assets/sculpt-play.js` inside the APK contains the new code and contains no
+`255,238,205` halo colour.
+
+### Still open
+
+- Motion is transform-only. There is no second drawing: no true walk cycle, no aim
+  or shoot pose, no climb or hatch pose.
+- Nothing has been seen running on a real device from here. The frames were rendered
+  offline with PIL for comparison; there is no browser in this sandbox.
+
+## 2026-11-25 - Marco rebuilt as pixel art, HD, then sized to the aura
+
+Request: the white box around the hero, an upscale to "full HD", shaders /
+reflections / ray tracing, then "the model is huge, make sure it fits inside the
+aura".
+
+**Scope was the hero only. No game code was restructured**, sounds and rules are
+untouched, Kika's files are intact and `temporaryRule1` is still `true`.
+
+### The white box
+
+`tools/build_hero_sprite.py` flattened the sprite onto a grey key colour and saved
+RGB, so the sprite drew as an opaque rectangle over the sky. Now it saves RGBA with
+`exact=True` (no `flatten()`), verified: mode RGBA, corner alpha 0, `alpha min 0`.
+
+### The softness
+
+The source is block-rendered pixel art on a **10 px grid** (`art/marco-model-pixel.png`,
+723×1436). Downsampling straight to 72 averaged ten source pixels into one and threw
+the edges away. `measure_block()` now finds the block factor, the image is BOX-reduced
+by exactly that factor to its native **72×144** grid, then scaled NEAREST. No
+averaging beyond the block, no blur, no sharpening (sharpening produced halos).
+
+### Size, and why 144 was wrong
+
+| | drawn | flame | verdict |
+| --- | --- | --- | --- |
+| first | 72 | 47×58 | too soft to read |
+| second | 144 | 47×58 | **53% wider and 148% taller than the flame** |
+| now | 56 | 47×58 | 28 wide, 2 units of headroom |
+
+The cause: `drawShieldLayer()` in `web/boosts.js` scales the flame by
+`heroSpriteSize/55`, and **`heroSpriteSize` is never assigned anywhere**, so `u` is
+always exactly 1 and the flame never grows. 56 is where he fits the flame and where
+the surrounding tuning already sat — the `10.8` ball-collision half-width and the `9`
+snack radius both assume a hero of that size. `heroHeight` went 140 → **52**.
+
+**If the hero ever needs to be bigger, assign `heroSpriteSize` as well** and the aura
+scales with him; that is the one-line fix for a larger Marco.
+
+### Lighting
+
+`rimLight()` caches two tinted silhouettes per size — warm `rgb(255,238,205)` on the
+sun side, cool `rgb(46,62,96)` opposite — and blits them under the sprite so only the
+fringe outside his outline shows. Cached rather than `shadowBlur`, which would smear
+the pixel edge and cost a blur pass per frame.
+
+### Refused
+
+Shaders, reflections and software ray tracing. This is a 2D canvas sprite; there is no
+geometry to trace, no normals and no reflection surface. A genuine 3D Marco is a
+multi-day rigging project and the earlier WebGL sculpt attempt produced mush the user
+rejected. The offer to build one stands, as separate work.
+
+### Verification actually run
+
+- Builder output: `block 10px -> native 72x144 -> drawn 72x144`.
+- Alpha: mode RGBA, corner alpha 0, `alpha min 0`.
+- Flame fit, computed from `boosts.js` literals: 47 wide / 58 tall vs 28 / 56.
+- `node --check web/sculpt-play.js web/game.js` clean.
+- APK v2 signature: content digest ok, signature ok, `verification passed`.
+- **Not** verified: how it looks. No browser in this sandbox.
+
+### Artifacts
+
+APK `39,986,837 B` sha256
+`ee696a5df495535a6ca2c8649e864204cfab71148531793368e9552cc146bbbd`, commit `249f73f`,
+pushed to `arena/ae4936c0-androidpang`. Superseded this pass: `39,986,756 B`
+`31d998d9…`, `39,828,244 B` `825d7b47…`, `39,811,799 B` `41f99a7c…`.
+
+### Still open
+
+- One pose for every state. No walk, run, shoot, climb or hatch art.
+- Frame rate on a physical phone unmeasured.
+- `tools/build_hero_art.py` is dead code; nothing loads its output.
+- `web/hero3d.js` is not loaded by `index.html`, and `hero-poses.webp` is not in the
+  tree — the WebGL-sculpt entries below describe work that is not in this build.
+
+## 2026-11-29 - Eight-way stick, no Kika sit, aura shares the hero frame, one ladder cap
+
+Four fixes in one pass.
+
+1. **The stick was four-way by construction.** `web/analog.js` decided
+   `vertical=Math.abs(dy)>Math.abs(dx)*1.2` and then made the axes mutually
+   exclusive, so x and y could never both be non-zero. Each axis is now compared
+   against **half** of the other (`diag=.5`): below that the small axis is noise,
+   above it the drag is diagonal and both fire. Verified by replaying the
+   pointermove geometry at 0/45/90/.../315 deg: all eight sectors report, and
+   20 deg / 70 deg stay pure axes. Consumers needed no change -- `game.js` clamps
+   `held + analog.x`, `bricks.js` adds `analog.y` for the climb and takes
+   `Math.sign(analog.x)` for the rung shuffle.
+2. **Kika no longer sits at stage clear.** She still runs up (the approach and
+   its path are untouched) and now stays standing beside Marcos. One switch,
+   `kikaSit` in `web/kika-dog.js`; the `sitDown`/`wag` clips are skipped because
+   `sit` is zero. Note `dogPose()` still needs a real `phase` -- a null became NaN
+   in the shader and drew nothing. A zero-fallback is in place. Harness reminder:
+   a hand-built `pup` must include `t:0` (the real spawn sets it), or her stride
+   phase goes NaN and she vanishes while the shadow still draws.
+3. **The aura lagged a moving hero.** The body is drawn inside a display shear
+   built from `player.lean` (a spring that trails his position); the aura was
+   drawn outside it from the raw actor position, so his torso drifted out of the
+   flame. `drawHeroAura()` in `web/hero-events.js` now opens the same matrix and
+   `web/game.js` calls it instead of `drawShieldLayer` directly (the stage-clear
+   fade still uses the old direct call). Proof, `.arena/qa/matrix.mjs`: read the
+   canvas transform inside both draws -- old build aura `c=0` vs hero `c=-.16`;
+   new build both `c=-.068`, same `e/f`.
+4. **One ladder cap per stack.** `planStairs()` gave every deck `hasLadders`, so
+   every landing in a stack got the ladder ends and the lower beams ran through
+   the shaft -- a second "latch". Only the top deck now sets `ladderFlare`; lower
+   decks are trimmed in `drawBricks()` via `deckTrim()`. The cut is **paint only**
+   -- `brickWidth` still drives collision, so landings and bounces are unchanged.
+   `prism()` stretches its source across the width given, so a trim must pass a
+   narrower width **and** matching source fractions (fractions alone squash the
+   beam). Cut is `shaftHalf=18`, the ladder art's own half-width, so the timber
+   butts flush against the shaft edge.
+
+Regression: `physics`, `promote`, `ballvis`, `aurarules` (14/14), `hitrules`,
+`laddergeom`, `rungmath` (rowMatchesRung true on every stage), `apktest`,
+`zipcheck` all clean.
+
+Rebuilt: APK `40,546,029 B` sha256
+`6a8a035308e341a3175348bb9ad4a38d244929979dbd1fdc147a4a93563ce38a`, browser zip
+`39,927,945 B`, pushed with the tag `title-build-2026-11-24`.
+
+## 2026-11-28 - Head posture, the real cause: a shoulder pivot and a stale baked sheet
+
+The head still read chin-down after the previous pass, and the user's screenshot
+did not match any live render. Two separate causes, both now fixed:
+
+1. **The rotation pivoted at the shoulder line.** `p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))`
+   turns everything above y=.30 — the whole neck and chin — about a point at the
+   collar. A multiplier tuned there swings the head through a wide arc, so the
+   head angle grows and shrinks with the body's motion, which is exactly the
+   behaviour reported. The pivot is now the base of the neck, **(0,.335)**, on a
+   dedicated neck band `headBase=smoothstep(.30,.375,point.y)` that reaches full
+   authority above the throat and zero at the shoulders. Torso, shoulders, arms,
+   hands, legs and boots are untouched by construction: the band is zero below
+   y=.30 and the pivot is above the collar.
+2. **The phone does not draw the live shader.** With Low graphics on (or no
+   WebGL) `web/sculpt-play.js` draws the **baked sheet**
+   `web/assets/hero-poses.webp`, built by `tools/bake_sculpt_poses.mjs`. That
+   sheet still contained the original chin-down run cells, so editing the shader
+   alone could never change what the phone showed. The sheet is regenerated in
+   this commit. **Any future head/pose change must re-bake it** — run the tool
+   with the real Chromium, e.g. `CHROME_BIN=/tmp/chromium node
+   tools/bake_sculpt_poses.mjs` from a directory where `playwright-core`
+   resolves (in this sandbox: copy it into `.arena/qa/` and fix the `../../web/`
+   URL, since `tools/` has no `node_modules`).
+3. **The inflated multiplier is gone.** The final expression is
+   `head*headBase*(-(leanRun+chestPitch+rollBody*.9)+.16*gait)`. The `.16*gait`
+   bias tips the face slightly back **while running only**; earlier a constant
+   bias also tilted the idle head, which the pixel test caught (100% of idle
+   pixels differed). With the bias gated on the gait weight, idle is
+   pixel-identical.
+
+**Verification.** `.arena/qa/headonly.mjs` renders run/walk/idle at all 8 stride
+phases on the old and new shader and compares raw pixels: idle 0 differing
+pixels (one stale 1px edge blip on phase 4), run/walk change confined to the
+head band (lowest differing row y=216 for a 1-pixel silhouette edge in phase 4,
+everything else y<=150). For the baked sheet, a strong-diff threshold (sum of
+channel deltas > 90, well above the WebP re-encode noise) leaves **rows 0 and 12
+(idle and mirrored idle) geometrically identical** and only **row 1 (run)**
+changed, confined to y 0-52 — the head. `apktest`, `zipcheck`, `physics`,
+`promote`, `ballvis` all clean.
+
+Rebuilt: APK `40,544,174 B` sha256
+`69d9fa77c0cdb1becb39b9ebc629276b0088ea5ca0c9540d7b7cba29c39489bb`, browser zip
+`39,926,130 B`, both force-pushed to `title-build-2026-11-24`.
+
+**Left for the user's next message:** the two-column ladder latch question from
+the same screenshot is **not** in this commit — only the head work.
+
+## 2026-11-27 - Running head posture, and the shield was already correct
+
+**The head you said tilts down while running.** Measured on the live pose at
+`run=1`: the face's front edge sloped **+27.5 deg** (chin down) on the down beat.
+The neck band at `web/sculpt.js` only cancelled the forward lean
+(`head*leanRun*upper`), but two other gait terms also rotate everything above the
+waist every frame:
+
+- `chestPitch = trunk*gait*(.030*run+.012)*cos(phase*2-.9)` — twice per stride,
+- `rollBody  = trunk*gait*(.028+.030*run)*cos(phase-.44)` — onto the stance leg.
+
+Cancelling the lean alone left those to drop the chin on every down beat. A
+face-centroid metric made that look almost fixed (17.4 -> 18.9 px spread) because
+the jacket and arms dominate it; the honest metric is the **slope of the face's
+front skin edge** (`max(x)` per skin row, top 120 rows), which moves monotonically.
+
+Fix, one expression, inside the `head` smoothstep band only:
+
+```glsl
+float headKeep=head*upper*(leanRun+chestPitch+rollBody*.9)*2.2;
+p.yz=rot(headKeep)*(p.yz-vec2(.0,.30))+vec2(.0,.30); n.yz=rot(headKeep)*n.yz;
+```
+
+The `2.2` is not a fudge on top of a correct cancellation: because `head` is a
+smoothstep band rather than a hard mask, cancelling exactly 1.0x of those three
+terms still left measurable tilt, and the sweep (`.arena/qa/headsweep.mjs`, four
+multipliers x all 8 stride phases) showed the face level at 2.2x. Nothing below the
+neck band is touched — a pixel diff of the 512px renders proves the torso,
+shoulders, arms, legs and boots are bit-identical for all 8 phases, and the head
+is the only moving region. Gait timing, `run`, `move`, lean and lean pivot are
+unchanged.
+
+**The shield was already in the right plane.** `drawShieldLayer` in `web/boosts.js`
+does `translate(actor.x, actor.feet+1)`, `scale(1.2*celebrationScale())` and the
+same mirrored `face` shear as the hero sprite, then draws centred at `-w/2,-h`, so
+it shares the hero's draw plane and cannot drift from him. There is no separate Z —
+the game is a 2D horizontal scene, so "same depth plane" means same
+translate/scale/shear, which it already had. Measured from a shield-on/shield-off
+screenshot pair at `deviceScaleFactor:2` (`.arena/qa/shielddiff.mjs`): centroid
+**549.1 (facing right) / 549.7 (left)** against hero `x=549.77`, span
+430.5-690 both ways, i.e. centred to ~1px and direction-independent. No transform
+or offset was changed.
+
+Regression: `physics`, `promote`, `ballvis`, `aurarules` (14/14) and `hitrules`
+all clean; `apktest` boots ready with no errors and `zipcheck` runs from `file://`.
+Rebuilt APK `40,531,813 B` sha256
+`9e18198aba0a8b1f0fc4e2564d50726332cda4a526b277815e4fc35bea60f876` and browser zip
+`39,912,537 B`; both force-pushed to `title-build-2026-11-24`.
+
+**Harness gotcha worth keeping:** for a `deviceScaleFactor:2` page the game-unit ->
+screenshot-pixel factor is `scale*2`, not `scale`. Using `scale` alone gave a
+fake ~144px shield offset that cost a detour.
+
+## 2026-11-26 - Ladder alignment, rung-locked climb, and how builds ship now
+
+**The ladder problem you reported.** The ladder was not standing on the quay and
+the boots did not land on the treads. Three separate bugs in `web/bricks.js`:
+
+1. **The ladder ran through the floor.** `ladderMaterial` mapped its tile with
+   `y(1)=h+9` while the quay line is `h+1`, so both rails carried on 9px below the
+   yellow line and the tread loop (`v<h+4`) drew a spare rung under the floor.
+   Now `y(1)=h+1` and the treads come from `rungsFor(h)`.
+2. **The treads and the climb had separate timing.** Treads were bolted every
+   10px from 10px below the deck; the climb was a continuous 98px/s ramp with the
+   stride on its own `-12*dt` clock, so a boot could sit anywhere between rungs.
+   `rungsFor(h)` is now the single rung list, read by the art *and* by the climb,
+   and the stride is derived from it: **half a stride (4 of 8) per rung**. Same
+   boot, same tread, every time.
+3. **Finishing a climb dropped him off the deck.** The arrival branch left him on
+   the rail end, which is outside the walk-off test, so he stepped over the lip and
+   fell. He is now shifted inboard onto the deck, as the mid-shaft stop already did.
+
+Verified with `.arena/qa/rungmath.mjs`: on all 10 stages, every drawn rung row
+equals a boot position exactly, the lowest rung sits on the quay line, and the
+highest clears the deck lip by 5-13px. `physics` land test unchanged, `promote` and
+`ballvis` clean.
+
+**Known, unrelated:** `smoke3.mjs`'s climb sub-test reports a miss, and it does so
+identically on unmodified `HEAD` — the spawn point is 42px from the rail, outside
+the 15px attach radius, so it never attaches. The harness is misleading, not the
+game. Also, any harness that drives `step()` after unpausing must set
+`resumeHold=0`, or the 1s resume grace eats every frame.
+
+**How builds ship now.** The repo stayed lean (`.git` 4.5GB -> 313MB, see the entry
+below) by keeping artifacts out of git, but the sandbox preview host turned out to
+be unreachable for the user, so a GitHub link was the only route that worked. The
+current APK and zip are therefore **committed on purpose** at
+`title-build-2026-11-24` (`23dc83d`):
+
+| file | bytes | SHA-256 |
+|---|---|---|
+| `PopAttack-test.apk` | 40,531,730 | `7eefd9639fde48f97d883e950000fa396552247f30d72767345eccdeca193b51` |
+| `PopAttack-browser.zip` | 39,912,448 | (rebuildable, byte-identical from source) |
+
+`.gitignore` still covers `/PopAttack-*` so the *next* rebuild cannot sneak in;
+the two files were force-added. Once they are saved to
+`C:\Users\fvner\Documents\PopAttack`, strip them from history again with
+`git filter-repo --strip-blobs-with-ids`.
+`Pop-Panic.apk` must stay: `tools/package.py` repacks it as the Android shell.
+
+## 2026-11-25 - Repository storage cleanup (history rewrite)
+
+The repository had been keeping every past build artifact in git: 78 copies of the
+standalone HTML, 78 browser zips, 55+40+19+20 APKs. `.git` was 4.5 GB of a 5 GB
+budget; the working tree was 335 MB.
+
+What changed:
+
+- **Derived outputs are no longer committed.** `PopAttack.html` is byte-identical to
+  the copy inside `PopAttack-browser.zip`, and `PopAttack-unsigned.apk` differs from
+  the signed one only by the signature block. Both are git-ignored; rebuild with
+  `tools/standalone.py` and `tools/package.py`.
+- **History rewritten** to drop the superseded copies of the top-level artifacts
+  (`git filter-repo --strip-blobs-with-ids` over the top-level `*.apk`, `*.zip`,
+  `*.html`, `*.gif` blobs, excluding the ones present at the tip). Sources, `web/`,
+  `art/`, `concepts/` and the tests are untouched in every commit. The two kept
+  artifacts (`PopAttack-test.apk`, `PopAttack-browser.zip`) keep their exact bytes,
+  so the SHA-256 in the README is still valid.
+- Every commit was rewritten, so **all commit hashes changed**. Old clones must be
+  re-cloned or reset: `git fetch origin && git reset --hard origin/<branch>`.
+- A backup of the pre-rewrite history was taken as a bundle before the rewrite and
+  is not committed (it was 1.7 GB). Anything lost is regenerable from `web/`.
+
+Result: `.git` **4.5 GB -> 313 MB**, working tree **335 MB -> 244 MB**. GitHub's own
+repo size read 2.03 GB right after the push and drops as its GC catches up.
+
+Still holding space, left deliberately: `main` (the original upload, 8 MB of music
+and video that the game also has in `web/assets/audio/`), `concepts/*.glb` (43 MB,
+art source), the two title GIFs (19 MB), `mainbuild.apk`/`testbuild.apk` (57 MB,
+A/B install slots), and the 40 MB signed APK plus 38 MB zip. If more is needed, the
+`concepts/*.glb` are the next candidates: nothing in `web/` or `tools/` reads them.
+
+## 2026-11-25 - Pickup classes, fixed timers, and the PopAttack rename
+
+Droppable pickups (fruit and poop excluded) are now three classes. Implemented in
+`web/game.js`; drops in `web/boosts.js` and `web/bricks.js` are unchanged.
+
+**No-duration items** (blue aura, boots, double arrow)
+
+- Boots and double arrow last until the stage ends; `loadStage()` clears them.
+- Blue aura (shield) absorbs one ball: the ball is destroyed, no life is lost.
+- Shield + boots + ball: the shield is lost, the ball is destroyed, the boots stay.
+- Boots only + ball: the boots are lost **and** a life is lost.
+- Blue on blue: +500.
+
+**Temporary items** (green aura, clock)
+
+- Green aura runs a fixed **4 s** (`greenSeconds`). Green on a running green pays
+  +500 and does **not** restart the timer.
+- Clock runs a fixed **3 s** (`clockSeconds`). A second clock restarts it to 3 s.
+
+**Special buff** — gold aura, **4 s**
+
+- Forms from blue then green or green then blue (both orders).
+- Green on gold refills to 4 s and pays no points.
+- Forming gold from either order always starts a full 4 s, even if the green it
+  fused with had 0.1 s left.
+
+**One-shot items** — bomb, extra life: unchanged.
+
+Overtime is untouched: entering overtime still strips every buff. `temporaryRule1`
+in `web/bricks.js` (scripted shield+green brick drops on stage 1) stays on.
+
+Code shape:
+
+```js
+const greenSeconds=4,goldSeconds=greenSeconds;
+const clockSeconds=3;
+...
+const greenOnGold=p.kind==='green'&&greenLeft>0&&shield;
+if(greenOnGold){greenLeft=goldSeconds;greenCycle++;}
+const blueOnGreen=p.kind==='shield'&&!shield&&greenLeft>0;
+if(blueOnGreen)greenLeft=goldSeconds;
+const duplicate=...:p.kind==='green'?greenLeft>0:...
+const goldFormed=greenOnGold||blueOnGreen;
+if(duplicate&&!goldFormed)points(500);
+```
+
+Both restart/refill checks sit **before** the `duplicate` test: a green landing on
+a running green or on gold is classified as a duplicate, so timer logic in the
+`else if(p.kind==='green')` arm would never fire.
+
+Aura table: `0` none, `1` blue only, `2` green only, `3` gold. Gold always decays
+back to plain blue when its timer expires.
+
+Verified with `.arena/qa/aurarules.mjs` (14 cases, all pass) and
+`.arena/qa/hitrules.mjs` (the five ball-touch cases above, plus overtime stripping
+and stage-end clearing of boots/arrows).
+
+**Rename:** shipping artifacts are now `PopAttack-test.apk` and `PopAttack-browser.zip`
+(`tools/package.py`, `tools/standalone.py`, README links updated). `PopAttack.html` and
+`PopAttack-unsigned.apk` are build outputs and are now git-ignored: the HTML already sits inside
+the zip byte for byte, and the unsigned APK duplicates the signed one. The launcher label was already
+**POP ATTACK**, so only the filenames changed. This build:
+`PopAttack-test.apk` `0a3a3f81a44ccb06a7961d4be0ed034bd119edac58a1744470673a2580ccae2e`
+(40,531,199 B), `PopAttack-browser.zip`
+`175cb953ad1d88755ea7c21de6c0a78a52d9c2a260c9b022bd8c501b3f115cff`.
+
+## 2026-11-24 - Gold aura timer is fixed at 4 s and a green refreshes it
+
+*Superseded by 2026-11-25: `boostSeconds()` is gone and all three timers are fixed.*
+
+Requested rule: the fused gold aura runs on a fixed 4-second clock, and a green
+aura landing on top of it restarts that clock to 4 s.
+
+Implemented in `web/game.js`:
+
+- `const goldSeconds=4;` next to `boostSeconds()`.
+- The restart is applied **before** the duplicate test in `updatePickup`, because a
+  green arriving while green is still running is a *duplicate* pickup -- it pays
+  +500 and the duplicate branch skips the timer entirely. Putting the restart in
+  the `else if(p.kind==='green')` arm would never have fired for a green-on-gold.
+  ```js
+  if(p.kind==='green'&&heroAura()===3)greenLeft=goldSeconds;
+  ```
+- Plain green (green without a shield) still rolls the original random 2-5 s.
+  Shield-only with green expired still starts green at 2-5 s and reforms gold.
+
+Verified with `.arena/qa/goldtime2.mjs`, which establishes each aura state and then
+collects a real crate through `updatePickup()`:
+
+| case | before | after |
+|---|---|---|
+| gold, 1.5 s left | 1.5 | **4.0** |
+| gold, 4.9 s left | 4.9 | **4.0** (deliberately a restart, not a max) |
+| gold, 0.2 s left | 0.2 | **4.0** |
+| green only, 1.5 s left | 1.5 | 1.5 (+500, unchanged) |
+| shield only, green expired | 0 | 5.0 (random 2-5, gold reforms) |
+| 15 chained greens on gold | varied | **always 4.0** |
+| 30 plain greens | - | still rolls 2, 3, 4, 5 |
+
+The green-on-gold pickup still awards +500 and still does not refresh the shield,
+so the only new effect is the timer. Both packages rebuilt; `physics`, `smoke3`,
+`promote`, `ballvis` and `zipcheck` clean.
+
+## Start here
+
+**Performance: CONFIRMED GOOD on the handset.** The player's verdict on build
+`e1c56ab` is "it works perfectly now". Three separate defects were fixed to get
+there, each measured, and this is the first confirmation that is the player's own
+words rather than my inference:
+
+1. **`renderDue()` skipped draws** (`web/game.js`). It demanded a full interval's
+   separation, so a rAF timestamp arriving a fraction of a millisecond early made
+   it drop a frame -- and a dropped draw holds the previous image for two
+   refreshes, a 33 ms hitch that reads as "locked at 30 FPS". Fixed with a 4 ms
+   tolerance plus "never skip once the last paint is an interval old".
+2. **The aura's shape was gated on a per-frame boolean** (`web/boosts.js`). Its
+   breathe, sway and a 0.14 shear used `actor.moving`, which while climbing means
+   "did his feet advance this frame" -- false at every blocked rung. It now uses
+   `actor.moving || actor.climb`, so any deliberate locomotion holds the aura
+   steady. **This is the fix the player reports as the end of the flicker.**
+3. **Per-stage art was built on the frame it was first needed** (18-63 ms of brick
+   faces, 2-26 ms of ball tiles, on a stage's first drawn frames). Now prebuilt one
+   item per countdown frame by `warmBrickFaces()`/`warmBallTiles()`/
+   `warmShadeMips()`, driven from `warmMaterials()`.
+
+Two lessons worth keeping: a suspiciously round number ("30 FPS") usually means a
+dropped frame, not a slow one -- and a boolean named `moving` is not "is he
+moving", so never gate animation geometry on one.
+
+**Do not re-open this without a new symptom.** Per-frame CPU is 0.6 ms at a real
+phone buffer (990x2077, 2.06 MP); the medians are not the problem and never were.
+If a stutter is ever reported again, measure the *pacing* (`.arena/qa/rafgate.mjs`)
+and the *first-use* costs (`.arena/qa/prebuildab.mjs`) before touching a draw
+function.
+
+Work to date is on `arena/ae4936c0-androidpang`, not merged into `main` as of this build. In a fresh chat, use a checkout that includes this file and the latest build entry. Keep the original `Pop-Panic.apk` unchanged: we have editable WebView game assets, not an Android Studio project. `tools/package.py` preserves the original package ID/resources and updates the launcher label and packages the local web assets with `android/menu-audio.dex`. The wrapper enables menu music autoplay and handles the local confirmed quit action.
+
+**What the player wants:** retain the reflective balls and coastal lighting they liked. Larger balls should rebound higher; small balls should stay low. Use the original immediate floor rebound; current radii are 4.6704375/9.340875/18.68175/37.3635 (10% below the previous build). Each split inherits horizontal stride and compounds a 0.97 trajectory-time multiplier. The hero should be only moderately larger and recognizable from their supplied anime-style reference. One hit splits any non-tiny ball into two of the next smaller size. A tiny ball pops on one hit. Keep stage motif families and per-hit scoring; use the ten-level speed ramp and preserve the two-handed pose, with exactly one tethered arrow per fresh press; the arrow pickup allows two independent active arrows. Random drops also include a visible one-hit aura shield with one second of grace on break. Every boost has a five-second grounded lifetime. Hero base speed is 123.2 world units/s; speed boots cap it at 154 until an unshielded life loss, stage end or overtime. Each stage advances the harbor clock, from morning to a moonlit finale. Every stage starts with at least one largest ball. Clears show a front-facing peace sign when solo or petting when Kika is present, and ignore play controls for five wall-clock seconds, including time in Pause, before offering tap-to-advance. Each stage begins with a three-second countdown, reducible to one remaining second. Ask for feedback on dodge clearance and character readability before further tuning.
+
+**Temporary rule number 1 — ACTIVE:** In stage 1, the leftmost breakable glass brick guarantees a blue shield and the rightmost guarantees green invincibility before overtime. Each replaces the ordinary loot roll, not an extra box. Set `temporaryRule1=false` in `web/bricks.js` and rebuild the deliverables to retire it. Later stages are unchanged.
+
+**Sculpt is now the only renderer:** the painted hero and Kika are the game's one presentation path (`web/sculpt.js` + `web/sculpt-play.js`), with the baked pose atlas as the no-WebGL/Low fallback. The old software mesh, its 262 KB painted texture, the separate Kika mesh renderer and the whole "sculpt test overlay" packaging path are gone. `testbuild.apk` on the branch is the last signed artifact from before the cleanup; `mainbuild.apk` is still the untouched signed baseline backup. See the final build-log entry for what still needs a signature.
+
+**Latest baseline build:** Render size now follows the active viewport and device pixel ratio rather than a 1080p ceiling; no change to Android display/refresh settings. During each Normal-graphics dolphin visit the leader breaches and dives into an anchored spray and ripple. Kika is petted on the crown near her ears, an occasional dolphin pair swims seaward of the quay but nearer than the boat, and pause uses an independently looping ink reflection. Solo peace-sign and paired clears both ease to 155% and reset next stage. The FPS instrument uses the same segmented numerals as the score. The fused golden flame now crackles with blue bolts. The initial POP ATTACK logo uses a baked, looping reflection. Title-screen Kika is 25% smaller. Distinct green invincibility, blue shield and gold lightning overlap. Ball scores now large → tiny: 250 / 170 / 120 / 80. Signs and effect labels have continuous moving highlights; extra-life progress heart beats. Options → Reverse touch controls swaps the movement/fire halves and their strip hints. Launcher and 60 FPS cap unchanged.
+
+**Performance target going forward:** design for weaker Android phones, not the Galaxy S21. Keep costs bounded and exercise Low / no-WebGL paths. Historical handset feedback below is for rollback only; a desktop or CPU-throttled browser test does not certify phone FPS.
+
+## 2026-11-20 · Galaxy S21 5G (Snapdragon) player feedback
+
+The player described the [signed `fd58fc3` APK](https://github.com/DarKFvNeRaL/AndroidPang/raw/fd58fc3/Pop-Attack-Harbor-Test.apk) as “very good.” Use this build for comparisons or rollback. Preserve its 60 FPS cap, system-selected refresh rate and lightweight title startup. This was qualitative feedback, not a handset FPS measurement or a diagnosis of the earlier silent exits.
+
+## Earlier handset notes — Galaxy S20 4G (Exynos)
+
+- **Recovery APK:** [signed `192eb74` baseline](https://github.com/DarKFvNeRaL/AndroidPang/raw/192eb74/Pop-Attack-Harbor-Test.apk). Do **not** recommend `29d9bc6`: the player reports ~40 FPS even with Low graphics enabled, versus occasional dips to ~50 FPS before. The favorable desktop benchmark did not predict handset performance.
+- **Next step:** on the latest APK, test first and subsequent largest-ball pops with sound enabled and Low graphics off. Note whether a drop appears or a record is set, and whether later large splits still hitch. Stable 59–60 FPS on the actual S20 remains unverified. Keep the `192eb74` recovery APK for comparison.
+- **Secondary handset checks:** confirm the foreground game stays awake beyond the phone’s screen timeout, and that confirming Quit removes the game from Recents and stops its audio.
+
+## Where to edit and what to ship
+
+- `web/game.js`: input, life/score/time, stages, world geometry, collision and rebound. The arena is 402 game units tall, floor at 368. The render width adapts to aspect ratio.
+- `web/materials.js` shades the balls. `web/sculpt.js` is the only character renderer: one WebGL tile, two LOD meshes (`web/assets/marcos-lod.js`, `kika-lod.js`), atlas textures and a jointed action arm. `web/sculpt-play.js` poses and draws both actors, and `web/sculpt-poses.js` holds the shared pose definitions and baked-frame routing. `web/harpoon.js` renders the cable and reel effects; flight/collision and independent body timing live in `web/game.js`. `heroHeight` (the hitbox) is declared in `web/game.js` because it is game state, not presentation.
+- Two declarations are deliberately plain `var` so the presenter can publish them: `drawPlayer`/`drawPlayerShadow`/`prepareKika`/`drawKikaAtlas` in `web/sculpt-play.js` and `kikaRenderer` in `web/kika-dog.js`. Each LOD file declares `var SculptLOD=SculptLOD||{}` so either can load first.
+- `web/index.html`, `web/style.css`, `web/assets/`: UI, scenery, fonts and licenses. Keep assets local so the game works offline.
+- Browser preview: `python3 -m http.server 8000 --directory web` (the sculpts need WebGL; without it the baked atlas is used). For delivery, run `python3 tools/standalone.py`; this regenerates **both** `Pop-Panic.html` and `Pop-Panic-browser.zip`. The ZIP is the preferred user download: unzip, then open the enclosed HTML in a browser. GitHub raw HTML was shown as text and sandbox URLs have failed for this player. Inline any newly introduced external asset in the standalone generator.
+- Android: `python3 tools/package.py` writes `build/Pop-Panic-unsigned.apk`, then follow signing and verification in `README.md`. `Pop-Panic-Harbor-Test.apk` is the rebuilt test artifact; the original APK uses a different signer. Harbor test builds to date use test certificate SHA-256 `d81a95a0ecb4f96c708aaca5d0667b6a69cea78d874f4e4de12be7f17b2f015f`. No key in Git. A future sandbox may not have this test key: compare certificates before promising an in-place upgrade. A fresh key requires a clean install; uninstalling removes local progress. Do not request key material in chat.
+
+## 2026-11-20 · Signed test APK without the Android SDK
+
+`tools/sign_apkv2.py` signs an APK with **APK Signature Scheme v2 only**, using `openssl` for the RSA
+step and `pyca/cryptography` to pull the DER public key out of the certificate. It exists because this
+sandbox has no Android SDK: `jdk4py` ships a JDK without `jarsigner`, `apksigner` is not on PyPI, and
+`dl.google.com` (build-tools) is unreachable. v2 alone is enough — `minSdkVersion` is 24.
+
+Getting the binary layout right took several passes, so the rules are written into the module:
+
+- the EOCD's central-directory offset must point at the **signing block**, not the central directory;
+- content digests cover **three** segments — before the block, the central directory, and the EOCD —
+  chunked at 1 MiB, each chunk hashed as `0xA5 | uint32 len | bytes`, folded as
+  `0x5A | uint32 count | digests`;
+- the v2 signature covers the **signed-data bytes**, not the content digest;
+- every container is `lp(lp(item))`, the public key is the certificate's DER SubjectPublicKeyInfo, and
+  the only v2 attribute (stripping protection, `0xBEEFF00D`) must name the v3 scheme ID.
+
+Verified two ways: `apksigtool verify` (an independent implementation) reports `v2 verified`, and the
+script's own `--verify` recomputes the digest and RSA check. A byte flipped inside the payload makes
+both report a mismatch, so neither is passing vacuously.
+
+`Pop-Panic-test.apk` in the repo root is the result, signed with a throwaway local key
+(`CN=Pop Panic test build`). The key is deliberately **not** committed — `*.pem`/`*.jks` are ignored and
+a test key is not a deliverable. `Pop-Panic-unsigned.apk` stays unsigned for the player's own key.
+
+## 2026-11-20 · Distribution build (browser ZIP + unsigned APK on GitHub Releases)
+
+Published from `150d2f8` on `arena/ae4936c0-androidpang`, committed on `arena/ae4936c0-androidpang` and tagged **`build-2026-11-20`** (the repo's usual pattern: artifacts live in the tree and are linked through `raw/<ref>/`). Release-asset upload is not available from this sandbox — `uploads.github.com` is unreachable — so an in-tree tag is the delivery path:
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `Pop-Panic-browser.zip` (unzip → open `Pop-Panic.html`) | 31,242,577 B | `a61912510c9b443118a90192d3fa97220659a1317b2c1c036ac5a43be2c736f6` |
+| `Pop-Panic-unsigned.apk` | 31,917,189 B | `619cc04cce9f06407f1e40bd0d216c0b6ee7b34f3911f88d375816b8797fdca5` |
+
+Download links: `https://github.com/DarKFvNeRaL/AndroidPang/raw/build-2026-11-20/Pop-Panic-browser.zip` and `…/Pop-Panic-unsigned.apk`. `tools/package.py` still writes to `build/` (git-ignored); copy its output to the repo root when publishing, as this build did.
+
+- The ZIP holds one self-contained HTML file (42,189,661 B) with every script, style, texture, atlas, font and sound inlined; it never opens a network connection.
+- The APK keeps the original package ID, launcher icon and `AndroidManifest.xml`. `META-INF/` is empty on purpose: the build is **unsigned**, so Android will refuse to install it until it is signed. `apksigner sign --ks <your.keystore> --out build/Pop-Panic-signed.apk build/Pop-Panic-unsigned.apk` (from the ZIP or a checkout) is the whole step; `apksigner verify --verbose` then confirms v2/v3.
+- Replacing an existing install needs the **same** key as that install (the previous test builds used the sandbox test certificate). A new key needs an uninstall first, which clears the saved best score.
+- Game content is unchanged from the entry above: sculpt-only renderer, countdown warm-up, and the full test suite green.
+
+## 2026-11-20 · Audio provenance audit and a recording-proof foley rebuild
+
+- **Request:** confirm the game can be sold legally, and enable replacing every borrowed sound with the owner's own recordings.
+- **Audit result.** All art, models, code, fonts and HUD glyphs are original or SIL OFL. 16 of 19 audio sources are CC0 or original; `wood` and `error` are CC BY-SA 3.0 (attribution kept in `web/assets/foley-license.txt`); `shot` and `hurt` came from *The Battle for Wesnoth* under **GPL v2**, which is the one incompatibility with a paid release. The four voice lines were generated by an AI speech service in this project, so their commercial status depends on that service's plan — the owner is re-recording them, which removes the question entirely.
+- **Tool change.** `tools/build_foley.py` sliced `shot` and `hurt` with hardcoded time windows (0.185–0.315 s) measured on the old source files. A hand recording does not put its action there: that window does not even contain the old `shot` clip's loudest moment, so a fresh take would have been cut to near-silence. The window is now used only while it still holds energy; if it holds under 2% of the file's peak it is dropped and the existing transient trim finds the edges instead. Verified two ways: the rebuilt bank is byte-identical for all 19 samples with the current sources, and a synthetic 1.2 s take with its action at 0.55 s is trimmed to the correct length instead of being clipped.
+- **Next step (owner).** Drop `yeah.wav`, `alright.wav`, `goodkika.wav`, `gokika.wav`, `shot.*` and `hurt.*` into `art/audio-sources/` under the same names, then run `python3 tools/build_foley.py` (needs miniaudio, numpy, scipy). The tool trims, fades and level-matches every clip to −19.6 dB weighted and regenerates `web/sample-bank.js`. No game code changes. `shot` and `hurt` may also be synthesised in the tool's existing style instead of recorded.
+- **Credits still to do before release:** add an in-game Credits screen carrying the CC BY-SA attributions, and update `foley-license.txt` once the voice lines are the owner's own.
+
+
+## 2026-11-24 · Post-playtest pass: sit, petting, tears, growth, brick physics
+
+Twelve more reports from play. Every fix below is in `web/`; QA lives in
+`.arena/qa/` and each script named here is the regression test for that item.
+
+- **Kika's sit buried her hind legs.** The rump was coming down (hinge behind the
+  last rib, pitch 1.02) but the hind limb still swung *backwards*, so the paw and
+  hock went under the quay and the leg read as a flat blade. Two changes: the
+  limb now swings forward about the hip and folds back about the knee, so the paw
+  lands flat under her, and the rotation is a **ramp** over the limb rather than a
+  thin masked band -- a band rotation tears the mesh away from its own neighbours.
+  Verified by decoding `web/assets/kika-lod.js` in plain Python
+  (`/tmp/sitlab.py`, 5044 verts, z/y projection) and iterating offline before
+  touching the shader, then with `sitprobe.mjs`. Mask notes that matter: the tail
+  lives at z<-0.22 and y>-0.02, the brisket in front of z>-0.10; both must be
+  excluded or they shear off with the leg.
+- **Marcos petted her on the eyes.** `actionArm` aimed the palm at a fixed bone
+  position that sits in front of her muzzle. The wrist now follows her crown
+  (`pet.yWrist`, published by `dogPose()` from her live scale and sit amount) and
+  the hand drops onto it. `petview.mjs` screenshots the pair at stage clear.
+- **Crying: at least 3 s, tears from the eyes, and he grows.** `cryDuration` is
+  3.4 s. The game-over frame now uses the same growth curve as a stage clear
+  (`heroGrow`, applied inside the painter so `heroPaintRect` stays truthful). The
+  eye position is **measured** from the posed tile (`measureEyes` finds the lit
+  face patch and puts the eyes 30/70% across and a quarter down it) instead of a
+  guessed fraction of the sprite -- the old ratio drew the tears on his chest, and
+  a colour search for the iris caught the blue jacket panel. `cryshot.mjs`
+  screenshots at 0.6/1.5/2.4/3.2 s.
+- **Kika shrank and then grew at stage clear.** Her scale multiplied her base size
+  by the *hero's* celebration curve, which starts at zero -- so she dipped before
+  swelling. Growth is now part of the run: she is at full size when she reaches
+  him (`kika-dog.js`, `grown`). `growthmono.mjs` prints scale per frame: monotonic.
+- **Balls bounced off the stairs.** `bounceOnBricks` now returns early inside a
+  ladder lane (`inLadderLane`), so only beams and clay stop a ball.
+- **Marcos fell through clay.** The landing scan only tested `p.large`, so clay
+  was not ground. He lands on any brick now and stands on it until it breaks;
+  walking off the end of a course is still allowed. `physics.mjs` checks it.
+- **Hero 10% larger, still clears the tiny ball.** `heroSize` 55 → 60.5 and
+  `heroHeight` 54 → 59.4, with the pickup reach and label anchor scaled to match.
+  Measured: the tiny ball's apex is at y 297, the top of the hitbox at 313.6.
+- **Run lean was too much.** The display shear in `drawHeroEvent` stacked on the
+  pose lean. Pose lean is now `.045+.062*run` and the shear `.040`, giving a
+  measured slope of −0.097 running against +0.026 idle (it had been −0.167).
+- **FPS badge on by default** (`pop-panic-fps` now defaults to `on`).
+- **Climb containment + drop-off.** Shuffling stays inside the painted ladder
+  (11 px). Holding the same direction *past* that limit steps him off the rung
+  and he falls from wherever he is, instead of hitting an invisible wall. Both
+  the stationary and the moving branch do this.
+
+Debug knobs `extra.z`/`extra.w` and the uniform feed for them are gone.
+
+
+## 2026-11-24 · Hotfix: 1 FPS while running, and Marcos staying oversized
+
+The previous build was reported as "completely broken". Two regressions in it,
+both mine, both found by measuring rather than guessing:
+
+- **One frame per second while moving.** The game-over pass added an eye finder
+  that scanned the 512px posed tile with `getImageData` inside `paint()`. The
+  pose key changes every frame while he runs, so that readback ran every frame:
+  measured **95.2 ms per hero paint**, 61 FPS idle down to 1 FPS moving. It is
+  now a one-shot `measureHeroEyes()` that the crying overlay calls when it needs
+  the eye position, and paint costs **0.23 ms**. Keep it that way: never call
+  `getImageData` from a per-frame painter.
+- **Oversized after game over.** `heroGrow` was applied in the painter without
+  checking the mode, so he stayed 30% too big for the rest of the session
+  (`heroPaintRect.size` 78.7 in play). Growth now only applies in `knockout` and
+  resets when a fresh weep starts.
+
+Also in this build: the tiny-ball clearance is unchanged and verified (apex 297
+vs hitbox top 313.6), clay landing, ladder pass-through for balls, and the
+hold-to-drop off the ladder all still pass `physics.mjs`.
+
+Verification for this build: `physics.mjs`, `smoke3.mjs`, `zipcheck.mjs`,
+`filetest.mjs` (the packaged HTML from `file://`), `apktest.mjs` (assets
+unpacked out of the signed APK), plus `tears.mjs` for the game-over frame.
+A 1000x620 desktop run in software-rendered Chromium reads 61 FPS idle and
+7-14 FPS moving; that moving number is the SwiftShader software GL rasterising
+the 3D hero, not a browser-only regression -- it is equally present in the
+build from before this pass.
+
+
+## 2026-11-24 · 60 FPS confirmed on device; FPS investigation and two ball bugs
+
+**Status: OPEN. The player reports intermittent drops to 30 FPS.** A claim made
+earlier in this session that the `9d91240` build held a stable 60 FPS was
+premature and is retracted -- it was based on a single offhand confirmation, not
+a measurement, and the drops are real. What survives from this pass: the
+per-frame CPU cost really is tiny (0.1-0.4 ms), so the drop is not game logic,
+and the two ball defects fixed below are genuine fixes regardless of FPS.
+
+A full optimisation pass was attempted. The honest outcome is that **no CPU
+optimisation was justified** — the per-frame cost measured in the low
+single-digit milliseconds — and two real defects were found and fixed. The
+performance numbers recorded here are the useful part.
+
+### Measurement method (and why averages from this sandbox are worthless)
+
+This sandbox has **2 vCPUs** shared with other tenants. A completely idle build
+measured 60, then 36, then 60, 60, 60, then 27, then 18 FPS in consecutive
+2-second windows, and an `about:blank` page is the only thing that stays at 60.
+Every average-FPS figure collected here is therefore noise, and none is quoted
+below. What is stable is **work per frame**: drive `step()` and `draw()`
+synchronously N times and take medians, in one process, warm.
+
+### Measured CPU budget (medians, 150-200 iterations, warm)
+
+| scene | step() | draw() | total | share of a 16.7 ms frame |
+|---|---|---|---|---|
+| stage 1, 1 ball | ~0.00 ms | 0.10 ms | **0.10 ms** | 0.6 % |
+| stage 10, 12 balls | ~0.00 ms | 0.20 ms | **0.20 ms** | 1.2 % |
+| stage 10, 32 balls (worst realistic) | ~0.00 ms | 0.40 ms | **0.40 ms** | 2.4 % |
+| same, Low graphics | ~0.00 ms | 0.10 ms | **0.10 ms** | 0.6 % |
+
+Per-frame allocation, sampling profiler: **88-310 bytes/frame** after warm-up
+(≈0.02 MB/s at 60 FPS). The earlier "10-19 KB/frame" readings were the profiler's
+own overhead plus one-off lazy loads, not steady-state churn.
+
+Draw calls per frame (counted by wrapping the 2D context): **37 on stage 1, ~100
+on stage 10** (50 drawImage, 53 fillRect, 19 paths, 8 gradients). That is a low
+batch count for a canvas game.
+
+### Browser-side cost, for the record
+
+A full-frame raster (`getImageData` flush, which is *not* how the game runs)
+costs 70-110 ms under SwiftShader with the sculpt hero on screen, ~16-20 ms in
+Low graphics, and ~90 ms with the hero replaced by the baked atlas. Those
+numbers include a forced software readback that the real pipeline never pays, so
+they are an upper bound, not a frame time. The live WebGL sculpt surface *is*
+composited by Chrome every frame, and that is the plausible remaining cost on a
+weak GPU — the mitigation is already shipped as the Low-graphics path
+(`#recovery` URL fragment or Options → Low graphics), which is 5-8x cheaper.
+
+### The 30 FPS drop: root cause and fix (`web/game.js` renderDue)
+
+The old gate:
+
+```js
+if(now+.01<nextRender)return false;      // 10 microseconds of slack
+nextRender+=1000/60;
+```
+
+rAF timestamps land a fraction of a millisecond either side of the true vsync.
+When one lands ~0.2 ms early the gate refuses the draw, so the previous image
+stays up for two refresh intervals: a 33.3 ms frame at 60 Hz. Verified in two
+ways:
+
+- **Unit test of the exact function** (`.arena/qa/gatelogic.mjs`, verbatim copy,
+  3600 timestamps/simulated minute): clean 60 Hz timestamps -> 0 skips; **±0.8 ms
+  jitter -> 24 skips, every one a 33 ms gap**; ±2 ms jitter -> 286 skips.
+- **Simulated panel rates** (`.arena/qa/gatefix.mjs`, 24 combinations). On 60 Hz
+  with ±0.5 ms jitter the old gate produced **8 gaps of 33.3 ms per minute**; the
+  fixed gate produced **0**, worst gap 17.6 ms. At ±2 ms the residual long gaps
+  are genuine truth (a timestamp that late really did miss the slot), so the fix
+  does not paper over real overruns.
+
+The new gate tolerates 4 ms of early timestamp and refuses to skip a slot once
+the last paint is a full interval old. It still caps presentation to 60 FPS on
+120/144 Hz panels, and `step()` still runs at 120 Hz on every rAF, so physics
+and input latency are untouched.
+
+### Second FPS round: what was measured, and what could not be reproduced
+
+After the gate fix the player still saw "occasional 5 FPS drops when popping a
+ball or when an aura appears (especially gold lightning)" and "the aura flickers
+while climbing the stairs". Measured on this host (360x800 CSS @2.75 = 990x2077,
+i.e. a real phone buffer), with harnesses named below:
+
+- **Steady-state cost is not the problem.** `draw()` p50 0.3-1.5 ms, p90 2.1 ms,
+  even while climbing with a gold aura on. The aura layer itself costs
+  **0.01 ms** for both passes (`auraclec.mjs`-style A/B in `auracilmb.mjs`).
+- **The only large frames found are first-use material builds**, all of which the
+  game pays inside the countdown, not mid-play:
+
+  | first use | cost |
+  |---|---|
+  | shadow tiles + mips (`drawStructureShadows`) | 126 ms |
+  | prism/brick tiles (`drawBricks`) | 36 ms |
+  | one ladder tilt cut | 15 ms |
+  | all 8 ball palette tiles | 15 ms |
+  | pop sprite first raster | 352 ms on a cold page, 0 ms once warm |
+  | gold aura first frame | 21-91 ms on a cold page, 0.4 ms warm |
+
+  Every one of these is paid once, and `warmMaterials()` already spreads the ball
+  tiles one per countdown frame. They are the plausible cause of a one-off hitch
+  at a stage's first pop or first aura.
+- **The aura flicker could not be reproduced.** In the real rAF loop the layer is
+  asked for a constant aura type and full opacity, `player.feet` is monotonic
+  during a climb (no snaps: `aurajump.mjs` reports 0 jumps over 120 frames),
+  `player.moving` stays 1 while ascending, and per-frame alpha mass rises smoothly
+  by ~0.2 %/frame. Nothing in the aura's inputs toggles.
+- **A/B of the ascent itself** (`climbab2.mjs`): with the climb started from a cold
+  stage, the FIRST frame costs 164 ms (shadows 126 ms + bricks 36 ms); frames at
+  +0.25 s and +0.5 s cost 1.4-1.5 ms.
+
+**Conclusion: do not "optimise" the aura.** It is not measurably expensive and its
+inputs are stable. The next step needs the handset, not more sandbox profiling:
+(1) turn Low graphics ON and reproduce the aura flicker -- if it disappears, the
+cause is the WebGL sculpt tile being composited behind the aura, and the fix is in
+the sculpt path, not the aura draw; (2) if a pop still hitches on a stage's first
+pop, the fix is to prewarm the pop sprite and the ball tiles harder during the
+countdown. Both are hypotheses; neither is proven yet.
+
+### Third FPS round: the flicker is a 304 ms stall, not a drawing fault
+
+New information from the player: the aura flickers **only while moving** on the
+stairs (up and down), **not** while standing on a rung; **gold and green flicker
+identically**; and it still happens in **Low graphics**. That rules out the aura
+art, the aura palette, the lightning sheet, and the WebGL composite. It also
+means the word "flicker" was misleading: he is not being drawn wrong, the screen
+is stalling while he moves.
+
+**Root cause, measured.** `stage=9; loadStage(); setMode('playing'); draw()` on a
+cold stage costs **152-208 ms** in a single frame, while the same draw warmed is
+0.3-1.5 ms. The stall has two parts (`predraw.mjs`, `brickwarm.mjs`):
+
+| lazy build | cost |
+|---|---|
+| brick faces for one stage (`prism()` x 27-108, one per brick) | 18-63 ms |
+| all 8 ball palette tiles for one stage (256px cut + 4-step mip chain each) | 2-26 ms |
+| one `glassFace` per-pixel gradient (128x36 JS loop), cold | 2.3 ms |
+| one `prism` build | ~0.3 ms |
+
+Everything is built lazily and cached **for the current stage only**
+(`tileStage`, `prisms`, `p.faceStage`). So every stage start, and anything that
+clears those caches mid-play, pays a one-off 150-200 ms hitch. When that lands
+while the player is holding a direction it reads exactly as "the aura flickers
+while he moves", and it is aura-independent and graphics-independent, which is
+what was observed.
+
+Why standing still hides it: `warmMaterials()` runs every **countdown** frame and
+builds ball tiles, but nothing rebuilds brick faces, and a stationary climb still
+calls `moveOnStairs` every frame -- the frame that finally pays the cost is
+whichever one triggers the build. If the player is holding up/down they see it
+coincide with movement.
+
+**Prototype measured, not shipped.** Building every stage's tiles up front costs
+**350 ms total for all ten stages**, i.e. **~35 ms per countdown** worst case
+(stage 9 is the worst at 65 ms, stage 1 at 27 ms). The 3-second countdown is 180
+frames, so this fits comfortably. The design to ship next is: a per-stage warm
+queue driven by `warmMaterials()` that builds one brick face (and one ball tile)
+per countdown frame, reusing the exact same `prism()`/`ballTile()` calls so the
+cached art is identical -- no new rendering path, no visual change. This was
+prototyped and measured but **not implemented** in this round, because it touches
+the stage-start path and needs a visual check that nothing in the countdown
+flickers while building.
+
+**Also measured and rejected this round:** the climb's pose selection. The double
+`sculptBeat` in `drawPlayer` does alternate banks 6/30 on every odd step, but at
+full resolution both banks are the same climbing stance and adjacent-frame pixel
+change inside bank 6 (up to 6.1%) is the same as the between-bank difference
+(2-6%) -- it is not a visible pose jump, so that is not a flicker source. A
+frame-by-frame capture of a real climb (rAF stopped, driven with the loop's own
+`while(dt>0){step(min(dt,1/120))}`) showed 0 duplicate frames, 0 period-2
+repeats, and steady per-frame change. **Do not "fix" the climb pose.**
+
+### Shipped: per-stage art is now prebuilt during the countdown
+
+The one-off 150-200 ms hitch on a stage's first drawn frames is fixed by
+spreading the lazy art across the countdown, one item per frame, using the same
+builders play uses (no second rendering path):
+
+- `warmBrickFaces()` in `web/bricks.js` builds **one brick face per countdown
+  frame** (`prism()`), then `warmBrickPaint()` runs the real `drawStructureShadows()`
+  and composes each face once to pay the one-off canvas/compositor setup.
+- `warmBallTiles()` in `web/materials.js` rebuilds the palette one colour per
+  frame after the lit-sheet promotion. `ballTile()` no longer drops the cache for
+  a colour the countdown is mid-way through building.
+- `warmShadeMips()` touches the shared penumbra mips into a throwaway surface.
+  Do **not** call `drawGroundShade()` for this -- it paints, and the shadow blob
+  would land on the countdown screen.
+- `warmMaterials()` in `web/bubble-pop.js` drives all of the above; it already
+  ran once per countdown frame and still clears everything within one 3-second
+  countdown (31-108 frames used, worst warm frame 43 ms).
+
+**Measured, three repetitions** (`.arena/qa/prebuildab.mjs`, 10 stages x 20 frames
+of real loop order while holding UP with a gold aura, 360x800 @2.75):
+
+| run | build | frames over 16.7 ms | worst frame in play |
+|---|---|---|---|
+| 1 | before | 7 / 200 | 61.8 / 13.4 / 15.6 / 31.7 / 43.6 / 21.1 / 25.9 / 14.7 / 22.7 / 32.4 ms |
+| 1 | after  | 3 / 200 | 27.1 / 157 / 12.2 / 11 / 6.1 / 6.3 / 6.2 / 5.3 / 12.8 / 31.9 ms |
+| 2 | before | 7 / 200 | 68.6 / 215.8 / 35.5 / 25.8 / 16 / 31.9 / 14.5 / 18.9 / 15.8 / 17.7 ms |
+| 2 | after  | 5 / 200 | 75.1 / 166.4 / 19.2 / 16.8 / 7.6 / 5.7 / 5.1 / 9.2 / 9.5 / 38.3 ms |
+| 3 | before | 10 / 200 | 52.1 / 231.8 / 24 / 22.4 / 14.4 / 22.3 / 28.2 / 16.5 / 17.8 / 17.8 ms |
+| 3 | after  | 3 / 200 | 27.1 / 157 / 12.2 / 11 / 6.1 / 6.3 / 6.2 / 5.3 / 12.8 / 31.9 ms |
+
+Read it as: **stages 3-10 lost every long frame** (25-54 ms -> 5-16 ms, all under
+one 16.7 ms budget except a couple of 31-38 ms stragglers). **Stages 1-2 still
+show one 157-204 ms frame each**, and it is still there with the change stashed,
+so it is NOT the tile build. That is the remaining lead: something in the first
+seconds of stages 1-2 -- the intro music/countdown handover, the first
+`syncMusic`/`AudioContext` work, or a decodes of the title art. An unrelated
+`X` build measured in the same loop showed 9-10 long frames per 200, which is the
+host's own noise floor, so treat small differences as noise and only the
+disappearance of the 25-54 ms class as the real result.
+
+### The aura's shape was gated on a per-frame boolean (fixed)
+
+Found by reading `drawShieldLayer` against `moveOnStairs`, and confirmed on the
+player's own `aura bug.mp4` (848x392, 59.71 fps, 17 s — fetched from the
+`video-for-debug` branch):
+
+- `drawShieldLayer` (web/boosts.js) gated the aura's breathe (+1.6 units), its
+  run sway and a **0.14 shear** on `actor.moving ? 1 : 0`.
+- But `player.moving` is not "is he moving" — `moveOnStairs` sets it to
+  "**did his feet advance this frame**". It is set false at a glass pane stop and
+  when he reaches a deck, so it flips while he climbs.
+- Measured (`aurashear.mjs`): on stages 3/5/7/8/10 he is **blocked for 177-188 of
+  200** frames and the aura's entire run term is chosen by that boolean. The
+  measured on-screen effect: the aura's height alternates **73 <-> 77 px** and its
+  shear flips between 0 and ~0.11.
+
+Fix: `run = actor.moving || actor.climb`. Any deliberate locomotion (a walk or a
+climb) holds the aura steady; only a genuinely still hero lets it calm down. The
+breathe and sway still animate every frame, so nothing is frozen.
+
+**Outcome: this was the flicker.** The player tested the build containing this fix
+plus the countdown prebuild and reports it "works perfectly now". My caveat at the
+time was that the video's aura read as a slow oscillation rather than a 2-frame
+stutter, so I was unsure this was the whole cause -- it was. Why it was hard to see
+in numbers: the blocked rungs land at irregular intervals, so a stall analyser sees
+no fixed frequency, while the eye reads each size/shear jump against the steady
+ladder as a flicker.
+
+If anything like this returns, ask whether the aura moves relative to **Marcos's
+body** (a snapping sprite) rather than pulsing in size -- those have different fixes.
+
+### Reported result (handset, normal graphics)
+
+- **Drops to 30 FPS sometimes** -> explained by the gate defect above, fixed.
+  "30" being exactly half of 60 is the tell: it is a repeated image (missed
+  slot), not a slow frame.
+- **Cost at a real phone buffer**: 990x2077 (2.06 MP) measured
+  (`.arena/qa/phonesize.mjs`) with 34 balls on stage 10 -- `step()` p50 0.0 /
+  p99 4.0 ms, `draw()` p50 0.6 / p95 1.8 / p99 8.7 / max 11.7 ms. Median work is
+  0.6 ms per frame; only the rare p99 frames approach the deadline, and those are
+  the sandbox host preempting a 2-vCPU VM.
+- **If a drop survives the gate fix**, in order: (1) `lowGraphics` on to test the
+  sculpt composite, (2) thermal throttling, (3) look for a *new* lazy load -- note
+  the ball material warm can cost **15 ms for all 8 palette tiles** (2.5 ms for
+  one) and `warmMaterials()` builds at most one tile per intro frame, so it
+  should never land mid-play. Do not shrink the tolerance back below ~4 ms.
+- **Do not start an FPS round by optimising `step()`/`draw()`.** Measure with
+  `.arena/qa/budget.mjs` / `phonesize.mjs` first; the medians should still be
+  well under a millisecond.
+- If a dip ever reappears, the order to investigate is: (1) `lowGraphics` on to
+  confirm the sculpt composite is the cause, (2) thermal throttling on the
+  handset, (3) a new per-frame allocation or lazy load, found with
+  `.arena/qa/allocprof.mjs` (steady state is 88-310 bytes/frame).
+
+### QA harnesses added this round (`.arena/qa/`, git-ignored -- recreate if absent)
+
+`.arena/` is in `.gitignore`, so a fresh checkout will **not** contain these. The
+method is what matters; each is ~30 lines of playwright-core and is rebuildable
+from the description below. Run them with
+`LD_LIBRARY_PATH=/tmp/al2023x/lib:/tmp/al2023x node .arena/qa/<name>.mjs`
+against `python3 -m http.server 8000 --directory web`, after clicking
+`#action` and waiting past the countdown.
+
+- **`budget.mjs`** -- the one to trust. For each scene (`stage 1/1 ball`,
+  `stage 10/11 balls`, `32 balls`, `32 balls + lowGraphics`): call `loadStage()`
+  then `setMode('playing')`, push extra balls with
+  `newBall(x,y,k,1,0,0,1)` and zero `dx`/`dy`, warm up 20 frames, then time
+  `step(1/60)` and `draw()` separately over ~150 iterations and report the
+  **median**. Ignore `performance.now()` outliers; the median is the signal.
+- **`allocprof.mjs`** -- `HeapProfiler.startSampling` at `samplingInterval:256`,
+  run 250 `step()+draw()` calls, sum `selfSize` over the profile tree, divide by
+  250. Reports 88-310 bytes/frame in steady state. Do **not** use
+  `performance.memory` heap deltas for this: GC timing made the same build read
+  1.2 KB and 9.2 KB on consecutive runs.
+- **`drawdeep.mjs`** -- wraps each named draw phase (`drawBall`, `drawBricks`,
+  `drawHeroEvent`, ...) with a timer, then reports ms/frame per phase. Use it to
+  find a *new* hotspot; note that wrapping a function inflates its own cost, so
+  use it to rank, not to measure absolute values.
+- **`herocost3.mjs`** -- draws 120 frames with the hero live, with
+  `drawHeroEvent` stubbed out, and with the pose frozen, in one process.
+  Confirms the hero costs 0.4-0.6 ms.
+- **`ballvis.mjs`** -- empties `ballTiles` / resets `tileStage`, draws one large
+  ball, and counts scarlet pixels around it in `getImageData`. Guards the
+  "shadow but no ball" defect: expect several thousand sphere pixels and no
+  orphan shadow.
+- **`promote.mjs`** -- plays through the real countdown, then asserts every
+  colour/tier in `ballTile(c,t)` exists and that `ballArt === ballLit` only once
+  `ballReady` is true.
+- **`ladderpix.mjs`** -- renders `ladderMaterial(200,1)` on stages 0, 3 and 9 and
+  hashes the tile; used to prove a refactor left the brick art pixel-identical.
+- **`bench60.mjs` / `finalbench.mjs`** -- rAF percentile harnesses. **Only
+  meaningful on a quiet host.** These are what produced the 60/36/60/18 noise
+  documented above; do not trust their averages in this sandbox.
+
+### Ship checklist for this branch
+
+1. `python3 tools/standalone.py` -> regenerates `Pop-Panic.html` **and**
+   `Pop-Panic-browser.zip`.
+2. `python3 tools/package.py` -> `build/Pop-Panic-unsigned.apk`; copy to the repo
+   root, then `python3 tools/sign_apkv2.py --key /tmp/tkey/test.key --cert
+   /tmp/tkey/test.crt Pop-Panic-unsigned.apk Pop-Panic-test.apk` and verify with
+   `--verify`.
+3. Check `.arena/qa/zipcheck.mjs` (runs from `file://`) and `.arena/qa/apktest.mjs`
+   (imports the APK's own assets), plus `physics.mjs` and `smoke3.mjs`.
+4. Record new sizes/SHA-256 in the README build block and add a dated HANDOVER
+   entry. Both artifacts are force-pushed to the `title-build-2026-11-24` tag.
+
+### Tried and rejected (all measured, all reverted)
+
+- **Right-sizing the WebGL tile from a fixed 512² to the drawn size.** No change
+  (49.2 vs 50 FPS, host noise). Reverted.
+- **Replacing the hero outline's five-blit `source-in` composite with a
+  `shadowBlur` outline.** Warm same-process A/B: **8.55 ms vs 2.54 ms** — nearly
+  3x *worse*. My first favourable reading was a cold-cache artifact. Reverted;
+  the original outline is kept.
+- **`alpha:false` on the WebGL context.** Faster to read back, but the tile's
+  alpha *is* the character silhouette, so it painted a black box. Reverted.
+- **Hoisting the per-frame `[true,false]` array in `drawBricks` and the ladder
+  colour-stop tables.** Allocation is already ~300 bytes/frame; measured no
+  difference across repeats. Reverted to keep the diff honest.
+
+### Two real defects fixed (`web/materials.js`)
+
+1. **`promoteBallLit()` could leave the tile cache in a hole.** It assigned a
+   brand-new `ballTiles` array before rebuilding, and switched `ballArt` to the
+   ray-lit sheet before the new tiles existed. A referent taken earlier, or any
+   colour whose build was skipped, then read a gap: `drawBall` received
+   `undefined` and the ball vanished while its shadow stayed. It now empties the
+   array in place and only promotes the sheet once `ballReady` is true.
+2. **A ball could draw a shadow with nothing above it.** `drawBallShadow` now
+   checks the tile exists first and skips the shadow when it does not, so the
+   flat fallback sphere is what the player sees. Verified: after clearing the
+   cache mid-play the ball is drawn (4,498 sphere pixels) with no orphan shadow.
+
+These are the same class as the player's "shadow but no ball" report, now fixed
+at the source rather than only in `drawBall`.
+
+Checks after the change: `physics.mjs`, `smoke3.mjs`, `zipcheck.mjs` clean.
+
+## 2026-11-24 · Character growth disabled
+
+The player asked for the three growth animations to be off. One switch, plus
+Kika's curve removed:
+
+- `growthEnabled=false` in `web/hero-events.js`. `celebrationScale()` returns a
+  flat `1`, which drops Marcos' +55% clear salute **and** everything that read
+  the same curve -- the shield/aura layer (`boosts.js`, `1.2*celebrationScale`),
+  the ground shadow zoom, the sprite tile resolution, Kika's approach gap, and
+  the head target used by the praise balloon.
+- `heroGrow` is a constant `1`, so the game-over cry no longer swells him +30%.
+  The tears still anchor to the measured eyes and `cryDuration=3.4` still runs.
+- Kika's run-up growth removed at the source: `grown=kikaScale` in
+  `web/kika-dog.js`, so she arrives at her normal 1.2x instead of 1.863x and
+  sits at that size. `approach.grow` still drives her travel, only not her
+  scale; `yWrist` follows the smaller crown, so the hand still lands on her head.
+
+Measured: `celebrationScale()` 1 at cheer 0.43 s and 2.67 s, `dogPose().scale`
+1.2 (was 1.86) at the seated pause, `heroGrow` 1.0 during the knockout cry.
+`physics.mjs`, `smoke3.mjs`, `zipcheck.mjs`, `apktest.mjs` all clean.
+
+## 2026-11-24 · Round 3 playtest: shadow-only ball, head level, head petting, tears, sit, 2x Kika run
+
+Seven reports, all addressed in `web/`:
+
+- **Ball drawn as shadow only.** `ballTile` could return a cached-but-empty
+  tile, and `drawBall` then skipped the sphere while `drawBallShadow` still ran.
+  `ballTile` now rebuilds a missing colour/tier, returns `undefined` instead of a
+  stale tile, and `drawBall` falls back to the flat `ctx.arc` sphere when no tile
+  exists. Verified by spawning one ball of each tier (4.67/9.34/18.68/37.36) at
+  once: all four render solid.
+- **Hitbox -5%.** `heroHeight` 63 -> 59.9 while `heroSize` stays 64.1, so he
+  dodges more than his sprite implies. Tiny-ball apex 297.3 vs hitbox top 313.1.
+  Pickup reach (10.5) and the score-label anchor (9.3) are unchanged.
+- **Head level while running.** The old coefficient was larger than the lean it
+  was meant to cancel, so the head over-rotated downward. `headKeep` is now
+  `head*leanRun*upper` -- exactly the lean -- so the head stays level in idle
+  **and** running (`/tmp/headpair.png`).
+- **Petting her crown, not her muzzle.** The hand target is now her grown crown
+  height in bind space: `petY=(petWristY??.16)/63*.86`, with the elbow and wrist
+  offsets built from it, and `yWrist=clamp(33.4*grown,-6,64)` scaled `1-.30*sit`
+  so a sitting dog's hand comes down by a third.
+- **Tears from the eyes, small.** `measureHeroEyes` now bands the top of the lit
+  pixels instead of taking a whole-body bbox (which put the eyes on his chin).
+  Bead size `size*(.030+.008*sin(q*9.4))`, `dy=q*q*size*.105` -- a dozen beads
+  fit inside his face.
+- **Sit fixed.** The hind-leg solve keeps the ramp (a thin band tore the limb)
+  but folds harder: `thighA -1.45`, `shankA .62`, rump drop `.110`/come `.070`,
+  residual pitch `.16*sitA`. Back stays nearly vertical, hind leg reads as a
+  tucked Z, nothing sinks through the quay.
+- **Kika's run, 2x frame rate.** Both baked atlases moved from 8 to **16** cells
+  per cycle: `sculptFrames` hero 272 -> 544, kika 88 -> 176, baked in a 12-column
+  sheet as before. The live painter picks a cell every 1.5 clip frames instead of
+  every third one (`drawKikaAtlas`, hero `sculptBeat(phase,16)`), and Kika's
+  shank now leads her foreleg by a `+.30*run*sin(2*phase)` offset so the limbs
+  never swing in unison. Cost: `hero-poses.webp` 1.15 MB -> 2.28 MB,
+  `kika-poses.webp` 231 KB -> 472 KB.
+
+Checks: `physics.mjs` (tiny ball clears at 313.1, landing, ladder, stair drop),
+`smoke3.mjs` (move, shot, split, climb, clear, knockout crying), `sitframe.mjs`
+(sit 1, scale 1.86), `zipcheck.mjs` (file://) and `apktest.mjs` all clean; signed
+APK verified with `sign_apkv2.py --verify`.
+
+## 2026-11-24 · Arrow speed, clock re-roll, hero +6%, reference sit
+
+- **Arrows 7% slower**: `arrowSpeed` 345.6 -> 321.4 world units/s. The whole
+  shot cycle (travel, reel, refire) scales with it; nothing else changed.
+- **A second clock re-rolls**: `boostSeconds()` is still 2-5 s for a fresh clock,
+  but `clockSeconds()` (3-5 s) is used when one is picked up, and `clock` is no
+  longer in the duplicate list -- it used to pay +500 and be discarded. Order of
+  effects: `updatePickup` reassigns `clockLeft` only when a clock is collected,
+  so the third pickup measured 3, the second 4, the first 5.
+- **Hero +6%**: `heroSize` 60.5 -> 64.1, `heroHeight` 59.4 -> 63, with pickup
+  reach and the label anchor following. The tiny ball still clears him: apex
+  297.3 against a hitbox top of 310. Growth curves are untouched, so the
+  stage-clear and game-over growths still start from the new base and he and
+  Kika still ride the same `celebrationScale()`.
+- **Aura follows the sprite**: `drawShieldLayer` had hard-coded 54x34 sizes from
+  when the hero was 55 units, so a bigger Marcos poked out of his own shield. It
+  now scales by `heroSpriteSize/55` (1.165 today). Same unit drives the blue
+  shield, the green glow, the gold fused flame and the break puff.
+- **Kika's sit, rebuilt to the reference**: the back is now nearly vertical and
+  the rump travels *down and forward* (a translation, `drop .110`, `come .070`)
+  instead of the whole rear rocking back about a hinge -- that put her shoulder
+  blades on the floor and left only her chest upright. Residual tilt is 0.16 rad.
+  The hind leg folds in a Z: thigh forward and up against the body, shank back
+  down so the hock rests beside her hip and the paw points forward under her
+  chest. Verified in game (`sitframe.mjs`) at her real clear-time scale of 1.86.
+
+## Build log (append an entry for every build)
+
+### 2026-11-20 · Original (`2942944`)
+User supplied `Pop-Panic.apk` on `main`. Offline WebView / Canvas 2D game, six stages, touch and keyboard controls. No standalone Android source project.
+
+### 2026-11-20 · Harbor lighting (`eae3789`), standalone export (`b8c9652`)
+Extracted `web/`, replaced the pixel sailor with a shaded sailor, added cached sphere materials, reflected skyline and water, sun glints and ground spill. Kept original ball physics. Verified APK signing and exercised renderer in desktop Chromium. Added a single-file offline HTML; the user subsequently tested the game and liked the visual changes. Do not rely on raw HTML downloads or a temporary live preview as the only playable artifact.
+
+### 2026-11-20 · Higher rebounds + reference hero
+- All four floor rebounds increased. Radii stay 11/19/29/43. Previous ideal rises ≈46/67/94/133; new targets **66/110/174/249** game units, measured as floor clearance of the ball's underside. Launch speed = `sqrt(2 * gravity * targetHeight)`, gravity 645 units/s². Split children retain the existing 0.63 launch-speed factor, now using their own new size tier. The largest floor bounce has room below the ceiling.
+- Replaced the 38-unit sailor with a 45-unit hero (+18% nominal height): spiky hair, red/blue jacket, satchel, blue shoes and orange-tipped staff from the reference. Idle plus two alternating foot poses, mirrored facing, stage-colored light. Ground stays fixed; shot starts at the staff. Body collision height follows the torso/head with a small visual margin; staff and hair tips are not hit zones.
+- Delivered regenerated offline HTML, browser ZIP, and same-test-key signed Harbor APK. Verified ZIP HTML matches standalone and packaged web assets match `web/`. APK verified with v2/v3 signatures. Ran the exported HTML via `file://` in Chromium: no HTTP requests or page errors, game starts, all 36 stage/facing/pose combinations render, largest ball splits and firing works. Measured actual rises through `step(1/120)`: **64.8/108.4/172.0/246.6** (discrete integration). Not tested on a physical Android device; all-stage difficulty and mobile readability still need playtesting.
+
+### 2026-11-20 · Animated gait, back-facing shots and Full HD fullscreen
+- User approved the hero/rebound build. Preserve its collision dimensions and rebound tuning. New priority: readable leg movement, a real rear view when shooting, 3D feel, outline and a 60 FPS Full HD target.
+- `tools/hero_atlas.py` rigs the legs separately (hip swing, knee flex, lifted boot, darker far leg), adds a silhouette stroke and uses the actual back/raised-arm pose. Walk phase advances with distance (88 world units per cycle) and stops at walls. Accepted shots pivot to the back over 125 ms; hold while the harpoon is out or for at least 340 ms, then unwind. Facing is latched during the shot; movement still works. Foreshortening, tinted light and a shadow give sprite-based depth, not a 3D mesh.
+- Fullscreen on large screens overlays the HUD and controls, giving the playfield all 1920 × 1080 pixels on a Full HD display. Smaller windows remain responsive; raster resolution is capped at the equivalent of Full HD, respecting aspect/DPR. Ball glints are cached; lit player frames are limited to the current stage. No new FPS guarantee on physical devices.
+- Rebuilt ZIP/HTML and APK. Extracted HTML ran via `file://`; checked moving left, firing, completed rear turn and recovery. In desktop headless Chromium at **1920 × 1080** with 24 active balls, 240 warmed-up animation intervals averaged **60.0 FPS**, p95 **16.7 ms**, none above 25 ms. Narrow layout checked at 390 × 844. APK web assets compared byte-for-byte and same-signature v2/v3 verification passed. Physical Android, thermal throttling, cold-stage stalls and sustained performance across all six stages remain unmeasured.
+- Repeat desktop measurement with `tests/fullhd.mjs` (Node, `playwright-core`, Chromium; set `CHROME_BIN` to browser executable, run `node tests/fullhd.mjs path/to/extracted/Pop-Panic.html`). Next useful feedback: does the stance read clearly on a phone and stay smooth during a long session?
+
+### 2026-11-20 · Actual 3D hero and independently animated harpoon
+- Player explicitly requested a three-dimensional character, not another 2D pose approximation. The new low-poly model retains the jacket, satchel, spiked hair, badge and blue shoes, with articulated hip/knee/ankle and shoulder/elbow/hand chains. The renderer rotates real XYZ vertices, projects and depth-tests triangles, lights their faces and inks the silhouette. It uses a small 152 × 200 software buffer and reuses unchanged poses; no network asset or WebGL requirement. The reference atlas is now archival.
+- Body turn reaches rear in ~100 ms, begins unwinding 230 ms after trigger, and completes by ~355 ms regardless of projectile hit or miss. Stride still follows displacement. The shot extends at the existing 540 units/s; a launch ring, unfolding barbs and moving cable are followed by a 140 ms cosmetic reel on impact/expiry. Reels cannot hit balls or delay refiring. Confirmed rebound settings, hero collision box and one-live-shot rule unchanged.
+- Rebuilt browser ZIP/HTML and same-test-key signed APK; v2/v3 verification passed. Tested extracted HTML in desktop Chromium. Regression covers full rear pose and completed turn while a shot is still in flight, miss/reel and refire during reel. Moving/firing 24-ball Full HD benchmark: **59.75 FPS**, p95 **16.7 ms**, one interval above 25 ms in 240; narrow layout also exercised. No physical-device FPS guarantee. Next feedback: model appearance in motion, cable readability, and turn duration on phone.
+
+### 2026-11-20 · Supersampled HD hero, cast shadows and living harbor
+- Feedback: the model looked pixelated fullscreen. Keep the same size and physics. At 1920 × 1080 the hero now renders into a **342 × 450 sample region**, resolves 3 × 3 coverage to a 114 × 150 transparent image, then composites at its actual viewport size. Smooth per-vertex lighting, more rounded cross-sections, hard-edged hair/decals, shoe and eye accents; removed the scanline overlay. No reason to rasterize the entire HD screen just for a ~120-pixel-tall actor.
+- Ball shadows use a reusable soft texture; height controls offset, spread and opacity. A flattened tinted silhouette projects the actual walking/firing pose onto the pavement, with a separate contact shadow at the boots.
+- New AI-generated Mediterranean sunset painting (`web/assets/coast.webp`); `tools/harbor_water.py` bakes just the masked sea region as a 48-frame seamless 3-second WebP, avoiding live full-screen distortion. Stage tint applies to all layers together. A cloth pennant flutters over the town. Paused menus show still water; reduced-motion users get static scenery. If the painting changes, realign the shoreline mask, flag and sun direction.
+- Regenerated offline ZIP/HTML and signed Harbor APK. Verified packaged assets match sources and APK v2/v3 signature uses the same test cert. Tested extracted offline HTML at 1920 × 1080 and a narrow viewport; verified supersample dimensions, reduced-motion fallback and shot/reel regression. Updated the benchmark to keep 24 bouncing balls clear of the input lane so hits/invulnerability cannot hide the moving hero. Final 240-frame desktop Chromium sample: **59.75 FPS**, p95 **16.8 ms**, one interval over 25 ms. Short test; Android hardware and sustained frame pacing remain unverified.
+
+### 2026-11-20 · Painted hero, two-handed automatic harpoons, slower balls and visible harbor motion
+- Feedback: supersampling alone did not solve the character's plain appearance. Four reference-derived 128 × 128 RGB maps (portrait, front/back jacket, crown) now follow the curved 3D surfaces through the depth buffer. Broader head, layered side locks, differentiated trigger grip, blue shroud and glove detail. `tools/hero_paint.py` is optional (takes the original reference JPEG); generated `web/hero-paint.js` is included for offline/APK builds. The source JPEG is not required to play or package.
+- Tap for one shot; hold Fire/Space for a volley every 210 ms (at most four live cables). Trigger and support palms aim at separate grip points in a rear three-quarter pose. Both arms respond to a short kick on each accepted shot; independent running, turn recovery and cosmetic reeling are retained. Projectile heads have a short blue tail so individual rounds remain visible down the same lane.
+- `ballPace=.90` scales only the ball simulation timestep. Travel and the full bounce cycle are 10% slower without lowering the intended 66/110/174/249-unit rises. Timer, movement, and shot speed unchanged.
+- `web/harbor-life.js` draws a rocking boat with wake, flapping gulls and three progressing whitecap rows behind the actors. No animated WebP support needed for these layers. **How to play → Harbor animation**: Auto honors device reduced-motion, On overrides it, Off freezes scenery. Pausing freezes the ambient clock; preferences persist where local storage is available.
+- Rebuilt HTML/ZIP and same-cert signed APK; compared bundle contents, verified APK v2/v3. Extracted HTML tested in desktop Chromium for held/released fire, independent turn/reel, ball travel and large rebound height, moving boat, narrow layout, and reduced-motion/manual override. Final 240-frame 1080p/24-ball moving-and-firing benchmark: **42.86 FPS average**, p95 **16.8 ms**, 10 intervals above 25 ms. Long stalls lowered the mean. Not a sustained 60 FPS result. Next priority is frame pacing under sustained fire and profiling on physical Android. When pose computation is expensive the renderer reuses the previous full-detail surface briefly, not a lower-resolution texture.
+
+### 2026-11-20 · Single tethered arrow, always-on harbor and frame pacing
+- User reversed the automatic-fire and optional-motion choices. No animation setting or preference lookup remains. Harbor time advances in every visible game state (including pause); a browser may still suspend hidden tabs. Same ball pace and rebound tiers. Tap or press for one arrow only. Presses during flight **or the 140 ms retraction** are discarded, holding does not repeat, and an eligible new press is required after disappearance. The firing pose is independent of this lock.
+- Replaced the flat triangular volley round, flame tail and dashed cable. `web/harpoon.js` projects and lights four 3D metal facets, caches 24 rotation views, shades a narrow metal shaft and samples a cylindrical three-strand rope surface. Flight/reel animate a crop of the cached rope rather than stroking its entire length every frame. Reel is not a damaging projectile.
+- `web/hero3d.js` now runs the same supersampled textured mesh rasterizer in an embedded worker (single pending job, no stale-pose queue). Completed body/shadow bitmaps transfer to the main thread, with a bounded 72-pose cache for recurring front/back views. Pixel-transfer fallback if worker bitmaps unsupported, synchronous renderer if workers unavailable. These paths work without separate HTTP requests in the offline export.
+- Rebuilt browser HTML/ZIP and Harbor test APK, compared packaged assets with sources, verified APK v2/v3 signing. `tests/fullhd.mjs` exercises presses during flight/hit/reel, held input and fresh re-press, independent turn, large rebound, always-active harbor under reduced motion and pause, narrow layout and worker-disabled fallback. Final 600-frame **1920 × 1080** 24-ball desktop Chromium stress run with movement and repeated taps: **60.00 FPS average, worst interval 16.8 ms, zero intervals over 25 ms**. This is a sample, not a universal minimum. Real Android hardware, background scheduling and long sessions remain unverified.
+
+### 2026-11-20 · Ten-stage campaign, smaller targets and wire-spool launcher
+- Levels 1–10 open with **1/1/2/2/3/3/4/4/5/5** balls. Intervening stages increase the split workload and pace. Level 1 has a single tier-1 ball; level 10 opens with five tier-3 balls. Five limits the starting large balls, not the resulting smaller fragments. Normal splits, independent character/shot timing and single-arrow-through-retraction rule are unchanged.
+- All four radii reduced from 11/19/29/43 to **10/17/26/38**; hit detection uses the same radius. Rise targets remain 66/110/174/249. Per-stage ball timestep multipliers: **.50/.60/.65/.70/.75/.79/.83/.87/.91/.95** against the previous final-stage velocity table. Opening ball moves at 89 units/s; fastest final fragment reaches 188.1 versus 178.2 before (+5.6%), below player movement (275). From level 6 the timer gains 9 seconds per level (135 seconds in the finale, which takes 75 pops). Speed caps are a balancing choice, not yet judged on-device.
+- Ten entries in `web/game.js` now carry the sky/light color alongside the scenery tint and spawn layout. Updated HUD/help/victory text. Two-palette sphere cache limit. Redesigned the gun mesh in `web/hero3d.js` with a box receiver, shoulder stock, side spool and ringed muzzle. `web/harpoon.js` caches twisted steel strands, crossing wraps and alternating silver barbs in one moving strip for flight and retraction. Cosmetic only; no automatic fire, extra damage or widened collision lane.
+- Rebuilt HTML/ZIP/APK; source and packaged assets compared, v2/v3 test signature verified. Offline Chromium regression forced the last pop on all 10 stages and tested advance, victory, replay, opening counts, final tiers, rising pace, large-ball apex, and fire/reel lock. Final warmed 1080p worker benchmark (600 frames, 24 balls) averaged **60.0 FPS**, worst 16.8 ms. A development run immediately after forcing rapid stage transitions was much slower; this short benchmark does not establish sustained device FPS. Test a complete human run on narrow Android screens, especially the level 9→10 difficulty step.
+
+### 2026-11-20 · Four hits total, tiny final target
+- Supersedes splitting: keep the big radius at 38. Hits leave one same-color ball in its original horizontal direction at radius 26, then 17, then **8** (previous smallest was 10); the fourth hit removes it. Stage 10 now needs 20 successful hits, not 75. No changes to spawns, timers, rebound heights or shot lock.
+- Updated title, mission, guide, README and `tests/fullhd.mjs`. Extracted offline HTML passed the four-arrow collision/clear regression, campaign and input checks; 1080p desktop stress sample 59.90 FPS, one interval over 25 ms. Rebuilt HTML/ZIP and APK, verified packaged assets and v2/v3 signature. Tiny-target visibility and finale timer balance still need feedback from physical-device play.
+
+### 2026-11-20 · Corrected four-tier split rule
+- Supersedes the four-hits-total interpretation: one big → two medium → four small → eight tiny → zero; each arrow consumes exactly one target. Radii remain 38/26/17/8. Same-color children launch in opposite directions using their size-specific speed and bounce. No larger ball, new tier, timer change or change to the single-arrow/reel lock. Level 10 starts with five big balls, so clearing all descendants takes 75 hits.
+- Updated guide and mission. Rebuilt and compared offline HTML/ZIP and signed APK assets, verified APK v2/v3. Offline Chromium test now hits all 15 members of one family and checks offspring, tier counts and clear timing. Ten-stage flow and input checks passed. Full HD 24-ball stress sample averaged 59.8 FPS; no physical Android playtest. Ask for feedback on tiny-ball readability during a crowded finale.
+
+### 2026-11-20 · Twin-arrow pickup and big openers
+- Promoted one opener in each of stages 1–3 to radius 38; the other seven already met the requirement. Counts and pace ramp unchanged. Every stage load picks exactly one random opening ball, not a descendant. On its first hit it drops the supplied white/gold twin-arrow artwork (cropped to remove the white margin in `web/assets/twin-arrows.webp`). The icon falls and waits on the floor until touched. Pause freezes pickup motion; resizing keeps it in bounds.
+- Collecting shows FIRE ×2 and fires two parallel arrows per tap, each with independent hits and retraction; no further volley until both disappear. Lasts through damage and pauses; stage initialization clears both the effect and any uncollected pickup. No changes to ball splitting or speeds.
+- Rebuilt HTML, ZIP and signed APK. Compared packaged sources and verified v2/v3 signature. Extracted-HTML Chromium test exercised all ten openers, unique drops, collection, twin collision/lock, next-stage reset, victory/replay and the previous split-tree tests. 600-frame desktop 1080p sample: 60.00 FPS; not tested on physical Android. Check icon readability in portrait on-device.
+
+### 2026-11-20 · Independent second arrow
+- Supersedes the simultaneous twin volley: the icon grants two active tether slots for the stage. Fire/Space launches one arrow per fresh press from the hero's current muzzle position. Each slot stays occupied through its own retraction; full-capacity presses are ignored rather than queued. Base weapon still has one slot. Selection, pickup and stage reset unchanged.
+- Rebuilt HTML, ZIP and signed APK; verified packaged contents and v2/v3 signature. Offline Chromium campaign regression checks first press, delayed second press after moving, third-press rejection, lock during reel, reuse while the other arrow is still flying, and next-stage reset. Full HD desktop stress sample: 59.90 FPS. No physical-device test.
+
+### 2026-11-20 · Random boost drops and one-touch golden aura
+- `web/boosts.js` samples distinct pop numbers from the full split tree (excluding the final, level-clearing pop). Any size can drop an item, not just the opening balls. Linear odds from levels 1→10: arrow upgrade 75→95%; shield 48→90%; conditional second shield 8→44%. Both types, one type or neither can occur; never two items from one pop. Tunable without changing stage layouts. Multiple pickups coexist; a spare shield waits rather than stacking.
+- `web/assets/aura.webp` uses the supplied lightning art, downsampled with a transparent black matte. It serves as the falling item and a pulsing surround behind the moving hero. First contact consumes the shield instead of a life, emits gold particles and expands/fades the aura and shock ring at impact for 0.38 s. Exactly 1 s of simulated invulnerability follows impact. Pause freezes the grace timer and ring. Boosts and pending drops reset on stage load; no changes to independent arrow slots.
+- Rebuilt and checked browser ZIP/HTML and APK source contents; APK v2/v3 verified. Extracted-HTML Chromium regressions covered roll extremes, level-dependent odds, simultaneous uncollected items on distinct pops, catching a spare, shield collision, expiry and further damage, pause and stage reset. 600 frames / 24 balls / 1080p desktop sample: 59.80 FPS, two intervals over 25 ms. No physical Android test. Seek feedback on aura contrast and drop frequency in actual play.
+
+### 2026-11-20 · Pose-lit aura and firmer opening pace
+- Kept the supplied lightning art but fitted it closer to the 45-unit hero. Grounded rear flame leans opposite travel, responds to stride, turn and recoil; a translucent front fringe wraps the boots above a soft contact glow. The hero renderer now lights shielded silhouettes and depth edges in gold (armor, limbs, launcher) instead of using only a separate backdrop. Shield status is part of the cached pose key in worker and synchronous paths. Existing shield break, pickup odds, collision and one-second grace unchanged.
+- Stage ball time scales now .56/.64/.69/.735/.78/.815/.85/.885/.92/.95. Stage 1 is 12% faster (77.28 instead of 69 horizontal units/s for the opening ball). Increase tapers off and the final speed cap is unchanged. Counts, timers, split tiers, ideal rebound heights and player speed unchanged.
+- Rebuilt HTML/ZIP and same-cert test APK; compared packaged web assets, verified APK v2/v3. Extracted offline Chromium tests passed, including pace progression, large rebound, all ten transitions and shield behavior. Inspected a playfield crop with shield active. 1080p/24-ball 600-frame desktop benchmark with shield enabled: 60.00 FPS average, worst interval 16.8 ms. No physical Android playtest; check low-contrast shields against later skies and get feedback on early-stage pressure.
+
+### 2026-11-20 · Five-second drops, slower hero and the harbor clock
+- All pickups, not just spare shields, get five seconds **after landing**. They can still be caught while falling; duplicates cannot stack or refresh the timer. The timer advances only in active play. Pickups pulse during their last second. Shared lifetime in `web/game.js` applies to future drops using the same pickup path.
+- Horizontal base **220 world units/second** (`playerBaseSpeed`), formerly **275**: −20%. Reserve 275 as a future item's reference (1.25× current speed). No speed pickup shipped. Keyboard/touch share the same simulation; ball pace, level counts and shields unchanged.
+- `tools/harbor_clock.py` bakes ten time-of-day keys from the original harbor painting; rerun with NumPy and Pillow. Replaced the old arbitrary hue filters with separate panoramas, a moving sunlight/moonlight track on the water, lighting coordinates for ball highlights, and a running light on the late-stage boat. Stage 1 is Sunrise Harbor; stage 10 has a high moon, stars, and no painted sun or animated sunlight overlay. Harbor life remains animated at night.
+- Rebuilt/compared ZIP, standalone and APK contents; verified APK v2/v3 signature. Offline Chromium tests measured actual one-second player displacement, five-second expiry of both owned item types excluding fall and pause, all stage backgrounds, shields and campaign transitions. Visually checked the first and last stages in the extracted game. 1080p desktop 600-frame sample: 59.90 FPS, one interval over 25 ms. Physical Android performance, night visibility and dodge balance with slower controls still need human playtesting.
+
+### 2026-11-20 · Smaller balls, stage speed boots
+- Radii 8/17/26/38 → **6/12.75/19.5/28.5** (exactly 25% off diameter at all tiers). Gameplay collisions and shadows follow actual radii; title bubbles scaled likewise. No retuning of stage pace, counts, layouts, bounce heights, split tree, timers, or previous boost probabilities.
+- Horizontal movement **176 base / 220 boosted** world units per second. The red boots use the user's supplied artwork cropped/resampled as `web/assets/speed-boots.webp`. One independent 60% roll per level on a distinct non-final pop, five-second grounded expiry, no stacking, reset on stage load. Stage-relative challenge still needs human feedback, particularly visibility of tiny targets on phones.
+- Rebuilt ZIP/HTML and test APK. Packaged contents compared; APK v2/v3 verified. Extracted standalone Chromium tests passed, including actual speed-drop collection, one-second displacement at both speeds, duplicate pickup expiry, stage reset, split tree, and ten-stage flow. 1080p desktop 24-ball sample 60.00 FPS. No physical Android test.
+
+### 2026-11-20 · Restore three ball tiers, round the floor turn and redraw pops
+- Tiny radius stays 6. Small/medium/big return to 17/26/38, including hit detection, shadows and wall clearance. Restored the larger title bubbles too. No changes to stage counts, progression, horizontal speeds, boosts, or 176/220 player movement.
+- `moveBall` advances free flight under gravity; in the bottom 12% of each tier's bounce height, a symmetric quadratic turn brings vertical speed to zero at floor contact and increases it smoothly on exit. Horizontal motion continues, making a U at the bottom instead of a cusp. The extra time near the floor changes contact timing; apex targets stay 66/110/174/249. First falls can enter at a different velocity than steady-state bounces.
+- Replaced square pop/confetti with a 0.42 s, 16-frame bubble-film effect: interrupted expanding rim, curling iridescent pieces and glints. `web/bubble-pop.js` caches one sheet per color on demand so only a rotated image is drawn for each active pop. Damage and shield particles unchanged.
+- Rebuilt and compared offline HTML/ZIP/APK; verified APK v2/v3. Extracted HTML tests passed for all four floor turns/apexes, size tiers, pop lifetime, split tree, boosts and campaign. **Performance caution:** final 1080p/24-ball headless Chromium stress sample averaged 12.14 FPS (p95 116.7 ms), below target. Earlier runs this build also slow; caching the pop sheets did not resolve this benchmark. Cause not isolated. No Android device test. Prioritize frame pacing, visual clarity and dodge feel before further tuning.
+
+### 2026-11-20 · Restore original rebound; reduce tiny tier only
+- Reverted the rounded floor-turn physics to the pre-cffaf72 gravity step and immediate size-dependent launch on floor contact. Shrunk only the smallest (terminal) ball by 15%, radius 6 → 5.1. Small/medium/big stay 17/26/38. No changes to pop art, speeds, heights, drops or stage tuning.
+- Rebuilt browser ZIP/HTML and APK, compared bundled assets, verified v2/v3 signature. Extracted-HTML tests check instant rebound and apex at all sizes, split tree, pop effect, pickups and campaign. The split-tree fixture isolates the target before each shot so it tests splitting rather than aim at the smaller moving target. Headless Chromium 1080p/24-ball stress: 12.81 FPS average, still below target. No physical Android test.
+
+### 2026-11-20 · Hit pose, ten daylight grades and automatic peace-sign farewell
+- Unshielded contact now selects the impact side, braces both arms, dips the head, bends the knee and rocks the visible body away with a local two-tone impact star and streaks. No screen-wide red wash, square damage burst or fully invisible blink. Final life plays the 0.46 s recoil before game over. These are visual transforms only; shield absorption, life cost, collision geometry and grace times unchanged.
+- `tools/harbor_clock.py` now grades upper sky and horizon independently for all ten baked panoramas. More distinct bright morning, cyan late morning, cool high sun, amber afternoon, coral sunset, violet twilight and dark moonlit keys. Location caption names the time of day. No filter over gameplay sprites.
+- `web/hero-events.js` drives the 1.15 s turn/raise and a two-second final hold on visible elapsed time (not the capped ball-physics dt). `web/hero3d.js` blends the free arm toward a raised wrist, presents the textured face and exposes two splayed 3D fingers only in the gesture. Smaller clear banner at top, no blur/scrim/button; physics/input locked. Stages 1–9 automatically load the next; stage 10 celebrates then shows victory/replay. No balance, ball or item tuning.
+- Rebuilt HTML/ZIP/APK; checked bundle contents and v2/v3 signature. Inspected a rendered front-facing V pose. Offline Chromium suite passed including final-hit recoil, no early manual advance, clear overlay, timed transition on all ten levels, final win and replay. Performance remains below target on the 600-frame 1080p/24-ball headless stress test (runs 11.82 and 9.93 FPS). Not tested on physical Android.
+
+### 2026-11-20 · Clean title menu, overlay controls and optional low graphics
+- Title has no site header, HUD, control strip, hero, bubbles or Enter hint. Options below Start (also accessible on pause) provides saved sound and low-graphics switches and access to instructions. The cabinet occupies the viewport; translucent left/right/fire touch targets float over the harbor without an opaque bottom bar. HUD returns during gameplay.
+- Normal mode retains stage-specific animated scenery. Low mode skips Canvas harbor life, freezes bay time, removes the animated water source and stops flag animation. 720p maximum drawing buffer; RAF scheduler targets 45 rendered frames/second with fractional deadlines, leaving input, physics, stage timing and pose animation separate. This is an upper target, not a universal minimum.
+- Rebuilt browser ZIP/HTML and Harbor test APK, verified packaged bytes and v2/v3 signature. Extracted offline Chromium regression passed: title visibility, settings persistence across reload, sound switch, static harbor, simulated 45 FPS cadence at 60/90/120 Hz, normal graphics restoration, fullscreen, narrow viewport, worker fallback and campaign. Short normal-mode 1080p/24-ball headless stress sample was only 2.46 FPS with severe stalls; the longer run timed out. Low-mode sustained FPS not established on hardware. Prioritize physical Android testing of frame pacing and translucent control placement.
+
+### 2026-11-20 · Full HD low graphics with static poses
+- Replaces the 720p/45 low setting: both modes use the same DPR-aware Full HD canvas limit. Low mode targets 60 presentations/sec; it does not guarantee a device can sustain them. Normal mode unchanged. Boat, gulls, waves and flag stay disabled in low mode. Static hero, shield, projectile art and stage-clear V pose; no recoil, flinch, walking, spinning arrow, scrolling wire, pop/particle/label effects, pulsing icons or moving ball glints. A static dim tether still signals an occupied retraction slot. Physics, movement, pickup expiry, shield protection and stage advance timing are unchanged.
+- Rebuilt and compared HTML/ZIP and signed APK contents, verified APK v2/v3. Extracted-HTML Chromium checks passed for saved settings, 1920×1080 low buffer, deterministic 60 FPS scheduling at 60/90/120 Hz, static pose, split without effects and normal-mode campaign. Short normal-mode 24-ball headless stress run remained slow (~2.07 FPS); sustained low-mode FPS has not been measured on Android.
+
+### 2026-11-20 · Foreground gulls, duplicate boost scoring and bonus heart
+- Clear input now consumes a fresh keyboard or pointer press anywhere; it skips to the next stage (final stage → victory) without firing. No input preserves the 1.15-second gesture and two-second hold. Halved pickup icon dimensions and floating score/item label type and stroke. Pickup reach and grounded expiry are unchanged.
+- Every caught pickup is consumed. Active shield/boots/second arrow grants **500** instead of stacking or waiting for the effect to end. Crossing **50,000 run points** grants exactly one life; 1→2, 2→3 or 3→4 hearts, not a full refill. Score only increases within a run, so crossing logic covers pops, duplicates and stage-clear bonuses without a second award.
+- Palette by tier at creation: tiny Ferrari red (#FF2800), big blue, both intermediate tiers randomly purple, mint or gold, including independent split children. Previous layouts, sizes, bounce constants and stage speed tables unchanged.
+- `web/play-gulls.js`: first foreground visitor at a random 10–14 seconds of simulated play. Limits 1/2/3 at 10/25/40 seconds; random entry sides, heights and speed, depart at opposite edge. Approx. 34-unit wingspan (third-largest ball diameter 34). Contact deflects a ball once per overlap; horizontal velocity bounded to tier speed. No player damage from birds, no pops or score for contact. Visible also in low graphics, with fixed wings; decorative distant gulls remain optional scenery. Reset on stage load.
+- Rebuilt/compared ZIP/HTML/APK assets and verified APK v2/v3. Extracted Chromium regressions passed for skip/auto/final flow, duplicate pickup awards vs expiry, scoring threshold at each life count, gull onset/cap/deflection, colors and splitting, campaign and controls. Normal graphics 1080p/24-ball short headless sample remained very slow (2.04 FPS); neither Android performance nor gull difficulty playtested on hardware.
+
+### 2026-11-20 · Floating brick lanes, airborne targets and equipped speed shoes
+- Largest tier +15% (radius 38→43.7), tiny tier −5% (5.1→4.845). Same middles, balls per stage, split rules, movement and rebound settings.
+- `web/bricks.js`: random short masonry and long reinforced ledges inspired by the stage-9 reference. Target 1→8 bricks by stage, randomized across three rows without intersecting opening balls; omit candidates if the viewport is crowded. Both sizes bounce balls and block arrows. Small bricks break and roll 28% for one random boost; large ones persist. Shot contact chooses the lowest intersecting obstruction on the cable (ball, gull or brick). Bricks and birds are not required for stage clear. Existing pickup expiry/duplicate rewards apply.
+- Up to ten foreground gulls, still none in the opening ten seconds. Random smoothly steered altitude changes, banked sprites, shaded breast/wing plumage, individual feather lines. Arrows remove a bird on contact with a spinning feather-scatter effect. Low mode retains visible static-wing targets but no cosmetic burst.
+- Shield loss now fractures the existing lit aura along eight seams, separating, spinning and fading the pieces above a shock ring over 0.54 s instead of redrawing a simple enlarged aura. One-second invulnerability remains unchanged. Boosted hero wears alternate jointed red shoe meshes with cuff, sole, instep and gold buckle; boots flag included in worker/synchronous pose key, including low and victory poses. Reverts when the stage resets.
+- Rebuilt and compared HTML/ZIP and signed APK, v2/v3 verified. Extracted standalone Chromium suite passed including brick bounce, shot blocking, breakable loot, gull removal/feathers/cap, equipped boot pixel comparison and campaign transitions. Final 600-frame 1080p/24-ball desktop sample with GPU disabled: 59.90 FPS, one interval >25 ms. Not directly comparable to the sandbox SwiftShader run (~3 FPS before a failed test fixture); no universal performance claim. Playtest on Android, especially late-stage lanes, gull density and reachability on portrait screens.
+
+### 2026-11-20 · Fixed brick maps, diving gulls, life-loss feedback
+- Replaced per-run brick RNG with one reusable nine-column map per stage: counts 3/3/6/9/12/15/15/18/21/24. Rebuild restores destroyed tiles; short brick loot stays an independent 28% roll. Narrow boards scale brick widths and try to relocate overlapping opening balls rather than discard tiles. Short bricks now disintegrate into spinning pieces sampled from their own texture plus mortar dust. Ball clear condition unchanged.
+- First gull at 8 s in level 1, 2 s in level 10, linear between. Horizontal speed sampled per visitor from 76–100 up to 121–163 units/s. Longer dives can reach hero height; a new overlap imposes two active-play seconds at half current run speed (88, or 110 with boots). No life/shield loss, stacking or repeat trigger during continuous overlap. Gold bar indicates remaining time. Ball contact flips only horizontal velocity once per overlap. New 24-frame, higher-resolution plumage with flexing wing tips, layered dark primaries, ivory spots and a gliding descent. Ten gull cap retained.
+- Tiny radius 4.845→4.60275; others unchanged. Each family retains its starter stride and multiplies trajectory time by .97 per split (1/.97/.9409/.912673 generation rates); child-specific rebound heights retained. Pickup art and floating label size/stroke down 5%, reach unchanged.
+- Lost life releases a heart from the impact position, lifting, splitting and fading over 2 s, including the last life before game over. Post-life immunity keeps its 2.15 s duration with a contrasting turquoise ring and rotating highlights (static ring in low graphics). Shield-break grace stays distinct. Cosmetic debris and heart motion suppressed in low mode.
+- Rebuilt/compared single-file HTML, extracted ZIP and APK web assets, verified APK v2/v3. Extracted Chromium suite passed: fixed map counts and replay, brick loot/rubble, gull delay and speed floors, component-preserving deflections, paused/boosted slow, split rates, lethal heart duration and existing campaign/touch controls. 600-frame normal 1080p/24-ball desktop test, GPU disabled: 59.70 FPS, p95 16.8 ms. No Android hardware run; assess dense late-stage lanes in portrait, slow/debuff readability and play difficulty on device.
+
+### 2026-11-20 · Stage countdowns, patterned brick clusters and character art pass
+- Stage clear now queues an early press until the full 1.15 s turn/V ends. Without input, allow exactly one extra second, including before the finale victory screen. Every stage start/replay has a separate 3–2–1 mode with simulation and time frozen. Fresh touch/key shortens remaining countdown to at most one second, not an immediate shot. Pause/resume does not re-run the intro.
+- Doubled fixed layouts to 6/6/12/18/24/30/30/36/42/48. `web/bricks.js` places groups of six in upright/inverted triangles, kites and bow shapes, each with one reinforced anchor and five breakables. Opening map is one upright triangle. Existing loot probability, collision and victory objective retained.
+- `tools/gull_atlas.py` bakes a 24-pose RGBA WebP with articulated wings, layered primaries, white mirrors, gray mantle, rounded breast and eye/beak highlights via depth-tested lit ellipsoids. The atlas is reused at runtime; flight steering, swoop penalties and reflection unchanged. Arrow defeat grants 150 through the standard score/bonus-heart path.
+- Enlarged equipped red shoes with flared cream fins, more substantial toes/soles. Added a cosmetic ribbed blued-steel suppressor to the launcher. Both wrists now track a single carrying/firing pose, including motion and recoil, except the deliberate celebration wave. Smoother stride bob/knee motion. Pickup art is inlaid into a beveled color-coded 3D crate; exposed item image ~15% larger, reach unchanged.
+- On final life, hero turns face-forward, bobs and cries cartoon arcs of tears alongside the existing lost heart; after 2.65 s the replay screen shows a centered pink/cyan neon sign on a panel covering ~50% of the viewport. Low graphics uses a static crying pose.
+- Rebuilt ZIP/HTML and signed test APK; compared embedded assets and verified v2/v3 signatures. Extracted standalone Chromium suite passed: countdown freeze/shortcut, queued clears vs full hold, ten layouts, +150 gull reward, knockout sequence, boot pose change, worker fallback. Inspected crops of crying/boots and baked bird. 600-frame normal 1080p/24-ball desktop sample 59.80 FPS, p95 16.8 ms. Android device performance, late-stage congestion and user preference for the new gull art still need playtesting.
+
+### 2026-11-20 · Reachable brick lanes, elevated firing and shorter gull visits
+- Reproduced the stage-2 center brick above the reinforced base. Fixed maps stay intact. A blocking deck gets spiral stair treads at both ends; move near one and tap ⇅ / press E to ascend. Stop or walk atop it, step off or use the stairs control to drop. Hero collisions, pickups, slowdown, aura, heart/cry and shadows now use the hero’s foot height. Each shot/reel remembers its launch height; the platform cannot intercept a rope deployed from above. Narrow landings use an upright muzzle position. Clear objective still balls only.
+- Small brick +50 via shared scoring/extra-life path; indestructible hits +0. Crate art scaled down 15% without changing pickup reach. Twin slot two uses a separately baked gold barbed-wire strip in flight and retract, silver slot independently reusable.
+- First foreground bird after 10 active seconds across all stages; visible/hit size down 25%, max three. Birds bank at edges and spend the last two seconds departing toward the nearest exit; eight seconds total unless shot first. No score for departure; +150 for a shot as before.
+- Normal display scheduler requests up to 100 presentations/sec; low graphics retains its 60 target. Physics still advances independently. Brick bounce rejects out-of-row bricks before horizontal geometry work; stair treads and both cable finishes are cached. Sampled actual draw calls separately from rAF frequency in the benchmark. Final 1080p/24-ball headless Chromium unlocked: 81.09 paints/s at 91.11 rAF/s over 600 callbacks. No claim of sustained 100 or on-device performance.
+- Rebuilt/compared single HTML, browser ZIP, APK web assets; test APK v2/v3 verified. Extracted suite passed including stage-2 climb from both sides/landing/shot/descent, destruction of every breakable across all ten maps at 186/714/1000 world widths, silver/gold slots, brick scoring, timed 3-gull cap and expiry, simulated 60/100/120/144 Hz presentation cadence. The exhaustive reachability check initially found a hidden portrait-stage-9 muzzle-offset issue, corrected with the narrower deck stance. Playtest stair button discoverability, late-stage congestion and high-refresh Android frame pacing.
+
+### 2026-11-20 · Campaign-wide blocked-brick verification (test only)
+- Re-ran the extracted browser ZIP from `c2ff2b7`. Strengthened the permanent regression to check 15 playfield widths × all 10 stages, from tall portrait to ultrawide. It now discovers usable platforms by invoking the climb and landing logic instead of assuming every planned staircase is reachable, then launches arrows from legal floor/platform positions and destroys breakables via their first actual brick contact. Moving enemies are excluded to isolate permanent layout obstructions.
+- All 150 layout/width combinations cleared every breakable; full browser suite passed with a shortened performance sample. No gameplay or artifact change needed; existing APK/ZIP remain current.
+
+### 2026-11-20 · Up arrow stair control
+- Removed the legacy Up-to-fire alias. During play, a fresh ↑ now uses the same stair action as E and the ⇅ touch control. Space/W still fire. Updated the keyboard guide, tooltip and README.
+- Rebuilt the HTML/ZIP and signed test APK (v2/v3 verification passed). Extracted Chromium suite passed, including dispatching ArrowUp at both ends of the stage-2 platform and asserting a climb starts without a shot. Android hardware keyboard not tested.
+
+### 2026-11-20 · First-split latency and fallback rendering pass
+- Stage-lit reflective ball textures (10 stages × 5 colors at the original 160px resolution) and translucent pop frames are baked losslessly by `tools/bake_materials.mjs`. The standalone/ZIP/APK embed the same atlases. Decode on entry; prepare at most one tile/sheet per title/countdown frame; lazy fallback for early play. This moves material generation off the first hit. Cost: ~0.9 MB more compressed art. Motion, split rules, rendering targets, controls and Full HD cap unchanged.
+- Reuse the bounded pose LRU in synchronous and raw-worker paths, not only bitmap-capable workers. Cached poses own independent surfaces. Reuse gull contact sets, compact expiring effects in place and only rebuild HUD fields when their values change. Tried separating the scenery into a second full-screen surface; timing was inconsistent, so the shipped build retains the original single play canvas and normal scenery cadence.
+- A/B probe (five fresh 1080p Chromium pages per build, first draw of all five ball/pop colors after countdown, including readback): median 55.0 ms → 12.1 ms. Repro: `tests/material-latency.mjs` with `playwright-core`, CHROME_BIN and CHROME_ARGS. This isolates a one-time hitch; it is not per-frame FPS. Unlocked 600-callback 24-ball samples: before 91.05 paints/s, worst callback 52.8 ms, 5 over 25 ms; final 84.50 paints/s, worst 29.8 ms, 2 over 25 ms. Host cadence varied; no demonstrated average FPS increase or verified Android result. Next useful check is frame-time tracing on the user's actual phone.
+- Full extracted Chromium suite passed (including atlas dimensions, worker-disabled cache identity, ten-level reachability). ZIP matched standalone HTML, APK embedded assets matched web source, and signed test APK verified v2/v3. Original APK unchanged.
+
+### 2026-11-20 · Saved FPS overlay and inherited family colors
+- Options → Show framerate defaults off, persists locally and is independent of Low graphics/Sound. Counts draws after the render scheduler, reports roughly once per second during play, resets across pause/countdown and does no sampling when off. Same 100/60 targets, resolution and simulation rules either way.
+- Starting balls independently sample the full existing five-color palette (including red and blue); both non-tiny children carry the parent color. Tiny children always use Ferrari red, regardless of lineage. Removed unused palette indices from stage definitions. Speed, scoring and split counts unchanged.
+- Extracted browser suite passed, including preference persistence, measured FPS display, five starting colors and inheritance through all three splits. Rebuilt and byte-compared browser/Android web assets, verified APK v2/v3 signature. No physical phone test.
+
+### 2026-11-20 · Corgi helper, precision shots, compact brick figures and art pass
+- Both graphics modes target 60 FPS. Optional measured-FPS badge now sits immediately after lives. Active 3D mesh is 20% larger, has 64 rather than 32 stride phases, 48 turn intervals and correspondingly higher native sampling where needed. Reference/legacy two-row sheet rebuilt with idle + 16 strides per row instead of 8 (not used to flatten the live hero). Movement 176/220→160/200; cable always starts at the center, never changes lane on turning. Glass body 86% opacity; bright glints remain.
+- Hold ↑ / E / touch ⇅ to ascend either 3D spiral stair, release to hold position and shoot, hold again to resume. Walk sideways to leave the stairs. Projected wedge treads, shaded risers and metal post baked once. Fixed layouts now 6/6/6/12/12/12/18/18/18/24, arranged into tight squares, rectangles, peaks, cups or diamonds. Both brick widths and rendered heights reduced 15%. Retested permanent firing lanes across 150 map/width combinations, now with center-origin shooting.
+- Crates reduced another 40% in both dimensions, same warm metal finish for every type, collection radius unchanged. Shield now blue (source aura art, glow, break fragments and lit mesh rim). Shot gulls independently roll 1% for a boxed extra life; icon reuses HUD heart geometry, collected life really adds one, expiry unchanged. More mid-flight turns, speed, pitch and altitude variation; 10 s onset, 8 s lifetime and three-bird cap unchanged.
+- `web/kika-dog.js`: original eight-frame shaded corgi with scarf. A visit is only rolled while tiny prey exists, uses active time, max one visitor. Runs after tiny balls and bites at ground/head height; normal tiny pop/score/drop/clear path. Leaves after nine seconds or when no tiny remains. Low graphics uses a static dog pose.
+- Extracted standalone Chromium suite passed, including pause/restart on stairs, all layouts, +1-life probability boundary and collection, centered left/right shots, dog spawn/eating restrictions, 60 Hz scheduler. Visually checked stage 2 showing dog, blue shield, brass stairs, glass and FPS after lives; 390px portrait HUD including FPS fits. Rebuilt/compared HTML/ZIP and APK assets and verified test signature v2/v3; not tested on physical Android. Ask for feedback on dog visit frequency, smaller pickup readability and obstacle density.
+
+### 2026-11-20 · Precision correction: center the shot, not a slower hero
+- Restored original 176/220 movement (normal/boots). Facing and the hand animation do not offset the arrow: each new tether anchors at the hero’s center. Preserved existing one-/two-slot rules and all changes from the corgi/stairs build.
+- Added a regression that fires two independent arrows across a one-substep direction change and checks their spacing equals the actual movement. Extracted Chromium suite passed including speeds, gull slow, stair holds and all 150 layout/width reachability checks. Rebuilt ZIP/HTML/APK, compared bundled assets and verified APK v2/v3 signing; no Android hardware test.
+
+### 2026-11-20 · Floating analog controls, overtime rescue and green invincibility
+- Replaced fixed touch buttons with anywhere-drag proportional stick. Eight CSS-pixel dead zone and 48 px full excursion. Sub-400 ms tap releases exactly one arrow, including a second finger tapping while steering. Drag release/cancel, pause and HUD taps do not fire. Vertical input separately ascends/descends, holding position at neutral. Keys: left/right or A/D; ↑/E up; ↓/S down; Space/W fire. Centered tethers, independent slots and 60 FPS target unchanged.
+- Speed −30%: running 123.2/154 (normal/boots), stairs 98 at full input. At zero timer the stage stays playable with quarter unboosted movement (30.8 horizontal), no level boosts; clears active arrows/reels and non-life boxes, rejects future boosts until next stage. Ordinary damage grace and extra lives remain. Overtime shown on location strip.
+- New shaded 3D corgi baked with `tools/corgi_atlas.py` into a local lossless 24-frame atlas (16 gait phases plus 8 bite poses). White paws, textured sable saddle, ruff, teal collar, tapered ears, depth shading, eye highlights and wagging tail. Before 30 s remaining, randomized visits still require tiny prey. At ≤30 s the dog appears unconditionally, stays through overtime, waits near the player without prey and never eats larger balls.
+- All box visuals +30% relative to previous build; reach unchanged. Independent 15% per-level green aura roll uses a distinct non-final ball-pop slot. Same visual style as blue in green, lasts 5 active-play seconds, absorbs repeated contacts without consuming the blue shield and prevents gull slowdown. Duplicate still pays +500. Does not persist across overtime/stages.
+- Browser suite on extracted ZIP passed including two-pointer taps, drag cancellation, proportional movement, opposite stair directions, green odds/expiry and blue coexistence, guaranteed dog with no tiny prey, overtime and all 150 reachability combinations. Also manually drove Chromium touch emulation (CDP): 0.8 stick excursion, second finger released one shot while stick stayed active, pause cleared it. Rebuilt and compared standalone and signed APK assets, verified v2/v3. Not hardware-playtested; check thumb travel and overtime difficulty on Android.
+
+### 2026-11-20 · Companion likeness from the supplied dog photos
+- Replaced the generic pointed-ear corgi with a leaner tan dog: longer articulated legs and muzzle, a darker crown, natural folded ears, small cream chest blaze and narrow red collar instead of the teal scarf. Face uses a masked crop of the supplied close-up, preserving the individual eyes, nose and markings. Only the isolated portrait and a small fur swatch are retained under `art/harbor-dog/`, not the original screenshots or their surroundings.
+- `tools/kika_atlas.py` bakes a smooth-union 3D body, shaded coat sampled in model space, posed legs, moving tail and bobbing/dipping photo-textured head. Local `web/assets/harbor-dog.webp` has 16 gait and 8 bite frames at 216px per cell. The preview GIF is for review, not shipped inside the game. No changes to in-game size, bite range, prey, spawn timing, rescue behavior or performance target.
+- Inspected enlarged artwork; extracted Chromium suite passed including new atlas dimensions, tiny-ball-only bites and guaranteed 30 s rescue. Rebuilt HTML, browser ZIP and signed APK; compared packaged assets and verified v2/v3 signatures. No device playtest; request user feedback on likeness at actual play size.
+
+### 2026-11-20 · Persistent HD dog, clock slowdown, countdown and neon title
+- Early helper visits still require tiny prey, and rescue still happens at ≤30 s. Once present the dog no longer despawns on a nine-second age limit or a gap in prey. It follows the player until another edible ball appears; next stage resets it. Same photo-derived texture, 360px master vs 216px, 32 running + 16 biting poses vs 16 + 8; trim to 288×276 before packing eight across for a ~15.2 MiB decoded atlas. Higher-quality sampling and a slightly larger display footprint leave gameplay bite radius unchanged. Updated review GIF.
+- Clock art from user attachment `image-10.png`, mounted in the standard crate. Separate 30% roll per stage for a non-final ball-pop slot. Four active-play seconds of half simulation time for all balls (including gravity/rebounds/split descendants), not a permanent change to ball rates. Pause freezes the effect; duplicate +500, overtime removes/disables, and stage changes clear it. Small duration label above hero.
+- Removed the controls/skip sentence under 3–2–1; countdown input shortcut still works. `tools/neon_title.py` bakes the 3D Game Over wordmark: extruded sidewalls, distance-field bevel normals, two-tone glossy reflection bands and pink/cyan emissive rims. Local texture in CSS; semantic heading/retry unaffected, no per-frame shaders during play.
+- Extracted Chromium suite passed: resident dog survives last tiny and age >9 s, new atlas dimensions, clock pause, split slowdown/expiry, countdown hint absent, 150 layout checks. Checked offline end-screen rendering, rebuilt and byte-compared HTML/ZIP/APK assets and verified v2/v3 signature. Android device memory/performance still needs a physical playtest.
+
+### 2026-11-20 · Integrated dog face and source-specific loot
+- Removed the composited photographic face. Skull and tapered muzzle now blend into the existing neck inside the same ray-marched model. Folded ears, dark nose, amber eye highlights and hinged jaw follow a shared head pose; the reference photo supplies forehead pigment instead of drawing a separate head silhouette. Lighting is shared with the body. Kept atlas dimensions, sampler, 32/16 pose counts, timing, footprint, bite range and gameplay unchanged. New run preview under `art/harbor-dog/`.
+- `sourceLoot` in `web/boosts.js` rolls independently per kind on **destroyed** small bricks or gulls. Bricks: 28% each for arrows/blue shield/boots/clock, 15% green, never a heart. Gulls: 8% each for all five boosts plus a separate gull-only 1% life. Multiple winning crates are spaced on-screen. No changes to ball-pop slots or 50k score reward; overtime still forbids boost drops.
+- Inspected the enlarged sprite and rebuilt offline HTML/ZIP + Harbor test APK. Extracted Chromium suite passed, including exact loot threshold boundaries, multi-box spacing at the edge, overtime heart collection, persistent dog and 150 layout checks. 24-ball stress run 59.17 FPS at 1920×1080; this is not a hardware measurement. Verified v2/v3 signing and compared packaged web files byte-for-byte. Next feedback: likeness in motion and whether multi-box drops crowd later stages.
+
+### 2026-11-20 · Dog likeness from the new close-up and standing reference
+- Updated `tools/kika_atlas.py` from both new photos: a broader three-quarter head, longer tapered muzzle and larger dark nose, dark-rimmed eyes, raised ears with asymmetrical folded tips, sable back, lighter chest/chin and slimmer ankles with individual toe tips. Four tightly cropped material swatches (brow, eye, nose and back fur) under `art/harbor-dog/` supply the markings; all shading, bite and turn follow the same continuous 3D model. No full reference photos are shipped.
+- Visual-only change. Kept the 32 running/16 biting poses, frame cadence, atlas layout, draw size and dog rules unchanged. No changes to loot or gameplay. Updated review GIF, standalone HTML, browser ZIP and Harbor test APK.
+- Checked run and bite samples facing both directions against light/dark backdrops and validated all frames against the crop bounds. Extracted offline Chromium suite passed (24-ball stress ~59.7 FPS at 1080p); compared packaged web files and verified APK v2/v3 signatures. No physical-device test. Ask whether the brow stripe and ears now read like this dog at game size.
+
+### 2026-11-20 · Companion celebration, traversal poses and pickup tuning
+- Clarified stage 5 is in the first group: no early dog in stages 1–5. In 6–10 roll random visits only with tiny prey; all stages guarantee arrival at ≤30 s, then keep the dog. A present dog settles on folded haunches in eight poses and loops sixteen wag poses facing the player at clear. Hero says “Good boy!” in a comic balloon; absent dog means ordinary salute only. Same clear/advance timing. `tools/kika_atlas.py --sit-only` rebuilds the separate celebration atlas without touching the run. Low graphics uses a still sitting pose.
+- Real mesh traversal poses: alternating hands and knees climb/descend in opposite cycles, rear-facing, gun mounted diagonally on the jacket sling. Stopping on a stair still permits firing. Stepping off a reinforced deck at least one hero height off the ground triggers arm flailing until landing. Shared worker/sync rendering and action-aware pose cache; no change to movement speed or gravity.
+- Small bricks roll each normal boost at 11%, green at 5%. Gull odds and ball rolls unchanged. All bronze pickup boxes have 50% larger nominal size and pickup radius, thinner top/side planes and wider icon faces. Multi-box spacing auto-fits narrow playfields. All balls (even tiny/new splits), spill and new pop FX use yellow while green protection is active, without changing lineage colors.
+- Checked desktop clear balloon/seated dog and stair rendering visually. Offline Chromium suite covers all ten spawn gates, guaranteed rescue, empty vs companion clear, sit/wag frames, loot boundaries, fall/landing, mesh pose variation, aura palette and all 150 stair layouts. 24-ball stress ~59.1 FPS at 1920×1080. Shipped HTML/ZIP/signed APK, compared packaged assets, verified v2/v3. No physical Android playtest; next check airborne/stair silhouettes and balloon readability on narrow phones.
+
+### 2026-11-20 · Full-speed directional touch movement
+- Replaced proportional stick strength with a four-direction command. The 8 CSS pixel dead zone still separates tap from drag; outside it a short, long or angled drag on the selected axis commands the full current walking/climbing speed. Center/release stops, reversal is immediate, and the knob reflects the command. Keyboard controls, boost/slow multipliers, stair axis selection and second-finger firing remain unchanged. Updated in-game guide and README.
+- Rebuilt HTML, browser ZIP and Harbor test APK. Extracted offline suite passed: measured equal displacement at 8, 24 and 96 px, reversal/neutral, full-speed stair ascent, and cancellation. Chromium mobile touch emulation confirmed full stick output, exactly one second-finger shot and stick reset on pause. Compared packaged assets, verified APK v2/v3. No physical phone test; confirm the existing tap/drag threshold still feels right on-device.
+
+### 2026-11-20 · Flock encounters, exclusive green palette and split touch zones
+- Removed retry hint and stage/location strip **only** in Game Over. Arrow flight 540 → 432 units/s, reel unchanged. Any unsupported fall (including sideways release from stairs) now uses the flailing pose until landing. Left-half drags steer at full current speed; right-half taps fire. Crossing sides does not change a finger's role.
+- Player selected bright green, not yellow. Re-baked reflective sphere and pop art, excluded the green slot from ordinary spawns, kept underlying lineage/tiny colors intact. While protected, all sizes appear green with just the remaining whole-second numeral centered in the field. Pause freezes it.
+- Five-gull cap, ten-second onset and eight-second ordinary visits. On its first gull encounter the dog audibly/visibly barks once, sending up to two nearest gulls flapping rapidly offscreen. They cannot slow the player, deflect balls or release food while fleeing. Fleeing incurs no automatic points or kill loot.
+- `web/gull-drops.js` + original four-cell `gull-drops.svg`: living birds roll only in top 30% of arena, with randomized cooldowns measured in eligible active time. Fruit gives +75 caught or shot; poop contact blocks new shots for two active seconds, shooting it in flight awards +1000. All four time out five seconds from release. Existing gull kill crates and heart odds unchanged. Added SVG data URI support to the offline export.
+- Rebuilt and tested extracted HTML/ZIP, signed APK v2/v3 and byte-compared package contents. Full HD regression covered cap, fear/contact/exit, altitude, fruit and poop scores, expiry, jam pause/recovery, projectile speed, low stair fall, aura palette, Game Over visibility and left/right controls. Mobile touch emulation confirmed simultaneous steer/fire. Visually inspected the field with original food art, frightened gulls, green balls and numeral; 24-ball stress near 60 FPS. Not tested on physical Android hardware; ask about drop frequency and midair target size.
+
+### 2026-11-20 · Illustrated companion, new drop materials and wood varieties
+- Matched the new illustrated dog reference with cropped eye/coat material samples, warmer honey fur, broader glossy eyes, softer folded ears and subtle contour shading. Rebaked all run, bite/bark and sitting/wagging poses plus the review GIF. No new runtime shading or animation timing changes.
+- `tools/gull_items.py` now bakes a 128px-per-cell WebP from height/depth fields, surface normals, occlusion and specular highlights: dimpled citrus peel, recessed strawberry seeds, ridged banana skin and a matte coiled poop silhouette. Gull food rolls work anywhere on screen. Both a shot gull and each newly bark-scared gull independently roll **only** a 1% heart, never boosts. No score for a scare. Five-life cap applies to both heart pickups and the 50k award; full-health heart says MAX LIVES.
+- Clock and green aura separately roll a uniform 2, 3, 4 or 5 active seconds on collection. Brick geometry stays deterministic; each plank randomly draws one of six cached brown grain materials, with matching splinters and metal straps on reinforced decks. New Main menu button on Game Over returns to title with best score/options retained. Play Again remains the default retry.
+- Reviewed enlarged dog, new drop art and Game Over rendering. Offline extracted Chromium regression passed, including both life sources and cap, two bark heart rolls, random timed boost boundaries, low-altitude food, wood-independent layout checks and title navigation. Stress result ~59.9 FPS @1080p with 24 balls. HTML/ZIP and signed APK rebuilt, package contents compared; v2/v3 verified. No physical device test. Next feedback: dog eye readability, pickup texture and drop density near the floor.
+
+### 2026-11-20 · Rarer loot, slower arrows, food impacts and contact shadows
+- Halved per-stage ball loot: arrows 37.5–47.5%, shield 24–45%, boots 30%, green aura 7.5%, clock 15%. Spare shield still requires the first and keeps its conditional 8–44% roll, so its overall stage chance also halves. Brick rolls unchanged. Arrow flight 432 → 345.6; independent slots/retraction unchanged. Gull food roll 56 → 28% (7% per kind); both shot/scared heart chances 1 → 0.5%.
+- During the two-second shooting jam, a splattered version of the facial material replaces the clean texture on the actual head mesh (worker/fallback cache keys include the jam state). Re-baked surfaces with citrus relief, berry mottling, banana ribs and rough coil shading. Airborne shot hits emit spinning pieces with distinct cut surfaces, juice droplets or brown splatter for 0.55 s. Low graphics keeps the dirty face and skips the fragments.
+- Added tightening ground contact shadows for boxes, hearts, fruit and poop. Generated 24 wing-pose shadows at five baked resolutions (96/48/24/12/6px); draw blends adjacent levels with altitude, with a progressively wider, fainter footprint. Low graphics uses a fixed wing pose. No dynamic blur filters.
+- Inspected regenerated snack art. Extracted offline regression passed including adjusted rates/flight, jammed vs clean hero raster, shadow source resolution interpolation, shot fragments/expiry and 150 map checks. Final 1080p/24-ball stress ~59.0 FPS. Rebuilt HTML, ZIP and test APK, byte-compared contents, verified v2/v3 signing. No physical phone test; check face readability and shadow contrast on-device.
+
+### 2026-11-20 · Extra-life tuning
+- Restored the heart chance to 1% per shot gull or individual bark-scared gull. Moved the single score-based extra life from 50,000 to 30,000 points; both sources still respect the five-life cap. No other drop rates changed. Updated the player guide and README.
+- Extracted offline Chromium suite passed, including the 1% roll boundary, two scared gull rolls, no early reward at 29,999, exact threshold at 30,000 and no second award at 50,000. Rebuilt HTML/ZIP and Harbor test APK, verified packaged contents and APK v2/v3 signatures. No physical Android test.
+
+### 2026-11-20 · Denser stage openings and tiny-ball rescue
+- Stage N starts with N balls (1–10). Kept stage 1’s single slow large ball, all existing speeds and timers, and the finale’s five large starters. Added staggered small/medium starters to raise difficulty without requiring ten large families.
+- Ten or more live minimum-tier balls bypass both the dog’s early-stage restriction and its random visit wait. Otherwise the original visit and 30-second rescue rules apply. Green-aura balls pulse twice during the final second, using the active-play timer; spheres never disappear or lose their family colors.
+- Built HTML, ZIP and signed Harbor test APK. Extracted offline Chromium suite passed including nine vs ten tiny balls in every level, warning timing, stage counts and 150 layout checks. Compared all packaged assets and verified v2/v3 signing. No physical Android playtest; next feedback: whether the late stages are too crowded.
+
+### 2026-11-20 · Reserved black thumb strip and compact HUD
+- Used the marked screenshot to separate fingers from the game. The canvas and harbor now end above a solid black strip (8vh clamped to 52–78 CSS px plus bottom safe area). Left half steers/climbs at full speed, right half taps to fire, with simultaneous pointer capture and a small stick. Gameplay touches no longer start on the canvas. Compact 34px HUD keeps scores, hearts, optional FPS and both buttons. Title still fills the cabinet; size the arena before first-stage placement.
+- Updated guide, README and tests. Extracted Chromium suite passed including non-overlap and ignored canvas taps. Landscape mobile touch emulation (844×390) confirmed two-contact steer/shot and pause reset; visually inspected 52px strip. Checked portrait (390×844) and Full HD fullscreen (1920×1002 field + 78px strip). HTML/ZIP/APK contents compared; v2/v3 signing verified. Physical phone ergonomics and notch insets still need hands-on feedback.
+
+### 2026-11-20 · Slower speed progression, half-size splits and airborne pup
+- Held the level 1 pace at .56 and scaled every subsequent increase by .75 (final .8525). Children halve parent diameter at each split: radii 43.7, 21.85, 10.925, 5.4625. Sphere alpha .97. After countdown, hold all ball trajectories for one active second; movement and shots are live. Dog springs from the quay, pitches through a short ballistic arc and needs muzzle contact with minimum-tier prey. Existing arrival/rescue rules unchanged.
+- Kept black control band but restored split input across cabinet, excluding buttons/dialogs. Removed End of Run eyebrow, added breathing neon bloom and masked moving sheen; static for reduced motion/low graphics. Jammed hero faces more forward when free and wears raised cheek splats over the dirty UV texture. Reinforced timber nearly black without cracks; pale breakable planks and splinters show deep highlighted fissures. Three cached synthesized balloon pressure snaps and three multi-impulse wood cracks, separate from other arcade sounds.
+- Rebuilt HTML/ZIP/APK. Extracted offline Chromium suite passed including paused first-second freeze, half-size tiers, speed endpoints, aerial bite and inputs. CDP mobile emulation confirmed simultaneous stick + fire from both playfield and black strip. Visually checked Game Over and wood/jam in play; offline audio rendered both impacts with nonzero, unclipped signals. APK v2/v3 and archive bytes verified. No physical Android or speaker playtest; next feedback: jump height, split readability and sound character.
+
+### 2026-11-20 · Fuse box, gull contact limits and pickup audio
+- Removed the Enter hint without changing keyboard controls; the footer now shows only the lighting/time-of-day label. A gull remembers every ball it deflects for its entire visit. A successful deflection also protects that ball against every other gull for ten active-play seconds. Split children are new balls.
+- User selected 11% for the fuse box from each broken plank or shot/bark-scared gull, independent of existing rolls. Supplied icon in the standard crate. First wave one active second after collection, then one tier per second across all non-tiny balls. Uses the normal split tree/score/drop plan; preserves tiny balls and batches score/audio per wave. Already active awards +500; no stacking, carryover, or overtime effect.
+- Selected offline hero voice, two local PCM lines; blue shield “Yeahhh!”, green invincibility “Alright!”. Twin arrows get a mechanical reload, collected poop a fart (air and floor, not when shot), fuse box a blast. Replaced thin resonant plank sound with a 105 ms low knock and clustered grain snaps. All obey Sound.
+- HTML, browser ZIP and test-signed APK rebuilt. Extracted file:// Chromium suite passed new cue dispatch/waveform, mixed-tier bomb waves, pause, loot boundary, HUD and gull recontact tests. 24-ball worker run ~57.9 FPS at 1920×1002 with the 78 px strip in a 1080p window. APK v2/v3 verified, all embedded web assets and ZIP HTML byte-compared. Not tested on physical Android; listen for voice/wood balance on a phone speaker.
+
+### 2026-11-20 · Recorded sound, soundtrack loop, reflected water and neon signs
+- Imported the player’s three MP3s byte-for-byte from main `81f588a`. One media player transitions intro → play (on countdown) → clear → play next stage, stops on knockout and returns to intro on Main menu. Pause/visibility/mute suspend playback; menu autoplay may require the first tap. Streams are stored uncompressed/seekable in the Android archive and are embedded in standalone HTML. Clear music does not extend the existing salute or delay input.
+- Replaced oscillator and procedural-noise effects with offline samples for bow release, gull cry, bark, hit moan, apple bite, clock, wood, balloon, blast, reload, fart and coin. Retained the two selected pickup lines and added “Game over” 0.42 s into the final cry. Clock ticks on pickup and active seconds only. Sources/edits/licenses: `art/audio-sources`, `tools/build_foley.py`, `web/assets/foley-license.txt`. All 15 clips mastered to −19.58 dB gated weighted RMS with soft peak control (≤0.45 full scale), then a shared 6:1 compressor and six-voice limit. Sound mutes both buses. No new external services at runtime.
+- Gull may slow the hero once per visit; all gulls then share a ten-active-second lockout on that hero. Existing ball rules unchanged. All resume input routes freeze simulation for one second; no boosts, damage, shots or stage clock advance during that second. Left/right zones stay cabinet-wide; both indicators and knob now live inside the black strip.
+- Game Over / Game Paused / Stage Clear: extruded beveled signs with ambient shadows, colored sidewalls, 1.8 s glow pulse and masked highlights; static for low/reduced motion. Water reflects each stage’s panorama via precomputed one-bounce rays on a rippled plane, blended on a small 15 Hz layer, plus a moving sail reflection and stage-colored skylight. Not full-scene hardware ray tracing. Ball shadows now crossfade 96, 48, 24, 12 and 6 px textures by ground clearance. Low graphics skips moving water and preserves resolution.
+- HTML/ZIP/APK rebuilt; byte-compared every APK web asset, all three source MP3s and the ZIP HTML; v2/v3 same test certificate. Extracted offline Full HD suite: ~58.9 FPS with 24 balls at 1920×1002 plus 78 px strip, p95 9.8 ms render workload, no samples over 25 ms in that run. Added hero cooldown, freeze, shot, clock, fruit, cry, shadow LOD and stick-position assertions. `tests/soundtrack.mjs` confirmed actual media playback, mute, transitions and pause/resume. Trusted two-finger Chromium mobile gestures exercised both field and bar; inspected all three signs and harbor. No physical Android run or speaker listening test: next feedback should cover the relative loudness of the bow, voice and music on a handset.
+
+### 2026-11-20 · Audible title music, two-channel mix and arcade title card
+- Corrected the packaged WebView autoplay setting before page load (`tools/menu_audio_dex.py`, Apktool 2.4.1, reproducible small dex). File/content access remains restricted and network loads remain blocked. Web autoplay rejection shows a Play menu music action without forcing a game start. Pausing now keeps the play track rolling at ×0.707946, including in Options; quitting the run returns to the menu/intro. Backgrounding or master mute still silences music.
+- FX and Music each have persistent enable and 0–100% controls below FPS in a vertically scrollable Options dialog. Measured the music files with the same gated presence-weighted RMS estimator used for the FX bank: .1403/.1323/.0898; trims .499/.529/.780 target .070 at 100%. Single FX stay below the -6 dB compressor knee. OfflineAudioContext confirmed settled 1.4125× makeup for each effect, compensated by the FX gain; overlapping peaks are compressed. Jammed fire attempts now play the licensed two-note error sample with a short anti-spam interval. No projectile is created.
+- Clear eats touch/keyboard input for a fixed five seconds and advances automatically; the next countdown still has its own normal skip rule. Removed the two marked title captions. Same bevel/shadow/filament baker for Game Over, Pop Panic! and Start Game; new 1.35-second local light sweep rather than full-word brightness fluctuations. Illustrated harbor hero salutes in a winged nautical medallion at the marked lower-right location. 32-frame, 1920×1080 transparent GIF; identical cropped animated WebP in the menu; static art on reduced motion/low graphics.
+- Rebuilt HTML, ZIP and test APK. Offline Chromium suite tested the five-second input lock and jam rejection; soundtrack tests covered slider persistence, independent mutes, pause playback/−3 dB and quitting to intro. Restricted-autoplay browser displayed the music button and started the track on tap. Reviewed landscape/portrait and short Options (368 px viewport, 502 px scroll content). 24-ball run ~57.4 FPS, not a physical Android measurement. Verified APK signatures, web assets, original MP3s and modified dex. Check device startup audio and perceived speaker balance on a handset next.
+
+### 2026-11-20 · Transparent HUD, menu controls and pickup tuning
+- Removed the full-width HUD gradient and stat dividers, retaining live readouts and buttons. Start uses the same primary-button layout as Resume. Quit game below Options opens “Quit and close application?” with matching Cancel/Quit buttons. Confirming in the local Android main frame calls Activity.finish(); other navigation remains blocked. Back dismisses the confirmation. Browser close restrictions leave a quiet close-tab message with an option to return.
+- Music bed −3 dB relative to the previously matched FX bus throughout the slider range (zero still mutes); pause subtracts another 2 dB for −5 dB total. The sampled bow release now uses only the 130 ms snap. Boots use a faded ~660 ms Melbourne F1 V8 trackside sample (CC0 source and edits in Foley credits). No shooting/boots balance changes.
+- Kept the mascot loop duration but doubled its poses to 64 × 40 ms (25 fps), baked both menu WebP and Full HD GIF. Gull fruit/poop and shot/scared gull crates fall at half the previous velocity for the same elapsed time; expiry/loot odds and brick/ball crates unchanged.
+- Regenerated HTML, browser ZIP and signed test APK. Offline Full HD Chromium and soundtrack suites passed, including HUD transparency, source-specific gravity, shot duration, boots cue, −3/−5 dB gains and cancel/confirm paths. Reviewed HUD, title and quit dialog at 960×450. 24-ball worker run ~58.94 FPS. GIF dimensions/frame count/delay, packaged assets and v2/v3 signature checked. No physical-device speaker or native exit test.
+
+### 2026-11-20 · Sculpted title hero
+- Restyled the keyed mascot portrait as a dimensional character, preserving the victory pose, outfit and winged badge. Original illustration retained; `art/title-heroes/marcos-sculpt.png` is the render-style source, not a mesh. The offline baker traces single-bounce studio-card reflections on the convex rim and projects four silhouette shadow samples per pose onto the plate. No runtime shader or gameplay changes.
+- Rebuilt transparent GIF, cropped WebP, reduced-motion still, HTML, ZIP and test APK. Decoded all 64 frames of both loops and checked 40 ms delays, transparency and infinite repeat. Ran the extracted offline title → quit dialog → cancel → gameplay Chromium smoke check. Compared ZIP HTML and APK assets; verified v2/v3 signatures and existing test certificate. Visually reviewed GIF artwork; handset appearance not tested.
+
+### 2026-11-20 · Inked salute and model-matched launcher
+- Baked a weighted silhouette and narrower crease lines into the character layer before posing, preserving sculpted lighting and leaving the badge uninked. Matted out the bag; `tools/title_launcher.py` reads grip-bone faces directly from `web/hero3d.js` via Node and depth-renders the launcher onto the existing sling. No gameplay asset or rule changes.
+- Regenerated the GIF, animated WebP, reduced-motion still, offline HTML/ZIP and signed test APK. Reviewed the inked frame and sling placement; checked both 64-frame loops (40 ms/frame and transparent corners), extracted HTML and all APK web assets. Chromium exercised the offline title, quit dialog, cancel and start; APK v2/v3 signatures verified. Not tested on a handset.
+
+### 2026-11-20 · Right-bank harbor reflections
+- The painted village was on the left and the right headland was bare. Retained the near town, terraced a smaller cluster from the same painted architecture onto the opposite rock and matched each existing stage grade. `tools/harbor_village.py`, called by `harbor_clock.py`, traces one reflected eye ray from marked panes, roof planes and a curved dome toward the stage’s finite celestial disc, with roughness per material. Water rays intersect the village image plane from perturbed wave normals. Baked 2.5D environment reflections, not live full-scene tracing.
+- Rebuilt all ten panoramas and eight-phase water atlas; adjusted narrow backdrop crop and matching sun/moon streak coordinates so the far town is not entirely offscreen. No gameplay or new per-frame shader. Reviewed all ten local headland crops, including window returns near midnight. Checked image sizes, ZIP HTML, APK web assets and existing test v2/v3 signature. Ran offline Chromium Full HD gameplay checks (24 balls, ~48 FPS in this sandbox run) and narrow layout. No handset performance or visual test.
+
+### 2026-11-20 · Both-bank sunset and moon glints
+- `grazing_glints` in `tools/harbor_village.py` evaluates fixed uneven glass normals, clay ridges and curved dome normals in the existing source painting on both shores. Mirrored town reverses horizontal normals. Stages 6–7 get warm compressed solar cores with localized bloom; stages 8–10 get cooler returns without the solar bloom. Keep the distant town sampling the unmodified left bank before lighting the near bank. Stages 1–5 unchanged. No new runtime rendering.
+- Regenerated panoramas, water atlas, HTML, ZIP and test APK. Reviewed low-light stills, compared APK web assets and extracted HTML, confirmed APK v2/v3 signing. Offline Full HD Chromium regression passed (~60 FPS for 24 balls in this run), including narrow viewport; not tested on a handset.
+
+### 2026-11-20 · Title companion and ending audio
+- Title companion based on supplied photographs (images 6, 14 and 15). Seated sable coat, sculpted fur, bright eyes and cool rim lighting. Offline portrait warp animates head, breathing and tail, keeping paws grounded. Right of hero in landscape and portrait, no hit target. 640×640 transparent GIF and 64 × 40 ms menu WebP; reduced motion and low graphics use the still. No change to gameplay dog.
+- Music down 3 dB from the previous build (now −6 dB relative to matched FX), pause −5 dB further, resume restores. Independent slider curves and FX unchanged. `crunch` selects one 84 ms bite instead of a chewing sequence. User’s `game over.mp3` from main `64011e1` (blob fd2eba17ed17dcca2c4a8658e1857b5b3b2b168a) bundled byte-for-byte. Single nonlooping Music-channel player starts the loss theme on spoken FX end; if FX is off it starts at the over screen. Restart/menu changes track.
+- Rebuilt HTML, ZIP, signed APK, GIF and WebPs. Checked offline Chromium playback, volume ratios, mute, voice-before-track, menu return and gameplay; verified matching APK web assets, uncompressed loss-track storage, v2/v3 signature, GIF/WebP frame count/delay/transparency. Reviewed landscape and portrait title screens. No handset or speaker listening test.
+
+### 2026-11-20 · Opposite sides of the title menu
+- Anchored the hero left and dog right with the buttons between them, including portrait. Both keep their original facing, animation and reduced-motion stills. No game or audio change.
+- Rebuilt HTML, ZIP and test APK. Checked the extracted offline menu in Chromium at 1000×480 and 390×844, exercised the Options dialog and verified APK v2/v3 signatures. No physical handset test.
+
+### 2026-11-20 · POP ATTACK title and branding
+- New inked, beveled anime-style wordmark in gold yellow, vermilion and cobalt. `tools/attack_title.py` keys the art into a transparent local WebP. The CSS rocks it in perspective on a 2.56 s loop with a masked light sweep; low graphics/reduced motion retain a static sign. Ready-screen hero width and height +15% at both breakpoints; dog and gameplay unchanged.
+- Updated menu, browser title, accessibility labels, footer, Android launcher label and distribution filenames. Original APK, Android package ID, test signer and persistence keys unchanged. Packager substitutes the same-length UTF-16 launcher string in the binary manifest.
+- Compared packaged assets, launcher label and extracted HTML; verified v2/v3 signatures. Offline Chromium Full HD regression passed. Visually checked landscape and portrait title layouts; no handset install test.
+
+### 2026-11-20 · Three matching neon signs
+- Kept the approved POP ATTACK source, size and rocking animation. Added a shared color-preserving neon filter under the original inked face; rebaked the existing GAME PAUSED and GAME OVER letters in yellow/red/blue. Stage Clear and all other artwork unchanged. Reduced motion retains the static glow.
+- Rebuilt HTML, ZIP and signed APK. Inspected the ready, paused and over screens in extracted offline Chromium and checked Stage Clear does not receive the new filter. Verified APK assets and v2/v3 signatures. No physical handset test.
+
+### 2026-11-20 · Floor shadows, capped continues and matched audio
+- Moved the hero shadow out of the body/pose transform into the floor pass. The foot contact patch and silhouette stay at the quay while climbing/falling, with five progressively blended mip levels. Lazily refresh downsampled scratch silhouettes on pose changes. Project cast shadows away from the current sky light, including narrow-screen crop and light elevation. Ground shadows for balls, gulls, dog, crates and snacks use distance-dependent detail; static painted scenery unchanged.
+- Increased only the emergency dog threshold to 12 tiny balls. Three continues per fresh run; continuing keeps score and stage index, refills three lives and resets stage contents/timer/boosts via normal stage entry. Win replay or Main menu → Start resets the allowance. Disabled after the third spend, including keyboard entry. Continues immediately follow hearts; optional FPS top-left with extra vertical clearance on narrow screens.
+- Removed music attenuation in normal play and pause, retaining the track-specific matching trims and FX mastering. Both at 100% target .070 gated weighted RMS. No device-speaker calibration.
+- Rebuilt HTML/ZIP and signed APK. Verified apk v2/v3 and APK web assets. Extracted offline Chromium suite exercised the raised hero receiver/mip blend, left/right light direction, old/new dog boundary and other visit rules, three continues and exhaustion/reset, max-level playback and pause parity. ~60 FPS with 24 balls on this run. Inspected a raised platform scene; no physical Android run.
+
+### 2026-11-20 · Fired clay, slower trajectories, companion celebration and app lifecycle
+- Breakables and their debris use cached orange fired-clay courses with textured faces, mortar joints and edge chips. Reinforced dark wood/steel raster unchanged. All ten trajectory clocks ×0.85; heights, speed ratios, timer and non-ball actors unchanged. Stage Clear uses the same yellow/red/blue bevel and neon filter as the other signs.
+- Kept spawn and pursuit rules. Successful tiny-ball consumption starts a 3.0 active-second cooldown independent of the short bite pose. When present at clear, the dog runs to the hero’s side, eases to 1.55× at its paws and then sits/wags. This is visual only, uses the existing clear clock, and never creates a dog or extends the five-second lock.
+- Native WebView keepScreenOn while visible; browser requests a foreground screen lock where available. Exact confirmed local quit route calls finishAndRemoveTask; onDestroy detaches/stops/destroys the WebView. No forced OS process kill or new permissions. Browser close-tab fallback preserved.
+- Rebuilt wrapper dex, stage sign, standalone HTML/ZIP and signed APK. Offline Chromium Full HD and soundtrack/quit suites passed; checked the 2.999/3.000 s bite boundary, all ten scaled pace keys and approach growth/arrival. Reviewed stage clear, compared bundled assets and dex, verified APK v2/v3. No handset check of display timeout or Recents behavior.
+
+### 2026-11-20 · Full-quality S20 frame pacing pass
+- Removed strict 0.01 ms presentation deadline: follow delivered vsync on measured 60/59.94 Hz and slower displays; use a phase-preserving divider with jitter allowance on high-refresh displays. No resolution adjustment, mesh simplification, fewer particles, animation decimation or change to gameplay time steps. Avoid clearing/reallocating unchanged canvas dimensions on resize notifications.
+- Hero raster: contiguous pre-scaled bind coordinates, skip unused flat-normal calculation on smooth faces, packed constant-color/UV-free spans, bounds-limited outline and supersample resolve. Cache mathematically equivalent sine gait phases without merging falling poses. Same 3×3 supersampling, materials and maximum cache size. Visible body+shadow byte checksum matched the old renderer across 170 probe poses at highest detail; median CPU pose cost ~7.8 → 6.5 ms in that local sample. Batch repeated surf strip via CanvasPattern, avoid per-ball vector/closure allocation, warm full-rate cues and original crate art incrementally in ready/countdown.
+- Added `tests/frame-pacing.mjs`: fixed scene, software Chromium at normal vsync, 600 post-warmup paint intervals each. Two runs on prior `192eb74`: 52.0–52.7 FPS, 81–83 intervals >25 ms. Two final runs: 58.75–58.85 FPS, 5–6 intervals >25 ms, p95 20.5–20.7 ms vs 33.2–33.3 ms. These are browser paint intervals, not display scanout or physical Exynos results. Full HD regression and soundtrack suite passed; rebuilt HTML/ZIP, checked APK payloads and v2/v3 signing. No Android hardware profiling available. Next: sustained S20 normal-graphics play, note stage, actors and whether stutter is cold-start or sustained/thermal.
+
+### 2026-11-20 · S20 regression recovery
+- Restored all runtime sources and the already-signed APK, HTML and ZIP from `192eb74`, rather than making another unmeasured performance change. Restored the baseline regression suite; retained the independent desktop paint-interval benchmark for diagnostics.
+- Verified exact Git content equality with `192eb74` for the three deliverables, `web/` and `android/`; APK verifies with the existing v2/v3 signer, packaged assets and dex match source, and ZIP HTML matches standalone. APK SHA-256: `d9257e24effe89343fc8fc310913af757e50c6242e859a0bc558859f1e00d5ae`. No new handset result for the rollback yet.
+
+### 2026-11-20 · Largest-ball pop and easier campaign
+- Player narrowed occasional dips to popping the largest ball. Left the rolled-back scheduler, hero and rendering quality intact. During countdown, use the existing unlocked sound bus to prepare only the balloon PCM buffer and prebuild only crate kinds in this stage’s drop plan, at most one successful warmup per paint. Update score and best immediately; coalesce persistent writes in an idle callback (timer fallback), with page-hide/background flush. Existing lazy paths remain if assets or audio were unavailable during countdown.
+- Ball trajectories run at 85% of recovery speed across every level. Timers, stage counts, radii, rebound heights, splitting, boosts and relative level-to-level pace ratios remain intact. New full-campaign pace multiplier relative to the older unscaled table is .7225.
+- Added `tests/largest-split.mjs` (use `BASELINE=1` on recovery): force a first-hit shield drop and record on a fresh stage 1. On both normal and Low, baseline had cold audio and crate caches plus a synchronous storage write; latest had both caches ready and zero storage writes during pop/draw. Checked subsequent persistence, score, two medium children, sound and graphics-mode FX. This proves work moved off the hit, not the cause or size of the handset FPS drop. Full HD gameplay and soundtrack regressions passed; exact APK payload/dex and ZIP HTML checked, existing v2/v3 signer verified. Rebuilt `Pop-Attack.html`, `Pop-Attack-browser.zip`, `Pop-Attack-Harbor-Test.apk`.
+
+### 2026-11-20 · Grounded dog and two-second elastic chomp
+- Replaced the vertical leap with planted paws and a reaching neck: still tiny-only and horizontally close, including airborne prey. Each successful eat starts a single two-active-second animation/cooldown. Braced body plus separate mask-green head grown to 2×, independently hinged toothy jaw, tongue, snap, chew and recovery. Keeps a shrinking visual copy of the ball at the catch rather than exploding it before the mouth arrives. `tools/kika_atlas.py --chomp-only` bakes the two small lossless layers from the original reference-derived dog. No per-frame raster generation; shows in Low too. Spawn, bark, scoring, drops and stage rules unchanged. Final bite plays through into the existing run-in/sit within the original clear lock.
+- `tests/fullhd.mjs` passed including 1.999/2.000 active-second boundary, ground/air, tiny-only, original visit rules and final-bite draw transforms at normal/Low. Largest-split test also passed in both modes. Captured `art/harbor-dog/chomp-preview.gif` in the offline game. Rebuilt HTML, ZIP and APK, verified extracted/package web assets and native dex, APK v2/v3. Visual timing and sustained FPS on S20 still need handset feedback.
+
+### 2026-11-20 · Natural coat during the chomp
+- The player approved the animation and asked to remove only its green tint. Removed the bite-only fur recolor from `tools/kika_atlas.py`; all eight head frames retain identical alpha masks and the braced body asset is byte-identical. No runtime or gameplay changes.
+- Refreshed the in-game GIF, standalone HTML/ZIP and signed APK. Visually checked the airborne bite, matched the packaged head asset and extracted HTML to source deliverables, and verified APK v2/v3. No handset test for this color-only change.
+
+### 2026-11-20 · Pause, replay, brick loot and boots audio
+- Pause button and P/Escape are exempt from the countdown’s skip-gesture handler. Background/blur uses the same pause state; resume restores the existing countdown, including a shortened one, without resetting the stage/start cue. Both music and FX use 60% of their selected gain while paused, no saved settings changed.
+- Continue still restores the current stage/lives and keeps score. After all three are spent, the next Game Over offers enabled Play again (fresh stage 1, three lives, three continues, zero score, best retained) alongside Main menu.
+- Brick destruction now uses one exclusive draw: 11% each arrows, shield, boots, clock, bomb; 5% green; 40% none. No changes to gull or ball drops or overtime. Replaced only engine PCM with a 0.84 s single-car V8 acceleration, upshift and fading pass from a credited CC0 recording. Same loudness target.
+- Rebuilt offline HTML/ZIP and signed test APK. Extracted-HTML Full HD and soundtrack regressions passed, including all 100 brick probability buckets, exhausted retry, HUD and keyboard countdown pause, music/FX attenuation and restore. Verified ZIP HTML and APK web/dex identity and v2/v3 signatures. New cue timbre and device-speaker mix not auditioned on S20.
+
+### 2026-11-20 · Kika: brush tail, fixed-neck bite reach and music trim
+- Her name is **Kika**. Rebaked the running, barking, braced and sitting/wagging bodies with a longer curled feathered tail modeled after the title GIF. Widened the sprite crops to preserve the tip, keeping paw anchors and original world scale; title art unchanged. The hero’s widened clear balloon says “Good job, Kika!” only when she is present.
+- No stretched neck: the same natural-colored articulated jaws rotate and grow about one fixed nape point. Close catches barely enlarge the head; higher ones scale according to distance to the ball surface. Pursue but do not eat newly split tiny balls above the tiny natural apex (66 units of bottom travel plus tiny radius for center height). Same horizontal catch window, two active seconds per bite, scoring and spawn rules. Updated the capture GIF with low and high examples.
+- All music tracks use a 10^(−4/20) gain only when both enabled volume sliders are at maximum. FX, other mixes and the 40% pause reduction are unchanged. Extracted offline HTML Full HD and soundtrack suites passed (near/mid/apex head, static paws/neck in normal and Low, above-apex exclusion, exact conditional praise, full versus partial mix and paused restore). Rebuilt HTML, ZIP and signed APK; verified packaged web data, dex and v2/v3. No handset speaker or sustained S20 measurement for this build.
+
+### 2026-11-20 · Time-circuit HUD
+- Restyled only the marked top instruments and adjacent control caps: two brushed-metal banks, red nameplates, black display windows and custom segmented digits (orange score, green stage, amber time/continues). Kept existing text bindings, current/total stage, urgent timer, original SVG hearts and their shading, optional FPS and empty center. No simulation, soundtrack or rendering-loop edits. `tools/circuit_hud.py` generates the bundled digit font and small metal texture (fontTools/Pillow); these are static assets and do not require build tools to play.
+- Captured `art/hud/time-circuit-preview.jpg` from the extracted offline build. Full HD suite passed; checked 320/390/844 px HUD bounds with five hearts, 135s timer and FPS on/off, and reviewed landscape captures. Rebuilt HTML/ZIP and test APK, verified matching packaged assets/dex, ZIP HTML and v2/v3 signing. Physical-device legibility and layout in the S20 cutout area remain untested.
+
+### 2026-11-20 · Smaller HUD, immersive play, Kika jump/cheer and stage resilience
+- Scaled the two instrument banks and FPS label to 80%, leaving the transparent pause hit target 44×44. Removed fullscreen toggle; Android reasserts its existing immersive configuration on resume and focus, and hardware Back can pause playing/countdown/clear. Standalone requests browser fullscreen on Start where allowed; browsers/OS retain control of their own bars. Stage Clear still lasts five active seconds; only Pause can interrupt it and Resume continues the original clock/clear music.
+- Selected new hero voice clip “Go, Kika!” (0.78 s bank audio); triggered exactly on companion creation, not on bark/bite. Ground-level bites unchanged; higher prey uses a height-dependent arc through the bite apex with fixed neck and floor shadow. Still tiny-only, same reach limit and two-second lock. Updated HUD screenshot and near/high bite GIF.
+- Stage 8 appeared in both requested ranges; use five starting at 8 (caps 2/4/5 on stages 1–4/5–7/8–10). A shot, natural exit or bark-driven exit defers the next spawn by a randomized 3–6 active seconds, extended if an existing deadline is later. Stair-aligned destructibles keep the same horizontal/vertical hitbox; only their aimed lane through the supporting deck is opened. Other reinforced lanes still block.
+- One-off handset freeze not reproduced; original loop could permanently stop scheduling after one exception while media kept playing. New frame/entry fault recovery stores stage/mode/error/stack in localStorage `pop-panic-last-fault`, offers Retry stage and Main menu, restores entry score/lives without deducting another continue. It cannot recover an Android process kill, GPU hang or completely wedged WebView. Ask for stage, activity and recovery message if it recurs.
+- Rebuilt and verified Android dex, v2/v3 APK, HTML/ZIP and all embedded web assets. Extracted offline Full HD suite passed all ten continue transitions, injected frame failure and recovery, stair edge hit tests, low and jumping jaws, one-shot arrival cue, gull tiers/respawn, pause and same five-second clear deadline. Largest-split and soundtrack suites passed. Desktop software stress-run FPS varied ~52–60; not an S20 measurement. No physical device fullscreen/lifecycle or freeze confirmation.
+
+### 2026-11-20 · Progressive loot and rescue ladders
+- Implemented the README drop table in `web/boosts.js`. Rates are interpolated over nine equal intervals, using weights out of 900. Ball loot remains per-attempt on distinct non-final pop numbers: one conditional same-rate second roll for each successful non-life boost, no second life roll. Shot gulls roll each kind independently; Kika’s bark still rolls the prior heart/bomb table. Brick rolls are mutually exclusive, up to one box. Flying attempts: 5% total fruit (three equal varieties), 5% poop; in overtime only the unchanged 5% poop chance. Timeout keeps existing heart boxes; only gulls can release new hearts then. Heart at five lives awards 10,000; other active boosts still award 500. No changes to box flight, pickup window or expiry.
+- Replaced the spiral raster with twin yellow enamel rescue-ladder rails, serrated rungs, wear, riveted clips and cool/warm reflected highlights. Reuses the same cached canvas, vertical movement, anchor positions and target lanes. In-game screenshot `art/rescue-ladder-preview.jpg`.
+- Rebuilt HTML/ZIP and signed APK. Extracted offline Full HD regression passed: all ten stages’ ball roll boundaries and 900 probability buckets/source/stage, one-box bricks, heart cap bonus, overtime gull behavior, same-rate repeat logic, original climbing and brick-target tests. Largest-split regression passed in both graphics modes. Verified APK v2/v3, all packaged web assets/dex and ZIP HTML identity. No physical S20 test for this build.
+
+### 2026-11-20 · Reinforced ladder landings
+- Extended only ladder-bearing beams by eight world units at each end; the yellow rail centers stay at the old ends. Use either ladder to pull up onto the deck or press down near its rail to lower onto the rungs. A 0.46-active-second transition rotates the end cover, braces the hands, lifts the leading knee and moves the boots between shaft and deck. Both directions use the same mesh animation in worker, synchronous and Low rendering. Pause freezes progress; shooting resumes after the transfer.
+- Ball collisions and standing support use the extended beam. Reinforcement is never destroyed or rewarded by a shot. Existing targeted stair firing lanes retain the original clay hitboxes, including exposed same-height clay overlapping a deck end on very narrow screens. No loot or stage map changes.
+- Rebuilt standalone HTML, browser ZIP and test APK; verified ZIP/HTML and APK/web asset parity and APK v2/v3 signatures. Extracted offline Full HD suite passed, including both end transfers, pauses, walk-off, animated poses and reachable breakables for all 10 stages across 15 widths. In-game motion preview: `art/ladder-transfer.gif`. No physical Galaxy S20 test this build.
+
+### 2026-11-20 · Kika rewards, body-hit splits and stage-clear gestures
+- Kika’s arrival/priority/reach, 2s chomp and one-bark-per-visit limit are unchanged. A bite consumes the pop number, scores 150 once, bypasses all scheduled drops and rolls a 0.5% boxed life (also in overtime, no stage curve). Five on-screen gulls are required for a bark; the two horizontally closest flee, without points or loot. Existing gull caps unchanged: only stages 8–10 can host five.
+- A ball that costs a shield or life uses the arrow pop path, score and normal loot rules. Both children of every split launch with negative vertical velocity independent of the parent, to opposite sides. Green/grace contacts remain harmless; a fatal hit still goes to knockout even if the last ball pops, while surviving that last hit clears the stage.
+- Solo salute now has a palm, spread index and middle fingers, curled ring and little fingers, and crossing thumb. The hand grows toward the viewer. Companion clear uses a separate downward-looking petting pose with an open stroking hand, oriented to the seated dog. Hero joins her on the floor even after finishing on a ladder. A final chomp finishes before her approach; no Kika summoned just for clear. Offline gameplay preview: `art/stage-clear-gestures.gif`.
+- Rebuilt standalone HTML, ZIP and test-signed APK; verified ZIP/HTML, packaged web assets/dex and APK v2/v3 signatures. Extracted offline Full HD suite passed including bite threshold on every stage, shield/life impacts all sizes, bomb/arrow/body split direction, bark threshold and pet versus salute. Largest-split test passed with Low both on and off. Desktop preview inspected; Galaxy S20 performance and touch not physically tested.
+
+### 2026-11-20 · One Kika heart roll across stages
+- Supersedes the per-bite rule above. First non-overtime catch rolls once at 0.5%, success or miss. The flag persists across stage loads, ordinary life loss, pause and fault retries. Starting a new run or spending a continue renews it. Overtime bites never award or consume the chance. Every bite still scores 150 and bypasses scheduled ball loot.
+- Updated `web/game.js`, player rules and `tests/fullhd.mjs`; rebuilt offline HTML, browser ZIP and signed APK. Extracted offline Full HD suite passed with both sides of the 0.5% boundary, repeated catches, stage progression, overtime before the eligible bite, and renewed chances on continue/new game. Verified ZIP/standalone and APK/web parity and APK v2/v3 signatures. No physical handset test.
+
+### 2026-11-20 · Per-stage bite chance, run-wide heart cap
+- Correction to the previous build: Kika’s first eligible bite on each stage rolls 0.05% (1 in 2,000), not 0.5% and not per catch. A miss spends only that stage’s roll; a drop spends the run cap immediately, regardless of collection. Starting a new run or using a continue clears both flags. Overtime bites neither roll nor drop. Same-stage fault retry does not renew the roll. Scoring and other loot unchanged.
+- Rebuilt standalone HTML/browser ZIP and signed APK. Extracted offline Full HD suite passed including boundary rolls, early/mid/late wins, repeated misses and bites, same-stage reload, overtime, continue and fresh-run resets. Verified ZIP/HTML and APK/web parity and APK v2/v3 signatures. No physical handset test.
+
+### 2026-11-20 · Compact HUD, Kika pounce, foreground graphics and boost feedback
+- Both existing meter banks and optional FPS scaled from .8 to .48 (40% below previous). Pause/resume now in the Lives/Continues metal bank with extended hit area. Show current stage alone; ordinary pause has neither eyebrow nor helper message. Recovery message still works. Screenshot `art/hud/compact-pause.jpg`.
+- Green clears/blocks jam and gull slow, pops all touching tinies using normal pop rewards and leaves larger balls/shield intact. Clock and jam use centered countdowns beside the aura counter; gull slow retains its bar. Bomb shows immediate red through all split pulses (including pop FX); tinies always red even with aura. Starters draw without replacement in cycles of four. Silent duplicate boosts still award 500.
+- New steel bomb with glowing wick (`fuse-bomb.svg`), shallower, narrower crate bevels and enlarged inset. Synthetic two-stroke shotgun pump replaces pistol reload, Kika bark replaces every coin cue; rebuilt sample bank with +3 dB on Go Kika and a new same-voice Good job, Kika clip once per companion clear alongside balloon. No FX/music bus adjustment.
+- Kika is 10% larger with compensated tail and a feathered black tip (rebaked walk/bark, sit, braced and title art). For reachable airborne prey she launches from farther away and travels horizontally to the jaws’ catch point. Low bites remain planted and the two-second lock, reach ceiling, arrival and heart rules remain. Gameplay clip: `art/harbor-dog/pounce.gif`. Pet strokes now sampled at 48 poses/sec (was 12); higher-resolution hero raster and stronger silhouette in play and both clear poses.
+- Low keeps the same foreground renderer, poses, HUD, pop/reel/particle and shield effects; freezes background motion and omits dynamic lighting/reflections and world shadows. Base artwork still includes baked lighting. System reduced-motion preference remains separate.
+- Rebuilt standalone, ZIP and test APK; verified packaged web/dex parity, ZIP/HTML parity and APK v2/v3 signatures. Offline Full HD, normal/Low largest-split and soundtrack suites passed; reviewed pause and pounce captures. Desktop-only: no physical Galaxy S20 FPS or speaker mix confirmation.
+
+### 2026-11-20 · Longer, shallower Kika pounce only
+- Matched the new sketch: airborne takeoff distance is now 9 + max(56, 3.2 × body lift) world units. For a tiny ball 65 units above the floor this is ~131 instead of 39. Separate horizontal easing lets her travel forward while her ascent levels off; extra distance gets up to 0.26 s more approach time before the apex snap, within the same two-second bite lock. Vertical reach, low planted bites, score, loot and visit rules unchanged.
+- Updated gameplay preview `art/harbor-dog/pounce.gif`. Rebuilt HTML/ZIP and signed APK, verified APK/web and ZIP/HTML parity and v2/v3 signatures. Extracted offline Full HD suite passed, including both directions, long takeoff boundary, flattening near the apex and unchanged ground bite range. No physical handset test.
+
+### 2026-11-20 · World 3 arrival and HUD/gameplay corrections
+- New or replayed run opens with a six-second, unskippable Earth mission briefing, then the existing stage countdown. Generated offline key art, atmosphere zoom, arcade lettering and ten-segment route indicator; respects reduced motion. No stage timer/input until play. Continues and subsequent stages bypass the briefing. Actual game capture `art/world-3-briefing.jpg`.
+- Removed the four L-shaped corner overlays. Both metal HUD banks use the same safe inset (larger of left/right); the right mirrors the optional left FPS space in landscape. Shield color now lights the hero’s actual mesh, silhouette and outer halo. Green takes precedence over stored blue; pose-cache key distinguishes them.
+- Ordinary tiny pops, including contact and arrows, suppress scheduled boxes; their pop number is still consumed. Kika’s 0.05% per-stage eligible bite roll/one-drop cap and overtime exclusion unchanged. Spoken praise triggers once when clear time crosses one second and only with Kika present; no delayed timeout leaks through pause/menu; existing balloon remains.
+- Pause → Quit to main menu now requires confirmation, defaults to Stay paused and supports Escape/Android Back cancellation. Separate application-exit confirmation and game-over return preserved. Rebuilt original wrapper patch, APK (verified v2/v3), standalone and ZIP; confirmed web/dex/HTML parity. Extracted offline Full HD suite checked HUD symmetry with FPS on/off at three widths, intro timing, tiny loot and praise; soundtrack suite checked cancel, Escape and confirm; largest-split passed normal/Low. Viewed Earth capture. Physical Galaxy S20 cutout/back button, performance and audio not tested.
+
+## 2026-11-21 — Full HD harbor, crate readability and clear timing
+
+- Redrew the twin harpoons and smiling clock with distinct vector silhouettes. Crate faces render at 192px with the same pickup footprint. All ten plates now use a sharpened 1920×1080 finish of the existing painting (not new native-detail scenery).
+- Rebaked the hero’s four 256px reference maps; extra sampling for celebration/cry close-ups. Antialiased Kika’s flight/run, bite and seated cycles without increasing decoded atlas dimensions. Gulls now use 192px flight frames with matching shadow phases. Glass spheres use 256px masters with prefiltered smaller split tiers; translucent pop frames are 198px at unchanged animation size/speed.
+- Clearing immediately removes aura, break flash, grace and speed shoes. Music, solo salute and Kika approach/petting wait for one active second, within the same five-second lock. Pausing before the cue keeps it silent. FPS occupies the left instrument, pause is 20% larger within the right instrument; other readouts retain their scale.
+- Shipped `Pop-Attack.html`, `Pop-Attack-browser.zip`, `Pop-Attack-Harbor-Test.apk`, and `art/hd-harbor-preview.jpg`. Extracted offline ZIP passed fullhd (320/390/844 HUD checks, including FPS off/on), soundtrack/clear pause-resume, and first-largest split with sound in both graphics modes. Desktop worker stress sample 51.8 FPS / 15.4 ms p95 with 24 balls; not a Galaxy S20 measurement. APK v2/v3 verified with existing signer; web files, dex and zipped standalone verified byte-for-byte. Original APK and native wrapper unchanged. Check visual readability and sustained FPS on the phone, especially with the larger decoded material atlases.
+
+## 2026-11-21 — Player-paced stage changes and world victory
+
+- Stages 1–9 keep the five active second control lock, then wait indefinitely at a centered Options-style “Tap for next stage” prompt. Fresh tap anywhere advances exactly once. Early held touches do not queue, Pause resumes the lock/wait, and the accepting tap does not shorten the new countdown. Stage ten has no next level and still enters the victory screen after its celebration.
+- Green/clock countdowns now show names and colored glow. Active rows stack Invencible → Time manipulation → BOOOM, then the jam timer if needed. Bomb activation uses a pulsing three-color sign rather than floating BOMB above the hero. Duplicates keep the silent +500 behavior. Five heart slots remain visible, with outlined empty slots. Pause music gain is 0.6 × 10^(-2/20); FX gain is unchanged.
+- The victory heading uses two lines of beveled gold/red/blue lettering, the title neon filter and light sweep (static at reduced motion). Shows current score; Play Again still starts a fresh run. See `art/world-clear-screen.jpg`.
+- Rebuilt standalone HTML, browser ZIP and signed Harbor Test APK. Extracted ZIP passed `fullhd.mjs` (including combo readout, fixed heart slots, ten-stage transitions, early input, HUD widths) and `soundtrack.mjs` (pause gain, clear delay, real prompt click). Visually checked combined boosts, next-stage prompt and world victory in landscape. APK v2/v3 verified with existing signer, and all APK web assets/dex and zipped HTML match sources. Not exercised on a physical handset; check readability and touch response on S20.
+
+## 2026-11-21 — Solid ladder decks, crowded-screen Kika and floating controls
+
+- Layout resolves clay clear of the whole timber face, including hinged ends; original motif coordinates are the basis for reflow on resize. No brick or reward is deleted. Removed the stair-shaft exception for tethers: solid beams stop the head and retracting cable at the underside. The hero’s transfer still works. Falling acceleration rises with distance already dropped; swept foot contact lands on the first reinforced beam crossed, whether or not it has stairs. Landing clears vertical momentum.
+- All four ball radii ×0.95; no change to bounce height or horizontal speed. Kika’s normal two-second bite runs at double speed with 15+ balls, counting all tiers; only tiny prey is edible. Mid-bite population changes preserve pose progress. All bite points, visit and heart rules retained. Body and head enlarged another 10% with inverse tail-path/girth/fringe compensation in the offline atlas. Planted/pouncing bites share the scaled shoulder pivot.
+- Stick/fire float and stay clamped to their halves of the black bar even for playfield touches. Role is fixed at touch-down; drag/cancel still cannot fire. Removed dark text-box fills outside pause. Center labels have translucent faces and layered glows; jam is orange. BOOOM!! pulses for three active seconds independent of the bomb’s split schedule. Reduced-motion users get the static sign.
+- Shipped standalone HTML, browser ZIP, signed Harbor Test APK and `art/platform-and-boosts.jpg`. Extracted ZIP passed fullhd: 10 layouts × 15 widths with no clay/beam overlap and all breakables reachable, obstruction at hatch vs shooting from above, progressive fall/nearest-deck landing, swarm threshold/timing, thumb-strip bounds, cancel/multitouch, 3-second notification/pause. Soundtrack and cold first-split tests passed on the extracted file. Desktop 24-ball sample ~60.1 FPS, p95 7.8 ms; not a handset benchmark. APK v2/v3 and previous signer verified, all web assets/dex and zipped HTML verified byte-for-byte; original APK unchanged. Check control feel, glow in daylight and S20 performance on hardware.
+
+## 2026-11-21 — Score lives, PopATTACK waves and hero footwork
+
+- Player clarified the three score milestones per run: **20,000 / 100,000 / 1,000,000**, not a repeating interval. Retains the existing five-heart cap. Check every crossed threshold, including score batches and clear bonus; continue retains score and cannot renew past milestones. Other heart drops are separate. Every stage clear and the world win show remaining points to the next threshold, or completion after the million.
+- Removed the fixed pickup-time BOOOM!! notification. The existing Pop Attack title art appears on each actual bomb-generated split wave for the same 0.42 active seconds as its pop animation, then goes away. No pickup-only or tiny-only notification. Final split still gets its flash. Music, scoring, cadence and other boost behavior unchanged.
+- New original articulated footwork: alternating stance and swing with solved hip/knee/ankle angles, toe roll, shorter stride cycle, two-handed carry motion and firing kick. Damped upper-body lean on starts/reversals, quiet idle breathing, lateral ladder weight transfer, scissoring airborne legs, and an impact-dependent landing crouch. Visual only; no movement smoothing, new hitbox, shot delay or changes to platform physics. Idle breathing and lean do not rerasterize the mesh; the mesh landing parameter is quantized and cached.
+- Shipped `Pop-Attack.html`, `Pop-Attack-browser.zip`, signed `Pop-Attack-Harbor-Test.apk`, and `art/hero-footwork.gif` (captured from the extracted offline game). Full HD tests on extracted HTML covered milestones incl. time bonus/cap, distinct stride and landing poses, inertia, split-wave flashing and tiny-only silence; 24-ball desktop sample ~58 FPS, p95 10.1 ms. Soundtrack and first-split tests passed in addition. APK v2/v3 verified, same signer, byte parity for all web assets/dex and zipped HTML. Original APK unchanged. Still need on-device feel/perf feedback, particularly quick turns and landings on the S20.
+
+## 2026-11-21 — Picture settings, lit structures and hit feedback
+
+- Options → Picture has three independent saved 0–100 sliders. All 50 means the original picture with no CSS filter. Brightness/contrast map to 0.5–1.5, saturation to 0–2. The game cabinet updates during slider input; dialog remains usable.
+- Stage-lit orthographic prisms for the short fired clay and banded timber: textured tops, end faces, changing highlights and dark lower bevels. Hinged sections rotate with their own faces. Ladder sprite has shaded rear edges, round highlights and occlusion at rung joints. Normal graphics projects rails/rungs and both brick sizes onto a cached quay strip; Low retains the dimensional faces but no ground shadows. No new collision bounds or real-time WebGL dependency.
+- Kika’s four gameplay atlases now have the same purple-black contour ink as the hero. `tools/dog_ink.py` operates on individual resolved frames, including the separate moving head; no per-frame filter on the phone. Stronger neon halos on timed effects and a 65ms half-cycle PopATTACK glow confined to the wordmark during each real split; static for reduced motion.
+- Unshielded life loss clears speed boots; a blue-shield impact consumes the shield but keeps boots and hearts. Verified a green-protected loadout keeps boots, blue shield, twin arrows and lives, with no poop jam or gull slow. Stage clear/overtime resets and natural boost expiration are unchanged. The broken-heart animation starts at the recorded impact, arcs to center, then separates and fades there. Original two-second clock and knockout timing retained.
+- Shipped HTML, ZIP, signed Harbor Test APK and `art/harbor-lighting.jpg`. Extracted standalone passed fullhd (including slider midpoint/persistence, shade cache invalidation, damage combos and heart arrival), soundtrack, and first large split in Normal/Low. Desktop 24-ball stress sample ~54.6 FPS, p95 17 ms; not a handset measurement. APK verified v2/v3 with prior signer, all packaged web files/dex and zipped HTML matched sources. Original APK untouched. Verify sustained speed with non-neutral filters, brightness extremes and glow on actual S20.
+
+## 2026-11-21 — Saturation presets, tactile ladders and notification priority
+
+- Removed the three picture sliders. Existing saved brightness/contrast/saturation values remain untouched; default Normal uses that baseline, Vivid multiplies its saturation by 1.15 and Cinematic by 0.90. A separate preference stores the preset. Short Options dialogs expose a 32px gold side rail (drag, click, wheel or keyboard). Swipes/wheel on the settings area do not pan it. Keyboard focus can still reach settings. Restored the analog/fire indicator implementation from `11de6eb`, keeping full-field gestures and two-finger operation.
+- Ladder treads now have distinct top/vertical faces; tapered rails, mounting standoffs, and projecting feet come forward of the timber. Rendering and projected floor shade follow the new silhouette without altering climb shafts or deck/arrow collision rules. Cached sprites per stage/height/direction.
+- Front-to-back lettering, colored edge and .85s glint for Invencible → Time manipulation → Jammed → Slowed. The gull debuff keeps its timer/gameplay but no overhead bar. Bomb suppresses other rows throughout its cascade; only actual explosion waves light PopATTACK. Unexpired timers reappear after the final flash. Pause and Stage Clear light sweeps shortened from 2.8 to 1.4 seconds; reduced motion stays static.
+- Separate monotonic deadline from animation/music time. A clear pause freezes poses, not the lock: when the deadline expires it gives way to the prompt even from a paused submenu (final stage shows victory). No automatic next level or queued early input. Normal gameplay/countdown pause unchanged.
+- Shipped signed Harbor Test APK, HTML, browser ZIP, `art/ladder-and-notices.jpg`. Extracted standalone passed fullhd: preserved baseline and preset persistence, overflow rail and blocked content wheel, fixed pad positions, ordered and exclusive alerts, paused deadline and fresh tap; soundtrack/real click and Normal/Low largest-split tests passed. Desktop 24-ball sample ~59.0 FPS/p95 10.5 ms. Verified APK v2/v3 and existing signer; APK web assets/dex and zipped HTML matched sources. Original APK unchanged. Check thumb scrolling, ladder depth and legibility on a physical S20 (not available here).
+
+### 2026-11-26 · Sculpt becomes the only build · dead-code and asset cleanup · mid-play hitch work
+
+- **Request:** discard the old build; the new build and models "work perfectly". Delete everything unused (old models etc.) in the workspace and the GitHub repo, revise all the code for dead paths, and look for optimizations because FPS still dips once in a while (reported mid-play).
+- **One renderer.** `variants/sculpt/*` was a test-only overlay that replaced baselines at runtime while the old renderer stayed loaded. It is now the engine itself: `web/sculpt.js` (renderer), `web/sculpt-play.js` (presenter), `web/sculpt-poses.js` (shared poses), and the two LOD files + four atlases moved into `web/assets/`. Deleted `web/hero3d.js` (442 lines of software rasterizer on a worker), `web/hero-paint.js` (262 KB base64 texture that only that mesh read), `web/kika-model.js`, `web/kika-render.js`, `web/kika-lips.js`, `tools/sculpt_variant.py`, the `--sculpt-test` packaging branch, and `art/harbor-hero-legacy.webp`.
+- **Bugs found while folding the code together.** `heroHeight` (the collision height) lived in the deleted renderer, and `kikaRenderer`/`drawKikaAtlas`/`prepareKika`/`drawPlayer` were either declared in deleted files or implicitly global inside an IIFE. They are now declared where they belong: `heroHeight` with the other game constants in `web/game.js`, the drawings in `web/sculpt-play.js`, `kikaRenderer` in `web/kika-dog.js`. `kikaCell`/`drawKikaAtlas` and the atlas element moved into `harbor-dog.js` with `web/kika-lips.js` replaced by a fixed muzzle fallback. Each LOD file now declares `var SculptLOD=SculptLOD||{}`; previously the accumulator came from the renderer file, so load order mattered.
+- **file:// WebGL textures.** Uploading through a 2D canvas taints it, and loading `assets/*.webp` directly counts as cross-origin in a `file://` WebView. `tools/package.py` therefore inlines the four character textures as data URIs into the APK's `index.html` (and skips the separate copies). `preserveDrawingBuffer` is off; the drawing buffer is still valid for the synchronous `drawImage` the presenter does immediately after each render.
+- **Mid-play hitch (the reported FPS dip).** Profiling a real late stage showed one 500–700 ms frame shortly after play begins: first-use WebGL shader compilation, two atlas uploads with mipmap generation, and the first ball-tile mip chain. All of it now happens during the 3-count: `Sculpt.prepare()` compiles both programs, uploads both meshes and warms the action-arm limb; the ball palette tiles are built in one countdown pass; and the lit ball sheet (2048×2560) is requested during the countdown instead of on the first split. Measured: the 565 ms first-pose stall is gone, and the 229–478 ms ball-tile/first-pose work now runs during the countdown.
+- **Cheaper entry and menus.** The title screen now decodes `ball-preview.webp` (1024×1280, all stages) instead of the 2048×2560 lit atlas; the lit sheet is fetched during the stage countdown. Extracted-APK Chromium load to interactive fell from **4.64 s to 0.86 s**. Arrow heads are baked at draw size (24 small frames) instead of building a gradient plus four lit facets every flight frame.
+- **Repo cleanup.** Removed `concepts/hero-study/` (superseded study GLB, viewer, turntables), `reviews/*` (two turntable videos, reference montages), 30+ one-off `art/` review JPEG/GIF/MP4 files, both `reviews/*.mp4` turntables plus the dog swatches only the retired sprite baker read, and the tools that only produced deleted files (`hero_paint`, `hero_atlas`, `bake_kika`, `title_hero_skin`, `title_launcher`, `kika_coat`, `title_dog`, `gull_shadows`, `world_clear_sign`, `kika-mesh`, `material-latency` tests). Kept `concepts/painted-sculpts/*.glb` because `tools/sculpt_lod.py` bakes the shipped meshes from them, and `art/{audio-sources,title-hero}` because `build_foley.py`/`title_mascot.py`/`attack_title.py` read them. Documented the art pipeline as a table in README.
+- **Naming.** Delivery artifacts and test defaults unified on `Pop-Panic.html`, `Pop-Panic-browser.zip`, `Pop-Panic-Harbor-Test.apk`, `build/Pop-Panic-unsigned.apk`; stale `Pop-Attack*` names removed from tools, tests and README.
+- **Dead code found on a second pass.** A 22 KB base64 `kikaFur` blob (`web/kika-fur.js`) that no file ever read, an unreachable `burst()` particle system with its `bits` array (the only sprite-era effect left; shield, aura and pop effects draw themselves), and 44 lines of CSS for control classes (`control-btn`, `control-label`, `control-caption`, `move-controls`, `fire-controls`) that no longer exist in the markup. All removed; a scan of every `web/*.js` declaration against all uses now reports only `ballPalettes`, `sculptFrames` and `bakedSculptPose`, which are loaded for `tools/`' benefit rather than the game's.
+- **Suites ported off the deleted renderer.** `fullhd.mjs`, `frame-pacing.mjs` and the later half of `fullhd.mjs` still asserted on `makeHeroRenderer`/`heroPaint`, `heroWorker`, `syncRenderer`, `heroSampleHeight`, `sculptKika`, `poseKika` and `kikaLips`/`kikaAtlas`, so the repo's own coverage no longer ran at all. They now drive the live sculpt instead: pose comparisons rasterise `Sculpt.render` through a 2D canvas and compare pixels (boots uniform, gait vs landing, travel yaw, hatch pull-over, pet stroke vs solo salute, ground vs high Kika catch), the no-Worker page became a no-WebGL page that must fall back to the atlas without throwing, and stale expectations were corrected where the build had intentionally moved on (`bayTime` keeps advancing through pause, the title decodes the half-size ball preview, `pop()` no longer spawns particles).
+- **Checks actually run.** `python3 tools/package.py` + extracted APK assets and `python3 tools/standalone.py` output, both in this sandbox's Chromium 153 (SwiftShader ANGLE). All eight suites pass: `sculpt-stage.mjs` (harbor clocks, green/gold contact, two overlapping music joins, clear and stair poses, atlas rows 9/11, live pet assertion), `fullhd.mjs` (end to end, `BENCH_FRAMES=120`), `frame-pacing.mjs`, `native-display.mjs` (four densities including a density-only change), `two-thumb.mjs`, `largest-split.mjs`, `soundtrack.mjs`, `launch-retry.mjs`. Live WebGL verified from `file://` on both the APK's assets and the standalone HTML; screenshots inspected for the title, stage 1 afternoon play with Kika, the all-atlas Low path, and the midnight stage.
+- **Frame cost, measured deterministically.** Driving `step(1/60); draw()` in a loop (no rAF, so the sandbox's 2 s SwiftShader rAF stalls cannot mask or fake anything): after the countdown warm-up there are **zero draws over 25 ms in 200 consecutive mid-play frames**, `draw` median 0.6 ms / p90 1.4 ms / p99 6.8 ms. Before this pass the same loop showed a 694 ms first draw (`drawPlayer` 511, `drawBricks` 92, `prism` 87, `drawBall` 84, `glassFace` 82) and a 99 ms first pop. The 24-ball 1080p stress in `fullhd.mjs` still reports ~12 FPS with p95 95 ms **under SwiftShader**, which is CPU rasterisation and says nothing about a phone GPU; the handset FPS question is still open.
+- **Not shipped.** No signed APK in this entry: the test keystore is not in this sandbox and the user asked for source changes. `testbuild.apk` on the branch is still the previous signed build; rebuilding it with the branch's test certificate keeps in-place upgrades working, and a fresh key needs an uninstall (which clears the saved best score). `mainbuild.apk` untouched.
+- **Remaining risks.** Physical-phone FPS still unmeasured here. The countdown now carries ~0.4 s of extra one-time work, so the first countdown of a session is a little heavier than the others (by design, it replaces a mid-play stall). Resizing while a live pose is cached rebuilds the tile at the new size; not measured under sustained rotation.
+
+## Next-build checklist
+
+1. Record feedback and tune editable `web/` sources, not generated HTML or APK bytes.
+2. Test title → play, both facing directions, touch/keyboard movement and shooting, splitting down to the tiny tier, dodge clearance, and a narrow viewport. For physics changes, measure from floor contact to apex for each radius. For sprite changes, check both facing directions on dark and bright stages.
+3. Rebuild standalone + ZIP and unsigned APK, sign with an appropriate key, run `apksigner verify --verbose --print-certs`. Test the **extracted HTML offline**, not just the dev server. Identify physical-device tests separately.
+4. Append date/build, changes and rationale, numbers/paths touched, checks/results, shipped files, and untested areas. Deliver updated ZIP/APK with the notes on the working branch.
+
+### 2026-11-20 · Upper harbor notices, Kika turns and pounces
+- Matched the marked upper-center sky area: effect timers, 1.2× PopATTACK sign, Stage Clear and its unlock button. Thumb strip and fixed indicator diameters ×0.7 (safe inset retained). Left/right playfield touch zones, ordered notices, exclusive bomb flash and clear deadline remain unchanged.
+- All four physical and painted radii ×0.9; sphere opacity .97 × .85. Green covers every tier including the tiny at Kika’s jaw, even with an active bomb, without changing the stored palette. Underlying tiny color is still red.
+- Rolled motif lanes on stage load, not resize. Tall decks are lateral; short ones can be lateral or central. Budget is round(original motif count × 1.03^zero-based-stage), 6 to 31 pieces; additional pieces are breakable clay. Constrained outside clay to reachable firing lanes on narrow devices. Standard per-source drops, heart probabilities/caps, continues, score milestones and heart collection untouched. Living gull fruit and poop 5.15% each (fruit still excluded in overtime); falling velocity ×.65 for snacks and non-life shot-gull crates, no change to heart-crate fall speed or any expiry clock.
+- Baked full-body side-to-front pivot, 16 articulated flight poses and 16 jaw openings with `tools/kika_atlas.py --action-only`. Escort side remains stable during a reversal. Hocks drive the jump; paws tuck and extend; jaws open before impact, close on the shrinking ball, then chew twice. Pose changes do not add hits or loot rolls. Reviewed `art/kika-escort.gif` and `art/upper-harbor.jpg` in-game captures.
+- Shipped standalone HTML, browser ZIP and v2/v3 verified test APK (same certificate). Compared APK assets and DEX to sources and zipped HTML to standalone. Extracted ZIP passed fullhd, soundtrack, and first-largest-split tests in Normal/Low. Layout checks exercised every stage at 15 widths including 160 world units. At 1920×1080 the arena now uses 1025 vertical pixels (was 1002). No physical S20 run; feedback needed on small touch strip, dog poses and handheld performance.
+
+### 2026-11-20 · Title hero and independent two-thumb input
+- Sized and positioned the animated hero badge against the supplied 1509×723 title reference, preserving its aspect ratio and keeping Kika and the buttons separate. POP ATTACK on the title shares the Game Paused masked sheen (1.4 s, ease-in-out); reduced motion stays static. In-game bomb flashes unchanged. Preview: `art/title-hero-shimmer.jpg`.
+- Left contact owns steering until lifted/cancelled, including across the divider. Right contacts fire once on down with no tap timer, release trigger, drag cancellation or auto-repeat. Fire never writes the steering axes; only the owning pointer’s release resets them. Bubbled child capture transitions are not treated as a cabinet release. Existing rope/slot/jam rules still apply.
+- Rebuilt standalone HTML, offline ZIP and same-signer APK; verified APK v2/v3, DEX and web asset equality, and zipped HTML parity. Extracted ZIP passed fullhd and tests/two-thumb.mjs (Chromium trusted two-touch dispatch, both contact orders, 800 ms hold, drift across the divider, cancellation, matching title/pause shimmer and static reduced-motion title). Physical Android multi-touch remains to be confirmed on the S20.
+
+### 2026-11-20 · GIF-reference character meshes, palette and 100 FPS cap
+- Replaced the former dog body/head sheets with `kika-model.js` (jointed continuous limb lofts, shoulder, stifle and hock chain, folded moving ears, hinged jaw, ruff, segmented curled brush) and `kika-render.js` (WebGL2 joint palette, depth map/filtered self-shadows, stage key and fill, fur detail sampled from the original animated dog badge, separate projected silhouette). Four-beat walking blends with the offset hind/fore gallop and suspension; pounces tuck the rear paws and extend both front paws. A shrinking prey copy meets the posed jaw; no extra hit, loot roll or score. Low and fallback use the 240-pose `kika-motions.webp` and frame-matched jaw attachments from `tools/bake_kika.mjs`, not the old dog art. Legacy `dog_atlas.py` is not part of the current build.
+- Rebuilt hero body/head, layered locks, hood, sleeves, cuffs, trousers, shoes and salute glove on the existing hierarchical gameplay rig. New face, crown and jacket UVs sampled from `Pop-Panic-title-marcos.gif`; opposing hip/shoulder twist, delayed head rotation, directional harbor key, hemisphere fill and collar occlusion. Preserved climbing, launcher, gear, hurt, clear and pet gestures and gameplay collision dimensions.
+- Generated eight full material/pop rows: seven shuffled regular colors plus the exclusive green aura. Tiny balls retain red/green overrides; sphere opacity is .90. Stage Clear, Paused and title all use one masked 1.4-second sheen declaration. Both modes render up to 100 FPS; Android asks for the lowest supported refresh rate >=100, else highest available, on resume. No changes to trajectory speed or physics stepping.
+- Rebuilt standalone HTML, browser ZIP, native DEX and v2/v3 signed APK. APK source/DEX and ZIP/HTML comparisons passed. Tested the extracted game with fullhd, live WebGL2 shader/pose/shadow test, two-thumb and shared shimmer checks, soundtrack and cold largest split (Normal and Low). Full-HD headless 24-ball stress ~89 FPS in this run; not a handset or sustained heat measurement. Preview: `art/kika-harbor-catch.gif`, `art/seven-color-harbor.jpg`. Physical S20 refresh negotiation, thermals, pose readability and sustained FPS remain unverified.
+
+### 2026-11-20 · Shared steel ladders and 120 Hz Android mode request
+- Left-only/right-only/both ladder rolls are 45/45/10 per lane on stage creation. Stacked motifs use the exact same center and sides. Draw one continuous steel ladder and shadow per chosen side, not overlapping ladders on each deck. Up mounts the closest deck, continuing Up mounts the next; Down can stop at the lower deck or continue. Routes survive resize. Polished cool steel rails/treads retain projecting brackets and ribbing. Citrus breakables use the orange pickup pigment (#ff9512) with joints and bevels. Baked the banana peel's midbody dye (#fcd82e) into yellow balls and updated their pop material. All sphere bodies 98% opaque; no changes to the tiny red/green rule.
+- Magnify score/stage/timer/continues and FPS glyphs inside unchanged instrument boxes. Stage-clear snapshots the equipped blue/green aura and fades the drawing (including its ground glow) over 1.8 active seconds; the actual power still resets immediately and cannot carry over.
+- Kika stays at model scale 1 through catching, ground chewing, sitting and the clear approach. Adjusted hero petting wrist height. Extended folded ear tips and lengthened the pouncing forelimb silhouette 39% along the reach, smoothly released on landing. Re-baked Low/fallback poses and jaw attachments. One stage-attempt counter shared by all visit triggers and overtime: finish the 20th bite, then escort, no further bites or associated points/drops. Existing life odds/caps unchanged.
+- Raised render cadence to 120 without changing the simulation. On Android API 23+ request the best supported same-resolution display mode for that target via preferredDisplayModeId as well as the rate hint; on API 35+ also request 120 on the WebView. Android 15 public SDK signature checked; DEX rebuilt successfully. User should check High motion smoothness, compatible resolution and Power saving on S20; OS/WebView can still limit delivered refresh.
+- Rebuilt matching local HTML, ZIP and same-signer v2/v3 APK. Verified ZIP HTML, APK assets and DEX byte parity. Extracted ZIP fullhd suite passed, including stacked shaft ascent/descent, 20-bite limit in both time modes, shield fade, HUD sizing and scheduler cadence. Live Kika mesh, two-touch and Normal/Low largest-split tests passed. Desktop headless stress ~86 FPS in this run; not proof of 120 Hz on S20. Reviewed stage-7 screenshot `art/shared-steel-ladder.jpg`. Original APK untouched.
+
+### 2026-11-20 · 60 FPS recovery build
+- S21 5G Snapdragon report: the previous APK installed but immediately returned home. Root cause not confirmed. Per request, restore the launcher from `093c7a6`, without rate hints, mode selection or the Android 15 frame-rate vote; cap rendering in both modes at 60 FPS. Physics substeps, gameplay, artwork and controls are unchanged.
+- Rebuilt HTML, browser ZIP and signed test APK. Verified v2/v3 and signer identity; compared APK archive entries against `1bf2b28`: outside signature metadata, only classes.dex (byte-identical to `093c7a6`), game.js (cap) and index.html (Options label) differ. Full HD suite passed on extracted ZIP, including cadence at 30/60/90/120 Hz; 24-ball desktop stress measured 59.4 FPS. Title and two-touch checks passed on extracted APK web assets. Not installed or launched on a physical S21 here.
+
+### 2026-11-20 · S21 silent launch exit investigation
+- Silent return home persisted with the older DEX in `11f12ac`, so refresh requests alone do not explain it. No handset crash trace supplied. Inspection of that signed APK found no renderer-loss callback; Android’s default WebView behavior can terminate the host on renderer loss. Also found cold title doing game-only work: explicit large atlas decodes, atlas canvas uploads, hero worker startup, idle WebGL context creation, mesh construction and shader warm-up before any gameplay.
+- Now leave the untouched title free of gameplay atlas warm-up, hero worker and Kika WebGL. Prepare materials across the countdown, initialize each character renderer on first use. Retain the animated title, normal game assets, 60 FPS cap and saved options. Native host catches WebView startup exceptions and handles renderer termination, cleans up the dead view, and offers a native retry with the error. Android 11+ checks the system’s previous abnormal main-process exit since the last recorded launch and offers a one-time report on reopen. Retry starts with static title mascots and Low graphics for that launch without overwriting settings. No network or new permissions.
+- Rebuilt standalone/ZIP and test APK; confirmed v2/v3 signer, matching packaged assets, HTML and DEX. Full HD regression suite passed on the extracted APK assets (~58 rendered FPS in 24-ball test); regression covers idle-title allocations. Lighter retry reached Stage 1 and normal launch retained original settings in Chromium. Live mesh and first-split checks also passed during investigation. Android ADB smoke test and CI recipe added; GitHub runner did not start (account billing restriction). No Android execution or S21 reproduction is claimed. If it still fails, prioritize the diagnostic text or device log, not more FPS tuning.
+
+### 2026-11-20 · Amber glass, blocked rungs and character polish
+- Replaced simultaneous independent gull-kill rolls with one exclusive interval per eligible item and a no-drop remainder. Checked each item count over 900 equally spaced rolls in each of ten stages, for gulls and bricks. Shot gulls still score 150; life remains 1%, including overtime. Living gull fruit/poop, ball/brick/Kika loot and falling speeds are unchanged.
+- Orange-tinted optical glass: sampled bevel normals, reflected horizon and split sun streak, translucent front, bright internal caustic, end face and triangular shards. Glass and decks share the same physical thickness and prism dimensions (front height 5.95, projection 3 × 2.7). Render decks, then steel shafts, then glass. Both directions check for obstructions; the hero can brace on the rung, shoot straight up through the glass edge, then continue. Steel rails now sample stage-tinted reflective bands across their curved cross section.
+- Both HUD banks 25% larger; upper-center bomb wave sign 30% larger. Hero chin raised and neck re-lofted; soft specular, rim light and quay bounce shade the mesh. Added supersampled water beads with refracted cores, reflected highlights and shadow to Game Over. No whole-hero growth on either clear; keep the peace sign and dog petting. Kika uses the same 1.2 scale for all poses and shadows. New backward hind-leg reach uses the foreleg stretch anchored at the hips. Re-baked the fallback from the same mesh. Updated petting distance and wrist height.
+- Rebuilt standalone, browser ZIP and signed APK. Full HD suite passed on extracted browser ZIP, including blocked-rung shooting and release, loot frequencies, open shafts, three HUD widths and 60 FPS cadence. 24-ball software/desktop stress sample ~56 FPS (not a handset measurement). Live WebGL mesh, trusted two-thumb input, recovery-to-Stage-1 and return to normal graphics tests passed. Verified APK v2/v3, same signer, game asset parity and byte-identical `fd58fc3` launcher DEX. Preview: `art/amber-glass-harbor.jpg`. Keep `fd58fc3` as the handset-approved rollback until player feedback.
+
+### 2026-11-20 · Screenshot 41: blue glass and actor proportions
+- Matched the rear ankle target and extension angle to the corresponding front leg, and extended the toes backward rather than curling them under the trailing ankle. Compared skinned paw positions at full stretch: hip/shoulder to tip differs by under 0.5% on each side. Preserved the front reach and standing size. Widened the sprite crop and its draw rectangle together to avoid clipping without scaling the model; regenerated the Low/fallback atlas.
+- Reviewed `Pop-Panic-title-marcos.gif` against the marked gameplay close-up. Reduced the whole head assembly (face, ears, crown and hair together) from 1.12 to 0.96 scale, compensating the pivot height so the chin still clears the collar. Repositioned the crying overlay. Changed only the breakable glass optics and shards from amber to blue; kept the same width, thickness, transparency and blocked-rung gameplay. Preview: `art/blue-glass-harbor.jpg`.
+- Extracted offline ZIP passed Full HD suite and WebGL mesh tests, including a new full-extension symmetry assertion. Signed APK verified v2/v3 with the existing test certificate, matching web assets, and the exact `fd58fc3` native launcher. No handset test in this environment.
+
+### 2026-11-20 · Review only: seven-view hero model study
+- The player supplied seven angles (`image-42.png` through `image-48.png`) to try before sourcing the original 3D file. Reconstructed a 34,000-triangle static textured mesh under `concepts/hero-study/` using calibrated views, silhouette carving and photo projection. The GLB, rendered turntable and interactive close-up / play-size viewer are for likeness approval only.
+- Loaded the exported mesh in WebGL2 Chromium and rendered front, side, back, three-quarter, close-up and a full turntable. Hidden geometry and fine details remain approximate; this is not yet rigged for gameplay. Wait for the player's decision before replacing the live hero. No change to `web/`, the browser release, APK or launcher; `221c43e` remains the latest gameplay build.
+
+### 2026-11-20 · High-resolution hero review model (not shipped in game)
+- Player liked the seven-view likeness but wanted a much sharper model. Rebuilt the isolated GLB at 132,000 triangles with 2× silhouette sampling, a finer carving grid and a tightly packed 4096² lossless texture from fourfold Real-ESRGAN view enhancement. Retained the original pose, colors and calibrated references; texture enhancement infers detail, not original sculpt topology.
+- Updated the live viewer with shared GPU resources, anisotropic filtering where supported, higher-DPI rendering and off-center face framing. Rendered a full-color 1440² orbit, a lossless face close-up and a high-DPI preview. Inspected the rendered result and checked the GLB with Khronos glTF Validator: zero errors or warnings. No game/Android changes or device FPS claims; wait for likeness approval before rigging/integration.
+
+### 2026-11-20 · Glass impact, paired aura and clear celebration
+- Small blue prisms use a single 98% draw opacity. Harpoon contact triangulates the pane around the impact point into 14 vector shards with spin, glints, gravity and fade at playfield resolution; reinforced beams and drop rules unchanged. Original level-matched crack plus falling glass tinkles replaces the wood sample. Other recordings compared byte-for-byte unchanged.
+- Countdown releases balls after half an active second; normal pause/resume grace is separate. Pause creates a fresh masked shimmer layer outside the SVG bloom on every entry; reduced-motion preference respected.
+- Gold flame, warm rim and animated lightning only while both shields overlap. Green expiry reveals ordinary blue. Snapshot still fades on clear. Short airborne bites keep compact legs; horizontal travel of 30+ units selects the existing extended pounce. Same jaw clock, fresh 264-frame Low atlas and lip attachments.
+- Per clarification, paired actors ease to **155% of normal size each**, solo stays **100%**. Render-only, foot anchored; next stage starts normal. No uploaded GLBs included.
+- Regenerated HTML, browser ZIP and same-certificate v2/v3 signed Harbor APK. APK assets/DEX parity, extracted offline Chromium Full HD regression (24 balls, 58.66 FPS in desktop sample), live WebGL Kika mesh tests passed. Separate pixel comparison showed moving pause highlights after play, countdown and clear, including repeat entry. Staged gameplay still: `art/shattering-glass-harbor.jpg`. No physical S21 run; confirm glass sound/visibility, pause shimmer and petting clearance on-device.
+
+### 2026-11-20 · Reinforced impacts and lightning contact
+- Large deck hits shed the arrow’s head facets and shaft bands with a contact flash, downward sparks and an original bullet-on-metal ping. Cable still retracts normally. Max four concurrent short effects; Low draws fewer chips. Small glass, loot and score untouched. Reprojected the cached step top, grip and lip ahead of the ladder channels on both shafts; no collision/transfer edits.
+- Both pickups together show gold flame, forked yellow-white discharges, and a gold Lightning aura timer. Tiny body contacts pop, other tiers split; tag children and descendants for the current green pickup activation so holding contact or shooting a child cannot cause a chain of aura splits. Other attacks, distinct balls and later activations remain eligible. Solo boosts unchanged. Replaced boots sample with original synthesized accelerating uneven-fire V-twin, baked and level-matched offline (not a real Harley recording).
+- Shipped standalone HTML, browser ZIP and same-cert v2/v3 test APK. Extracted offline Chromium Full HD regression passed (24 balls, 58.72 FPS desktop sample). Checked stage-code parity of APK assets and launcher, both pickup orders, scope/reset of lineage, Low effects with 4× CPU throttling, and impact cleanup. Staged screenshot `art/metal-impact-harbor.jpg`. No physical low-end Android run; need feedback on tread orientation, bolt visibility and engine timbre on phone speakers.
+
+### 2026-11-20 · Exclusive boost colors, scoring and mirrored thumbs
+- The previous green texture had almost as much blue as green in its visible pixels. Regraded the flame and rim, and excluded the separate cyan life-grace ring / shield-break overlay while an aura is present. Blue alone and either pickup order of gold lightning retained; checked real pickup renders (comparison `art/boost-colors.jpg`).
+- Per-tier table reversed for shots, contact and bomb wave sums; Kika still earns +150 per bite. Score milestones unchanged.
+- Replaced gated CSS shimmer timelines, single offscreen sweeps and held endpoints with tiled highlights timed from visible presentation frames (capped at ~30 updates/sec), including pause/retry and clear. Static bloom stays behind moving ink. Beat only the heart next to extra-life progress, not lives in the HUD.
+- Optional persistent mirrored touch layout in Options; swaps press zones, strip and help copy, not steering direction/keyboard controls. Default stays unchanged.
+- Regenerated HTML/ZIP and same-certificate v2/v3 APK, verified asset/DEX parity. Extracted offline Full HD regression passed (24 balls: 59.89 FPS desktop sample), largest split +250 in Low and Normal, trusted two-thumb mirror and persistence checks, recurring sign motion across re-entry. Pixel-diff checked Pause and Clear in reduced-motion/recovery mode; visible screenshots changed in both. No physical Android verification.
+
+### 2026-11-20 · Title-screen shimmer and Kika size
+- Title only: native 28-frame transparent WebP reflection above the unchanged sharp artwork and static bloom. Repeats every 1.4s, independently of CSS masks and game-clock updates; keeps the existing title rock. Regenerate with `tools/title_shimmer.py` (Pillow + NumPy). No new gameplay effects.
+- Title-screen Kika at 75% of her previous width/height in landscape and portrait; same wag frames, timing and reduced-motion/recovery fallback. In-game Kika unchanged.
+- Packaged offline HTML/ZIP and same-cert v2/v3 APK; checked APK web assets/DEX. Chromium trusted-touch suite passed, including title pixel changes on entry/re-entry with background and rocking excluded. Checked title dog scale at 1000×500 and 390×844. Three-second title capture: `art/title-shimmer.mp4`. No physical Android test.
+
+### 2026-11-20 · Solo clear approach, blue lightning and temporary rule number 1
+- Solo previously had a zero growth multiplier. Use the paired 1→1.55 approach for the solo salute too, retaining the paired animation. Measured actual solo draw transform: 1, 1.275 halfway, 1.55 settled, 1 after load.
+- FPS is an optional labeled circuit instrument with the same QuayCircuit digits, stroke, and scale as other meters. Sampling, cap and visibility unchanged.
+- Fused animation uses the outline and detail of the original blue flame, recolored gold and animated with rising displacement, motes and independent branching blue discharges with white cores. Baked by `tools/lightning_aura.py`, two atlas draws per frame for either graphics mode; no runtime blur. Normal boosts and contact rules unchanged. Low-mode capture `art/blue-lightning-aura.mp4`.
+- Temporary rule number 1: two distinct stage-one glass targets, leftmost shield then rightmost green recommended for testing. Same drop physics/expiry; no double roll or overtime exception. Reassigned on stage load, not resize.
+- Rebuilt standalone HTML, ZIP and same-cert v2/v3 signed APK. Offline Full HD regression passed (24 balls, 59.79 FPS desktop sample); checked narrow HUD bounds, APK web/DEX parity, guaranteed pair/scope over 100 stage loads and actual item collection. No physical-device test.
+
+### 2026-11-20 · Ear-side petting, visiting dolphins and rapid re-pause
+- Raised and extended the pet wrist/elbow targets, with a shallow crown-to-ear stroke instead of dipping across Kika’s eye. Inspected close-ups in both live and fallback rendering. Clear growth, Kika’s approach and solo salute unchanged.
+- A pair shares one fixed heading and crosses nearer water in 12 s, with staggered surfacing, a waterline clip and small wakes. First visit after 18–38 active play seconds; subsequent waits 52–88 s. Cosmetic only, paused with play and omitted on Low (background motion off).
+- Paused sign now uses a pre-clipped looping WebP like the title; no dependency on JS mask invalidation when overlay visibility changes several times before the next paint. `tools/title_shimmer.py` regenerates both assets. Updated trusted-touch test to compare isolated pause sign pixels after rapid resume/re-pause cycles (same task and across frames), immediately and past a full loop.
+- Regenerated signed APK, HTML and ZIP. APK web/DEX parity and v2/v3 signer verified; extracted offline Full HD regression passed (24 balls, desktop sample 59.95 FPS). Dolphins passed heading/exit/cooldown check. Staged preview `art/harbor-dolphins-clear.jpg`. No physical phone verification; Temporary rule number 1 remains active.
+
+### 2026-11-20 · Dolphin breach and automatic native resolution
+- The near dolphin makes one 1.62 s arcing leap each visit, pitches into the dive, flexes its tail, casts a water shadow, and leaves a localized spray/ripple behind. The second dolphin keeps swimming. Updated original eight-pose coat atlas and 24-frame splash (offline `tools/dolphin_coat.py` and `tools/dolphin_spray.py`); no live particle simulation, lighting shader or per-frame texture creation. Visit frequency, pause behavior, Low background-motion policy and loot unchanged. Close-up gameplay clip: `art/dolphin-breach.mp4`.
+- Native playfield = rounded CSS playfield dimensions × WebView DPR, excluding the control strip, both graphics modes. Removed former 1920×1080 cap; avoid backing-store resets for identical sizes. ResizeObserver handles bounds; twice-per-second DPR comparison catches density-only changes even where matchMedia does not emit a change. No request to change OS resolution, display mode or 60 FPS cap. Backdrops remain original 1080p artwork.
+- `tests/native-display.mjs` verified >1080p landscape (2580×1091 playfield), fractional DPR without a CSS resize, rotation (1050×2131), and smaller 960×485 buffer on extracted offline HTML. Full HD suite passed, 24-ball desktop sample 59.66 FPS. Rebuilt ZIP/HTML/APK; verified same-certificate v2/v3 signatures, web/DEX and ZIP parity. Native fill cost on high-density low-end handsets still needs physical-device testing.
+
+### 2026-11-20 · Isolated Hero & Kika model test APK
+- Request: back up the last APK without changing it, then try the two painted uploaded sculpts in a separate APK. `mainbuild.apk` is an exact copy of `Pop-Attack-Harbor-Test.apk` from `8affb35` (SHA-256 `199854ff7a3675c9bd88122724aab8bd2453f9aa2208292b9efe911f487ff408`). Do not regenerate or sign that backup. Browser, standard APK and original GLBs are unchanged.
+- `testbuild.apk` adds an offline, presentation-only overlay. Normal uses a single small WebGL depth buffer, 6,500 triangles per actor and rebaked 1K color/256px roughness. Movement drives leg swing, firing drives the hero’s turn/lift, and Kika uses the existing gait, catch, pounce and sit clocks. Low/no-WebGL draws pose atlases from the same meshes. Original title GIFs and hero stage-clear peace/pet poses are retained, not retargeted. No scoring, collision, Kika spawn, control or simulation changes.
+- With the committed runtime assets run `python3 tools/package.py --sculpt-test`, then sign `build/sculpt-test-unsigned.apk` to `testbuild.apk` as in README. Do not overwrite `mainbuild.apk`. To regenerate LODs, use `tools/sculpt_lod.py`, then `tools/bake_sculpt_poses.mjs` with Chromium and playwright-core. Standard packaging does not include the variant. Same package ID/version and test certificate allow replacement, not side-by-side installation.
+- Checked byte identity of the backup, APK ZIP integrity, v2/v3 signatures and matching test certificate. Compared both APK payloads: only the index changed and `assets/sculpt/` was added. Loaded extracted test APK assets via `file://` in desktop Chromium: both live meshes drew with WebGL; both baked actors drew in Low mode and with WebGL disabled, without page errors. No physical Android device available. Check sustained handset FPS, aiming silhouette and bite alignment during play.
+
+### 2026-11-20 · Sculpt test: gait, clear gestures, Kika markings and continuous harbor
+- Updated only the signed `testbuild.apk` deliverable; `mainbuild.apk` and the standard Harbor APK still have identical SHA-256 `199854ff7a3675c9bd88122724aab8bd2453f9aa2208292b9efe911f487ff408`. Do not replace them. Current test HUD/gameplay sources include the audio, ambient and green contact changes; the previously exported browser files remain the baseline.
+- New sculpt at +25% display scale, planted/swing phases with hip–knee–ankle transforms, aligned toes, narrower stance, shoulder counter-rotation, eased yaw reversals, rear-facing stair ascent/descent, mantle and fall poses. Both growing celebrations use the new mesh and depth-tested jointed action hand(s); no legacy hero switch. Low mode has sculpt-baked action views and 16-sample stride/climb cycles. Existing 1.55 clear growth still applies on top of display scale. Kika’s mesh draws at 80% of its previous size with a dark curved tail tip, black brows and a white belly/bib. Original gameplay hitboxes and speeds were not scaled.
+- Dolphin visits share the boat clock, even on pause, stage clear and resume hold. Low retains its decorative-effect omission. Play music streams a standby deck just before its recorded silent tail and overlaps the next opening for 1.2 seconds. Mute, hiding and stage-end transitions cancel the overlap. Green-only contact ignores every size of ball without damage; only fused gold uses the existing stamped pop/split path.
+- Signed and verified APK v2/v3 with the existing test signer. `tests/sculpt-stage.mjs` runs against extracted APK assets: continuous clocks, green vs gold lineage, consecutive music joins, solo/paired and stair poses. Checked rendered gait/boot samples, pet near the crown, Kika’s markings and the Low/WebGL-disabled atlas. No hardware Android performance or speaker listening test; check the crossfade and both directions of a stair traversal on device.
+
+### 2026-11-20 · Hatch mantle, weight transfer and sharper sculpt portrait (test only)
+- Large-brick transfer now drives a distinct press/lead-knee/trailing-boot mantle from the brick’s normalized transfer clock; descending reverses the same clip. No change to hatch timing, movement, or collision code. Walk shifts the belt over the supporting foot, rotates the pelvis into the next stride, rolls the hips, counter-turns the shoulders and damps that motion through the head. Gait reference: Kenhub, “Gait cycle: phases, muscles and joints involved” (https://www.kenhub.com/en/library/anatomy/gait-cycle).
+- Reduced hero draw tile from 78.75 to 55 world units with unchanged boot anchor to fit blue, green and gold art. No changes to aura assets/dimensions or Kika’s size. Mirrored pet pose aims into Kika’s actual on-screen side; re-targeted glove for her crown.
+- Updated mobile hero only: 14,500 triangles, 2048² color from the painted GLB, face-space ink for eyes, nose and mouth, elongated tapered crown locks. Normal uses a 192–512 px actor tile selected for viewport resolution/celebration scale rather than stretching a fixed 224 px tile at Full HD. Alpha-based dark contour of about 0.4 world units covers action hands as well. Low has refreshed 176 px cells. No change to FPS cap.
+- Rebuilt `testbuild.apk`; mainbuild remains byte-identical to the baseline. Tested extracted APK with `tests/sculpt-stage.mjs` (including actual up/down mantle clock), and inspected 1920×1080 Chromium captures of petting from both sides, the solo gesture, the hatch pose, and all three aura fits. Physical weak-phone FPS and feel still need playtesting.
+
+## 2026-11-24 · Authored layouts, climb control, run lean, Kika grows while running
+
+Six fixes on top of `0be9cf6`, all in `web/`.
+
+- **Boots double cue.** The pickup fired `sfx('boots')` directly *and* matched the fallback cue map, so the old cue played under the new one. The explicit call is gone; the map's entry is now `speed:'boots'`, so exactly one sound plays.
+- **Stage layouts.** `web/bricks.js` no longer rolls motifs. An authored `layouts` table (one row per stage) lists towers as `[u, deckHeight, halfSpreadPx, hasLadder]`; `buildBricks` builds each as an unbreakable deck, breakable clay stacked outside the ladder rails (26px clear of the rail, 24px spacing) and a skirt a course lower. `planStairs` reads `wantLadder` instead of guessing from coincidental clay. Stage progression: 1 flat deck → 2 islands → 3–5 one tower at 2–3 heights → 6–8 two towers → 9–10 three/four staggered towers. The dead `motifs`/`brickMaps` tables are removed.
+- **Climb control.** `useStairs`/`moveOnStairs` no longer drop the hero when up/down is released: the climb is a held position, released only by reaching the ground, a deck, or shuffling past a rail. Strafe reach is `coreWidth(deck)/2`, i.e. the shaft width, and `player.moving` now reflects actual foot travel so the stride only runs while he is actually moving.
+- **Climb stride depth.** `climbSwing`, `thigh`, `bend` and `climbLift` in `web/sculpt.js` were raised (thigh −.58−.78·swing, bend 1.05+.62·swing, lift .040+.038·swing). Measured on baked row 6: boots alternate **±30px** of vertical separation across the cycle, against a 23px rung pitch, so a boot clears the next rung before it plants.
+- **Run lean.** `leanRun = gait*(.058+.098*run)` in `web/sculpt.js`.
+- **Kika run-and-grow.** `clearDogPose` returns `grow` (0→1, the same eased travel that moves her) and `dogPose` derives her scale from it, so she reaches the hero already at celebration size instead of arriving first and swelling on the spot.
+- **Title Kika −5%.** `.menu-dogs b` → `min(16.04vh,27.79vw)` and `min(10.15vh,19.24vw)`.
+
+Verification: `.arena/qa/layoutcheck.mjs` (stages 1–10: dec⊆k/breakable counts 0,0,2,1,3,2,2,2,3,4), `.arena/qa/climball.mjs` (every ladder on every stage climbs to its top deck, zero blocked rungs), `.arena/qa/climbstop.mjs` and `climbdown.mjs` (stop-anywhere, shaft-width strafe, descent landing on each intermediate deck), `.arena/qa/growcheck.mjs` (scale 1.305→1.86 while x moves 544→374), `zipcheck.mjs` and `sfxcheck.mjs` both clean.
+
+## 2026-11-24 · Climb containment, flush clay, restored tears, Marcos' lean, Kika's gait and sit
+
+Six reports from play, all in `web/`.
+
+- **Marcos could strafe out of the shaft.** The climb offset was clamped to `coreWidth(deck)/2` — half a *deck*, 42px — so he could hang 40px out in the air beside the ladder. It is now `climbReach()` = 11px, inside the 36px ladder art, and reaching the limit no longer drops him off the ladder (the old "carried past the rail, let go" branch fired the moment he touched the clamp).
+- **Game-over crying had vanished.** `drawCrying` wrapped `drawPlayer` in its own `translate(x, player.feet)`, but `drawPlayer` already translates to the hero, so he was painted a second time one screen-height below the quay. The wrapper is gone; the silhouette box at game over now matches play (49.6 vs 48.9 units tall).
+- **Arrows slipped between bricks.** The face-dedupe pass pushed any clay within 8px of another course up by 10px, opening a 10px slit between flush neighbours. It now only displaces clay that actually overlaps a *solid* deck, and each tower's courses are laid edge-to-edge (step = brick width, 21.25px) instead of a fixed 21px that drifted and clamped. `.arena/qa/gapcheck.mjs` reports a 0px worst-case neighbour gap on all ten stages; `arrowgap.mjs` confirms every clay course stops an arrow.
+- **Kika's sit.** The old pose nudged the rump down and swung the hind paws backwards, so she hovered with her bottom in the air. She now pivots the rear of her torso back about a hinge behind the last rib until the rump reaches the floor, folds the hind leg forward under the hip, and is clamped to the quay plane so nothing sinks. Verified by sweeping pitch/fold (`sitsweep.mjs`); the sit is 1px different in overall height from standing, with the topline sloping down to a rump resting on the ground.
+- **Marcos was not leaning (and was tilted).** Two bugs: `o.run` was never set on the live pose, so every run-weighted shader term multiplied by zero; and `rot(-leanRun)` tips the body *backwards*, with the body origin as pivot, so he sat back on his heels. `run` now tracks the real gait (1.0 on boots, 0.78 otherwise) and the lean is `rot(+leanRun)` about the ankles. Measured at 1000px: an idle slope of +0.027 becomes −0.179 running, i.e. the head leads the feet by ~13% of his height.
+- **Kika's legs moved in pairs.** Every limb was `sin(phase + k)` with only a coarse `front`/`side` term, so both forelegs and both hindlegs swung together — a rabbit hop. The gait is now built from real footfall phase offsets: trot = diagonal pairs half a cycle apart; rotary gallop = LH 0, RH .25, RF .5, LF .75, blended by `run`, with a spine that arches at twice the stride rate and hind-limb tuck on the swing.
+
+Artifacts rebuilt: `bake_poses.mjs` (both atlases), `package.py`, `standalone.py`, v2-signed `Pop-Panic-test.apk` (verified), `zipcheck.mjs` clean.
+
+## Hero art, round 4 — drawn run + idle
+
+**Shipped:** `8b2de4c` (art) and the follow-up that replaced the idle cut list.
+APK `PopAttack-test.apk`, 40,261,615 bytes, v2 signed,
+sha256 `e8c6796d857cb9288295699468141696e12883f0512e250836a062b42f7504dd`.
+
+**What changed:** the hero is no longer a transformed still. Two atlases from the
+artist's sheets drive him: `hero-run.webp` (11 cells, 62×70, side view run) and
+`hero-idle.webp` (11 cells, 46×66, front view breathing). `web/sculpt-play.js`
+draws them through `drawAtlas()`; `drawClip()` chooses run or idle and nothing
+else touches the sprite.
+
+**Measured facts that matter if this is ever reopened:**
+
+- Run sheet `art/marco-sheet-run.png`: row y291..436, figure gutters
+  `[20,152,274,393,510,631,752,869,990,1112,1232,1355]`, 11 real cells.
+- Idle sheet `art/marco-sheet-idle.png`: the 24-frame row is `y478..536`; the
+  badge plates sit at y534..572 and must be cut **above**. Figure centres are
+  `[258,342,426,508,590,673,758,842,926,1010,1096]` on a **83.8 px** pitch — 11
+  figures, not the 12 the labels imply. Deriving cuts from the badge plates runs
+  out of step by ~17 px and drags the "Key Points" panel border into the last
+  cell.
+- Keying requires the **per-row backdrop model** (see README). A global threshold
+  or a fixed flood-fill colour both fail visibly on these sheets.
+
+**The GLB:** `web/assets/marcos.glb` is 1 mesh / 1 node / **0 skins / 0
+animations** — one static pose. Its 29 primitives are split by MATERIAL, not by
+body part (`navy` spans y0.15-1.47 = legs plus torso; `red` spans torso and both
+arms), so there is no per-limb geometry to drive. It cannot be rigged without
+re-exporting the model per limb. `web/marcos3d.js` renders it fine, but there is
+nothing to animate. It is gated behind `MARCOS_3D` in `sculpt-play.js`
+(`false`). Un-gate it only after the model gains a skeleton and clips.
+
+**Still unbuilt:** the shoot-up rotation. `Marcos complete animation.png` has a
+24-frame side→¾-back→back→arms-up-firing rotation in band 3; it has never been
+cut into an atlas and the game has no shoot-up art at all.

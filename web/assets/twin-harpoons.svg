@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<title>Two upward harpoons</title>
+<defs>
+ <linearGradient id="head" x2=".76" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fffbe3"/><stop offset=".53" stop-color="#ffd14e"/><stop offset="1" stop-color="#eb8421"/></linearGradient>
+ <linearGradient id="shaft"><stop stop-color="#5194bd"/><stop offset=".42" stop-color="#efffff"/><stop offset="1" stop-color="#66bad9"/></linearGradient>
+ <g id="bolt" stroke-linejoin="round"><path d="M-6 39H6V89L15 78V98L0 113-15 98V78L-6 89Z" fill="url(#shaft)" stroke="#102433" stroke-width="4"/><path d="M0 0 24 49 6 42 0 51-6 42-24 49Z" fill="url(#head)" stroke="#36252a" stroke-width="4"/><path d="M0 5-4 36-18 42Z" fill="#fff4bd"/><path d="M2 8 17 42 5 37Z" fill="#d97a20"/><path d="M-5 57H5M-5 64H5" stroke="#257294" stroke-width="3"/></g>
+</defs>
+<use href="#bolt" transform="translate(39 10)"/><use href="#bolt" transform="translate(92 5)"/>
+</svg>

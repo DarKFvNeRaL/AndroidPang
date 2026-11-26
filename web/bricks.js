@@ -1,0 +1,531 @@
+'use strict';
+let bricks=[],rubble=[],stairDecks=[];
+const leftRail=[-1],rightRail=[1],pairedRails=[-1,1];
+function rollRails(){const r=Math.random();return r<.45?leftRail:r<.90?rightRail:pairedRails;}
+// Authored layout table, one row per stage. Every row is a list of towers:
+//   [u, deck height above the quay, half-spread in view px, has-ladder]
+// A tower is one unbreakable deck with breakable clay stacked outside its
+// ladder rails (see buildBricks). `u` is the lane, 0 = left edge, 1 = right.
+//
+// Progression:
+//   1-2  one or two flat decks, nothing to climb yet
+//   3-5  a single tower at two or three heights, so the ladder has a lower
+//        and an upper station and the clay is on both
+//   6-8  two towers with clay bridging the gap at mid height
+//   9-10 three or four towers at three heights, staggered
+const layouts=[
+ // [u position, deck height, half-spread in view px, has-ladder]
+ [[.50,176,96,false]                                              ], // 1  ground only
+ [[.30,186,96,false],[.72,150,96,false]                           ], // 2  two islands
+ [[.50,232,96,true],[.50,104,96,false]                            ], // 3  first ladder
+ [[.24,196,96,true],[.76,120,96,false]                            ], // 4  two towers
+ [[.50,222,96,true],[.50,124,96,false],[.50,52,76,false]          ], // 5  stacked
+ [[.26,196,96,true],[.74,150,96,true],[.50,86,96,false]           ], // 6  two ladders
+ [[.22,214,96,true],[.78,118,96,true]                             ], // 7  wide pair
+ [[.26,232,108,true],[.74,86,108,true],[.50,158,76,false]           ], // 8  tall pair
+ [[.20,206,96,true],[.50,124,108,true],[.80,74,96,true]            ], // 9  three
+ [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,52,70,false] ] // 10
+];
+const brickHalf=2.55;
+const ladderHalf=8,transferRise=29,transferTime=.46;
+// Rung heights above the quay, from one rule shared by the ladder art and the
+// climb. The art used to bolt a tread every 10px for h+4px, so a stray tread
+// poked out under the quay and the rails ran 9px through the floor; and the
+// climb ran on its own clock, so a boot could sit anywhere between two rungs.
+// Both read rungsFor() now, so a boot always comes down on a drawn tread.
+const rungPitch=10,rungFirst=10;
+const rungsFor=h=>{const out=[];for(let H=rungFirst;H<h-4;H+=rungPitch)out.push(H);return out;};
+function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
+// Extend only ladder decks, keeping the climb lines at the old beam ends.
+// Collision width, unchanged: landings and ball bounces still measure the full
+// beam. The ladder-side trim below is a paint-only cut, so the lower decks of a
+// stack stop at the shaft edge without moving anything the player stands on.
+function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
+// Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
+const temporaryRule1=true;
+function buildBricks(){
+ bricks=[];rubble=[];const plan=layouts[Math.min(layouts.length-1,stage)];
+ const mirror=Math.random()<.5;
+ // Everything here is in view pixels, the same unit `slot` is reprojected in,
+ // so a layout means the same thing at any aspect ratio.
+ const PITCH=39;
+ plan.forEach(([u,lift,width,wantsLadder])=>{
+   const center=mirror?1-u:u;
+   // A tower: an unbreakable deck with a ladder at each end, and breakable
+   // clay stacked outside the ladder rails. `width` is the tower's half-spread
+   // in view pixels. Clay inside the shaft would stop the climb halfway up
+   // (stairGlass treats it as an obstruction), so the nearest course starts
+   // clear of the rails and marches outwards in 22px steps -- narrower than the
+   // 39px rung pitch, so each course reads as one brick row rather than dots.
+   const rail=coreWidth({large:true,columns:1})/2;
+   // stairGlass forgives a 5.6px (+2.4px per step up the shaft) brush past the
+   // rail, and clay is ~10.6px half-wide, so anything closer than 24px to the
+   // rail reads as an obstruction. That rules out clay inside the shaft (only
+   // 42px of clearance either way), so the skirt starts 26px out from the rail.
+   // 24px spacing keeps every course on the brick grid instead of ragged steps.
+   // 21px spacing, just inside the 21.25px brick width, so neighbouring
+   // courses butt together: an arrow fired up a row must hit glass, not slip
+   // through a slit between two bricks.
+   // Each course is placed by edge, not by centre: the brick is 21.25px wide,
+   // so starting at rail+26 and stepping by exactly brickWidth leaves gaps of
+   // only a fraction of a pixel. The old fixed 21px step drifted, and the
+   // clamp on the outer lane opened a slit wide enough for an arrow.
+   const bw=coreWidth({large:false,columns:1});
+   const near=rail+26;
+   const rows=[[[[0,-1]],1]];                 // deck
+   for(const dy of [.9,2.1]){
+     const cells=[];
+     for(let k=0;near+k*bw<=width+1;k++){const px=near+k*bw;cells.push([px/PITCH,dy],[-px/PITCH,dy]);}
+     if(cells.length)rows.push([cells,0]);
+   }
+   for(const [cells,isDeck] of rows)for(const [x,dy] of cells){
+     // `slot` counts rung pitches, the unit planStairs multiplies by 39/W.
+     bricks.push({center,slot:x,u:clamp(center+x*PITCH/W,20/W,1-20/W),
+       y:lift+dy*23,large:!!isDeck,wantLadder:!!wantsLadder,
+       railSides:isDeck?rollRails():undefined,
+       columns:1,wood:Math.floor(Math.random()*woodShades.length)});
+   }
+ });
+ planStairs();
+ if(temporaryRule1&&stage===0){
+   const glass=bricks.filter(p=>!p.large).sort((a,b)=>a.u-b.u);
+   glass[0].testDrop='shield';glass[glass.length-1].testDrop='green';
+ }
+}
+// Only add stairs where a reinforced piece intersects an upward firing lane.
+// Climb lines follow the rolled motif; no independent ladder or loot roll.
+function planStairs(){
+ // Reflow from the map coordinates on resize, not from a previous correction.
+ for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=clamp(p.center+p.slot*Math.min(.14/p.columns,39/W),20/W,1-20/W);}
+ // Align stacked motifs to one physical shaft. Every intercepted deck is a
+ // stop; only the top draws rails and casts their shadow. Rolls survive resize.
+ const columns=new Map();for(const p of bricks)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
+ for(const decks of columns.values()){
+   decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=top.railSides??rollRails();
+   // The layout table says which towers are climbable. The old rule inferred
+   // it from whether any clay happened to share the deck's firing lane, which
+   // made ladder coverage accidental -- most authored stages came out
+   // unclimbable and a few had ladders nobody asked for.
+   const active=decks.some(p=>p.wantLadder);
+   // Only the top deck carries the ladder ends. Every deck in a stack used to
+   // get them, so the shaft was capped at each landing and the lower beams ran
+   // through it -- read as a second latch. The lower decks now butt up against
+   // the shaft edge instead, so the shaft is capped once, at the top.
+   for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;p.ladderFlare=active&&p===top;p.shaftY=top.y;}
+ }
+ stairDecks=bricks.filter(p=>p.hasLadders);
+ // Keep the clay and its loot. Lift any coincident face one course above
+ // the solid beam (including its rail caps), clear of other clay courses.
+ // Clay must not overlap a deck or another course, but shoving a neighbour up
+ // by 10px opened a slit an arrow could fly through, which is exactly what the
+ // flush rows were built to avoid. Nudge only what actually overlaps a solid.
+ const solids=bricks.filter(b=>b.large);
+ for(const b of bricks)if(!b.large){
+   let guard=0;
+   while(solids.some(p=>Math.abs(p.y-b.y)<8&&Math.abs(p.u-b.u)*W<(brickWidth(b)+brickWidth(p))/2-1)&&guard++<8)b.y-=10;
+ }
+
+}
+function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
+// How far across the shaft he may shuffle. The ladder art is drawn 36px wide
+// (18px either side of the rail), so 11 keeps his whole body on the rungs.
+const climbReach=()=>11;
+// Glass crosses a shaft when its footprint overlaps the actual tapered rails
+// at that height. The top deck is the end of the shaft, not an obstruction.
+function stairGlass(c,from,to,down){
+ const x=edgeOf(c.deck,c.side),top=c.deck.y-brickHalf;
+ let hit=null,limit=to;
+ for(const b of bricks){if(b.large||b.y<=top||b.y>ground)continue;
+   const origin=c.deck.shaftY??c.deck.y,t=clamp((b.y-origin)/(ground-origin),0,1),mid=x+c.side*(1.3+4*t);
+   if(Math.abs(b.u*W-mid)>brickWidth(b)/2+5.6+2.4*t)continue;
+   const edge=down?b.y-brickHalf:b.y-brickHalf+5.95;
+   if(down?from>edge||to<edge:from<edge||to>edge+heroHeight)continue;
+   const y=down?edge:Math.min(from,edge+heroHeight);
+   if(!hit||(down?y<limit:y>limit)){hit=b;limit=y;}
+ }return hit&&{brick:hit,y:limit};
+}
+function useStairs(down=false){
+ if(mode!=='playing'||player.climb)return;
+ let best=null,distance=15;
+ for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
+   for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
+     if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
+ }
+ if(best){if(down&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
+   if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
+   // `off` is the position across the shaft, in view px. Arriving from a deck
+   // starts a transfer pose; arriving from the ground does not.
+   player.climb={...best,off:0,moving:0};
+   player.falling=false;player.deck=null;player.dy=0;}
+}
+// Both directions share the same hand-over-lip path. The last rung is
+// below the surface; the leading boot lands slightly inboard of the shaft.
+function moveTransfer(c,dt){
+ const a=c.transfer;a.t=Math.min(1,a.t+dt/transferTime);
+ const p=a.down?1-a.t:a.t,e=p*p*(3-2*p),railX=edgeOf(c.deck,c.side);
+ player.x=railX+(a.deckX-railX)*e;
+ player.feet=c.deck.y-brickHalf+a.rise*(1-e);player.face=-c.side;player.moving=true;
+ if(a.t>=1){if(a.down){delete c.transfer;}else{player.deck=c.deck;player.climb=null;}}
+}
+function moveOnStairs(dt){
+ const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
+ if(vertical&&!player.climb)useStairs(vertical>0);
+ if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
+ if(player.climb){if(!vertical){
+     // No up/down: he holds his height on the rungs instead of dropping off.
+     // That is the stop-anywhere behaviour -- the climb is a position, not a
+     // committed animation. The only ways off are the ground, a deck, or a
+     // sideways shuffle to the edge of the shaft.
+     const side=held.left.size>0? -1 : held.right.size>0? 1 : Math.sign(analog.x);
+     const c=player.climb;
+     // The offset lives on the climb state because every branch below re-snaps
+     // x to the rail; a bare x nudge would be overwritten each frame.
+     // The reach is the painted ladder half-width, not half the deck: half a
+     // deck (42px) put him hanging in mid-air beside the rails.
+     const reach=climbReach(c.deck);
+     if(side){
+       const was=c.off||0,want=clamp(was+side*46*dt,-reach,reach);
+       // Hold the limit, then let go. Inside the shaft he shuffles; keep
+       // pushing past the painted rail and he steps off the rung and drops
+       // from wherever he is, instead of hitting an invisible wall.
+       if(want===was&&side*was>0&&Math.abs(was)>=reach-1e-6){
+         const railX=edgeOf(c.deck,c.side);
+         player.climb=null;player.deck=null;player.falling=true;player.dy=0;
+         player.dropStart=player.feet+1e-3;player.x=railX+side*(reach+2);return;
+       }
+       c.off=want;
+     }
+     player.x=edgeOf(c.deck,c.side)+c.off;
+     // One footfall per rung: only a real change of height advances the stride.
+     const stepped=Math.abs((c.moving||0)-(player.feet||0))>.01;
+     c.moving=player.feet;player.moving=stepped||!!side;
+     return;}
+   const {deck,side:rail}=player.climb;const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+   // A held left/right shifts across the rung even mid-climb, so he can line a
+   // foot up with a rung instead of being locked to the rail centre.
+   const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
+   // Same reach while moving: he stays inside the shaft he is climbing.
+   const reach=climbReach(deck);
+   // Same rule while moving: a shuffle that keeps pressing past the rail
+   // steps off the ladder and falls from that height.
+   if(shuffle){
+     const was=player.climb.off||0,want=clamp(was+shuffle*46*dt,-reach,reach);
+     if(want===was&&shuffle*was>0&&Math.abs(was)>=reach-1e-6){
+       const railX=edgeOf(deck,rail);
+       player.climb=null;player.deck=null;player.falling=true;player.dy=0;
+       player.dropStart=player.feet+1e-3;player.x=railX+shuffle*(reach+2);return;
+     }
+     player.climb.off=want;
+   }
+   player.x=edgeOf(deck,rail)+(player.climb.off||0);
+   const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
+   player.climb.block=glass?.brick;if(glass){player.feet=glass.y;player.moving=false;
+     // Shift across the rung to brace under the near corner. The launcher
+     // still fires straight up from the hero, even for an edge overlap.
+     const cx=glass.brick.u*W,half=brickWidth(glass.brick)/2;player.x=clamp(player.x,cx-half,cx+half);return;
+   }
+   const rung=deck.y-brickHalf+transferRise;
+   if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
+     player.climb.transfer={down:false,t:0,deckX:player.x-rail*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
+     moveTransfer(player.climb,Math.max(0,remaining));return;}
+   if(vertical>0){const next=player.feet+vertical*speed*dt;
+     const stop=stairDecks.find(p=>p.u===deck.u&&p.y>deck.y&&player.feet<=p.y-brickHalf&&next>=p.y-brickHalf);
+     if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,rail)-rail*Math.min(8,coreWidth(stop)/4)+(player.climb.off||0);player.deck=stop;player.climb=null;return;}}
+   const wasFeet=player.feet;
+   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
+   // The climb and the ladder art now share one rung grid (rungsFor), and the
+   // stride is read from the grid instead of being timed independently. Before
+   // this the legs ran on their own clock, so a boot could be anywhere between
+   // two treads while he slid past them; now each rung passed is half a stride,
+   // so the same foot comes down on the same tread every time.
+   const rungs=rungsFor(ground-deck.y),span=rungs[rungs.length-1]-rungs[0];
+   if(rungs.length>1&&span>0){
+     const kn=clamp((ground-player.feet-rungs[0])/span,0,1);
+     player.phase=(kn*span*(4/rungPitch))%8;
+   }
+   const moved=Math.abs(player.feet-wasFeet)>.01;player.moving=moved;
+   // Arriving at the top deck must plant him on it, not at the rail: standing
+   // on the rail end is outside the walk-off test, so he used to step over the
+   // lip and fall the moment he finished a climb. Same inboard shift the
+   // mid-shaft deck stop uses.
+   if(player.feet===deck.y-brickHalf){player.feet=deck.y-brickHalf;
+     player.x=edgeOf(deck,rail)-rail*Math.min(8,coreWidth(deck)/4)+(player.climb.off||0);
+     player.deck=deck;player.climb=null;}else if(player.feet===ground)player.climb=null;return;}
+ if(player.deck&&Math.abs(player.x-player.deck.u*W)<=brickWidth(player.deck)/2+2){
+   // He may walk off the end of a course like a ledge, but a breakable brick
+   // under him is solid ground while he is on it.
+   player.feet=Math.min(player.feet,player.deck.y-brickHalf);return;}
+ player.deck=null;if(player.feet>=ground){player.falling=false;player.dy=0;return;}
+ if(!player.falling){player.dropStart=player.feet;player.dy=0;player.falling=true;}
+ const from=player.feet,drop=Math.max(0,from-(player.dropStart??from));
+ player.dy+=Math.min(1250,470+4*drop)*dt;
+ let to=from+player.dy*dt,land=null;
+ // Land on anything solid he passes through: the beams and the clay courses.
+ // Standing on clay is stable -- it only breaks when an arrow hits it.
+ for(const p of bricks){const top=p.y-brickHalf;
+   if(from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
+ player.feet=Math.min(ground,to);
+ if(land||player.feet===ground){player.landing=Math.min(1,player.dy/520);player.deck=land;player.falling=false;player.dy=0;}
+
+}
+// A tapered pair of channel rails projects forward from the mounting bolts.
+// Draw back brackets, rails, then front-mounted treads in depth order. Cache the
+// finished projection at 3x resolution. The shaft/collision center is unchanged.
+let ladderKey='',ladderTiles=new Map();
+function ladderMaterial(h,side){
+ const key=h+':'+side,light=stages[stage];if(ladderKey!==stage){ladderKey=stage;ladderTiles.clear();}
+ if(ladderTiles.has(key))return ladderTiles.get(key);
+ const tile=surface(36*3,Math.ceil(h+17)*3),g=tile.getContext('2d');g.scale(3,3);g.translate(18,0);
+ const quad=(color,a,b,c,d)=>{g.fillStyle=color;g.beginPath();g.moveTo(...a);for(const p of [b,c,d])g.lineTo(...p);g.closePath();g.fill();};
+ // The tile is painted at p.y-1, so tile row y(1)=h+1 lands exactly on the quay
+ // line: the rails stand on the floor instead of running through it, which is
+ // what happened while y(1) was h+9.
+ const front=(t,s)=>side*(1.3+4*t)+s*(5.6+2.4*t),y=t=>1+t*h,dx=3.3,dy=-3.2;
+ // Standoffs bridge the visible gap to the platform. Feet project beyond its plane.
+ for(const s of [-1,1]){const x=front(0,s);quad('#516079',[x-1,-1],[x+3,-2],[x+1,7],[x-2,7]);
+   const foot=front(1,s);quad('#303740',[foot-2,y(1)+1],[foot+1,y(1)-3],[foot+5,y(1)-3],[foot+2,y(1)+1]);}
+ const gleam=light.sky;
+ for(const s of [-1,1]){const a=front(0,s),b=front(1,s),yt=y(0),yb=y(1),w=1.9;
+   quad('#465a6e',[a+w,yt],[a+w+dx,yt+dy],[b+w+dx,yb+dy],[b+w,yb]);
+   const steel=g.createLinearGradient(0,yt,0,yb);for(const [at,c] of [[0,'#99aab8'],[.22,'#ebf9ff'],[.37,'#7791a3'],[.43,'#cedee6'],[.7,'#8098ac'],[1,'#d5e5f0']])steel.addColorStop(at,c);
+   quad(steel,[a,yt],[a+w,yt],[b+w,yb],[b,yb]);
+   // Curved polished edge: strips with different normals reflect the sky,
+   // quay and sun in separate bands along the tapered channel.
+   for(let i=0;i<8;i++){const t=(i+.5)/8,n=2*t-1,z=Math.sqrt(1-n*n),rx=2*n*z;
+     const hot=Math.exp(-((rx-(light.light[0]-.5)*1.6)**2)/.037),f=.12+.68*(1-z)**3;
+     const band=g.createLinearGradient(0,yt,0,yb);
+     for(const [v,c] of [[0,gleam],[.30,'#dcf3ff'],[.49,'#506d84'],[.53,'#272f42'],[.59,gleam],[1,'#7d8d9f']])band.addColorStop(v,c);
+     const l=w*i/8,r=w*(i+1)/8+.07;g.globalAlpha=.7;quad(band,[a+l,yt],[a+r,yt],[b+r,yb],[b+l,yb]);
+     g.globalAlpha=Math.min(.9,f+hot*.63);quad('#f7fbff',[a+l,yt],[a+r,yt],[b+r,yb],[b+l,yb]);
+   }g.globalAlpha=1;quad(gleam,[a,yt],[a+.55,yt],[b+.75,yb],[b,yb]);
+   quad('#edf7ff',[a,yt],[a+dx,yt+dy],[a+w+dx,yt+dy],[a+w,yt]);
+   for(let v=11;v<h;v+=40){const t=v/h,x=front(t,s);g.fillStyle='#333f50';g.fillRect(x-.3,y(t),w+.6,2.6);g.fillStyle='#d8f4ff';g.fillRect(x+.3,y(t)+.3,.8,.8);}}
+ // Steps bolt onto the near faces, then project towards the player's boots
+ // (opposite the receding dx/dy used for the rail sidewalls).
+ // A rung at height H above the quay sits v px down from the deck; y() maps
+ // that back to the tile, so the treads land on the grid the climb reads.
+ for(const H of rungsFor(h)){const v=h-H,t=v/h,a=front(t,-1)-.35,b=front(t,1)+1.95,yy=y(t),lipY=yy-dy;
+   const top=g.createLinearGradient(a,yy,b,lipY);top.addColorStop(0,'#778c9b');top.addColorStop(.28,'#edfaff');top.addColorStop(.76,gleam);top.addColorStop(1,'#97acb9');
+   quad(top,[a,yy],[b,yy],[b-dx,lipY],[a-dx,lipY]);
+   quad('#485b69',[a-dx,lipY],[b-dx,lipY],[b-dx,lipY+1.65],[a-dx,lipY+1.65]);
+   for(let x=a+2;x<b-1;x+=2.5){g.fillStyle='#506475';g.fillRect(x-dx*.52,yy+1.35,1,.52);}
+   g.fillStyle='#f3fbff';g.fillRect(a-dx,lipY,b-a,.48);
+ }
+ ladderTiles.set(key,tile);return tile;
+}
+function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=ground-p.y;for(const side of p.railSides){const tile=ladderMaterial(h,side);ctx.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
+// Static geometry projects onto a narrow strip of quay. Rebuild only when
+// the stage, viewport, or surviving brick set changes, never per actor.
+let structureShade=null;
+function drawStructureShadows(){if(!bricks.length)return;
+ if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
+   const k=Math.min(3,4096/W),tile=surface(Math.ceil(W*k),Math.ceil(36*k)),g=tile.getContext('2d');g.scale(k,k);
+   for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
+     if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
+       g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
+       for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
+     g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
+   }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
+ }ctx.drawImage(structureShade.tile,0,ground-1,W,36);
+}
+// Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
+// find the closest safe starting point rather than deleting a brick.
+function clearSpawn(b){
+ const open=(x,y)=>bricks.every(p=>Math.hypot(Math.max(0,Math.abs(x-p.u*W)-brickWidth(p)/2),Math.max(0,Math.abs(y-p.y)-3))>=b.r+1);
+ if(open(b.x,b.y))return;
+ let best=Infinity,point=null;for(let y=b.r+1;y<=ground-b.r-heroHeight;y+=6)for(let x=b.r;x<=W-b.r;x+=6){
+   const d=(x-b.x)**2+(y-b.y)**2;if(d<best&&open(x,y)){point={x,y};best=d;}
+ }if(point)Object.assign(b,point);
+}
+// True inside a drawn ladder's lane. The art is 36px wide on each side of the
+// deck centre, and the rails lean 1.3..5.3px further out at the bottom.
+function inLadderLane(x){
+ for(const p of stairDecks)if(p.railTop)for(const side of p.railSides)
+   if(Math.abs(x-edgeOf(p,side))<24)return true;
+ return false;
+}
+function bounceOnBricks(b){
+ // The rungs are a ladder to climb, not an obstacle to bounce off: a ball that
+ // ricocheted off the rails turned the shaft into a trap that lobbed balls
+ // into the player from below. Only the solid beams and the clay stop a ball.
+ if(inLadderLane(b.x))return;
+ for(const p of bricks){
+   const dy=b.y-p.y;if(Math.abs(dy)>=brickHalf+b.r)continue;
+   const x=p.u*W,w=brickWidth(p)/2,dx=b.x-x;
+   const ox=w+b.r-Math.abs(dx),oy=brickHalf+b.r-Math.abs(dy);if(ox<=0||oy<=0)continue;
+   if(ox<oy){const sign=Math.sign(dx)||1;b.x=x+sign*(w+b.r);if(b.dx*sign<0)b.dx*=-1;}
+   else{const sign=Math.sign(dy)||-1;b.y=p.y+sign*(brickHalf+b.r);if(b.dy*sign<0)b.dy=sign*Math.max(80,Math.abs(b.dy));}
+ }
+}
+// Triangulate the pane around the harpoon impact. Adjacent shards start at
+// shared edges, then separate, spin edge-on and catch the harbor light.
+function hitBrick(i,shotX){const p=bricks[i];if(p.large)return;
+ const cx=p.u*W,w=brickWidth(p),origin=clamp((shotX??cx)-cx,-w*.43,w*.43),impact=[origin,1.5];
+ bricks.splice(i,1);points(50);labels.push({x:cx,y:p.y,t:.65,text:'+50'});
+ const rim=[];for(const side of [-1,1])for(let j=0;j<=6;j++){
+   const t=(j+(j===0||j===6?0:(Math.random()-.5)*.55))/6;
+   rim.push([side*w*(.5-t),side*3.6]);}
+ for(let j=0;j<rim.length;j++){
+   const a=rim[j],b=rim[(j+1)%rim.length],x=(a[0]+b[0]+origin)/3,y=(a[1]+b[1]+impact[1])/3;
+   const shape=new Path2D();shape.moveTo(origin-x,impact[1]-y);shape.lineTo(a[0]-x,a[1]-y);shape.lineTo(b[0]-x,b[1]-y);shape.closePath();
+   rubble.push({shape,x:cx+x,y:p.y+y,t:0,dx:(x-origin)*5+(Math.random()-.5)*25,dy:-28-48*Math.random()+y*6,
+     spin:(Math.random()-.5)*19,roll:5+Math.random()*11,life:.48+Math.random()*.32});
+ }sfx('glass');
+ if(p.testDrop&&!overtime)dropBoost(p.testDrop,cx,p.y);else dropSourceLoot('brick',cx,p.y);
+}
+// Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
+// never per draw; long decks keep their steel bands across all species.
+const woodShades=[['#f4ca8d','#c38e52','#815133'],['#edb474','#c07d3d','#7c4829'],['#d9a464','#9f6b3c','#694328'],['#ce8958','#a45b36','#683b28'],['#c47c56','#924a36','#5c3027'],['#aa7c58','#75513a','#483024']];
+// Software surface shader. A rounded bevel bends the reflected sky/horizon
+// around an blue-glass core; thickness controls transmission and edge color.
+// Small material swatches are cached, not evaluated in the gameplay loop.
+const glassTiles=new Map();
+function glassFace(k,sky,sun){
+ const key=k+sky+sun;if(glassTiles.has(key))return glassTiles.get(key);
+ const c=surface(128,36),g=c.getContext('2d'),im=g.createImageData(128,36),light=channels(sky);
+ for(let j=0;j<36;j++)for(let i=0;i<128;i++){
+   const u=(i+.5)/128,v=(j+.5)/36,edge=(d,b)=>Math.max(0,1-d/b)**1.5;
+   const nx=.82*(edge(1-u,.10)-edge(u,.10)),ny=.88*(edge(v,.28)-edge(1-v,.29)),nz=Math.sqrt(Math.max(.02,1-nx*nx-ny*ny));
+   const rx=2*nz*nx,ry=2*nz*ny,fr=.06+.68*(1-nz)**3;
+   const h=v*.85-.30*ry+.10*Math.sin(u*5+k)-.14*u;
+   const skyBand=h<.30?.68:h<.43?.10:.31+.11*Math.cos(25*h),caustic=Math.exp(-((h-.69)**2)/.003);
+   const streak=u+.21*v+.32*rx-sun*.33-k*.019,reflection=Math.exp(-((streak-.20)**2)/.0007)+.47*Math.exp(-((streak-.28)**2)/.00010);
+   const glint=Math.min(1,fr+reflection*.67+skyBand*.25+caustic*.28),o=(j*128+i)*4;
+   const dye=[38-19*h,164-68*h,227-47*h];
+   for(let ch=0;ch<3;ch++)im.data[o+ch]=dye[ch]*(1-glint)+(.55*light[ch]+.45*255)*glint;
+   im.data[o+3]=255;
+ }g.putImageData(im,0,0);glassTiles.set(key,c);return c;
+}
+const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
+ if(!large)return null;
+ light=['#514033','#49392c','#463427','#50392a','#443228','#403027'][k];mid='#2a201b';dark='#180f0d';
+ const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;
+ g.fillStyle=dark;g.fillRect(0,1,w,23);const grad=g.createLinearGradient(0,1,0,22);
+ grad.addColorStop(0,light);grad.addColorStop(.27,mid);grad.addColorStop(.84,mid);grad.addColorStop(1,dark);g.fillStyle=grad;g.fillRect(1,1,w-2,20);
+ g.lineWidth=.85;for(let j=0;j<7;j++){g.beginPath();g.strokeStyle=large?(j%2?'#80644346':'#19110f66'):(j%2?'#ffeac788':'#824f2f85');for(let x=1;x<w;x+=2){const y=2+j*2.8+Math.sin(x*.062+k+j)*1.15+Math.sin(x*.17+j)*.45;x===1?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();}
+ for(let x=18+k*3;x<w-8;x+=74){g.strokeStyle=dark;g.beginPath();g.ellipse(x,11,6,1.7,-.11,0,Math.PI*2);g.stroke();}
+ if(large)for(const x of [5,w/2,w-11]){g.fillStyle='#394752';g.fillRect(x,1,7,21);g.fillStyle='#d1c9b8';g.fillRect(x+2,4,2,2);g.fillRect(x+2,15,2,2);}
+ return c;
+}));
+// Orthographic material shader: the front, top and end grain have distinct
+// normals. Bake once per material/width/segment; hatch pieces rotate with
+// their own top and end faces instead of opening a hole in the collision box.
+let prismStage=-1,prismWidth=0;const prisms=new Map();
+// A ladder transfer slides a cut through the pane, so its start/end sweep
+// continuously. Quantise to 1/24 so the same few slices are reused instead of
+// supersampling a fresh tile every frame, and keep the map bounded.
+function prism(p,w,start=0,end=1){
+ if(stage!==prismStage||W!==prismWidth){prisms.clear();prismStage=stage;prismWidth=W;}
+ start=Math.round(start*24)/24;end=Math.round(end*24)/24;
+ const key=[+p.large,p.wood,w,start,end].join('/');
+ const hit=prisms.get(key);if(hit){prisms.delete(key);prisms.set(key,hit);return hit;}
+ const light=stages[stage],sun=light.light[0],front=p.large?masonry[p.wood??0][1]:glassFace(p.wood??0,light.sky,sun);
+ const h=5.95,d=3,r=2.7,k=4;
+ const tile=surface(Math.ceil((w+d)*k),Math.ceil((h+r)*k)),g=tile.getContext('2d');g.scale(k,k);g.translate(0,r);
+ const srcX=front.width*start,srcW=front.width*(end-start);
+ // Reproject the front texture across the top: reflections and steel bands
+ // follow the bevel rather than ending at the silhouette.
+ g.save();g.transform(1,0,-d/r,1,0,0);g.drawImage(front,srcX,0,srcW,front.height,0,-r,w,r);
+ g.fillStyle=p.large?light.sky+'65':'#bdeeff70';g.fillRect(0,-r,w,r);g.restore();
+ const side=g.createLinearGradient(w,0,w+d,0);side.addColorStop(0,p.large?'#191821':'#18517d');side.addColorStop(1,p.large?'#4c3b33':'#9deeff');
+ g.fillStyle=side;g.beginPath();g.moveTo(w,0);g.lineTo(w+d,-r);g.lineTo(w+d,h-r);g.lineTo(w,h);g.fill();
+ g.drawImage(front,srcX,0,srcW,front.height,0,0,w,h);
+ const band=g.createLinearGradient(0,0,w,0);band.addColorStop(0,'#150f2425');band.addColorStop(sun,light.sky+'27');band.addColorStop(1,'#21132135');g.fillStyle=band;g.fillRect(0,0,w,h);
+ g.fillStyle=light.sky+'c9';g.fillRect(0,0,w,.38);g.fillStyle='#1914228a';g.fillRect(0,h-.55,w,.55);
+ if(!p.large){
+   // Back bevel seen through the blue body, bright waterline caustic and
+   // a split reflection carried from the crown onto the front face.
+   g.strokeStyle='#dcf9ffc4';g.lineWidth=.34;g.strokeRect(.75,.72,w-1.5,h-1.5);
+   const refract=g.createLinearGradient(0,0,w,0);refract.addColorStop(0,'#22baff00');refract.addColorStop(.4,'#65d7fff0');refract.addColorStop(.77,'#bcf3ffde');refract.addColorStop(1,'#78c8eb33');
+   g.fillStyle=refract;g.fillRect(1,h-1.35,w-2,.62);
+   const x=w*(.2+.33*sun+.019*(p.wood??0));g.fillStyle='#effeffca';g.beginPath();g.moveTo(x+d,-r);g.lineTo(x+d+w*.064,-r);g.lineTo(x+w*.064,0);g.lineTo(x-w*.12,h-.8);g.lineTo(x-w*.135,h-.8);g.lineTo(x,0);g.fill();
+ }
+ const mat={tile,w:tile.width/k,h:tile.height/k,r};
+ // Insertion order stands in for recency: an entry used again is re-inserted,
+ // so the oldest key is always the first one in the map.
+ if(prisms.size>=48)prisms.delete(prisms.keys().next().value);
+ prisms.set(key,mat);return mat;
+}
+// Build the stage's brick faces one at a time during the countdown instead of
+// letting the first drawn frame pay 18-63 ms for all of them at once.
+let brickWarmStage=-1,brickWarmAt=0,brickWarmShadows=false,brickWarmComposited=false;
+// The first drawBricks and the first structure-shadow bake also pay a one-off
+// canvas/compositor setup (~7 ms each). Run those two real builders here, in the
+// countdown, rather than inventing a separate warm-up path that could drift from
+// what play actually does.
+function warmBrickPaint(){
+ if(!brickWarmShadows){drawStructureShadows();brickWarmShadows=true;}
+ if(!brickWarmComposited){for(const p of bricks){const w=brickWidth(p);
+   if(!p.face){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}}brickWarmComposited=true;}
+}
+function warmBrickFaces(){
+ if(stage!==brickWarmStage){brickWarmStage=stage;brickWarmAt=0;brickWarmShadows=brickWarmComposited=false;}
+ while(brickWarmAt<bricks.length){const p=bricks[brickWarmAt++];
+   const w=brickWidth(p);
+   if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
+   return;
+ }
+ // faces are done; pay the two remaining one-off costs
+ warmBrickPaint();
+}
+function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
+// A lower deck of a laddered stack is trimmed on its rail side so the beam
+// stops at the shaft edge instead of running through it. Paint only: the
+// collision width is untouched, so what he lands on does not change.
+// prism() stretches the sampled span across the width it is given, so a trim
+// has to hand it both a narrower width AND the matching source fraction --
+// passing fractions alone just squashes the beam. This mirrors what the hatch
+// animation already does with paintPrism().
+const shaftHalf=18;
+function deckTrim(p){
+ if(!p.hasLadders||p.ladderFlare)return null;
+ if(!p.railSides?.length)return null;
+ // The shaft is capped once, at the top deck. A lower deck keeps its core beam
+ // and loses the mount flare at the rail end, so the timber butts against the
+ // shaft edge instead of running behind it.
+ // The ladder art is a 36px-wide tile centred on the rail, so 18px of shaft
+ // sits either side of it. Cutting exactly that puts the beam's end flush
+ // against the shaft's outer edge: touching, never overlapping.
+ const full=brickWidth(p),cut=shaftHalf,left=p.railSides.includes(-1),right=p.railSides.includes(1);
+ const width=full-(left?cut:0)-(right?cut:0);
+ return {width,start:left?cut/full:0,end:right?1-cut/full:1,dx:left?cut:0};
+}
+function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
+ const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
+ if(!transfer){const trim=deckTrim(p);
+   if(trim){const m=prism(p,trim.width,trim.start,trim.end);ctx.save();if(!large)ctx.globalAlpha*=.98;
+     // Keep the surviving end where it was: the cut is taken off the ladder end,
+     // so the rest of the beam does not shift.
+     ctx.drawImage(m.tile,x+trim.dx,y-m.r,m.w,m.h);ctx.restore();continue;}
+   if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
+   const m=p.face;ctx.save();if(!large)ctx.globalAlpha*=.98;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);ctx.restore();continue;}
+ const right=climb.side>0,span=2*ladderHalf,f=span/w;
+ paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);
+ ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.22*Math.sin(Math.PI*transfer.t));
+ paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);ctx.restore();
+}}}
+function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<f.life);}
+function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll),light=Math.abs(face);
+ ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+155*t*t);ctx.rotate(f.spin*t);ctx.scale(Math.max(.12,light),1);
+ ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=face<0?'#2b83bb':'#88d7f1';ctx.fill(f.shape);
+ ctx.strokeStyle=light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
+ if(light<.26){ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.moveTo(0,-2.2);ctx.lineTo(0,2.2);ctx.stroke();}ctx.restore();}}
+// A tether extends up from the floor. Resolve its lowest obstruction first so
+// it cannot destroy a bird or bubble through an indestructible platform.
+function arrowContact(s){let best=null,bottom=-Infinity;
+ const base=s.base??ground;
+ function check(kind,i,top,y){if(top<=base&&y>=s.tip&&Math.min(y,base)>bottom){best={kind,i};bottom=Math.min(y,base);}}
+ balls.forEach((b,i)=>{const r=b.r+2,dx=s.x-b.x;if(Math.abs(dx)<r){const h=Math.sqrt(r*r-dx*dx);check('ball',i,b.y-h,b.y+h);}});
+ gulls.forEach((g,i)=>{const dx=(s.x-g.x)/12;if(Math.abs(dx)<1){const h=4.5*Math.sqrt(1-dx*dx);check('gull',i,g.y-h,g.y+h);}});
+ snacks.forEach((p,i)=>{if(p.y<ground-snackRadius&&Math.abs(s.x-p.x)<=snackRadius+1)check('snack',i,p.y-snackRadius,p.y+snackRadius);});
+ const inLane=p=>Math.abs(s.x-p.u*W)<=brickWidth(p)/2+(p.large?4.2:1);
+ bricks.forEach((p,i)=>{
+   if(!inLane(p))return;
+   // The head projects eight units above its shaft. Stop at the underside
+   // rather than letting a substep (or a muzzle close to a beam) pierce it.
+   if(p.large&&base>=p.y-brickHalf&&s.tip-8<=p.y-brickHalf+5.95){
+     const y=Math.min(base,p.y-brickHalf+5.95);if(y>=bottom){bottom=y;best={kind:'brick',i,stop:y};}return;
+   }
+   check('brick',i,p.y-brickHalf,p.y-brickHalf+5.95);
+ });return best;
+}

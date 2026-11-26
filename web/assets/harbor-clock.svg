@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128"><title>Smiling brass clock</title>
+<defs><linearGradient id="metal" x2=".7" y2="1"><stop stop-color="#fff6aa"/><stop offset=".38" stop-color="#f6b343"/><stop offset=".65" stop-color="#b86327"/><stop offset="1" stop-color="#f1b34b"/></linearGradient><radialGradient id="face" cx=".38" cy=".28" r=".85"><stop stop-color="#fff7d6"/><stop offset="1" stop-color="#f3bb6a"/></radialGradient></defs>
+<g stroke="#4f2e25" stroke-width="4" stroke-linejoin="round" fill="url(#metal)"><path d="M16 38Q5 22 22 12Q37 5 46 20Z M82 20Q94 5 107 14Q121 24 112 38Z"/><path d="m32 105-9 16 7 3 16-13m48-6 10 16-7 3-16-13"/><circle cx="64" cy="65" r="53"/></g>
+<circle cx="64" cy="65" r="45" fill="url(#face)" stroke="#994e2b" stroke-width="2.5"/>
+<g stroke="#924f2e" stroke-width="4" stroke-linecap="round"><path d="M64 24v5m40 36h-5m-35 40v-4M24 65h5"/></g>
+<g fill="#fff9da" stroke="#98613c" stroke-width="1.5"><ellipse cx="54" cy="48" rx="6" ry="9"/><ellipse cx="72" cy="48" rx="6" ry="9"/></g><g fill="#244359"><ellipse cx="56" cy="51" rx="3" ry="5"/><ellipse cx="71" cy="51" rx="3" ry="5"/></g>
+<path d="M50 85q15 9 29-1-12 24-29 1Z" fill="#763836"/><path d="m39 80 25-15 23-24" fill="none" stroke="#412d2b" stroke-width="6" stroke-linecap="round"/><circle cx="64" cy="65" r="6" fill="url(#metal)" stroke="#4a3029" stroke-width="3"/>
+<path d="M21 62a44 44 0 0 1 26-37" fill="none" stroke="#ffffde" stroke-width="2.5" stroke-linecap="round"/></svg>
