@@ -10,14 +10,18 @@ const entryPath = resolve(process.argv[2] || 'build/apk/assets/index.html');
 const entry = pathToFileURL(entryPath).href;
 // A file:// image taints a canvas in Chromium; a data URL keeps alpha readable.
 const atlasURL = 'data:image/webp;base64,' + (await readFile(resolve(dirname(entryPath), 'assets/hero-3d.webp'))).toString('base64');
+const defaultArgs = ['--no-sandbox', '--no-zygote', '--in-process-gpu', '--use-gl=angle',
+                     '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const modes = (process.env.MARCO_MODES || 'low,no-webgl,normal').split(',');
+assert.ok(modes.length && modes.every(kind => ['low', 'no-webgl', 'normal'].includes(kind)),
+          'MARCO_MODES must contain low, no-webgl and/or normal');
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN,
-  args: ['--no-sandbox', '--no-zygote', '--in-process-gpu', '--use-gl=angle',
-         '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+  args: JSON.parse(process.env.CHROME_ARGS || JSON.stringify(defaultArgs))
 });
 
 try {
-  for (const kind of ['low', 'no-webgl', 'normal']) {
+  for (const kind of modes) {
     const context = await browser.newContext({viewport: {width: 1280, height: 720}});
     await context.addInitScript(kind => {
       if (kind === 'low') localStorage.setItem('pop-panic-low', 'on');
