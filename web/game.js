@@ -155,9 +155,10 @@ const greenSeconds=4,goldSeconds=greenSeconds;
 // must not be wasted: it refills the countdown instead.
 const clockSeconds=3;
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
-// Collision height of the hero's body (staff and hair tips are not hit
-// zones). Presentation may draw taller; the hitbox never changes.
-const heroHeight=52.0;  // the sprite is drawn 56 tall; the box stops just above the soles
+// The body hitbox follows the 10% larger 61.6-unit Marco presentation. Scale
+// its former 52-high, 10.8-half-wide body and both vertical insets equally;
+// the rifle and hair tips remain outside the intended hit area.
+const heroHeight=57.2, heroHitHalfWidth=11.88, heroHitHeadInset=5.5, heroHitFootInset=2.2;
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
@@ -391,7 +392,8 @@ function step(dt){
  }
 }
 function touchesHero(b){
- const x=clamp(b.x,player.x-10.8,player.x+10.8),y=clamp(b.y,player.feet-heroHeight+5,player.feet-2);
+ const x=clamp(b.x,player.x-heroHitHalfWidth,player.x+heroHitHalfWidth),
+       y=clamp(b.y,player.feet-heroHeight+heroHitHeadInset,player.feet-heroHitFootInset);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
 }
 let clearAura=0;

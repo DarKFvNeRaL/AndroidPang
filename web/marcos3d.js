@@ -94,7 +94,7 @@
 
       canvas = document.createElement('canvas');
       // The full stride in this model is wider than the old 320px viewport.
-      // Widen only the frame; its 640px height and 56-unit game height stay put.
+      // Widen only the frame; its 640px height stays unchanged.
       canvas.width = 640; canvas.height = 640;
       canvas.addEventListener('webglcontextlost', function (event) {
         event.preventDefault(); fail('WebGL context lost');
@@ -128,10 +128,10 @@
                 aspect = canvas.width / canvas.height, h = Math.max(size.y, 1e-6) * 0.60, w = h * aspect;
             camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
             camera.updateProjectionMatrix();
-            // Keep the new model's soles near the ground without changing its
-            // 56-unit presentation height or the existing aura.
-            var framedY = ctr.y + h * 0.05;
+            // Preserve the branch's forward lean and ground-line framing.
+            var framedY = ctr.y + 0.08;
             camera.position.set(ctr.x, framedY, 6); camera.lookAt(ctr.x, framedY, ctr.z);
+            hero.rotation.x = 0.10;
             root.add(hero);
             if (g.animations && g.animations.length) {
               mixer = new THREE.AnimationMixer(hero);
