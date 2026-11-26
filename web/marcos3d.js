@@ -57,7 +57,9 @@
             aspect = canvas.width / canvas.height, h = Math.max(size.y, 1e-6) * 0.60, w = h * aspect;
         camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
         camera.updateProjectionMatrix();
-        camera.position.set(ctr.x, ctr.y, 6); camera.lookAt(ctr.x, ctr.y, ctr.z);
+        // Shift the view up so the lowest boot pixel sits on the tile bottom,
+        // matching the ground/shadow line instead of floating above it.
+        camera.position.set(ctr.x, ctr.y + 0.08, 6); camera.lookAt(ctr.x, ctr.y + 0.08, ctr.z);
         hero.rotation.x = 0.10;   // ~6 deg forward lean, opposed to the bind pose
         root.add(hero);
         if (g.animations && g.animations.length) {
