@@ -1,17 +1,18 @@
 /*
- * Marcos3D -- the supplied posed hero model, drawn as one static 3D mesh.
+ * Marcos3D -- the Blender-rigged hero: one mesh, one skeleton, one walk clip.
  *
- * marcos3dwithgun.glb: the supplied static mesh, already holding the rifle.
- * No rig, no gun attachment, no animation -- nothing to get out of alignment. The GLB is embedded as base64 by
+ * The supplied held-gun model was rigged in Blender with the supplied walk
+ * skeleton; arm animation channels were removed so both hands stay on the
+ * rifle while the legs walk. The GLB is embedded as base64 by
  * marcos3d-data.js: no network, works from file:// and inside the APK.
  * drawClip() composites the offscreen canvas through the sprite transform.
  */
 (function () {
   'use strict';
 
-  var canvas, renderer, scene, camera, root, hero = null;
+  var canvas, renderer, scene, camera, root, hero = null, mixer = null, action = null;
   var ready = false, failed = false, walking = false, last = 0;
-  var WALK_YAW = 1.40;
+  var IDLE_TIME = 0.35, WALK_YAW = 1.40;
 
   function decodeBase64(text) {
     var raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -50,24 +51,20 @@
 
       new THREE.GLTFLoader().parse(decodeBase64(MARCOS_HERO_BASE64), '', function (g) {
         hero = g.scene;
-        root.add(hero);
-<<<<<<< HEAD
-        // Frame the mesh by its own bounds. The model is 1.8 units tall with Y
-        // up; a hardcoded box would crop his boots or empty the canvas.
-        var box = new THREE.Box3().setFromObject(hero), size = box.getSize(new THREE.Vector3()),
-            ctr = box.getCenter(new THREE.Vector3()), aspect = canvas.width / canvas.height;
-        var h = Math.max(size.y, 1e-6) * 0.52, w = h * aspect;
+        // Frame by the mesh's own bounds so the boots are never cropped.
+        var box = new THREE.Box3().setFromObject(hero),
+            size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()),
+            aspect = canvas.width / canvas.height, h = Math.max(size.y, 1e-6) * 0.52, w = h * aspect;
         camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
         camera.updateProjectionMatrix();
         camera.position.set(ctr.x, ctr.y, 6); camera.lookAt(ctr.x, ctr.y, ctr.z);
-=======
+        root.add(hero);
         if (g.animations && g.animations.length) {
           mixer = new THREE.AnimationMixer(hero);
           action = mixer.clipAction(g.animations[0]);
-          action.timeScale = 0.6;   // source clip is a brisk high-step; slow it
+          action.timeScale = 0.6;   // the source clip is a brisk high-step
           action.play(); mixer.setTime(IDLE_TIME); action.paused = true;
         }
->>>>>>> 4445e3a (Use hand-weighted Blender rig with slowed walk in browser build)
         ready = true;
         last = (typeof performance !== 'undefined' ? performance.now() : Date.now());
         render();
@@ -78,7 +75,11 @@
   }
 
   function setWalking(on) {
-    walking = !!on;   // only used to face the direction of travel
+    walking = !!on;
+    if (action) {
+      if (walking) { action.paused = false; action.play(); }
+      else { action.paused = true; action.time = IDLE_TIME; if (mixer) mixer.update(0); }
+    }
   }
 
   function render() {
@@ -88,6 +89,7 @@
     last = now;
     var target = walking ? WALK_YAW : 0;
     root.rotation.y += (target - root.rotation.y) * Math.min(1, dt * 9);
+    if (mixer && walking) mixer.update(dt);
     renderer.render(scene, camera);
   }
 
