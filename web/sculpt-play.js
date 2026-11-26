@@ -181,7 +181,28 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   return moving?'run':'idle';
  }
 
+ // The supplied static hero model already holds the rifle with both hands.
+ // The baked 3D atlas below is the Low-graphics / no-WebGL fallback.
+ const MARCOS_3D=true;
+
  function drawClip(clip,frame,x,feet,dir,phase){
+  const model=(MARCOS_3D&&typeof Marcos3D!=='undefined'&&Marcos3D.available()&&
+               !(typeof lowGraphics!=='undefined'&&lowGraphics))?Marcos3D.image():null;
+  if(model){
+   const drawn=heroSize*(heroGrow||1);
+   const w=drawn*(model.width/model.height),h=drawn;
+   const wasSmooth=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+   Marcos3D.render();
+   ctx.save();
+   ctx.translate(Math.round(x),Math.round(feet));ctx.scale(dir,1);
+   const half=Math.max(1,Math.round(w/2));
+   ctx.drawImage(model,0,0,model.width,model.height,-half,-Math.round(h),Math.round(w),Math.round(h));
+   ctx.restore();ctx.imageSmoothingEnabled=wasSmooth;
+   shadowDir=dir;
+   heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
+   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
+   return true;
+  }
   // One rig, one costume, three states. Shooting outranks movement, and when it
   // ends he returns to whatever movement state he was in, still facing the same
   // way (the pose itself turns his back to the camera, the mirroring does not).
@@ -196,6 +217,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  // separate clips never existed as art -- this is still a single still image, and
  // the run and the breathing are transforms on it. Shooting has no pose of its
  // own, so there is no shoot priority to apply.
+ startShoot=()=>{if(typeof Marcos3D!=='undefined'&&Marcos3D.available())Marcos3D.kick();};
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   // Real run art while moving, the breathing standing drawing when still.
   const dir=face>=0?1:-1;
