@@ -181,8 +181,8 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   return moving?'run':'idle';
  }
 
- // The Blender-rigged hero model holds the rifle with both hands and walks.
- // The baked atlas is the Low-graphics / no-WebGL fallback.
+ // The supplied static hero model already holds the rifle with both hands.
+ // The baked 3D atlas below is the Low-graphics / no-WebGL fallback.
  const MARCOS_3D=true;
 
  function drawClip(clip,frame,x,feet,dir,phase){
@@ -221,7 +221,6 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   // Real run art while moving, the breathing standing drawing when still.
   const dir=face>=0?1:-1;
-  if(typeof Marcos3D!=='undefined'&&Marcos3D.available())Marcos3D.setWalking(!!moving);
   if(moving) drawClip('run',0,x,player.feet,dir,phase||0);
   else drawClip('stand',0,x,player.feet,dir,phase||0);
  };
