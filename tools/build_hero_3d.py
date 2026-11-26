@@ -52,14 +52,32 @@ def yaw(rig, angle, node_name='Armature'):
     return {i: (None, quat_from_axis((0, 1, 0), angle), None)}
 
 
-def breathe(rig, amount):
-    """Bend spine + chest slightly: a real breathing cycle, not a scale trick."""
+def breathe(rig, amount, base_rots):
+    """Chest rise, composed ON TOP of the pose.
+
+    Overwriting a spine bone's rotation replaces the pose instead of adding to
+    it -- the spine already carries most of the upper body's orientation, so
+    setting it to a small X rotation pointed him at the floor. Multiplying the
+    extra rotation onto the existing one adds the breath without discarding the
+    stance.
+    """
     out = {}
-    for nm, k in (('Spine', 0.55), ('Spine1', 0.85), ('Spine2', 1.0)):
+    for nm, k in (('Spine1', 0.5), ('Spine2', 1.0)):
         if nm in rig.name:
             i = rig.name.index(nm)
-            out[i] = (None, quat_from_axis((1, 0, 0), amount * k), None)
+            base = base_rots.get(i, rig.rest_r[i])
+            out[i] = (None, _mul_quat(base, quat_from_axis((1, 0, 0), amount * k)), None)
     return out
+
+
+def _mul_quat(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return np.array([
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+        aw * bw - ax * bx - ay * by - az * bz])
 
 
 def raise_arms(rig, side_view):
@@ -146,7 +164,7 @@ def main():
     ip = []
     for k in range(IDLE_FRAMES):
         ph = 2 * np.pi * k / IDLE_FRAMES
-        ip.append((tr, ro, breathe(rig, 0.045 * np.sin(ph))))
+        ip.append((tr, ro, breathe(rig, 0.045 * np.sin(ph), dict(ro))))
     poses['idle'] = (ip, 'front')
 
     # ---- SHOOT: turned away, arms up, rifle vertical
