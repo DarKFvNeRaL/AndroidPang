@@ -23,8 +23,8 @@ Low-graphics / no-WebGL fallback.
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 45,891,351 | `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a` |
-| `PopAttack.html` | 59,278,105 | `8a2eecbe1d8410aaa5d708ce93028e34c2a0a8dd43b58cbfa1908242ff3b5561` |
+| `PopAttack-test.apk` | 45,911,242 | `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702` |
+| `PopAttack.html` | 59,304,904 | `baa6d60f1ee3ffd987c7b34aa94338d6c4b84dc14312b8f0fd768c0e3279a030` |
 | `PopAttack-browser.zip` | 41,938,552 | `2a5b3efcf931004c43d9f341e269838b57e82411a5f5a064c4d7616c50f9ea07` (local, regenerated; not re-committed) |
 
 **Checks actually run:** zoomed tile renders of the single mesh with no seam;
@@ -70,8 +70,8 @@ of `drawClip()` above the baked-atlas fallback. No remote work was overwritten.
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 45,891,351 | `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a` |
-| `PopAttack.html` | 59,278,105 | `8a2eecbe1d8410aaa5d708ce93028e34c2a0a8dd43b58cbfa1908242ff3b5561` |
+| `PopAttack-test.apk` | 45,911,242 | `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702` |
+| `PopAttack.html` | 59,304,904 | `baa6d60f1ee3ffd987c7b34aa94338d6c4b84dc14312b8f0fd768c0e3279a030` |
 
 **Checks actually run:** previewed clipping-plane and leg-weight-filter approaches
 before committing; browser-checked title, live gameplay, idle, right movement and
@@ -179,8 +179,8 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 45,891,351 | `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a` |
-| `PopAttack.html` | 59,278,105 | `8a2eecbe1d8410aaa5d708ce93028e34c2a0a8dd43b58cbfa1908242ff3b5561` |
+| `PopAttack-test.apk` | 45,911,242 | `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702` |
+| `PopAttack.html` | 59,304,904 | `baa6d60f1ee3ffd987c7b34aa94338d6c4b84dc14312b8f0fd768c0e3279a030` |
 | `PopAttack-browser.zip` | 49,457,616 | `c279e91bff76d786a23afaca23dc43bf184fcc3c77d2d141615e49d4687a838a` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the

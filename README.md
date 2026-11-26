@@ -72,7 +72,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the single-mesh two-handed 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 45,891,351 B, sha256 `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a`. |
+| `PopAttack-test.apk` | Signed test build with the single-mesh two-handed 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 45,911,242 B, sha256 `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
