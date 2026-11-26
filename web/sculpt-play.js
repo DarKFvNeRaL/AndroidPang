@@ -142,7 +142,9 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   const cw=ATLAS.cell, ch=ATLAS.cell;
   // He occupies half the cell height, so drawing the cell at 2x heroSize makes
   // him heroSize tall on screen, soles on the ground.
-  const drawn=heroSize*(heroGrow||1)*2;
+  // The atlas cell is 64 px and the figure fills rows 2..61 of it, so drawing
+  // the cell at 1.1x heroSize puts heroSize of figure on the ground.
+  const drawn=heroSize*(heroGrow||1)*1.1;
   const s=drawn/ch;
   const w=Math.round(cw*s), h=Math.round(ch*s);
   const half=Math.max(1,Math.round(w/2));

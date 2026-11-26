@@ -101,7 +101,11 @@ def camera_for(rig, tex, poses, view):
         lo_v = min(lo_v, pos[:, V].min()); hi_v = max(hi_v, pos[:, V].max())
     cu = (lo_u + hi_u) / 2
     cv = (lo_v + hi_v) / 2
-    return (cu, cv, CELL / max(hi_v - lo_v, 1e-6))
+    # The rasteriser draws into a CELL*SS canvas, so the camera scale must fill
+    # THAT, not the final cell. Fitting to the final size and then downscaling
+    # the whole canvas shrank him a second time -- he came out 21 px tall in a
+    # 64 px cell and read as a dark blob in game.
+    return (cu, cv, (CELL * SS) / max(hi_v - lo_v, 1e-6) * 0.94)
 
 
 def frame(rig, tex, trans=None, rots=None, extra=None, view='side', cam=None):
@@ -162,6 +166,12 @@ def main():
                               view=view, cam=cam))
             print(f'  {name} {k + 1}/{len(plist)}', flush=True)
 
+    # Measured, not assumed: report the figure's bbox in the cell so the game
+    # can draw the cell at a size that puts heroSize of figure on screen.
+    arr = np.dstack([np.array(c) for c in cells])
+    mask = (arr[:, :, 3] > 128).any(axis=1)     # rows occupied by any cell
+    ys = np.where(mask)[0]
+    print(f'  figure spans rows {ys.min()}..{ys.max()} of {CELL}')
     atlas = Image.new('RGBA', (CELL * len(cells), CELL), (0, 0, 0, 0))
     for i, c in enumerate(cells):
         atlas.alpha_composite(Image.fromarray(c, 'RGBA'), (i * CELL, 0))
