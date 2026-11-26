@@ -1,5 +1,77 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Separate 4K-texture comparison build
+
+**Request:** make a separate `popattack4k` test APK with Marco's two original
+8K textures reduced to 4K, keeping the original model and approved 8K APK for
+comparison without changing the game, walk, presentation, hitbox or aura.
+
+- `tools/build_popattack4k.py` verifies the exact original LFS GLB, then uses
+  Pillow 13.0.0's Lanczos filter to downsample its color and metallic/roughness
+  PNGs from 8192×8192 to 4096×4096. The 4K PNG pixels are encoded losslessly,
+  but downsampling itself is irreversible and loses source detail. The new
+  4K GLB is generated under ignored `build/` (106,118,700 bytes; SHA-256
+  `31d7b0c1ef8c8b4c14c07a6b5cf27150d280727641269a754483c5b084d62488`).
+- The builder copies the approved 8K APK's entries, replacing only the embedded
+  model and renderer. The variant renderer checks the new model length and a
+  4096-pixel GPU limit instead of 8192; related diagnostics/comments identify
+  the test. Original source/default builders are unchanged. Low/no-WebGL uses
+  the byte-identical original same-model fallback atlases, so Normal graphics
+  is required to compare the 4K and 8K live textures.
+- `popattack4k.apk` is **83,313,612 bytes** (79.45 MiB), SHA-256
+  `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`.
+  It is 15,621,259 bytes (15.8%) smaller than `PopAttack-test.apk`, which remains
+  98,934,871 bytes and SHA-256
+  `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`.
+  Both use test certificate SHA-256
+  `ebb90d07c1fd521300025ac598cfa1cdae6c2d3de46369292d4cadcc1ffa0176`.
+  Both have the same application ID (`com.poppanic.arcade`), version and
+  `POP ATTACK` label: installing one replaces the other rather than creating
+  a second app. A same-signer update normally preserves data; an installation
+  signed by a different key must be uninstalled first, clearing its best score.
+  The user's modified `PopAttack-browser.zip` remains untouched and unstaged,
+  SHA-256 `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`.
+
+**Checks actually run:**
+
+- `tests/test_popattack4k.py --pixels` compared both APKs and exact original GLB:
+  every APK entry other than the model and renderer was byte-identical; all
+  GLB metadata other than offsets/image lengths/buffer length and all 132
+  non-image bufferViews and intervening binary bytes were unchanged; both
+  decoded 4K PNGs exactly matched the Lanczos output. Stored ZIP entries were
+  aligned. The original `tests/test_marcos_build.py` still passed unchanged.
+  Project v2 verification and Android `apksigner -Werr` passed for the 4K APK;
+  the APK was independently downloaded from the remote, matched byte-for-byte,
+  and passed `apksigner -Werr` again. Rebuilding with the same toolchain and key
+  also produced a byte-identical signed APK.
+- On extracted 4K APK assets, `tests/marcos-walking.mjs` passed in Normal
+  (software WebGL), Low and no-WebGL: live/fallback drawing, hitbox, aura,
+  grounded idle, both genuine walking turns and stopping. Capability emulation
+  confirmed 4K live rendering at a reported 4096 limit, same-model fallback
+  below that, and 8K fallback at 4096; this is not a physical-GPU test.
+- Captured the 8K and 4K live models at identical idle/right/left poses with
+  `tests/capture-marcos-frames.mjs`. At 640×640, alpha matched exactly in all
+  three frames and mean absolute RGB channel differences on visible pixels were
+  0.056–0.068 out of 255 (maximum 4). The frames looked very similar, but this
+  small desktop sample does not make the lower-resolution textures lossless.
+- The full-HD suite passed in explicitly no-WebGL mode, with the same existing
+  conservative stage-5/8/10 reachability warnings as the 8K baseline. Stage
+  integration, two-thumb input, recovery, soundtrack, disabled-Kika, display
+  density and largest-split checks also passed in no-WebGL mode.
+- Both 4K and 8K **failed** the full-HD boat-motion timing assertion under
+  desktop software WebGL: a diagnostic observed only 0.04 seconds of simulated
+  motion over about 0.87 seconds wall time for 4K and 1.01 seconds for 8K in
+  one run each. `--disable-gpu` alone still enables SwiftShader here; explicitly
+  disabling WebGL made the full-HD suite pass. These are not phone FPS results.
+
+**Remaining risks:** There has been no physical Android installation, visual
+inspection, sustained FPS or memory test. The 4K textures contain 75% fewer
+texels, but actual device memory use and speed have not been measured; the large
+geometry is unchanged. Test on the target phone, including Normal and Low,
+8K/4K switching and visual quality. The earlier high-refresh frame-pacing and
+conservative stage-route warnings remain open. See README for reproducible
+build instructions and signing/installation details.
+
 ## 2026-11-20 — Repository audit and behavior-preserving cleanup
 
 **Request:** audit the code and GitHub repository, remove files/code that the

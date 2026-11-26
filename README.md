@@ -9,10 +9,10 @@ Her retained gameplay logic and art do not currently have a working painter:
 `prepareKika` and `drawKikaAtlas` are no-ops, so flipping the switch alone will
 not restore her. Kika still appears in the title artwork.
 
-**Marco is the original `walkingmarcostest.glb`**, the only implemented
-in-game Marco model. Its 1,499,130 vertices, 41-joint rig, authored walk and two
-8192×8192 PNG textures are unchanged. Normal graphics uses the full model and
-plays its walk while moving. `web/marcos3d.js` renders it to a 640×640 tile;
+**The default 8K build uses the original `walkingmarcostest.glb`**, the only
+implemented in-game Marco model. Its 1,499,130 vertices, 41-joint rig, authored
+walk and two 8192×8192 PNG textures are unchanged. Normal graphics uses the full
+model and plays its walk while moving. `web/marcos3d.js` renders it to a 640×640 tile;
 that wider frame prevents the long stride from clipping. The newer branch's
 61.6-unit presentation size, forward lean and shield aura are retained. Idle
 uses the original walk at 0.11 seconds, with both soles aligned to the ground.
@@ -23,17 +23,28 @@ the rifle toward the camera without flipping the model or changing its grip.
 47 right-facing walk samples and one front idle; `hero-3d-left.webp` has 47
 separately rendered left-facing walk samples. Both are lossless renders of the
 same GLB at the live 640-pixel height (only transparent sides are cropped). They
-also appear while the full model loads or if the GPU cannot support the original
-8192-pixel textures. The left sheet loads when a fallback is needed; Low/recovery
-graphics avoids loading the large model until normal graphics is selected. No
-older Marco model or atlas is used.
+also appear while the full model loads or if the GPU cannot support the live
+textures (8192 pixels in the default build, 4096 in the 4K test). The left sheet
+loads when a fallback is needed; Low/recovery graphics avoids loading the large
+model until normal graphics is selected. No older Marco model or atlas is used.
+
+**Separate 4K comparison:** `popattack4k.apk` downsamples the original model's
+color and metallic/roughness textures to 4096×4096 with Lanczos filtering and
+stores the result as PNG. Downsampling discards detail; PNG encoding preserves
+the resulting 4K pixels, not the original 8K pixels. Its geometry, rig, walk,
+model placement, hitbox and aura are unchanged. All other APK entries are
+byte-identical except the renderer, which has a new model-length check,
+4096-pixel GPU guard and matching diagnostic text. Low/no-WebGL still uses the
+original unchanged fallback atlases, so compare the two live models in Normal
+graphics. The original GLB and 8K APK are retained.
 
 The model is in Git LFS at
 `art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. The source web page
-fetches it from that path; APK and standalone builders embed the **same original
-bytes** using lossless gzip so they work offline. An LFS pointer alone is not a
-build input. Kika, sounds and aura remain unchanged; the hitbox is scaled to the
-larger model at the user's request.
+fetches it from that path; the default APK and standalone builders embed the
+**same original bytes** using lossless gzip so they work offline. The separate 4K
+builder derives its test model from those verified bytes instead. An LFS pointer
+alone is not a build input. Kika, sounds and aura remain unchanged; the hitbox is
+scaled to the larger model at the user's request.
 
 **Marco's size and hitbox.** The branch draws a 61.6-unit tile. The body hitbox
 is scaled proportionally from the previous 56-unit presentation; see *Marco's
@@ -46,8 +57,9 @@ size and hitbox* under [Art and preview](#art-and-preview).
 | Gun hold | Part of the one supplied model; no separate gun mesh is attached. |
 | Walk animation | The original rig's clip plays while moving; each direction turns without mirroring. Low/no-WebGL uses separately rendered, lossless samples of the same clip. |
 | Aim / shoot / climb / hatch poses | The supplied model has no separate clips for these states. |
-| Frame rate / memory on a physical phone | **Not measured.** The full model has about 500k triangles and two 8K textures; Low graphics avoids loading it on startup. |
-| Visual checks | The cleaned APK was checked in desktop Chromium in Normal, Low and no-WebGL modes. Android hardware remains untested. |
+| Frame rate / memory on a physical phone | **Not measured.** The full model has about 500k triangles and two 8K textures (4K in the comparison APK); Low graphics avoids loading it on startup. |
+| Visual checks | Both APKs were checked in desktop Chromium; the 4K test passed Normal, Low and no-WebGL checks. Android hardware remains untested. |
+| Full-HD software WebGL | Both 8K and 4K live models were too slow for a timed boat-motion assertion under desktop SwiftShader; the no-WebGL full-HD suite passed. This is not a phone performance measurement. |
 | High-refresh frame pacing | The existing 4 ms tolerance produces 72 paints/second in a simulated 144 Hz stream, despite the intended 60 FPS target. No scheduler behavior was changed during cleanup. |
 | Ladder / glass routes | A conservative probe finds unresolved cases in some stages 5, 8 and 10 layouts; the previous APK produces identical results. The probe does not explore every fall, so this is not proof a route is impossible. Playtest before changing geometry. |
 | Legacy Marco sprite generators | Unused still/run/idle sheets and their obsolete generators were retired; they did not produce the current same-model atlas. |
@@ -59,23 +71,27 @@ size and hitbox* under [Art and preview](#art-and-preview).
 | File | Where |
 | --- | --- |
 | `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 98,934,871 B, sha256 `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`. |
+| `popattack4k.apk` | Separate signed comparison build; 83,313,612 B, sha256 `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build outputs. This change did not overwrite the pre-existing browser ZIP; see the safe output directory below. |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
-This APK uses the same test certificate as the preceding approved build, so it
-can update that build in place. Updating a differently signed installation
-requires uninstalling it first, which clears the saved best score.
+Both APKs have the same Android application ID (`com.poppanic.arcade`), label
+(`POP ATTACK`), version and test certificate. Installing one over the other
+replaces the installed app; they do **not** appear side by side. A normal update
+with the same signer preserves app data, including the best score. Updating a
+differently signed installation requires uninstalling it first, which clears
+its saved data and best score.
 
-Downloads are private to the repo. The plain link is
-`https://github.com/DarKFvNeRaL/AndroidPang/blob/arena/ae4936c0-androidpang/PopAttack-test.apk?raw=true`
-— you must be signed in to GitHub to use it.
+Downloads are private to the repo; sign in to GitHub first:
+- [Original 8K APK](https://github.com/DarKFvNeRaL/AndroidPang/blob/arena/ae4936c0-androidpang/PopAttack-test.apk?raw=true)
+- [4K comparison APK](https://github.com/DarKFvNeRaL/AndroidPang/blob/arena/ae4936c0-androidpang/popattack4k.apk?raw=true)
 
 Backups of the built files are also kept on the PC at
 `C:\Users\fvner\Documents\PopAttack`, along with the older `mainbuild.apk` /
 `testbuild.apk` A/B pair, the title GIFs and the painted sculpt `.glb` sources.
 
-The current signed APK is the delivery artifact. Generated browser builds can
-be written under ignored `build/` so an existing browser ZIP is not overwritten.
+The signed 8K and 4K APKs are separate delivery files. Generated browser builds
+can be written under ignored `build/` so an existing browser ZIP is not overwritten.
 
 **To rebuild:**
 
@@ -100,6 +116,27 @@ requested original. To build from an identical local copy instead, set
 an embedded script to `build/` for inspection; it is not necessary before the
 APK or standalone builders, which create it themselves.
 
+**Rebuild the separate 4K test without overwriting the 8K APK:**
+
+```bash
+# Requires Pillow (the shipped build used Pillow 13.0.0) and the original GLB.
+python3 -m pip install 'Pillow==13.0.0' cryptography
+python3 tools/build_popattack4k.py # -> build/popattack4k.glb and build/popattack4k-unsigned.apk
+python3 tools/sign_apkv2.py build/popattack4k-unsigned.apk build/popattack4k-signed.apk \
+    --key /tmp/tkey/key.pem --cert /tmp/tkey/cert.pem
+python3 tools/sign_apkv2.py --verify --cert /tmp/tkey/cert.pem build/popattack4k-signed.apk
+python3 tests/test_popattack4k.py build/popattack4k-signed.apk --pixels
+```
+
+The 4K builder reads `PopAttack-test.apk` as its source by default and rejects
+an incorrect original GLB. It changes just the embedded GLB and its renderer
+checks, leaving all other packaged files byte-identical. If game sources have
+changed, first build an 8K APK and pass it with `--source-apk`; the 4K builder
+expects a v2-only APK or an unsigned APK without `META-INF` entries. Both
+builders accept `MARCOS_HERO_GLB` for the verified original model. The `--pixels`
+check recomputes the 4K Lanczos pixels with the installed Pillow version; exact
+binary output can also depend on the PNG/zlib version and signing key.
+
 On Windows, run those commands with `$env:PYTHONUTF8='1'` (the stdlib builders use
 `read_text()` without an encoding) and add `C:\Program Files\Git\usr\bin` to `PATH`
 so the signer's `openssl` calls resolve. The test key is generated per session and
@@ -110,7 +147,8 @@ saved best score.
 `build/` is git-ignored, so throwaway builds can sit there. Copy anything you want
 to keep into `C:\Users\fvner\Documents\PopAttack`.
 
-`tools/standalone.py` and `tools/package.py` use the Python standard library.
+`tools/standalone.py` and `tools/package.py` use the Python standard library;
+`tools/build_popattack4k.py` and its model test additionally need Pillow.
 `sign_apkv2.py --verify` also needs `cryptography` and must be given `--cert`.
 
 `PopAttack.html` and unsigned APKs are ignored. The older
@@ -121,9 +159,9 @@ current checks and risks.
 Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 
 A ten-stage, Super Pang–style harbor arcade game. The original `Pop-Panic.apk`
-is retained as the Android shell input; `PopAttack-test.apk` is the separately
-test-signed distributable. A differently signed installation must be uninstalled
-before installation, which clears its saved best score.
+is retained as the Android shell input; `PopAttack-test.apk` and the 4K comparison
+`popattack4k.apk` are test-signed distributables. A differently signed installation
+must be uninstalled before installation, which clears its saved best score.
 
 Every stage starts with at least one largest-size ball. All ten ball trajectory speeds are 15% lower than the S20 recovery build (`192eb74`); their relative difficulty ramp and rebound heights are unchanged. The campaign opens with one slow big ball and adds one starting ball each stage. Midnight Marina opens with ten balls, five of them large and grants 135 seconds to pop them. Balls stay still for the first half-second after the countdown. All four ball radii, including hitboxes, are 10% smaller than the previous build (largest radius 37.3635 units); the material uses 98% opacity in both graphics modes. Each child is still half its parent’s diameter. Balls rebound immediately on floor contact, and popped bubbles shed curved, reflective fragments. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family. Each split slows its descendants by another 3%, with no change to other families.
 
@@ -205,8 +243,9 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 | `gold-aura.webp`, `aura.webp` | `tools/lightning_aura.py` | Pillow, NumPy |
 | `samples` in `sample-bank.js` | `tools/build_foley.py` | miniaudio, NumPy, SciPy |
 
-**How the hero is drawn.** `web/sculpt-play.js` composites the original live
-model from `web/marcos3d.js` in Normal graphics. Its same-model lossless atlas
+**How the hero is drawn.** `web/sculpt-play.js` composites the live model from
+`web/marcos3d.js` in Normal graphics (the separate 4K APK uses an adapted copy
+of that renderer and the downsampled model). The original-model lossless atlas
 is used in Low graphics and when WebGL is unavailable. The older still/run/idle
 art and `web/sculpt.js` / `web/hero3d.js` are retired. Kika remains disabled;
 restoring her needs a working renderer as well as her switch.
@@ -254,7 +293,7 @@ Options keeps the existing picture levels and offers three saved saturation pres
 
 ## Full HD artwork
 
-The ten stage backdrops are finished at 1920×1080 from the original harbor painting. Twin harpoons and the smiling brass clock use scalable vector faces in supersampled crate tiles. Ball glass is baked at 256px per sphere with smaller filtered copies for each split tier; the pop animation uses 198px frames. The hero uses the original GLB and its two 8192px textures in Normal graphics; the gulls use baked art. See the [gameplay preview](art/hd-harbor-preview.jpg).
+The ten stage backdrops are finished at 1920×1080 from the original harbor painting. Twin harpoons and the smiling brass clock use scalable vector faces in supersampled crate tiles. Ball glass is baked at 256px per sphere with smaller filtered copies for each split tier; the pop animation uses 198px frames. Normal graphics uses the original animated GLB with its two 8192px textures in the default build, or 4096px textures in the separate comparison build; the gulls use baked art. See the [gameplay preview](art/hd-harbor-preview.jpg).
 
 ## Item drop rates
 
@@ -282,6 +321,11 @@ and frames above 25 ms; desktop numbers are not phone measurements.
 probe. The probe prints unresolved routes as warnings because it does not model
 every possible fall; set `STRICT_STAGE_REACHABILITY=1` to fail on them. The
 existing 144 Hz scheduler discrepancy is also covered and documented above.
+`tests/marcos-walking.mjs` checks Normal, Low and no-WebGL gameplay;
+`tests/marcos-4k-capabilities.mjs` accepts extracted 4K and 8K APK paths and
+emulates texture limits. `tests/capture-marcos-frames.mjs` captures matching
+poses for visual comparisons. These browser tests need `playwright-core` and a
+Chromium executable; software WebGL performance is not phone performance.
 
 ## Build an APK
 
@@ -300,10 +344,11 @@ and may predate this build. The generated HTML is identical to its ZIP copy.
 
 ### Gameplay character models and refresh rate
 
-Normal graphics uses the original animated GLB; Low and no-WebGL use the
-same-model atlas described above. The former painted-sculpt renderer and its
-mesh/pose baking commands are historical and do not produce the current hero.
-Kika remains switched off.
+Normal graphics uses the original animated GLB in the default build; the 4K
+comparison uses the same model with downsampled textures. Low and no-WebGL use
+the same original-model atlases described above. The former painted-sculpt
+renderer and its mesh/pose baking commands are historical and do not produce
+the current hero. Kika remains switched off.
 
 The ball atlas is split so the title and menu decode a 1024×1280 preview
 instead of the 2048×2560 lit sheet, which is fetched during the stage countdown.
@@ -323,7 +368,8 @@ game and cannot regenerate the same-model fallback atlas.
 
 ### About the current hero GLB
 
-The only implemented Marco is the original LFS
+The only implemented Marco is derived from the original LFS
 `art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. Its full geometry,
-8192² textures, skin and walk clip are embedded losslessly in offline builds.
+8192² textures, skin and walk clip are embedded losslessly in default offline
+builds. The separate 4K test downscales only the textures as described above.
 The previous `hero_upper.glb` and old gameplay fallback are no longer shipped.
