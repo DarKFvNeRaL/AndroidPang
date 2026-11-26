@@ -222,6 +222,28 @@ def main():
         sp.append((tr, ro, extra))
     poses['shoot'] = (sp, 'front', 'up')
 
+    # ---- STATIC: one pose, no animation, tiled into every cell.
+    if os.environ.get('STATIC'):
+        tr, ro, sc = rig.pose_at(rig.t0)
+        just = [(tr, ro, None)]
+        cam = camera_for(rig, tex, just, 'side', with_gun=True)
+        cell = frame(rig, tex, tr, ro, None, view='side', cam=cam,
+                     gun_pose=(pose_arms(rig, ro),))
+        n = RUN_FRAMES + IDLE_FRAMES + SHOOT_FRAMES
+        cells = [cell] * n
+        arr = np.dstack(cells)
+        mask = (arr[:, :, 3] > 128).any(axis=1)
+        ys = np.where(mask)[0]
+        print(f'  figure spans rows {ys.min()}..{ys.max()} of {CELL}')
+        atlas = Image.new('RGBA', (CELL * n, CELL), (0, 0, 0, 0))
+        for i, c in enumerate(cells):
+            atlas.alpha_composite(Image.fromarray(c, 'RGBA'), (i * CELL, 0))
+        atlas.save(os.path.join(ART, 'hero3d-atlas.png'))
+        atlas.save(os.path.join(OUT, 'hero-3d.webp'), 'WEBP', quality=92,
+                   method=6, exact=True)
+        print(f'wrote {OUT}/hero-3d.webp {atlas.size} (STATIC: no animation)')
+        return
+
     for name in ('run', 'idle', 'shoot'):
         plist, view, armed = poses[name]
         cam = camera_for(rig, tex, plist, view, with_gun=bool(armed))
