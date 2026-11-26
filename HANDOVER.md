@@ -1,5 +1,41 @@
 # POP ATTACK — development handover
 
+## 2026-11-26 - One clean mesh; the two supplied models are different characters
+
+The user identified the real cause of the detached waist: **the posed model that
+holds the rifle is not the same model as the one with the walk clip** — different
+bind pose, proportions and centring. Every attempt to combine them (waist cut,
+clipping planes, joint-weight transfer, arm freezing) either left a visible seam
+or exploded the skin. Those experiments live in the PC-side
+`Marcos3Dmodelpack\` folder (`split.py`, `legs_only.py`, `rig_posed.py`,
+`freeze_arms.py`) and none of their outputs ship.
+
+**Shipped solution:** `web/assets/hero_upper.glb` alone — the supplied posed model
+with the correct right-hand-on-trigger, left-hand-on-handguard hold, optimised to
+7.9 MB / 57k triangles. `web/marcos3d.js` swings its legs in the vertex shader
+from the same 1.04 s walk phase, adds the stride bob, recoil kick and travel yaw.
+It is procedurally walked, **not** the other model's exact clip; there is no seam
+and the gloves never leave the rifle. `hero_legs.glb`, the separate gun mesh and
+the hand-tracking code were removed. The baked `hero-3d.webp` remains the
+Low-graphics / no-WebGL fallback.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 45,891,351 | `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a` |
+| `PopAttack.html` | 59,278,105 | `8a2eecbe1d8410aaa5d708ce93028e34c2a0a8dd43b58cbfa1908242ff3b5561` |
+| `PopAttack-browser.zip` | 41,938,552 | `2a5b3efcf931004c43d9f341e269838b57e82411a5f5a064c4d7616c50f9ea07` (local, regenerated; not re-committed) |
+
+**Checks actually run:** zoomed tile renders of the single mesh with no seam;
+three walk phases showing the legs swing; no WebGL console errors; standalone HTML
+and APK regenerated; APK v2 signature verified (`content digest ok`, `signature
+ok`, `verification passed`). Not run: physical Android install or FPS.
+
+**Remaining risk:** the walk is a shader deformation of a static pose, so the boots
+slide rather than articulate at the ankle. If exact animation is required, a
+single GLB containing both the correct grip and a compatible skeleton is needed.
+
 ## 2026-11-26 - Proper two-handed gun hold: posed upper body + walking legs
 
 **Request:** "make him hold the gun, properly, with both hands... right hand on
@@ -34,8 +70,8 @@ of `drawClip()` above the baked-atlas fallback. No remote work was overwritten.
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 53,410,800 | `c9af1acc25f0109972603577fb1b9b0b16c966159ec1132cc26c871c9e30a1ef` |
-| `PopAttack.html` | 78,853,091 | `c45b3e7211f5bc8d3cce6b33b0c2cbe0ee0f120026c6680af3d4883224a7bdf0` |
+| `PopAttack-test.apk` | 45,891,351 | `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a` |
+| `PopAttack.html` | 59,278,105 | `8a2eecbe1d8410aaa5d708ce93028e34c2a0a8dd43b58cbfa1908242ff3b5561` |
 
 **Checks actually run:** previewed clipping-plane and leg-weight-filter approaches
 before committing; browser-checked title, live gameplay, idle, right movement and
@@ -143,8 +179,8 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 53,410,800 | `c9af1acc25f0109972603577fb1b9b0b16c966159ec1132cc26c871c9e30a1ef` |
-| `PopAttack.html` | 78,853,091 | `c45b3e7211f5bc8d3cce6b33b0c2cbe0ee0f120026c6680af3d4883224a7bdf0` |
+| `PopAttack-test.apk` | 45,891,351 | `6773a9b48beb017ee8940735c04ecee58b629ab6a3a4800edc458c5dfb22958a` |
+| `PopAttack.html` | 59,278,105 | `8a2eecbe1d8410aaa5d708ce93028e34c2a0a8dd43b58cbfa1908242ff3b5561` |
 | `PopAttack-browser.zip` | 49,457,616 | `c279e91bff76d786a23afaca23dc43bf184fcc3c77d2d141615e49d4687a838a` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the
