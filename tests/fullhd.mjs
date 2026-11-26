@@ -15,7 +15,7 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(
-    pathToFileURL(resolve(process.argv[2] || "Pop-Panic.html")).href,
+    pathToFileURL(resolve(process.argv[2] || "PopAttack.html")).href,
   );
   for(const selector of ['.top','.hud','.controls','#start-hint'])assert.equal(await p.locator(selector).isVisible(),false);
   // Give idle callbacks and paints a chance to run. No gameplay renderers or
@@ -789,7 +789,7 @@ try {
     HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:real.call(this,k,...a);};
   });
   const fallbackErrors=[];fallback.on('pageerror',e=>fallbackErrors.push(e.message));
-  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'Pop-Panic.html')).href);
+  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'PopAttack.html')).href);
   await fallback.evaluate(()=>{worldTime=worldDuration;});
   await fallback.waitForTimeout(600);await fallback.click('#primary');
   await fallback.waitForFunction(()=>mode==='countdown'||mode==='playing');

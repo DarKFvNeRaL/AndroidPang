@@ -22,7 +22,6 @@ const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], col
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
 const gravity=645, reboundHeight=[66,110,174,249];
 const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
-const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[252,216,46],[78,174,252],[249,47,132],[255,118,22],[25,213,203]];
 const ground=368, H=402;
 const maxContinues=3;let continuesLeft=maxContinues;
 const kikaHeartChance=.0005; // 0.05% per eligible stage
@@ -283,12 +282,7 @@ function fire(){
  if(shotLock>0){sfx('error');return;}
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  player.kick=1;player.shotHold=.23;player.shotFace=player.face;
- // Starts the 24-frame shoot-up rotation. It plays for the sheet's own 1.00s
- // clip length, so it is still rotating after the arrow has gone up.
- if(typeof startShoot==='function')startShoot();
- // Tell the hero renderer to turn his back and raise the rifle. Rendering only:
- // nothing here changes cooldowns, projectile spawning or collisions.
- if(typeof heroShoot==='function')heroShoot();
+ // The supplied model has no separate shooting animation.
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
  sfx('bow');
@@ -438,7 +432,7 @@ function paintShimmer(now,force=false){
  if(signSweep)signSweep.style.backgroundPositionX=(now%1400)*112/1400+'px';
  if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);advanceHeroClock(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}

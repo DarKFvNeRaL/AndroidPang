@@ -9,6 +9,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:
 try{
  const page=await browser.newPage();await page.goto(pathToFileURL(join(root,'web/index.html')).href);
  const images=await page.evaluate(()=>{
+// These dye values are only needed while baking, not by the running game.
+const ballPalettes=[[255,40,0],[167,96,251],[75,255,103],[252,216,46],[78,174,252],[249,47,132],[255,118,22],[25,213,203]];
 function surface(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;

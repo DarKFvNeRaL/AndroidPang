@@ -5,7 +5,7 @@ a rocking medal. Vera shipped as a single still frame, so on the title screen sh
 stood frozen while Marcos waved -- which is precisely what the debug video shows.
 
 The motion here is Marcos' own, not an approximation of it. `tools/title_plate.py`
-supplies the plate and ribbon, `tools/title_mascot_ink.py` the linework, and
+supplies the plate and ribbon, `tools/title_motion.py` the linework, and
 `tools/title_motion.py` extracts the animation from his baked 64-frame sprite and
 samples it for her. The two loops therefore share one phase, one bob amplitude,
 one salute-sway curve and one sparkle schedule, so they breathe together instead

@@ -8,7 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:
 try{for(const low of [false,true]){
  const p=await browser.newPage({viewport:{width:1920,height:1080}});
  await p.addInitScript(low=>localStorage.setItem('pop-panic-low',low?'on':'off'),low);
- await p.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href);
+ await p.goto(pathToFileURL(resolve(process.argv[2]||'PopAttack.html')).href);
  await p.evaluate(()=>{planDrops=()=>new Map([[1,'shield']]);});
  await p.click('#primary');await p.waitForFunction(()=>mode==='playing');
  const result=await p.evaluate(()=>{

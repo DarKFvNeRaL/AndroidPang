@@ -3,6 +3,8 @@
 *.jks
 *.idsig
 node_modules/
+__pycache__/
+*.py[cod]
 .arena/
 
 # Build artifacts: regenerate with tools/package.py and tools/standalone.py.

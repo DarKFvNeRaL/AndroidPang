@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:JSON.parse(process.env.CHROME_ARGS||'[]')});
 try{
  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:844,height:390}});
- await page.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href);
+ await page.goto(pathToFileURL(resolve(process.argv[2]||'PopAttack.html')).href);
  const shimmer=async()=>{if(await page.evaluate(()=>mode==='ready'||mode==='paused')){
    // Isolate the ink: no rocking logo, moving background or animated mascots.
    const style=await page.addStyleTag({content:'#headline{animation:none!important;background:#262626!important}'});

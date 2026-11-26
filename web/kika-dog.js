@@ -20,10 +20,10 @@ function barkAtGulls(){
 }
 // Kika is disabled for now, at the player's request. Every entry point below is
 // a no-op, so she never spawns, never bites and never draws, and the stage-clear
-// praise pose never appears. Her logic is all still here: set this to true and
-// she comes back exactly as she was. The heart-drop roll inside pop() is the one
-// thing that dies with her, and it was only 0.05%; the 1% drops from ball pops
-// and from bricks/gulls are in boosts.js and are untouched.
+// praise pose never appears. Her logic remains here, but a visible gameplay
+// return also requires restoring her renderer; sculpt-play.js currently stubs it.
+// The heart-drop roll inside pop() is unavailable while she's disabled; the 1%
+// drops from ball pops and from bricks/gulls are in boosts.js and are untouched.
 const DOG_ENABLED=false;
 function resetDog(){pup=null;kikaBites=0;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
@@ -132,7 +132,7 @@ function dogPose(){
  // ctx.scale(scale), so the top of her head is 33.4*scale above the quay. The
  // petting hand aims there, which is what keeps it off her muzzle at 1.86x.
  const yWrist=clamp(33.4*grown,-6,64);
- const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),// Her stride falls back to a real number, never null: a null handed to the
+ const out={x,lift,dir,longCatch,yWrist,scale:grown,time:pup.age+(clear?cheerTime:0),// Her stride falls back to a real number, never null: a null handed to the
 // shader becomes NaN and draws nothing.
 phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,
    run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,

@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Non-destructive cold launch smoke test on one connected test device.
 set -eu
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+apk=${1:-"$root/PopAttack-test.apk"}
+if [[ ! -f "$apk" ]]; then
+  echo "APK not found: $apk" >&2
+  exit 1
+fi
 pkg=com.poppanic.arcade
-adb install -r "${1:-testbuild.apk}"
+adb install -r "$apk"
 adb shell am force-stop "$pkg"
 adb shell am start -W -n "$pkg/.MainActivity"
 for i in {1..12}; do

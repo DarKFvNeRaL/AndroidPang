@@ -7,7 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:
 try{
  const p=await browser.newPage({viewport:{width:1920,height:1080}});
  await p.addInitScript(()=>{let seed=2026;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);});
- await p.goto(pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href);await p.click('#primary');
+ await p.goto(pathToFileURL(resolve(process.argv[2]||'PopAttack.html')).href);await p.click('#primary');
  console.log(await p.evaluate(async()=>{
    stage=9;loadStage();advanceCountdown(3);shield=true;player.x=W*.80;time=100;pupWait=100;
    balls=Array.from({length:24},(_,i)=>newBall(50+(i*53)%(W*.39),75+i*5,i%4,0,i%5));

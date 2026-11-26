@@ -1,5 +1,4 @@
 """Build an unsigned APK from the original Android shell and editable web game."""
-import base64
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
@@ -22,32 +21,22 @@ def add(archive, name, data, compression):
     archive.writestr(info, data)
 
 
-INLINE = ()
-# These old Marco drawings are no longer loaded. Keep their source files in the
-# repository, but don't ship them as alternative hero art in the APK.
+# Do not package superseded art even if a developer has old generated files
+# locally. Kika's historical sheets remain in the repo for future work, but are
+# not used by the current game. The current model and both atlases are retained.
 OLD_MARCO_ASSETS = {
     'assets/hero-stand.webp', 'assets/hero-stand-alpha.png',
     'assets/hero-run.webp', 'assets/hero-idle.webp', 'assets/hero-shoot.webp',
     'assets/hero-art.json', 'assets/hero-sprite.json',
 }
-# These historical source images are not referenced by the current game. Keep
-# them in the repository, but omit unused copies from the signed APK.
 UNUSED_HISTORICAL_ASSETS = {
     'assets/title-hero-wave.webp', 'assets/harbor-dog.webp', 'assets/dog-sit.webp',
 }
 
 
-def inline_textures(html):
-    for name in INLINE:
-        uri = 'data:image/webp;base64,' + base64.b64encode(
-            (WEB / 'assets' / name).read_bytes()).decode('ascii')
-        html = html.replace(f'assets/{name}', uri)
-    return html.encode()
-
-
 if __name__ == '__main__':
     OUT.parent.mkdir(exist_ok=True)
-    index_html = inline_textures((WEB / 'index.html').read_text())
+    index_html = (WEB / 'index.html').read_bytes()
     with ZipFile(ROOT / 'Pop-Panic.apk') as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
@@ -62,7 +51,7 @@ if __name__ == '__main__':
             if path.is_file():
                 relative = path.relative_to(WEB).as_posix()
                 name = 'assets/' + relative
-                if relative in INLINE or relative in OLD_MARCO_ASSETS or relative in UNUSED_HISTORICAL_ASSETS:
+                if relative in OLD_MARCO_ASSETS or relative in UNUSED_HISTORICAL_ASSETS:
                     continue
                 if relative.endswith('.glb'):
                     continue  # The exact original is embedded in marcos3d-data.js.

@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
-const url=pathToFileURL(resolve(process.argv[2]||'Pop-Panic.html')).href;
+const url=pathToFileURL(resolve(process.argv[2]||'PopAttack.html')).href;
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:JSON.parse(process.env.CHROME_ARGS||'[]')});
 try {
  const p=await browser.newPage();
