@@ -3,6 +3,7 @@ import base64
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
+from build_marcos_game_data import embedded_script
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -21,9 +22,14 @@ def add(archive, name, data, compression):
     archive.writestr(info, data)
 
 
-# Nothing needs a data URI any more: the WebGL sculpt is no longer loaded, and
-# Marco plus Kika are drawn from ordinary <img> atlases that decode lazily.
 INLINE = ()
+# These old Marco drawings are no longer loaded. Keep their source files in the
+# repository, but don't ship them as alternative hero art in the APK.
+OLD_MARCO_ASSETS = {
+    'assets/hero-stand.webp', 'assets/hero-stand-alpha.png',
+    'assets/hero-run.webp', 'assets/hero-idle.webp', 'assets/hero-shoot.webp',
+    'assets/hero-art.json', 'assets/hero-sprite.json',
+}
 
 
 def inline_textures(html):
@@ -51,17 +57,16 @@ if __name__ == '__main__':
             if path.is_file():
                 relative = path.relative_to(WEB).as_posix()
                 name = 'assets/' + relative
-                if relative in INLINE:
-                    continue  # Already embedded in index.html above.
-                if relative.endswith('.glb'):
-                    # The GLBs are build inputs, not runtime assets: the hero is
-                    # baked from them into hero-3d.webp by tools/build_hero_3d.py.
-                    # Shipping them would add ~20 MB to every download for no
-                    # benefit, so they are skipped here.
+                if relative in INLINE or relative in OLD_MARCO_ASSETS:
                     continue
-                data = path.read_bytes()
-                if relative == 'index.html':
+                if relative.endswith('.glb'):
+                    continue  # The exact original is embedded in marcos3d-data.js.
+                if relative == 'marcos3d-data.js':
+                    data = embedded_script()
+                elif relative == 'index.html':
                     data = index_html
+                else:
+                    data = path.read_bytes()
                 # Android's media loader can seek directly within uncompressed assets.
                 add(out, name, data, ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
     print(OUT)

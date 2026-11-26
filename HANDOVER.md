@@ -1,5 +1,67 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Original full-quality walking Marco only
+
+**Request:** implement `walkingmarcostest.glb` as the only in-game Marco model,
+without intentionally reducing visual quality. Preserve Kika, the 56-unit hero
+height, aura, sounds, and gameplay rules.
+
+- The original LFS GLB is 121,665,676 bytes, SHA-256
+  `fd2fd13043b93052ccfade669f4b1cd983ca5ae75171a5ab2710711dbebd67f9`.
+  The APK contains those exact bytes after **lossless** gzip decompression:
+  one mesh, 1,499,130 vertices / 499,810 triangles, 41 joints, one 123-channel
+  walk clip, and two original 8192×8192 PNG textures. No decimation, texture
+  resizing, rig changes or separate gun/model are used. The existing 1.25×
+  movement-triggered walk playback is retained.
+- `web/marcos3d.js` renders the model at full source quality. Its tile was
+  widened from 320×640 to 640×640 so the supplied walk's long steps are not
+  clipped; the tile is still drawn 56 units tall. The camera was positioned
+  slightly lower in the tile to keep the soles near the floor. Once an idle
+  pose and its turn have settled, the identical rendered frame is reused; the
+  full mesh is rendered again as soon as movement starts.
+- The previous model and old in-game fallback are not shipped. The new
+  `hero-3d.webp` is a lossless 3840×3840 atlas: 47 walk samples and one idle
+  sample of the *same* original model, each rendered at 640 px height with
+  only empty side pixels trimmed. Low/recovery graphics and WebGL failures use
+  those frames; a GPU reporting a maximum texture size below 8192 also uses
+  them rather than downscaling the original textures. Starting in low mode
+  avoids loading the full GLB; switching to Normal loads it on demand.
+- `tools/build_marcos_game_data.py` verifies the original's size and SHA-256
+  before embedding it. APK and standalone builds generate the embedded script
+  automatically. `web/marcos3d-data.js` instead fetches the LFS file when a
+  source checkout is served from the repository root. Bundled `fflate` is an
+  MIT-licensed fallback for WebViews lacking native gzip streams. Legacy hero
+  images are not loaded or packaged; Kika and unrelated game files are intact.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-test.apk` | 99,464,250 | `8342454ef143a6168d38750c05d8ddf6fecbcc3ee1e06679a061e8f5a76b6078` |
+| `build/standalone-test/PopAttack.html` (local test only) | 127,458,787 | `f2fb6270bf1f54538419bc410e056887b761490ff2dc17ab0036d8e59eedb7dc` |
+| `build/standalone-test/PopAttack-browser.zip` (local test only) | 95,589,156 | `47431c18e1b865d2d771ee2b811eeea4408920cb4926684d802217f3656b6053` |
+
+The pre-existing modified `PopAttack-browser.zip` was not overwritten or staged;
+its SHA-256 remains `4a9a0cf1ae8a5790224e51a8634eb75e35e12802eca33bcaab093b8551d309a9`.
+The APK uses the same `/tmp/tkey` certificate that verified the preceding
+`PopAttack-test.apk`; a different installed signer still requires uninstalling.
+
+**Checks actually run:** `tests/test_marcos_build.py` verified the decompressed
+APK model hash, rig, animation, 8K textures, fallback and absence of old Marco
+assets; APK v2 content digest and signature both verified. In extracted APK
+assets on desktop headless Chromium, `tests/marcos-walking.mjs` checked idle,
+walking both directions, stopping, size 56 and a single live/same-model fallback
+in Normal, Low and WebGL-disabled modes (the ball was held out of the way for
+this presentation test). The idle GPU draw was confirmed reused without pixel
+changes, and walking invalidated it. Separately checked the bundled inflater,
+a simulated 4096-pixel GPU limit, switching Low→Normal, source HTTP loading,
+standalone `file://` loading, ZIP/HTML parity, and the LFS-pointer error path.
+All 48 fallback cells matched their full-resolution rendered source pixels; a
+48-sample walk/yaw sweep stayed within the 640×640 frame. `temporaryRule1`
+remains true. Physical Android install, GPU memory and sustained FPS were not
+measured; software-only Chromium was very slow while rendering the live walk,
+so device playtesting remains important.
+
 ## 2026-11-26 - Walking rig with a tucked two-handed gun hold
 
 **Request:** start from the walking model and make it grab the separate gun,

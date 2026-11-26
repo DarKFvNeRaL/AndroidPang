@@ -8,43 +8,25 @@ Branch: `arena/ae4936c0-androidpang`.
 `web/kika-dog.js`); her code, art and hooks are all intact and she comes back by
 flipping that one switch.
 
-**Marco is the supplied walking rig in Normal graphics, holding the separate gun.**
-`web/assets/hero_walk.glb` is the animated character; `web/assets/gun.glb` is the
-rifle. `web/marcos3d.js` plays the real walk clip on the legs and sets the arm
-bones to a tucked two-handed hold *after* each mixer update, so the walk never
-moves the hands off the rifle. The gun is a child of the right hand bone. No
-gameplay code or collision changed. Low graphics and browsers without WebGL use
-the baked 3D atlas below. The earlier posed-only model could hold the gun but
-was stiff; the two models could not be merged because they are different
-characters with different bind poses.
+**Marco is the original `walkingmarcostest.glb`**, the only implemented
+in-game Marco model. Its 1,499,130 vertices, 41-joint rig, authored walk and two
+8192×8192 PNG textures are unchanged. Normal graphics uses the full model and
+plays its walk while moving. `web/marcos3d.js` renders it to a 640×640 tile;
+that wider frame prevents the long stride from clipping, without changing the
+56-unit presentation height or the shield aura.
 
-**The fallback is a baked 3D atlas.** `web/assets/hero-3d.webp` holds 8 run, 6 idle
-and 4 shoot-up frames, each 64 px, baked from the rigged GLB by
-`tools/build_hero_3d.py` / `tools/marco3d.py`. It is used in Low graphics and when
-WebGL is unavailable, so the game still has moving poses without the GPU path.
+**Low graphics and no-WebGL use the same model.** `web/assets/hero-3d.webp` is a
+lossless atlas of 47 walk samples and one idle frame rendered from this exact
+GLB at the same 640-pixel height (only transparent sides are cropped). It also
+appears while the full model loads or if the GPU cannot support the original
+8192-pixel textures. Low/recovery graphics avoids loading the large model until
+normal graphics is selected. No older Marco model or atlas is used.
 
-Still missing in both renderers: an aim/shoot pose, a climb pose, and a hatch pose.
-Those states reuse the standing drawing. Adding them means drawing them, same as the
-run was.
-
-**The sprite is 28×56 and `heroSize` is 56, so the blit is 1:1.** Those two must stay
-in agreement. The builder used to emit 144-tall art that the game drew at 56, which
-made every frame a non-integer 0.39 nearest-neighbour squash that scattered the edge
-pixels into specks. If you change `heroSize`, re-run the builder.
-
-**Nothing may draw outside his alpha.** `coreShadow()` clips its shade to the sprite's
-own footprint, so it cannot halo him. That rule exists because an offset *bright*
-silhouette is what produced the white outline he reported twice; see the 2026-11-25
-entry in `HANDOVER.md` before adding any glow, rim or outline.
-
-**The 3D assets were optimised for the phone.** Seam-aware vertex clustering and
-1024² JPEG textures bring the walking hero to 16.6 MB / 107k triangles and the
-gun to 5.4 MB / 70k triangles. The originals and the tools (`optimize.py`,
-`split.py`, `legs_only.py`, `rig_posed.py`) are outside the repo under
-`C:\Users\fvner\OneDrive\Documents\PopAttack\artwork\Marcos3Dmodelpack\`.
-Re-run `tools/build_marcos_game_data.py` after changing either GLB. `three.min.js`
-and `GLTFLoader.js` are vendored at `web/` so the build stays offline. There is no
-reflection pass or ray tracing; the model only replaces the hero blit.
+The model is in Git LFS at
+`art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. The source web page
+fetches it from that path; APK and standalone builders embed the **same original
+bytes** using lossless gzip so they work offline. An LFS pointer alone is not a
+build input. Existing Kika assets, gameplay rules, sounds and aura are unchanged.
 
 **The hero is deliberately small.** He is drawn 56 units tall in a 1280×720 field and
 his hitbox is 52. That is not an oversight — it is what fits inside the shield aura
@@ -55,15 +37,12 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Gun hold | **Done on the walking rig.** Arm bones are posed into a tucked two-handed grip every frame; the gun is parented to the right hand. Not a separate floating mesh. |
-| Walk animation | **Real clip.** Legs play the rig's walk; arms are overridden to stay on the rifle. Fallback has baked run/idle/shoot frames in `hero-3d.webp`. |
-| Aim / shoot / climb / hatch poses | Open in the 3D path; those states reuse the tucked hold + walk. The fallback has a baked shoot-up clip. |
-| Waist seam | **None** — only one character mesh is rendered. |
-| Shaders / reflections / ray tracing requested | **Not implemented.** three.js draws supplied textures with hemisphere + directional light. |
-| Frame rate on a physical phone | Never measured from this sandbox. The 3D path draws ~177k triangles/frame (107k skinned + 70k gun); this is the main unmeasured risk. |
-| Visual checks | This build **was** sight-checked in a browser (title, live gameplay, walk key, single hero). Physical Android visuals and FPS remain unmeasured. |
-| `tools/build_hero_art.py` | Dead. Its `hero-idle`/`hero-run`/`hero-shoot` output is loaded by nothing. Safe to delete. |
-| `web/sculpt.js`, `web/hero3d.js`, `hero-poses.webp` | Stale. `hero3d.js` is never loaded by `index.html`, and `hero-poses.webp` is not in the tree. Editing them changes nothing on screen. |
+| Gun hold | Part of the one supplied model; no separate gun mesh is attached. |
+| Walk animation | The original rig's clip plays while moving; low/no-WebGL uses lossless samples of the same clip. |
+| Aim / shoot / climb / hatch poses | The supplied model has no separate clips for these states. |
+| Frame rate / memory on a physical phone | **Not measured.** The full model has about 500k triangles and two 8K textures; Low graphics avoids loading it on startup. |
+| Visual checks | Extracted APK assets were checked in desktop Chromium during idle and walking in Normal, Low and no-WebGL modes. Android hardware remains untested. |
+| Legacy Marco sprite generators | The old still/run/idle sheets are not loaded or included in the APK. They do not regenerate the current same-model atlas. |
 | Ladder latch on two-column stacks | Raised by the user in feedback, never confirmed fixed. Re-check before closing. |
 | `web/bricks.js` `temporaryRule1` | Still `true`. Stage 1's leftmost glass drops a shield, rightmost drops green. Set `false` to retire it. |
 
@@ -71,8 +50,8 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the single-mesh two-handed 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 52,426,793 B, sha256 `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d`. |
-| `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
+| `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 99,464,250 B, sha256 `8342454ef143a6168d38750c05d8ddf6fecbcc3ee1e06679a061e8f5a76b6078`. |
+| `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build outputs. This change did not overwrite the pre-existing browser ZIP; see the safe output directory below. |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
 The signed APK needs the same signing key as the installed app to update in place; a
@@ -86,24 +65,31 @@ Backups of the built files are also kept on the PC at
 `C:\Users\fvner\Documents\PopAttack`, along with the older `mainbuild.apk` /
 `testbuild.apk` A/B pair, the title GIFs and the painted sculpt `.glb` sources.
 
-`PopAttack-test.apk` is the one tracked binary; every other ~40 MB build goes to the
-PC folder so the repository's history does not grow by 40 MB per rebuild.
+The current signed APK is the delivery artifact. Generated browser builds can
+be written under ignored `build/` so an existing browser ZIP is not overwritten.
 
 **To rebuild:**
 
 ```bash
-# Marco's sprite, only when art/marco-model-pixel.png changes (needs Pillow + NumPy)
-/tmp/pwenv/bin/python tools/build_hero_sprite.py art/marco-model-pixel.png
+# Hydrate the requested original LFS file first (GitHub source archives can
+# also contain the actual object when LFS archive inclusion is enabled).
+git lfs pull --include="art/uploads/marcos-3d-model-pack/walkingmarcostest.glb"
 
-# After changing hero_upper.glb, regenerate the embedded base64 data:
-python3 tools/build_marcos_game_data.py
-
-python3 tools/standalone.py       # -> PopAttack.html + PopAttack-browser.zip
-python3 tools/package.py          # -> build/PopAttack-unsigned.apk
+python3 tools/package.py          # embeds the exact GLB -> build/PopAttack-unsigned.apk
 python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk PopAttack-test.apk \
     --key /tmp/tkey/key.pem --cert /tmp/tkey/cert.pem
 python3 tools/sign_apkv2.py --verify --cert /tmp/tkey/cert.pem PopAttack-test.apk
+python3 tests/test_marcos_build.py PopAttack-test.apk
+
+# Avoid overwriting an existing browser ZIP:
+python3 tools/standalone.py --output-dir build/browser
 ```
+
+The builders reject an LFS pointer or a GLB whose SHA-256 differs from the
+requested original. To build from an identical local copy instead, set
+`MARCOS_HERO_GLB` to its path. `tools/build_marcos_game_data.py` may also write
+an embedded script to `build/` for inspection; it is not necessary before the
+APK or standalone builders, which create it themselves.
 
 On Windows, run those commands with `$env:PYTHONUTF8='1'` (the stdlib builders use
 `read_text()` without an encoding) and add `C:\Program Files\Git\usr\bin` to `PATH`
@@ -115,15 +101,13 @@ saved best score.
 `build/` is git-ignored, so throwaway builds can sit there. Copy anything you want
 to keep into `C:\Users\fvner\Documents\PopAttack`.
 
-`tools/standalone.py` and `tools/package.py` are **standard library only** — no venv
-needed. Only `build_hero_sprite.py` needs Pillow/NumPy, and `sign_apkv2.py` needs
-`cryptography`. Bare `--verify` errors; it must be given `--cert`.
+`tools/standalone.py` and `tools/package.py` use the Python standard library.
+`sign_apkv2.py --verify` also needs `cryptography` and must be given `--cert`.
 
-Unsigned build from `.gitignore`: `PopAttack.html` and `PopAttack-unsigned.apk` are
-ignored, so commit only `PopAttack-test.apk` after a build.
-
-What is in that build, with digests, is in [`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md);
-the sculpt-only renderer it ships is described below.
+`PopAttack.html` and unsigned APKs are ignored. The older
+[`RELEASE-build-2026-11-20.md`](RELEASE-build-2026-11-20.md) describes a
+historical sculpt build, not the current walking model; see `HANDOVER.md` for
+current checks and risks.
 
 Continuing development? Read [HANDOVER.md](HANDOVER.md) first.
 
@@ -151,7 +135,7 @@ The yellow, red and blue **POP ATTACK** title has ink outlines and a beveled fac
 
 ## Art and preview
 
-Run `python3 -m http.server 8000 --directory web` and open the local server.
+With the LFS model hydrated, run `python3 -m http.server 8000` at the repository root and open `/web/`. The model path is outside `web/`, so serving only that directory cannot provide it. For offline `file://` play, use the generated standalone HTML.
 
 ### Rebuilding the shipped art
 
@@ -159,8 +143,8 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
-| **`hero-stand.webp`** (Marco standing / idle) | **`tools/build_hero_sprite.py`** | **Pillow, NumPy** |
-| **`hero-run.webp`** (Marco run, 12 cells) | **`tools/build_hero_run.py`** (from `art/run-cycle-sheet.png`) | **Pillow, NumPy** |
+| `hero-3d.webp` (same-model fallback) | Committed lossless renders of `walkingmarcostest.glb` | three.js renderer |
+| `hero-stand.webp`, `hero-run.webp` | Legacy art; not used in this build | Pillow, NumPy |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
 | `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
 | `title-marcos-wave.webp`, `title-marcos-still.webp` | `tools/title_marcos.py` | Pillow, NumPy, Node.js |
@@ -172,12 +156,11 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 | `gold-aura.webp`, `aura.webp` | `tools/lightning_aura.py` | Pillow, NumPy |
 | `samples` in `sample-bank.js` | `tools/build_foley.py` | miniaudio, NumPy, SciPy |
 
-**How the hero is drawn.** `web/sculpt-play.js` is the presentation adapter. It draws
-one still image — `web/assets/hero-stand.webp` — for every state. There is no live
-shader, no mesh and no baked pose sheet: `web/sculpt.js`, `web/sculpt.js`'s pose
-atlas (`hero-poses.webp`) and `web/hero3d.js` are **not loaded by `index.html`**, so
-editing them changes nothing on screen. Kika has her own renderer in
-`web/kika-dog.js` and is switched off (`DOG_ENABLED=false`).
+**How the hero is drawn.** `web/sculpt-play.js` composites the original live
+model from `web/marcos3d.js` in Normal graphics. Its same-model lossless atlas
+is used in Low graphics and when WebGL is unavailable. The older still/run/idle
+art and `web/sculpt.js` / `web/hero3d.js` are not loaded. Kika's files and
+switch remain intact (`DOG_ENABLED=false`).
 
 **Changing Marco's size.** Two numbers, and they must agree:
 
@@ -195,8 +178,10 @@ radius both assume a hero of roughly this size.
 by `heroSpriteSize/55`, but **`heroSpriteSize` is never assigned anywhere in the
 codebase**, so that expression always returns `55/55 = 1`. The flame is therefore
 frozen at its literal envelope: **47 wide, 58 tall above the soles**. At `heroSize=56`
-Marco is 28 wide × 56 tall, leaving 9.5 units clear on each side and 2 above his head.
-Anything above about **58** tall or **47** wide will draw outside the flame. If you
+The live render tile is 56×56 units; the visible model occupies only part of it,
+and the authored extended stride or rifle can project sideways. The aura itself
+has not been resized. Anything above about **58** tall or **47** wide can draw
+outside the flame. If you
 ever want a bigger hero, set `var heroSpriteSize` in `sculpt-play.js` as well and the
 aura will scale with him.
 
@@ -204,7 +189,7 @@ aura will scale with him.
 loads `hero-idle`/`hero-run`/`hero-shoot` or `hero-art.json`, so its output is unused.
 
 
-`ball-preview.webp` is the same sheet at half size; `tools/package.py` inlines the four WebGL textures, which the browser build keeps as separate files. The hero is the one still image `web/assets/hero-stand.webp`, drawn by `web/sculpt-play.js`; there is no WebGL hero today. `web/sculpt.js` and the baked pose atlas it used to feed are still in the tree but are **not loaded by `index.html`**, so they do not run. Tap the right half of the screen (playfield or black strip) or press Space for a single barbed-wire arrow. No repeat or queued shot: wait until both the arrow and retracting rope vanish, then press again. Only non-tiny balls can release scheduled ball loot. Tiny balls never drop items from shots or hero contact; only Kika’s special bite-heart rule can award one. See the drop table for stage rolls. Arrows fly at 321.4 units/s (7% below the original 345.6); reel time is unchanged. Walk into the twin-arrow icon to unlock a second arrow slot for the rest of the stage. Each press fires one arrow straight up from the center of the character, independent of facing; the second slot has a golden cable, including during retraction. You choose when to fire the second; each slot becomes available as soon as its own rope disappears. Catch a clock for 2–5 seconds of half-speed ball motion, including newly split children; the hero and stage timer run normally. Clock, green aura, poop jams and gull slow display countdown numbers at the top center. Collecting a green aura grants 2–5 active-play seconds of invincibility, without consuming a stored blue shield. The shield’s blue light follows the hero’s silhouette and spills onto the quay around his boots. It absorbs one ball touch, bursts, then gives one second of protection. Harder stages have better boost odds. Up to two shields can drop on separate pops in one stage; collecting an already-active boost awards 500 points instead of stacking. Every boost expires after five seconds on the ground (paused time and falling time do not count). All boosts reset between stages. Character stride and pose recovery remain independent. `web/materials.js` uses pre-rendered stage-lit spheres and projects their shadows onto the quay. Ball and pop art is prepared during the stage countdown so the first split does not have to generate textures during play. A moving sailboat, gulls and whitecaps (`web/harbor-life.js`) animate even without animated-image playback. Drag on the left half of the screen to choose a direction with the fixed stick. The black thumb strip and its two indicators are 30% smaller; the left and right halves of the playfield still accept input. At 8 pixels of travel, walking or climbing starts at full current speed; dragging farther does not accelerate. Return to center or lift to stop. A right-side press fires once on contact. Holding, sliding or lifting that finger never repeats a shot or changes the left finger’s steering; either finger can land first. A blocked shot is not queued. Each new run has three continues, shown after the life hearts. **Continue?** restarts the failed stage with three lives and the current score. Once all three are spent, **Play again** starts stage 1 with three lives, three continues and zero score. **Main menu** remains available; the saved best score is retained. The title screen shows the harbor without the hero, balls, HUD or controls. Open **Options** below Start Game (or from the pause screen) to toggle sound or low graphics. Normal graphics targets up to 60 FPS when the display and hardware allow. The playfield automatically uses its measured viewport size × the current device pixel ratio, including after rotation or display-density changes. This follows the active OS display resolution, not a forced panel mode. Low graphics keeps that native render resolution, targets up to 60 FPS, and uses pre-rendered Kika poses while disabling background motion, live reflections/lighting effects and world shadows; foreground animations and gameplay effects remain enabled. Balls, arrows, pickups and the player still move normally; stage timing and collisions are unchanged. The optional **Show framerate** switch displays actual rendered frames per second at the top left without changing either graphics mode. All switches are saved locally where storage is available. Android stays immersive; the browser version requests fullscreen on Start where permitted. There is no fullscreen toggle. `web/game.js` controls the size-dependent rebound heights, collisions and input.
+`ball-preview.webp` is the same sheet at half size; `tools/package.py` inlines the four WebGL textures, which the browser build keeps as separate files. The hero is the original animated walking GLB, composited by `web/sculpt-play.js`; Low/no-WebGL uses lossless frames of the same model. `web/sculpt.js` and the baked pose atlas it used to feed are still in the tree but are **not loaded by `index.html`**, so they do not run. Tap the right half of the screen (playfield or black strip) or press Space for a single barbed-wire arrow. No repeat or queued shot: wait until both the arrow and retracting rope vanish, then press again. Only non-tiny balls can release scheduled ball loot. Tiny balls never drop items from shots or hero contact; only Kika’s special bite-heart rule can award one. See the drop table for stage rolls. Arrows fly at 321.4 units/s (7% below the original 345.6); reel time is unchanged. Walk into the twin-arrow icon to unlock a second arrow slot for the rest of the stage. Each press fires one arrow straight up from the center of the character, independent of facing; the second slot has a golden cable, including during retraction. You choose when to fire the second; each slot becomes available as soon as its own rope disappears. Catch a clock for 2–5 seconds of half-speed ball motion, including newly split children; the hero and stage timer run normally. Clock, green aura, poop jams and gull slow display countdown numbers at the top center. Collecting a green aura grants 2–5 active-play seconds of invincibility, without consuming a stored blue shield. The shield’s blue light follows the hero’s silhouette and spills onto the quay around his boots. It absorbs one ball touch, bursts, then gives one second of protection. Harder stages have better boost odds. Up to two shields can drop on separate pops in one stage; collecting an already-active boost awards 500 points instead of stacking. Every boost expires after five seconds on the ground (paused time and falling time do not count). All boosts reset between stages. Character stride and pose recovery remain independent. `web/materials.js` uses pre-rendered stage-lit spheres and projects their shadows onto the quay. Ball and pop art is prepared during the stage countdown so the first split does not have to generate textures during play. A moving sailboat, gulls and whitecaps (`web/harbor-life.js`) animate even without animated-image playback. Drag on the left half of the screen to choose a direction with the fixed stick. The black thumb strip and its two indicators are 30% smaller; the left and right halves of the playfield still accept input. At 8 pixels of travel, walking or climbing starts at full current speed; dragging farther does not accelerate. Return to center or lift to stop. A right-side press fires once on contact. Holding, sliding or lifting that finger never repeats a shot or changes the left finger’s steering; either finger can land first. A blocked shot is not queued. Each new run has three continues, shown after the life hearts. **Continue?** restarts the failed stage with three lives and the current score. Once all three are spent, **Play again** starts stage 1 with three lives, three continues and zero score. **Main menu** remains available; the saved best score is retained. The title screen shows the harbor without the hero, balls, HUD or controls. Open **Options** below Start Game (or from the pause screen) to toggle sound or low graphics. Normal graphics targets up to 60 FPS when the display and hardware allow. The playfield automatically uses its measured viewport size × the current device pixel ratio, including after rotation or display-density changes. This follows the active OS display resolution, not a forced panel mode. Low graphics keeps that native render resolution, targets up to 60 FPS, and uses pre-rendered Kika poses while disabling background motion, live reflections/lighting effects and world shadows; foreground animations and gameplay effects remain enabled. Balls, arrows, pickups and the player still move normally; stage timing and collisions are unchanged. The optional **Show framerate** switch displays actual rendered frames per second at the top left without changing either graphics mode. All switches are saved locally where storage is available. Android stays immersive; the browser version requests fullscreen on Start where permitted. There is no fullscreen toggle. `web/game.js` controls the size-dependent rebound heights, collisions and input.
 
 The lives meter always has five slots (three filled at the start). Active readouts stack at the top center: **Invencible**, **Time manipulation**, **Jammed**, then **Slowed**. A bomb cascade takes over the stack, showing **PopATTACK** only on actual split waves. Other notices return if still active after the final flash. Notices have brighter glow without opaque panels. The wordmark appears with the pop frames and disappears between waves; tiny-only pickups do not flash. Reduced motion keeps the glow static.
 
@@ -262,10 +247,9 @@ Install the same-signer APK over the existing game; do not clear game data. If A
 
 With a USB-connected test device, `bash tests/android-launch.sh [apk]` installs the signed APK in place (defaults to `testbuild.apk`), force-stops it, launches it and checks for **Start Game**. This needs Android platform tools and USB debugging. A desktop run of the extracted web assets is not equivalent to this check.
 
-## Marco's hero art
+## Legacy Marco sprite sheets (not used by the current build)
 
-Marco is drawn from the artist's own animation sheets, not from transforms on a
-still image. Two atlases are generated by `tools/build_hero_atlas.py`:
+Earlier builds used two atlases generated by `tools/build_hero_atlas.py`:
 
 | atlas | cells | view | motion |
 |---|---|---|---|
@@ -290,16 +274,9 @@ background — flood fills against that, and keeps the largest connected compone
 The boundary ring is unpremultiplied against that row's backdrop so the sprite
 carries no dark rim onto the bright quay.
 
-### About the hero GLB
+### About the current hero GLB
 
-`web/assets/hero_upper.glb` is the supplied posed model (one mesh, no skin): its
-value is the **correct two-handed rifle hold**. The supplied walking GLB is a
-different character instance with a different bind pose, so skinning or clipping
-the two together always produced a detached waist. `web/marcos3d.js` renders the
-posed mesh alone and swings its legs in the vertex shader from the walk phase;
-`tools/build_marcos_game_data.py` embeds it for offline use.
-
-`MARCOS_3D` in `web/sculpt-play.js` is `true` for Normal graphics; the baked
-`hero-3d.webp` atlas is the Low-graphics / no-WebGL fallback. The earlier
-hand-built `marcos.glb`, the separate gun mesh and the hand-tracking code were
-removed — they could not match the source art's grip.
+The only implemented Marco is the original LFS
+`art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. Its full geometry,
+8192² textures, skin and walk clip are embedded losslessly in offline builds.
+The previous `hero_upper.glb` and old gameplay fallback are no longer shipped.
