@@ -25,17 +25,21 @@ The protected ZIP remains SHA-256
   the verified 4K model using Three.js; it is not a gameplay preview. The named
   hand bones are outside the posed mesh x bounds, and many rear-torso records
   are hand-weighted, so their coordinates are not valid anatomical IK handles.
-- Lower-rifle targets, UV-island seam separation, continuous geodesic blending
-  and caps were investigated in addition to earlier ARAP, mask and patch trials.
-  They produced flaps, gaps, fragments, stretched rifles or artificial plates.
-  A synthetic turn/walk sequence is *not* an integrated test. Do not ship any
-  of these failed poses, and do not hide defects by deleting faces.
+- Lower-rifle targets, UV-island seam separation, a closed 328-face contour
+  cut with two boundary loops, continuous geodesic blending and caps were
+  investigated in addition to earlier ARAP, mask and patch trials. They produced
+  flaps, gaps, fragments, stretched rifles or artificial plates. A synthetic
+  turn/walk sequence is *not* an integrated test. Do not ship any of these
+  failed poses, and do not hide defects by deleting faces.
 - Five diagnostic tests passed with the verified original. Three.js 4K bone
   coordinates matched the independent Python original-model audit within
   `1.82e-7` model units; the independently skinned positions matched a separate
   Three.js skin-state capture within `3.58e-7`. SHA-256 checks confirmed the
-  original GLB and both APKs unchanged. No new shooting, gameplay, offline/APK,
-  Android-device or performance test has been completed.
+  original GLB, both APKs and protected ZIP unchanged. The unchanged 8K APK
+  passed `test_marcos_build.py`; the unchanged 4K APK passed
+  `test_popattack4k.py --pixels` and Android `apksigner -Werr` with the approved
+  certificate. No new shooting, gameplay, modified offline-package, physical
+  Android or performance test has been completed.
 
 **Next:** repair the original fused contact topology and weights with intact
 textured surfaces before integration. Inspect all intermediate angles and walk

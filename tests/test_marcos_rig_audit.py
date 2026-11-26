@@ -98,6 +98,9 @@ class RigAuditTests(unittest.TestCase):
             overlay_path = os.environ.get('MARCOS_RIG_OVERLAY_BONES')
             if overlay_path:
                 overlay = json.loads(Path(overlay_path).read_text(encoding='utf-8'))
+                self.assertIn(overlay['model_sha256'], {
+                    audit.MODEL_SHA256, '31d7b0c1ef8c8b4c14c07a6b5cf27150d280727641269a754483c5b084d62488',
+                })
                 self.assertEqual(overlay['idle_time_seconds'], .11)
                 self.assertEqual(set(overlay['bone_origins_in_mesh_coordinates']), set(origins))
                 for name, position in origins.items():

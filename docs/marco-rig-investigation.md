@@ -48,6 +48,10 @@ coordinate residual with this weld.
   boundary had 441 edges in 11 connected groups, with a maximum opposing-side
   displacement of about 0.665 model units in the synthetic endpoint pose.
   It is not a small crack that can safely be stitched with a single bridge.
+  A separate diagnostic cut along a closed graph-weight contour removed a
+  328-face band with two boundary loops; it still pulled the flap upward.
+  Anchoring the nearby pouch reduced that flap but stretched the sleeve and
+  rifle into ribbons. This cut was only a probe, not a change to the GLB.
 - Three lower rifle/arm targets still deformed the strap or placed the muzzle
   too low. Rejoining the U2 seam by blending a displacement field continuously
   over geodesic widths .03–.30 avoided that discontinuity but stretched the
