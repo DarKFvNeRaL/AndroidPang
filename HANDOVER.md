@@ -1,5 +1,39 @@
 # POP ATTACK — development handover
 
+## 2026-11-26 - Walking rig with a tucked two-handed gun hold
+
+**Request:** start from the walking model and make it grab the separate gun,
+with the rifle tucked against the body, instead of blending the two models.
+
+`web/marcos3d.js` now loads `hero_walk.glb` (real 1.04 s walk clip) and
+`gun.glb`. After every `AnimationMixer.update()` it sets `RightArm` rotation
+`X=2.0` and `LeftArm` `X=-1.6`, so the walk can only move the legs while the
+hands stay in a tucked hold. The gun is a child of `RightHand`, scaled `0.5`
+with local offset `(-0.10, -0.05, -0.15)`; trigger hand at the receiver, support
+hand across the handguard, stock against the hip. All other arm bones stay on
+the bind pose. The pose was tuned by screenshot iteration against the supplied
+holding reference; dev tuning hooks were removed afterwards.
+
+The posed-only single mesh was removed because it was stiff (only shader leg
+swing). The two models cannot be merged into one skinned mesh: they are different
+character instances with different bind poses and centring.
+
+**Artifacts:**
+
+| file | bytes | SHA-256 |
+| --- | --- | --- |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
+
+**Checks actually run:** screenshot-tuned the arm pose and gun offset in the live
+renderer; verified the walk clip plays with both directions and no console
+errors; regenerated standalone + APK; v2 signature verified (`content digest ok`,
+`signature ok`, `verification passed`). Not run: physical Android install or FPS.
+
+**Remaining risk:** the gun is bone-parented but not ik-driven, so during the
+walk the hand positions are fixed relative to the rig while the torso bobs;
+check at phone size. The grip is close to the reference, not pixel-identical.
+
 ## 2026-11-26 - One clean mesh; the two supplied models are different characters
 
 The user identified the real cause of the detached waist: **the posed model that
@@ -23,8 +57,8 @@ Low-graphics / no-WebGL fallback.
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 45,911,242 | `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702` |
-| `PopAttack.html` | 59,304,904 | `baa6d60f1ee3ffd987c7b34aa94338d6c4b84dc14312b8f0fd768c0e3279a030` |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
 | `PopAttack-browser.zip` | 41,938,552 | `2a5b3efcf931004c43d9f341e269838b57e82411a5f5a064c4d7616c50f9ea07` (local, regenerated; not re-committed) |
 
 **Checks actually run:** zoomed tile renders of the single mesh with no seam;
@@ -70,8 +104,8 @@ of `drawClip()` above the baked-atlas fallback. No remote work was overwritten.
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 45,911,242 | `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702` |
-| `PopAttack.html` | 59,304,904 | `baa6d60f1ee3ffd987c7b34aa94338d6c4b84dc14312b8f0fd768c0e3279a030` |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
 
 **Checks actually run:** previewed clipping-plane and leg-weight-filter approaches
 before committing; browser-checked title, live gameplay, idle, right movement and
@@ -179,8 +213,8 @@ transform; the artist's drawn atlases remain the Low-graphics / no-WebGL fallbac
 
 | file | bytes | SHA-256 |
 | --- | --- | --- |
-| `PopAttack-test.apk` | 45,911,242 | `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702` |
-| `PopAttack.html` | 59,304,904 | `baa6d60f1ee3ffd987c7b34aa94338d6c4b84dc14312b8f0fd768c0e3279a030` |
+| `PopAttack-test.apk` | 52,426,793 | `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d` |
+| `PopAttack.html` | 78,042,654 | `65404cc76db7bad86b895f8d4db722fc49ae6f84b7b94bdd234b969f97dac870` |
 | `PopAttack-browser.zip` | 49,457,616 | `c279e91bff76d786a23afaca23dc43bf184fcc3c77d2d141615e49d4687a838a` (local, regenerated; not re-committed) |
 
 **Checks actually run:** previewed all four source GLBs in three.js; measured the

@@ -8,15 +8,15 @@ Branch: `arena/ae4936c0-androidpang`.
 `web/kika-dog.js`); her code, art and hooks are all intact and she comes back by
 flipping that one switch.
 
-**Marco is the supplied posed 3D model in Normal graphics.**
-`web/assets/hero_upper.glb` is one continuous mesh with the rifle **held correctly
-with both hands**. The supplied walking GLB is a *different model* — different
-bind pose and proportions — so combining the two always left a visible waist
-seam. `web/marcos3d.js` therefore uses the posed model alone and swings its legs
-in the vertex shader from the walk phase, keeping one clean silhouette. No
+**Marco is the supplied walking rig in Normal graphics, holding the separate gun.**
+`web/assets/hero_walk.glb` is the animated character; `web/assets/gun.glb` is the
+rifle. `web/marcos3d.js` plays the real walk clip on the legs and sets the arm
+bones to a tucked two-handed hold *after* each mixer update, so the walk never
+moves the hands off the rifle. The gun is a child of the right hand bone. No
 gameplay code or collision changed. Low graphics and browsers without WebGL use
-the baked 3D atlas below. The leg motion is procedural, not the other model's
-exact clip.
+the baked 3D atlas below. The earlier posed-only model could hold the gun but
+was stiff; the two models could not be merged because they are different
+characters with different bind poses.
 
 **The fallback is a baked 3D atlas.** `web/assets/hero-3d.webp` holds 8 run, 6 idle
 and 4 shoot-up frames, each 64 px, baked from the rigged GLB by
@@ -37,13 +37,12 @@ own footprint, so it cannot halo him. That rule exists because an offset *bright
 silhouette is what produced the white outline he reported twice; see the 2026-11-25
 entry in `HANDOVER.md` before adding any glow, rim or outline.
 
-**The 3D asset was optimised for the phone.** The supplied GLB was 46 MB with
-~500k triangles and 8192² PNG textures. Seam-aware vertex clustering and 1024²
-JPEG textures bring it to `hero_upper.glb` 7.9 MB / 57k triangles. The originals
-and the tools (`optimize.py`, `split.py`, `legs_only.py`, `rig_posed.py`) are
-outside the repo under
+**The 3D assets were optimised for the phone.** Seam-aware vertex clustering and
+1024² JPEG textures bring the walking hero to 16.6 MB / 107k triangles and the
+gun to 5.4 MB / 70k triangles. The originals and the tools (`optimize.py`,
+`split.py`, `legs_only.py`, `rig_posed.py`) are outside the repo under
 `C:\Users\fvner\OneDrive\Documents\PopAttack\artwork\Marcos3Dmodelpack\`.
-Re-run `tools/build_marcos_game_data.py` after changing the GLB. `three.min.js`
+Re-run `tools/build_marcos_game_data.py` after changing either GLB. `three.min.js`
 and `GLTFLoader.js` are vendored at `web/` so the build stays offline. There is no
 reflection pass or ray tracing; the model only replaces the hero blit.
 
@@ -56,12 +55,12 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | Issue | State |
 | --- | --- |
-| Gun hold | **Done.** One posed mesh: right hand on the trigger, left hand on the handguard. No separate floating gun. |
-| Walk animation | **Approximate.** Legs swing from the walk phase in the vertex shader; it is not the supplied rig's exact clip, because that rig is a different model. Fallback has baked run/idle/shoot frames in `hero-3d.webp`. |
-| Aim / shoot / climb / hatch poses | Open in the 3D path; those states reuse the hold + procedural walk. The fallback has a baked shoot-up clip. |
-| Waist seam | **None** — one mesh. The hybrid two-model attempts were discarded because the models do not share a bind pose. |
+| Gun hold | **Done on the walking rig.** Arm bones are posed into a tucked two-handed grip every frame; the gun is parented to the right hand. Not a separate floating mesh. |
+| Walk animation | **Real clip.** Legs play the rig's walk; arms are overridden to stay on the rifle. Fallback has baked run/idle/shoot frames in `hero-3d.webp`. |
+| Aim / shoot / climb / hatch poses | Open in the 3D path; those states reuse the tucked hold + walk. The fallback has a baked shoot-up clip. |
+| Waist seam | **None** — only one character mesh is rendered. |
 | Shaders / reflections / ray tracing requested | **Not implemented.** three.js draws supplied textures with hemisphere + directional light. |
-| Frame rate on a physical phone | Never measured from this sandbox. The 3D path draws ~57k triangles/frame; this is the main unmeasured risk. |
+| Frame rate on a physical phone | Never measured from this sandbox. The 3D path draws ~177k triangles/frame (107k skinned + 70k gun); this is the main unmeasured risk. |
 | Visual checks | This build **was** sight-checked in a browser (title, live gameplay, walk key, single hero). Physical Android visuals and FPS remain unmeasured. |
 | `tools/build_hero_art.py` | Dead. Its `hero-idle`/`hero-run`/`hero-shoot` output is loaded by nothing. Safe to delete. |
 | `web/sculpt.js`, `web/hero3d.js`, `hero-poses.webp` | Stale. `hero3d.js` is never loaded by `index.html`, and `hero-poses.webp` is not in the tree. Editing them changes nothing on screen. |
@@ -72,7 +71,7 @@ and what the rest of the tuning assumes. See *Changing Marco's size* under
 
 | File | Where |
 | --- | --- |
-| `PopAttack-test.apk` | Signed test build with the single-mesh two-handed 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 45,911,242 B, sha256 `ec651ca4e7b2304341e0830aa9e6e2d27540e256d69afd8782630e0aea3eb702`. |
+| `PopAttack-test.apk` | Signed test build with the single-mesh two-handed 3D hero. **Committed on `arena/ae4936c0-androidpang`** — 52,426,793 B, sha256 `be902da1bcae963230a17ea1a9b21d41ba1380ffc902076a7058727d28ccae0d`. |
 | `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build. Generated, **not** committed (`.gitignore`). |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
