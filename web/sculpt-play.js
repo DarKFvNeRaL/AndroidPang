@@ -179,7 +179,29 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
   return moving?'run':'idle';
  }
 
+ // The supplied two-part GLB (posed upper body with both hands on the rifle +
+ // walking legs) is the Normal-graphics hero. The baked 3D atlas below is the
+ // Low-graphics / no-WebGL fallback. Flip to false to compare the two.
+ const MARCOS_3D=true;
+
  function drawClip(clip,frame,x,feet,dir,phase){
+  const model=(MARCOS_3D&&typeof Marcos3D!=='undefined'&&Marcos3D.available()&&
+               !(typeof lowGraphics!=='undefined'&&lowGraphics))?Marcos3D.image():null;
+  if(model){
+   const drawn=heroSize*(heroGrow||1);
+   const w=drawn*(model.width/model.height),h=drawn;
+   const wasSmooth=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+   Marcos3D.render();
+   ctx.save();
+   ctx.translate(Math.round(x),Math.round(feet));ctx.scale(dir,1);
+   const half=Math.max(1,Math.round(w/2));
+   ctx.drawImage(model,0,0,model.width,model.height,-half,-Math.round(h),Math.round(w),Math.round(h));
+   ctx.restore();ctx.imageSmoothingEnabled=wasSmooth;
+   shadowDir=dir;
+   heroPaintRect={x,y:feet,size:drawn,dir,w,h,left:x-w/2,top:feet-h};
+   heroEyes={l:EYE_X,r:EYE_X,y:EYE_Y};
+   return true;
+  }
   // One rig, one costume, three states. Shooting outranks movement, and when it
   // ends he returns to whatever movement state he was in, still facing the same
   // way (the pose itself turns his back to the camera, the mirroring does not).
