@@ -54,7 +54,7 @@
         // Frame by the mesh's own bounds so the boots are never cropped.
         var box = new THREE.Box3().setFromObject(hero),
             size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3()),
-            aspect = canvas.width / canvas.height, h = Math.max(size.y, 1e-6) * 0.52, w = h * aspect;
+            aspect = canvas.width / canvas.height, h = Math.max(size.y, 1e-6) * 0.60, w = h * aspect;
         camera.left = -w; camera.right = w; camera.top = h; camera.bottom = -h;
         camera.updateProjectionMatrix();
         camera.position.set(ctr.x, ctr.y, 6); camera.lookAt(ctr.x, ctr.y, ctr.z);
@@ -62,7 +62,7 @@
         if (g.animations && g.animations.length) {
           mixer = new THREE.AnimationMixer(hero);
           action = mixer.clipAction(g.animations[0]);
-          action.timeScale = 0.6;   // the source clip is a brisk high-step
+          action.timeScale = 1.25;   // match the clip cadence to travel speed
           action.play(); mixer.setTime(IDLE_TIME); action.paused = true;
         }
         ready = true;
