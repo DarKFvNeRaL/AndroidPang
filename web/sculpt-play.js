@@ -221,6 +221,7 @@ var drawPlayer,drawPlayerShadow,prepareKika,drawKikaAtlas,heroSpriteSize,heroPai
  drawPlayer=function(x,face,moving,turn,phase,kick,aura,victory,hurt,pet){
   // Real run art while moving, the breathing standing drawing when still.
   const dir=face>=0?1:-1;
+  if(typeof Marcos3D!=='undefined'&&Marcos3D.available())Marcos3D.setWalking(!!moving);
   if(moving) drawClip('run',0,x,player.feet,dir,phase||0);
   else drawClip('stand',0,x,player.feet,dir,phase||0);
  };
