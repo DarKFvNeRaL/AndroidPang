@@ -9,7 +9,13 @@ file `marcos simple walking.glb` for the player. At `origin/main` commit
 `5018c0efb0cfcfd27ef227b347cff8fe45d80f523c04542a5430e793af7fef5f`.
 It has one 8192×8192 RGB texture, one 308,048-vertex mesh, 41-joint skin with
 `JOINTS_0`/`JOINTS_1` and `WEIGHTS_0`/`WEIGHTS_1`, and one 1.04167-second
-walk animation. Implementation and compatibility checks are pending; no build
+walk animation. `tools/build_walking_model.py` now verifies the exact original
+and creates `web/assets/walking-model.glb.gz` for runtime: its texture alone is
+resampled to 2048×2048 to reduce mobile GPU memory; all 133 other buffer views,
+including geometry, all eight weights and animation, match the original bytes.
+The original remains untouched on `origin/main`. Identical-camera comparisons
+of original and 2K runtime views had mean RGB difference about 0.15/255 at
+512px. Rendering integration and compatibility checks are pending; no build
 has been made for this request. Do not restore the unrelated old model, title
 art, voice or failed rifle prototypes. Keep all existing APK/ZIP backups intact.
 
