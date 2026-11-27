@@ -22,6 +22,8 @@ BACKUPS = {
     'PopAttack-no-player-browser.zip': '92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000',
     'PopAttack-walking-model.apk': '33b68d5b2d51f5f7eaa0e0940c8d29b81d4543eda7c4dd8b62eee74d31101e18',
     'PopAttack-walking-model-browser.zip': '6f24538feab216bd1cc05ca6ff72603ef76694c4b178e5f5e574573acfc996c8',
+    'PopAttack-marcos-static.apk': '55980b7f32ac0fef750f9994b0c948edc90a18a142a309f54f812dcfb3367f33',
+    'PopAttack-marcos-static-browser.zip': 'f57b0d2a5b90943bc55186ea03679176fa92dd0425689d7b75f3c6cdf67be2c3',
 }
 
 
@@ -66,14 +68,16 @@ class BuildSafetyTest(unittest.TestCase):
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
-            for text in (b'marcos3d', b'hero-3d', b'title-marcos',
-                         b'walkingmarcostest', b'sculpt-play'):
+            for text in (b'hero-3d', b'walkingmarcostest', b'sculpt-play', b'walkingmodel'):
                 self.assertNotIn(text, html.lower())
-            match = re.search(rb'<script id="walking-model-data" type="text/plain" data-bytes="(\d+)">([A-Za-z0-9+/=]+)</script>', html)
+            match = re.search(rb'<script id="marcos-model-data" type="text/plain" data-bytes="(\d+)">([A-Za-z0-9+/=]+)</script>', html)
             self.assertIsNotNone(match)
-            self.assertEqual(base64.b64decode(match[2]), (ROOT / 'web/assets/walking-model.glb.gz').read_bytes())
-            self.assertIn(b'WalkingModel', html)
-            self.assertNotIn(b'url:"assets/walking-model.glb.gz"', html)
+            self.assertEqual(base64.b64decode(match[2]), (ROOT / 'web/assets/marcos-static.glb.gz').read_bytes())
+            self.assertIn(b'MarcosModel', html)
+            self.assertNotIn(b'url:"assets/marcos-static.glb.gz"', html)
+            for name in ('title-marcos-wave.webp', 'title-marcos-still.webp'):
+                self.assertIn(base64.b64encode((ROOT / 'web/assets' / name).read_bytes()), html)
+
 
 
 if __name__ == '__main__':

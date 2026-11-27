@@ -1,16 +1,64 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Restoring title animation and selected static GLB (in progress)
+## 2026-11-20 — Restored title animation and selected 2K static model
 
-The user requested the former animated hero at its exact title-screen position
-and the in-game `art/3dmarcosnoanimation.glb` with 2K textures. The user's
-`cf565a6` commit on this branch added an LFS pointer for 50,304,712 bytes,
-SHA-256 `c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`.
-The identical complete object already exists in repository history at
-`62b41a7:marcos3dwithgun.glb`; its hash was verified. It has one static mesh,
-no rig or animation, and two RGB 8192×8192 textures. The exact historic title
-WebPs and positioning CSS have been restored. The new model integration,
-2K conversion, tests and distinct builds are still pending. Preserve backups.
+**Request:** restore the original animated title hero at its exact former
+lower-left position, and use the user's `art/3dmarcosnoanimation.glb` in-game
+with 2K textures, retaining gameplay and all previously delivered builds.
+
+**Implementation and provenance:** the LFS pointer from branch commit `cf565a6`
+identifies 50,304,712 bytes with SHA-256
+`c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`.
+The byte-identical full source was recovered from Git blob
+`62b41a7:marcos3dwithgun.glb` and verified against that hash. It has one
+332,139-vertex / 499,810-triangle static mesh, a rifle, no rig or animation,
+and two 8192×8192 PNG textures. `tools/build_marcos_static_model.py` copies
+all non-image buffers and unchanged metadata and resizes only both textures to
+2048×2048; the decoded runtime GLB SHA-256 is
+`deb2401d610a95471813b201362848d998e62a75840c41a31e942c25352c8ecb`.
+Identical-camera original/2K renders differed by about 0.13–0.15/255 mean RGB
+at 512px. The restored title WebPs and CSS rules are the exact originals from
+`f7754d2`; the wave has 64 frames, with the original still in recovery and for
+reduced motion. Normal graphics loads the model lazily and uses distinct
+front/left/right rigid views; no unprovided walking or firing animation was
+invented. Low/recovery, software or unavailable/lost WebGL and loading errors
+use baked views of the same model. The APK and standalone HTML embed the GLB for
+offline use. Collision, movement, controls, stairs, firing, pickups, boosts,
+aura layering and player floor/deck anchoring are unchanged; Kika remains off.
+
+**Artifacts:**
+
+- `PopAttack-marcos-static.apk`: 50,033,265 bytes, SHA-256
+  `55980b7f32ac0fef750f9994b0c948edc90a18a142a309f54f812dcfb3367f33`.
+  The v2 test certificate is the same as the no-player and walking builds;
+  SHA-256 fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
+- `PopAttack-marcos-static-browser.zip`: 50,547,350 bytes, SHA-256
+  `f57b0d2a5b90943bc55186ea03679176fa92dd0425689d7b75f3c6cdf67be2c3`.
+  Contains a single offline `PopAttack.html`.
+- The original shell, 8K/4K APKs, recovered browser ZIP, and prior no-player
+  and walking APK/ZIP pairs retain the hashes in `tests/test_build_safety.py`.
+
+**Verification:** all 21 Python tests passed against the signed APK, including
+source/texture/buffer provenance, exact original title art and position, package
+contents and protected backup hashes. The project v2 verifier and independent
+`apksigtool` prototype both passed; six stored entries were four-byte aligned.
+The ZIP passed CRC and its entry matched the generated HTML. Chromium verified
+source WebGL 1/2, Low, no-WebGL, software WebGL, recovery, reduced motion,
+fflate, unsupported native gzip, cancellation into Low, corrupt-model fallback,
+context loss, same-model baked/live pixel similarity, feet, aura, movement,
+fire and collisions. Signed APK assets and standalone HTML were tested offline
+in normal, Low, no-WebGL, fflate and corrupt-model modes. Full-HD/no-WebGL,
+trusted two-thumb controls, stair transfer, Kika-disabled, launch recovery and
+offline soundtrack tests passed; the conservative reachability probe still
+warns about some routes in stages 5, 8 and 10. Both build files were downloaded
+from GitHub at commit `9f58915` via `gh api` and matched local bytes and hashes.
+
+**Remaining risks:** no official Android SDK verifier, physical Android install,
+phone memory or FPS test was available. A differently signed original 8K/4K
+installation must be uninstalled before installing this test-signed APK, which
+clears its saved data and best score. The temporary signing key remains outside
+the repository and may disappear on sandbox reset. The high-refresh scheduling
+and reported two-column ladder latch issues remain unresolved.
 
 ## 2026-11-20 — Selected walking GLB implemented and built
 

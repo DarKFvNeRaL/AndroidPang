@@ -19,7 +19,8 @@ class V2SignerTest(unittest.TestCase):
     def test_refuses_to_overwrite_protected_originals(self):
         root = Path(__file__).resolve().parents[1]
         for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk',
-                     'PopAttack-no-player.apk', 'PopAttack-walking-model.apk'):
+                     'PopAttack-no-player.apk', 'PopAttack-walking-model.apk',
+                                          'PopAttack-marcos-static.apk'):
             with self.subTest(name=name), self.assertRaisesRegex(SystemExit, 'protected backup'):
                 # Guard is checked before reading or signing the input.
                 sign_apkv2.sign('missing-input', root / name, 'key', 'cert')

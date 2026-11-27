@@ -167,7 +167,8 @@ def cert_to_der(cert_path):
 def sign(apk, out, key, cert, passphrase=''):
     root = Path(__file__).resolve().parents[1]
     protected = {root / name for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk',
-                                          'PopAttack-no-player.apk', 'PopAttack-walking-model.apk')}
+                                          'PopAttack-no-player.apk', 'PopAttack-walking-model.apk',
+                                          'PopAttack-marcos-static.apk')}
     if Path(out).resolve() in protected:
         raise SystemExit('refusing to overwrite the original shell or a protected backup')
     blob = Path(apk).read_bytes()

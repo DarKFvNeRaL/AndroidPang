@@ -2,10 +2,10 @@ Read `HANDOVER.md` and the current-state section of `README.md` before changing 
 
 ## Current player state
 
-- The user requested the original animated title hero restored at its exact previous left-side position, and the in-game model replaced with `art/3dmarcosnoanimation.glb` from this branch. The source LFS pointer SHA-256 is `c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`, size 50,304,712; an identical complete blob is available at `62b41a7:marcos3dwithgun.glb`. The model has no skeleton or animation and has two 8192×8192 textures; resize both to 2048×2048 for runtime without changing the mesh.
+- The original animated title hero is restored at its exact previous left-side position, and the in-game model is replaced with `art/3dmarcosnoanimation.glb` from this branch. The source LFS pointer SHA-256 is `c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`, size 50,304,712; an identical complete blob is available at `62b41a7:marcos3dwithgun.glb`. The model has no skeleton or animation; both 8192×8192 textures were resized to 2048×2048 for runtime without changing the mesh. The current signed APK and browser ZIP are `PopAttack-marcos-static.apk` and `PopAttack-marcos-static-browser.zip`.
 - Preserve generic movement, controls, ladder/fall physics, collisions, firing, pickups and boost/status feedback. Keep an offline fallback depicting the same static model, not the previous walking model.
 - Kika remains disabled. Do not restore unrelated voice lines or failed rifle prototypes.
-- Preserve `PopAttack-test.apk`, `popattack4k.apk`, the recovered root `PopAttack-browser.zip`, and the prior no-player and walking-model APK/ZIP pairs. Do not overwrite or delete them, the user's LFS pointer, Git history, or recovery archive.
+- Preserve `PopAttack-test.apk`, `popattack4k.apk`, the recovered root `PopAttack-browser.zip`, and the prior no-player and walking-model APK/ZIP pairs. Preserve the newly delivered static-model APK/ZIP as well for future requests. Do not overwrite or delete them, the user's LFS pointer, Git history, or recovery archive.
 
 ## Shipping
 
