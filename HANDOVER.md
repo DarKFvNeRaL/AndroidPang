@@ -1,5 +1,62 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Motion references and T-pose transfer probe (no build)
+
+**Status:** the requested 4K shooting animation is still blocked. No candidate
+was integrated, and neither APK nor the recovered browser ZIP was overwritten.
+Do not ship `variants/marco-4k/pose.js`: its rifle intersects the hair. The
+protected user-modified browser ZIP and the old signing key remain missing.
+
+- The two GIFs' profile views match the game's left/right screen directions:
+  the `rifle_turn_reversed.gif` character faces screen-left around frames 6–12,
+  and `Anime Rifle-Raising Character Animation.gif` faces screen-right around
+  frames 5–8. This agrees visually with the existing negative/positive walking
+  yaw; it does not establish that the user has explicitly approved the mapping.
+  Both begin front-facing, not in the current side-walk pose. In the left GIF the
+  rifle remains relatively low through the side view and approaches vertical
+  near frame 23; the right GIF starts raising it much earlier, already raised
+  at its side view and nearly vertical by about frame 12. Neither shows moving
+  legs or a return to walk/idle. Frame duration is 40 ms; these are motion
+  references, not 3D animation clips or drop-in sprite atlases.
+- Two previously supplied six-pose reference sheets are now also preserved
+  unchanged in `art/uploads/marco-shooting-reference/`: `character moving left
+  reference.png` (SHA-256
+  `dd45f22035f879733f1c56976305b827bb136b10a0842cf515382d39e0f7c306`) and
+  `character movign right reference.png` (SHA-256
+  `811f52e0861255d589181d088ba86375c1aa9c7573a43d37b076cd396756b945`).
+  They provide clearer still poses but no skeleton or animated geometry.
+- The supplied `Marcos 3D Tpose.glb` is gun-free but unskinned and unanimated.
+  An exploratory 4K preview transferred inverse-distance-weighted influences
+  from four nearest walking-mesh vertices in bind space, retaining the four
+  strongest joints. Median/p90/p99 nearest distances were about
+  `.0103/.0450/.0738` model units; this is not a correspondence guarantee.
+  Carry and raise renders have distorted hands, sleeves and a floating grip,
+  and this T-pose mesh has visibly different features from the approved model.
+  It is **not** a clean fix. See the labelled non-shipping diagnostic in
+  `docs/marco-tpose-transfer-diagnostic.png` and the investigation document.
+- An unchanged-4K baseline probe found an input edge relevant to a future shot
+  animation: if an opposite direction and fire arrive before the next simulation
+  step, the arrow launches immediately but `shotFace` can latch the old
+  `player.face`. The current model's movement renderer does not use shotFace
+  while walking. A proposed `faceAtFire` helper in `variants/marco-4k/turn.js`
+  reads the same combined keyboard/analog intent at an accepted shot. It is
+  **not integrated into gameplay**. Its yaw/input unit tests passed; the browser
+  probe in `tests/marco-shot-input.mjs` applied it only to a temporary copy of
+  extracted 4K assets and passed keyboard/two-finger, stopped, immediate-fire,
+  same-step reversal, twin-arrow, jam and transfer checks in Low, no-WebGL and
+  Normal (desktop SwiftShader). This is not an animation or APK test.
+
+**Next:** a clean authored shooting clip or an editable copy of the exact
+approved Marco with a separate rifle, intact surfaces and correctly weighted
+arm/hand rig would unblock this. Otherwise proper manual 3D reconstruction and
+rigging are needed. Validate grip and clearance through the full motion and
+walk cycle before integrating; then test visual recovery, directions, immediate
+arrows, repeat/reversal inputs, all graphics paths, offline packaging and a
+signed 4K APK. No physical-device or new packaging test has been performed.
+The approved 8K and old 4K APK SHA-256 values remain
+`266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c` and
+`937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`.
+
 ## 2026-11-20 — User-supplied shooting-motion references (no build)
 
 The user supplied two GIFs showing the requested rotations for moving left and

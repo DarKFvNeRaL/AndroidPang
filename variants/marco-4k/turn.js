@@ -1,4 +1,9 @@
-/* Direction-aware 4K shot turn. This changes presentation only. */
+/*
+ * NON-SHIPPING 4K shot-turn prototype; not wired into the game or either APK.
+ * Yaw is presentation only. faceAtFire is a proposed input-direction latch for
+ * an accepted shot; the existing game still uses player.face as of its last
+ * simulation step, so it must be integrated and tested separately.
+ */
 (function (root, factory) {
   'use strict';
   var api = factory();
@@ -11,6 +16,16 @@
   function ease(weight) {
     var t = clamp(Number(weight) || 0, 0, 1);
     return t * t * (3 - 2 * t);
+  }
+  function faceAtFire(previousFace, leftDown, rightDown, analogX) {
+    // Use the same combined horizontal intent as game.js step(), but read it
+    // at the accepted fire event. A reversal and fire can otherwise arrive
+    // before step() updates player.face. When inputs cancel or are released,
+    // preserve the last facing just as the existing game does.
+    var analog = Number(analogX);
+    if (!Number.isFinite(analog)) analog = 0;
+    var intent = Number(!!rightDown) - Number(!!leftDown) + analog;
+    return intent < 0 ? -1 : intent > 0 ? 1 : (previousFace < 0 ? -1 : 1);
   }
   function target(moving, direction, shot, shotFace) {
     var travel = moving ? (direction < 0 ? -WALK_YAW : WALK_YAW) : 0;
@@ -31,5 +46,5 @@
     return current + clamp(delta(current, wanted), -step, step);
   }
   return { WALK_YAW: WALK_YAW, MAX_YAW_RATE: MAX_YAW_RATE,
-           ease: ease, target: target, delta: delta, advance: advance };
+           ease: ease, faceAtFire: faceAtFire, target: target, delta: delta, advance: advance };
 });

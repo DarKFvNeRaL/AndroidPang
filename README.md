@@ -39,10 +39,11 @@ original unchanged fallback atlases, so compare the two live models in Normal
 graphics. The original GLB and 8K APK are retained.
 
 **Shooting-rig investigation:** the requested raised-rifle shooting animation
-is not implemented or shipped. Experiments on the original model still have
-visible deformation or seams, so the existing APKs remain unchanged. See
+is not implemented or shipped. The supplied GIFs are motion references, not
+3D clips, and the T-pose weight-transfer and other attempts still have visible
+deformation or poor contact. The existing APKs remain unchanged. See
 [`docs/marco-rig-investigation.md`](docs/marco-rig-investigation.md) for the
-joint/topology diagnostics, rejected trials and remaining work.
+references, rejected trials and remaining work.
 
 The model is in Git LFS at
 `art/uploads/marcos-3d-model-pack/walkingmarcostest.glb`. The source web page
@@ -78,7 +79,7 @@ size and hitbox* under [Art and preview](#art-and-preview).
 | --- | --- |
 | `PopAttack-test.apk` | Signed test build with the original walking GLB. **Committed on `arena/ae4936c0-androidpang`** — 98,934,871 B, sha256 `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`. |
 | `popattack4k.apk` | Separate signed comparison build; 83,313,612 B, sha256 `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`. |
-| `PopAttack.html` / `PopAttack-browser.zip` | Offline browser build outputs. This change did not overwrite the pre-existing browser ZIP; see the safe output directory below. |
+| `PopAttack.html` / `PopAttack-browser.zip` | Offline browser outputs. The root ZIP is a recovered tracked copy, **not** the user's missing modified ZIP; do not overwrite it. See the safe output directory below. |
 | `Pop-Panic.apk` | The 401 KB Android shell. Committed — `tools/package.py` repacks it, so it is a source file. |
 
 Both APKs have the same Android application ID (`com.poppanic.arcade`), label
@@ -345,8 +346,9 @@ apksigner verify --verbose --print-certs build/PopAttack-signed.apk
 An in-place update to the original installation requires its original signing key. No signing keys are stored here.
 
 For offline browser play, generate a fresh standalone HTML and ZIP using the safe
-output directory described above. The pre-existing root ZIP was not overwritten
-and may predate this build. The generated HTML is identical to its ZIP copy.
+output directory described above. The root ZIP is the recovered tracked copy,
+not the user's missing modified version; do not overwrite it or claim the missing
+version has been recovered. The generated HTML is identical to its ZIP copy.
 
 ### Gameplay character models and refresh rate
 

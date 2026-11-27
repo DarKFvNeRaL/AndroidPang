@@ -5,6 +5,20 @@ const turn = require('../variants/marco-4k/turn.js');
 const {PI} = Math;
 const close = (a,b,tol=1e-9) => assert.ok(Math.abs(turn.delta(a,b)) < tol, `${a} != ${b}`);
 
+// The event-time direction matches the movement step's combined keyboard and
+// analog intent. Releasing/cancelling all inputs retains the prior direction.
+for (const previous of [-1, 1]) {
+  for (const left of [false, true]) for (const right of [false, true])
+    for (const analog of [-1, 0, 1]) {
+      const intent = Number(right) - Number(left) + analog;
+      const expected = intent < 0 ? -1 : intent > 0 ? 1 : previous;
+      assert.equal(turn.faceAtFire(previous, left, right, analog), expected);
+    }
+}
+assert.equal(turn.faceAtFire(-1, false, true, 0), 1, 'same-step right reversal');
+assert.equal(turn.faceAtFire(1, true, false, 0), -1, 'same-step left reversal');
+assert.equal(turn.faceAtFire(-1, false, false, NaN), -1);
+
 assert.equal(turn.ease(-1), 0);
 assert.equal(turn.ease(2), 1);
 assert.equal(turn.ease(.5), .5);
@@ -53,4 +67,4 @@ close(turn.advance(PI, -PI, .016), PI);
 close(turn.advance(-PI, PI, .016), -PI);
 assert.equal(turn.advance(.2, 1, 0), .2);
 assert.ok(Number.isFinite(turn.advance(NaN, 0, .016)));
-console.log('PASS: left/right, stopped/moving shots, recovery, reversal and repeated-shot yaw continuity');
+console.log('PASS: proposed fire-time input latch and prototype yaw-state continuity (not integrated gameplay)');

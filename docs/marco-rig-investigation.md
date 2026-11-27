@@ -94,6 +94,67 @@ across the eight arm bones was `1.82e-7`; the independently skinned Python
 positions differed from a Three.js skin-state capture by at most `3.58e-7`.
 These are software-rendering/model diagnostics, not Android performance results.
 
+## Motion references and T-pose transfer probe
+
+The preserved GIFs and previously supplied six-pose still sheets are under
+[`art/uploads/marco-shooting-reference/`](../art/uploads/marco-shooting-reference/).
+The decoded GIFs are both 24 frames at 40 ms per frame. The following is a
+visual interpretation, not a confirmed animation rig or user sign-off on input
+mapping:
+
+| Reference | Profile and raising behavior | End |
+| --- | --- | --- |
+| `rifle_turn_reversed.gif` | Faces screen-left around frames 6–12; the rifle stays relatively low through the side view. | Rear-facing with muzzle up near frame 23. |
+| `Anime Rifle-Raising Character Animation.gif` | Faces screen-right around frames 5–8; the rifle is already rising in the side view, nearly vertical by about frame 12. | Near-rear muzzle-up view around frames 18–23. |
+
+The game's `player.face` is negative for left movement and positive for right;
+the approved model's `-1.4` and `+1.4` yaw views match those screen profiles.
+Both references begin front-facing even though a moving shot begins from a side
+walk in the game. They have no animated moving gait or return to idle/walk. The
+left GIF has transparency, but the right GIF decodes to an opaque black
+background despite its declared transparency index. Neither should be directly
+keyed and shipped as a replacement for the same-model game art.
+
+A gun-free, static `Marcos 3D Tpose.glb` was checked as a potential source. It
+has no skin or animation, and its geometry and appearance differ from the
+approved model. A non-shipping 4K preview borrowed the supplied walking model's
+skeleton and clip: for each T-pose vertex, weights were interpolated from the
+four nearest bind-space walk vertices by inverse squared distance (clamped at
+`.001`), then the four strongest joints were retained. The nearest-distance
+median, p90 and p99 were approximately `.0103`, `.0450` and `.0738` model
+units; spatial proximity is not a valid anatomical correspondence. The
+separate rifle and `try106` arm solution were used for the previews. The
+result has deformed hands and sleeves, poor rifle contact and a different
+appearance. It is rejected, not an animation candidate:
+
+![Rejected T-pose transfer compared with the approved character](marco-tpose-transfer-diagnostic.png)
+
+The unmodified 4K game's `fire()` also copies `player.face` before the next
+simulation update. A keyboard reversal and fire dispatched in the same event
+turn launched an arrow immediately but latched the previous direction. The
+existing walk renderer ignores this stale `shotFace` while moving; a new
+shot-turn renderer must not. `variants/marco-4k/turn.js` contains a proposed,
+unintegrated `faceAtFire` helper based on the same combined keyboard/analog
+intent used by the movement step. `tests/marco-shot-turn.cjs` tests the pure
+helper and yaw controller. The following separate browser probe substitutes
+that helper into a **temporary copy** of extracted APK assets, without
+modifying the APK or game source:
+
+```sh
+python3 -m zipfile -e popattack4k.apk build/shot-input-apk
+node tests/marco-shot-turn.cjs
+CHROME_BIN=/path/to/chromium node tests/marco-shot-input.mjs \
+  build/shot-input-apk/assets/index.html
+MARCO_INPUT_MODES=normal CHROME_BIN=/path/to/chromium \
+  node tests/marco-shot-input.mjs build/shot-input-apk/assets/index.html
+```
+
+Low, no-WebGL and desktop SwiftShader Normal passed keyboard and touch checks
+for immediate launch, same-step direction reversal, stopped shots, twin-arrow
+repeats and rejected jam/transfer/full-slot shots. This checks only the input
+proposal: it does not prove shooting animation, rendering continuity, offline
+packaging, Android performance or a signed build.
+
 ## Next work before a release
 
 A credible repair needs deliberate separation and reconstruction of the fused
