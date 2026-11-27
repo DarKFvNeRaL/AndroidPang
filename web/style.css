@@ -130,12 +130,19 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
  body .field[data-mode="ready"] #headline{animation:title-rock 2.56s ease-in-out infinite}
 }
 @keyframes title-rock{0%,100%{transform:perspective(760px) rotateY(-7deg) rotateZ(-1deg)}50%{transform:perspective(760px) translateY(-3px) rotateY(7deg) rotateZ(1deg)}}
-/* Keep Vera's medallion and the two dogs on the title. */
+/* Frame the central menu: the hero medallion on the left, the girl medallion
+   mirroring it on the right. Only the heroes get medallions. */
 .menu-mascot{display:none;pointer-events:none}
-/* The wordmark sits above the buttons; Vera remains at the right. */
+/* Title composition: the wordmark lifts into the empty sky so it sits clear of
+   the buttons, and the medallions anchor the two lower corners. */
 .field[data-mode="ready"] .overlay-content{margin-bottom:13vh}
-.field[data-mode="ready"] .menu-mascot{display:flex;position:absolute;inset:auto 0 10%;justify-content:flex-end;align-items:flex-end;padding-inline:6.6%;filter:drop-shadow(0 5px 5px #17273899)}
-.menu-mascot::after{content:"";aspect-ratio:1;background-position:center bottom;background-size:contain;background-repeat:no-repeat;width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-vera.webp)}
+.field[data-mode="ready"] .menu-mascot{display:flex;position:absolute;inset:auto 0 10%;justify-content:space-between;align-items:flex-end;padding-inline:6.6%;filter:drop-shadow(0 5px 5px #17273899)}
+.menu-mascot::before,.menu-mascot::after{content:"";aspect-ratio:1;background-position:center bottom;background-size:contain;background-repeat:no-repeat}
+/* Both badges are baked on the hero's 1080x1080 canvas, so one size and one
+   offset place them identically; only the art inside differs. */
+.menu-mascot::before{width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-marcos-wave.webp)}
+/* The girl's badge, drawn by the same builder, facing back towards the centre. */
+.menu-mascot::after{width:min(23.5vw,49vh);transform:translateY(3.3vh);background-image:url(assets/title-vera.webp)}
 /* Yamcha and Kika stand on the quay, side by side, centred under the buttons.
    Plain cut-outs on the ground -- no badge, no frame. */
 .menu-dogs{display:none}
@@ -149,9 +156,10 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
   /* Her silhouette ends 5% above her canvas edge where his ends 1.7% below
      that, so without this she floats a few pixels clear of the quay. */
   transform:translateY(3.4%)}
+.recovery .menu-mascot::before{background-image:url(assets/title-marcos-still.webp)}
 .recovery .menu-dogs b,.recovery .menu-dogs i{background-image:url(assets/title-kika-still.webp)}
-@media(prefers-reduced-motion:reduce){.menu-mascot::after{background-image:url(assets/title-vera-still.webp)}.menu-dogs b{background-image:url(assets/title-kika-still.webp)}.menu-dogs i{background-image:url(assets/title-yamcha-still.webp)}}
-@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:1%;bottom:10%}.menu-mascot::after{width:min(30vw,20vh);transform:none}.field[data-mode="ready"] .menu-dogs{bottom:8%;gap:2vw}.menu-dogs i{height:min(9.5vh,18vw)}.menu-dogs b{height:min(10.15vh,19.24vw)}}
+@media(prefers-reduced-motion:reduce){.menu-mascot::before{background-image:url(assets/title-marcos-still.webp)}.menu-mascot::after{background-image:url(assets/title-vera-still.webp)}.menu-dogs b{background-image:url(assets/title-kika-still.webp)}.menu-dogs i{background-image:url(assets/title-yamcha-still.webp)}}
+@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-mascot{padding-inline:1%;bottom:10%}.menu-mascot::before,.menu-mascot::after{width:min(30vw,20vh);transform:none}.field[data-mode="ready"] .menu-dogs{bottom:8%;gap:2vw}.menu-dogs i{height:min(9.5vh,18vw)}.menu-dogs b{height:min(10.15vh,19.24vw)}}
 #menu-music{position:absolute;left:50%;transform:translateX(-50%);margin-top:8px;white-space:nowrap;background:#102235df;color:#dcf8ff;border:1px solid #84b0c0;border-radius:18px;padding:6px 12px}
 .field:not([data-mode="ready"]) #menu-music{display:none}
 .field[data-mode="paused"] .return-menu{display:block;margin-top:8px}

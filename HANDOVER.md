@@ -1,5 +1,17 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Restoring title animation and selected static GLB (in progress)
+
+The user requested the former animated hero at its exact title-screen position
+and the in-game `art/3dmarcosnoanimation.glb` with 2K textures. The user's
+`cf565a6` commit on this branch added an LFS pointer for 50,304,712 bytes,
+SHA-256 `c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`.
+The identical complete object already exists in repository history at
+`62b41a7:marcos3dwithgun.glb`; its hash was verified. It has one static mesh,
+no rig or animation, and two RGB 8192×8192 textures. The exact historic title
+WebPs and positioning CSS have been restored. The new model integration,
+2K conversion, tests and distinct builds are still pending. Preserve backups.
+
 ## 2026-11-20 — Selected walking GLB implemented and built
 
 **Request:** supersede the invisible-player choice and use the repository's

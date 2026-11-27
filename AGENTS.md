@@ -2,11 +2,10 @@ Read `HANDOVER.md` and the current-state section of `README.md` before changing 
 
 ## Current player state
 
-- The user superseded the invisible-player request and selected exactly `marcos simple walking.glb` from `origin/main` (`db171ca`). Its supplied walk is now the player presentation. Do not substitute a different character or restore old title art, voice lines, rifle/pose experiments or unrelated models without direction.
-- The original file is 53,508,964 bytes, SHA-256 `5018c0efb0cfcfd27ef227b347cff8fe45d80f523c04542a5430e793af7fef5f`. Keep the original unmodified on `origin/main`. The checked-in runtime GLB preserves every non-texture buffer byte (geometry, eight-influence skin and animation); its 8192px texture is resampled to 2048px for mobile memory. Keep the same-model animated fallback for Low, software/no/lost WebGL, slow GPUs and model errors; validate provenance and offline packaging.
-- Preserve generic movement, controls, ladder/fall physics, collisions, firing, pickups and boost/status feedback. Hitbox dimensions and projectile anchors remain as in `web/game.js` unless the user says otherwise.
-- Kika remains disabled (`DOG_ENABLED=false`) and her gameplay painter is a no-op. Retain her and Vera's unrelated art.
-- `PopAttack-test.apk`, `popattack4k.apk`, the recovered root `PopAttack-browser.zip`, and the no-player and walking-model APK/ZIP pairs are existing artifacts; do not overwrite them. The user's separately modified ZIP remains missing. Git history and the recovery archive are not purged.
+- The user requested the original animated title hero restored at its exact previous left-side position, and the in-game model replaced with `art/3dmarcosnoanimation.glb` from this branch. The source LFS pointer SHA-256 is `c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`, size 50,304,712; an identical complete blob is available at `62b41a7:marcos3dwithgun.glb`. The model has no skeleton or animation and has two 8192×8192 textures; resize both to 2048×2048 for runtime without changing the mesh.
+- Preserve generic movement, controls, ladder/fall physics, collisions, firing, pickups and boost/status feedback. Keep an offline fallback depicting the same static model, not the previous walking model.
+- Kika remains disabled. Do not restore unrelated voice lines or failed rifle prototypes.
+- Preserve `PopAttack-test.apk`, `popattack4k.apk`, the recovered root `PopAttack-browser.zip`, and the prior no-player and walking-model APK/ZIP pairs. Do not overwrite or delete them, the user's LFS pointer, Git history, or recovery archive.
 
 ## Shipping
 
