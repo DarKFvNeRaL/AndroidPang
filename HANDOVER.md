@@ -51,10 +51,11 @@ integrity. Project v2 signature verification and independent `apksigtool verify`
 (prototype) passed; all six stored APK entries were four-byte aligned. The
 standalone ZIP entry exactly matched the generated HTML. The signed APK's
 extracted assets and the standalone HTML were exercised offline in Chromium for
-normal live 3D, Low, no-WebGL, software WebGL, recovery, reduced motion,
-fflate, unsupported native gzip, cancellation into Low, sustained slow-GPU and
-corrupt-model fallback. Those checks covered GPU use of the second weight set,
-context loss, two genuine walking directions, idle floor/deck contact, aura
+normal live 3D (forced on in the headless renderer), WebGL 1, Low, no-WebGL,
+software WebGL, recovery, reduced motion, fflate, unsupported native gzip,
+cancellation into Low, sustained slow-GPU and corrupt-model fallback. Those
+checks covered GPU use of the second weight set in WebGL 1 and 2, context loss,
+two genuine walking directions, idle floor/deck contact, aura
 layering, movement, shots, collision, shield and boost behavior. The source
 preview was also visually inspected and tested. Full-HD/no-WebGL, trusted
 two-thumb default/reversed, stair transfers, Kika-disabled, launch recovery,
@@ -62,7 +63,10 @@ soundtrack, largest split, material latency and display-density checks passed.
 The conservative reachability probe still warns for stages 5, 8 and 10; this
 is not proof a route is unreachable. On the headless software renderer only, a
 120-frame Full-HD 24-ball probe measured about 1.1 FPS forced-live and 59.5 FPS
-with the automatic same-model fallback; this is not a phone benchmark.
+with the automatic same-model fallback; this is not a phone benchmark. Both
+artifacts were downloaded with `gh api` from commit
+`83ca1d40f6c62aacc136818a819f10ce75396dcc` and compared byte-for-byte and by
+SHA-256 with the local builds. The 8090 download preview was likewise compared.
 
 **Remaining risks:** no official Android SDK verifier or physical Android
 installation, GPU memory or performance test was available. The 8K/4K key is
@@ -70,8 +74,7 @@ unknown, so a differently signed app must be uninstalled first, clearing its
 data and high score. The test key is outside the repo and may disappear on a
 sandbox reset. A loaded live model remains allocated if the user switches to Low
 until a page reload or fallback disposes it. The known high-refresh scheduling
-and reported two-column ladder latch issues remain unresolved. Remote artifact
-verification is pending.
+and reported two-column ladder latch issues remain unresolved.
 
 ## Date uncertain — Character removal and invisible-player builds
 

@@ -222,8 +222,8 @@ Successful ball boost rolls get one conditional second roll at the same rate (ne
 
 ## Verification and frame pacing
 
-`tests/walking-player.mjs` checks actual live eight-weight skinning, grounded
-idle, animated unmirrored left/right views, offline fallback and preserved
+`tests/walking-player.mjs` checks live eight-weight skinning on WebGL 1 and 2,
+grounded idle, animated unmirrored left/right views, offline fallback and preserved
 movement, firing, collision and aura behavior. It also exercises software and
 slow-GPU fallback, context loss, model errors, low/recovery, reduced motion and
 both gzip decoders. Run it against a source HTTP URL, extracted APK

@@ -10,6 +10,7 @@ const input = process.argv[2] || 'http://127.0.0.1:8000/index.html';
 const entry = /^(https?:|file:)/.test(input) ? input : pathToFileURL(resolve(input)).href;
 const configs = [
   {name:'normal', live:true},
+  {name:'webgl1', live:true, webgl1:true},
   {name:'low', low:true},
   {name:'no-webgl', noWebGL:true},
   {name:'software', software:true},
@@ -32,7 +33,7 @@ try {
     const context = await browser.newContext({viewport:{width:844,height:390},
       reducedMotion:config.reduced ? 'reduce' : 'no-preference'});
     if (entry.startsWith('file:')) await context.setOffline(true);
-    await context.addInitScript(({low,noWebGL,noStream,badStream,software}) => {
+    await context.addInitScript(({low,noWebGL,noStream,badStream,software,webgl1}) => {
       localStorage.setItem('pop-panic-low', low ? 'on' : 'off');
       window.requestAnimationFrame = () => 0;
       // Live-render tests explicitly opt into software WebGL in headless CI.
@@ -40,10 +41,10 @@ try {
       window.POP_ATTACK_FORCE_WEBGL = !software;
       if (noStream) Object.defineProperty(window, 'DecompressionStream', {value:undefined, configurable:true});
       if (badStream) Object.defineProperty(window, 'DecompressionStream', {value:class {constructor(){throw Error('gzip unsupported');}}, configurable:true});
-      if (noWebGL || software) {
+      if (noWebGL || software || webgl1) {
         const get = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
-          if (noWebGL && /webgl/i.test(kind)) return null;
+          if ((noWebGL && /webgl/i.test(kind)) || (webgl1 && kind === 'webgl2')) return null;
           const gl = get.call(this,kind,...args);
           if (software && gl && /webgl/i.test(kind) && !gl.walkSoftwareMock) {
             const extension = gl.getExtension.bind(gl), parameter = gl.getParameter.bind(gl);
@@ -111,6 +112,10 @@ try {
       assert.equal(info.model.details.joints,41);
       assert.equal(info.model.details.texture,2048);
       assert.ok(Math.abs(info.model.details.duration-1.0416666666666667)<1e-5);
+      if (config.webgl1) {
+        const version=await page.evaluate(()=>{const gl=WalkingModel.image().getContext('webgl');return gl.getParameter(gl.VERSION);});
+        assert.match(version,/WebGL 1\.0/, 'the live model should work in WebGL 1');
+      }
       const weights=await page.evaluate(() => {
         const a=window.capturedWalkingMesh.geometry.attributes;
         let max=0,first=0,total=0;
@@ -222,7 +227,7 @@ try {
     assert.ok(collision.protected.breakLeft>0 && collision.protected.speedBoots);
     assert.equal(collision.stageFault,false);
 
-    if (config.name==='normal') {
+    if (config.name==='normal' || config.name==='webgl1') {
       // Prove the second skin set affects GPU pixels, not merely that it loaded.
       const secondSetAffectsPixels=await page.evaluate(()=>{
         const attr=capturedWalkingMesh.geometry.attributes.weights_1, copy=attr.array.slice();
