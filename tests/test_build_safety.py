@@ -20,6 +20,8 @@ BACKUPS = {
     'Pop-Panic.apk': '81dad0a07585d23dd7d06927e6ec0c0ce02c386dab2474baab9b27bb14fc536a',
     'PopAttack-no-player.apk': '7f85b2849eec00501d52cec62256a19b8ccbb0f426e2f01cc8fc5fa5b8ff1791',
     'PopAttack-no-player-browser.zip': '92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000',
+    'PopAttack-walking-model.apk': '33b68d5b2d51f5f7eaa0e0940c8d29b81d4543eda7c4dd8b62eee74d31101e18',
+    'PopAttack-walking-model-browser.zip': '6f24538feab216bd1cc05ca6ff72603ef76694c4b178e5f5e574573acfc996c8',
 }
 
 

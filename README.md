@@ -4,52 +4,52 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**New request in progress:** the user has selected `marcos simple walking.glb`
-from the repository for the player. The invisible-player description below is
-the last completed build, not the requested new state. See the top entry in
-`HANDOVER.md` for progress; the earlier builds remain unchanged.
-
-The player is deliberately **invisible**, with no replacement character or
-player shadow. Movement, stairs and falling, collisions, pickups and firing
-remain active with the existing speeds and hitbox. Projectiles, shield/green/gold
-boost effects, HUD and other game feedback remain visible when active. The
-character model, atlases, title portrait, character-specific animations, voice
-lines and associated source material have been removed from the current sources
-and builders. Vera and the title dogs are retained. Kika remains disabled during
-gameplay (`DOG_ENABLED=false`) and her gameplay painter is a no-op.
-
-The following files are **preserved backups**, not builds of the current source;
-they still contain the removed character:
-
-| Backup | Size | SHA-256 |
-| --- | ---: | --- |
-| `PopAttack-test.apk` | 98,934,871 B | `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c` |
-| `popattack4k.apk` | 83,313,612 B | `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5` |
-| `PopAttack-browser.zip` | recovered tracked copy; not the missing user-modified ZIP | `6ab12222a3eb25fab747dc66f5655fcde052f0ea1fcf5d81057102526aba0de8` |
+The player is the selected **`marcos simple walking.glb`** from `origin/main`
+commit `db171ca929fb1c343909cc30116ffb659882294e`. Its original mesh,
+41-joint rig, all eight skin influences and walking animation are retained.
+For mobile memory, the runtime copy resamples only the 8192×8192 texture to
+2048×2048. Normal graphics loads the 3D model lazily and samples the authored
+walk in both actual facing directions; standing uses a planted frame. Low or
+recovery graphics, unavailable/lost WebGL, software WebGL and sustained slow
+rendering use unmirrored frames baked from the same model and walk. Movement,
+stairs, falling, hitboxes, firing, pickups and boosts are unchanged. The file
+contains a walking clip, not a shooting animation or rifle; shots still work.
+Vera and the title dogs remain, and Kika is still disabled during gameplay.
 
 ### Current separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-no-player.apk` | 30,611,357 B | `7f85b2849eec00501d52cec62256a19b8ccbb0f426e2f01cc8fc5fa5b8ff1791` |
-| `PopAttack-no-player-browser.zip` | 30,971,910 B | `92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000` |
+| `PopAttack-walking-model.apk` | 45,829,408 B | `33b68d5b2d51f5f7eaa0e0940c8d29b81d4543eda7c4dd8b62eee74d31101e18` |
+| `PopAttack-walking-model-browser.zip` | 46,191,909 B | `6f24538feab216bd1cc05ca6ff72603ef76694c4b178e5f5e574573acfc996c8` |
 
-These are separate from the protected backups. The APK is v2 test-signed with a
-new certificate; the browser ZIP contains the offline standalone HTML.
+The APK is v2 test-signed. The ZIP contains one offline `PopAttack.html`.
+Neither requires a model download at runtime. The APK uses the same temporary
+test certificate as the preceding no-player APK (SHA-256 fingerprint
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
+The original 8K/4K signing key is unavailable: a differently signed installed
+app must be uninstalled first, **clearing its saved data and high score**. No
+physical Android installation, memory or performance measurement has been made.
 
-Do not overwrite the three backups above or the original `Pop-Panic.apk` Android shell.
-Older history, backups and historical notes have not been purged. The previous
-signing key is unavailable. A newly signed APK with the same application ID
-cannot update an existing installation signed by a different key: uninstalling
-the old app first **clears its saved data and high score**. No Android hardware
-performance or installation claim is made until tested on a physical device.
+### Preserved backups
+
+| Backup | SHA-256 |
+| --- | --- |
+| `PopAttack-test.apk` (8K) | `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c` |
+| `popattack4k.apk` | `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5` |
+| `PopAttack-browser.zip` (recovered copy, not the missing user-modified ZIP) | `6ab12222a3eb25fab747dc66f5655fcde052f0ea1fcf5d81057102526aba0de8` |
+| `PopAttack-no-player.apk` | `7f85b2849eec00501d52cec62256a19b8ccbb0f426e2f01cc8fc5fa5b8ff1791` |
+| `PopAttack-no-player-browser.zip` | `92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000` |
+
+Do not overwrite these files or the original `Pop-Panic.apk` Android shell.
+Older history, backups and historical notes have not been purged.
 
 ### Build and run
 
-No external model, LFS object or model downloader is needed. The builders use
-only the standard library; both signing and signature verification require
-OpenSSL and `cryptography`. Work under `build/` so the backups are never
-overwritten:
+The checked-in compressed runtime GLB and fallback frames are sufficient for
+normal builds. Building uses Python's standard library; signing and signature
+verification also require OpenSSL and `cryptography`. Work under `build/` so the
+backups are never overwritten:
 
 ```bash
 python3 tools/package.py              # build/PopAttack-unsigned.apk
@@ -59,16 +59,32 @@ python3 tools/standalone.py           # build/browser/PopAttack.html and ZIP
 keydir=$(mktemp -d "${TMPDIR:-/tmp}/popattack-key.XXXXXX")
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$keydir/key.pem" \
   -out "$keydir/cert.pem" -days 3650 -subj '/CN=PopAttack local test'
-python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-no-player.apk \
+python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-walking-model.apk \
   --key "$keydir/key.pem" --cert "$keydir/cert.pem"
-python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-no-player.apk
-APK_UNDER_TEST=build/PopAttack-no-player.apk python3 tests/test_packaged_assets.py
+python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-walking-model.apk
+APK_UNDER_TEST=build/PopAttack-walking-model.apk python3 tests/test_packaged_assets.py
 ```
 
 `tools/standalone.py --output-dir DIR` accepts another directory, but refuses
 the repository root because its ZIP is a protected backup. Open the generated
 HTML directly, or serve the source with `python3 -m http.server 8000 --bind
-0.0.0.0` from the repository root and visit `/web/`.
+0.0.0.0` from the repository root and visit `/web/`. A direct `file://` source
+checkout may fall back to sprites because local model fetch is restricted; the
+APK and standalone embed the same runtime GLB losslessly for offline access.
+
+To regenerate the model asset, fetch the original commit if necessary and use
+Pillow (the shipped asset was generated with Pillow 13.0.0):
+
+```bash
+git show 'db171ca929fb1c343909cc30116ffb659882294e:marcos simple walking.glb' > /tmp/walking.glb
+python3 tools/build_walking_model.py /tmp/walking.glb
+CHROME_BIN=/path/to/chromium node tools/bake_walking_atlas.mjs  # playwright-core + WebGL
+```
+
+The builder checks the original's SHA-256
+`5018c0efb0cfcfd27ef227b347cff8fe45d80f523c04542a5430e793af7fef5f`
+and never modifies it. `tests/test_walking_model.py` checks that every
+non-texture buffer and all animation/rig metadata remain identical.
 
 Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite
 its 60 FPS target; the conservative ladder reachability probe reports some
@@ -92,7 +108,7 @@ play gesture can shorten to at most one second.
 The player runs at **123.2 world units/second**, or **154** with speed boots.
 An unshielded life loss, stage clear or timeout removes the boots; a shield hit
 does not. Green protection also prevents poop jams and gull slows. A lost heart
-flies to the center and breaks apart. The boost changes speed without drawing a character.
+flies to the center and breaks apart. The boots change speed without changing the supplied walk clip.
 
 The first gull enters after ten seconds of active play. Gulls can deflect balls
 and slow the hero for two seconds; each bird has a single contact per target and
@@ -118,7 +134,7 @@ ordinary colors; children inherit their parent's color except for the tiniest
 tier, which is red. Extra lives are awarded at 20,000, 100,000 and 1,000,000
 points, up to five hearts. Continues retain the score and reached milestones.
 
-The shield and green/gold effects remain visible around the invisible player.
+The shield and green/gold effects remain visible around the player.
 Non-spoken cues play for blue shields and green auras. Ordinary duplicate active boosts award
 +500 silently; green collected during a gold aura instead refills the gold timer
 and plays its pickup cue. The Sound option mutes the effects.
@@ -146,6 +162,7 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
+| `walking-model.glb.gz`, `walking-*.webp` | `tools/build_walking_model.py`, `tools/bake_walking_atlas.mjs` | Pillow, Chromium + playwright-core |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
 | `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
 | `neon-*.webp`, `pop-attack.webp`, `world-clear.webp` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy |
@@ -156,11 +173,11 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 | `gold-aura.webp`, `aura.webp` | `tools/lightning_aura.py` | Pillow, NumPy |
 | `samples` in `sample-bank.js` | `tools/build_foley.py` | miniaudio, NumPy, SciPy |
 
-**Invisible player and hitbox.** No body, shadow or fallback sprite is drawn.
-`web/game.js` keeps the existing collision rectangle: `heroHeight=57.2`,
-half-width `11.88`, head inset `5.5` and foot inset `2.2`. The same height
-anchors pickups and projectiles. Effects such as the shield, temporary
-invulnerability ring, damage feedback and arrows can still be visible.
+**Walking player and hitbox.** `web/walking-model.js` renders the selected rig
+and `web/walking-player.js` composites it over the game, with the same-model
+fallback when needed. `web/game.js` keeps the collision rectangle:
+`heroHeight=57.2`, half-width `11.88`, head inset `5.5` and foot inset `2.2`.
+The same height anchors pickups and projectiles; aura and damage feedback remain.
 
 `ball-preview.webp` is the half-size title/menu sheet; the full material atlas
 is loaded during the countdown. Tap the right half of the screen or press Space
@@ -205,15 +222,18 @@ Successful ball boost rolls get one conditional second roll at the same rate (ne
 
 ## Verification and frame pacing
 
-`tests/invisible-player.mjs` checks canvas invariance without an actor across
-Normal, Low, and no-WebGL paths, alongside movement, firing, collisions and
-power-up feedback. `tests/fullhd.mjs` exercises wider gameplay and a conservative
-stage-reachability probe. The probe prints unresolved routes as warnings; set
-`STRICT_STAGE_REACHABILITY=1` to fail on them. Browser tests require
-`playwright-core` and a Chromium executable. For comparable desktop paint
-measurements, run `tests/frame-pacing.mjs` against extracted APK assets or a
-standalone HTML with the same browser, machine and launch flags. Desktop numbers
-are not a physical-phone performance measurement.
+`tests/walking-player.mjs` checks actual live eight-weight skinning, grounded
+idle, animated unmirrored left/right views, offline fallback and preserved
+movement, firing, collision and aura behavior. It also exercises software and
+slow-GPU fallback, context loss, model errors, low/recovery, reduced motion and
+both gzip decoders. Run it against a source HTTP URL, extracted APK
+`assets/index.html` or standalone HTML; browser tests require `playwright-core`
+and a Chromium executable. `tests/fullhd.mjs` exercises wider gameplay and a
+conservative stage-reachability probe. The probe prints unresolved routes as
+warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on them. For comparable
+desktop paint measurements, run `tests/frame-pacing.mjs` against extracted APK
+assets or a standalone HTML with the same browser, machine and launch flags.
+Desktop numbers are not a physical-phone performance measurement.
 
 ### Android launch troubleshooting
 

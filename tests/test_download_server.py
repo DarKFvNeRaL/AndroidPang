@@ -24,7 +24,7 @@ class DownloadServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
-        server_module.APK = Path(cls.temp.name) / 'PopAttack-no-player.apk'
+        server_module.APK = Path(cls.temp.name) / server_module.APK_NAME
         server_module._metadata_cache = None
         cls.server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), QuietHandler)
         cls.server.daemon_threads = True
@@ -47,7 +47,7 @@ class DownloadServerTest(unittest.TestCase):
         return urlopen(Request(self.url + path, method=method), timeout=5)
 
     def test_aliases_and_head_serve_the_same_current_bytes(self):
-        for path in ['/apk', '/download?x=1', '/PopAttack-no-player.apk']:
+        for path in ['/apk', '/download?x=1', '/' + server_module.APK_NAME]:
             with self.get(path) as response:
                 self.assertEqual(response.read(), self.content)
                 self.assertEqual(response.headers['Content-Length'], str(len(self.content)))
@@ -72,7 +72,7 @@ class DownloadServerTest(unittest.TestCase):
             self.assertEqual(response.read(), replacement)
 
     def test_missing_artifact_and_unknown_path_report_errors(self):
-        for path in ['/not-a-route', '/PopAttack-test.apk']:
+        for path in ['/not-a-route', '/PopAttack-test.apk', '/popattack4k.apk', '/PopAttack-no-player.apk']:
             with self.assertRaises(HTTPError) as missing:
                 self.get(path)
             self.assertEqual(missing.exception.code, 404)

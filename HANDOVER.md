@@ -1,29 +1,77 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Selected walking GLB integration (in progress; no build yet)
+## 2026-11-20 — Selected walking GLB implemented and built
 
-The user superseded the invisible-player instruction and selected the repository
-file `marcos simple walking.glb` for the player. At `origin/main` commit
-`db171ca929fb1c343909cc30116ffb659882294e`, this is Git blob
+**Request:** supersede the invisible-player choice and use the repository's
+`marcos simple walking.glb` as the game player, including its supplied walking
+animation, without changing gameplay or overwriting the 8K/4K APKs and recovered
+browser ZIP. The previous no-player builds are also retained unchanged.
+
+**Implementation and provenance:** at `origin/main` commit
+`db171ca929fb1c343909cc30116ffb659882294e` the exact source is Git blob
 `95e428dc8cbd6e0bb8295e3beb540876b5910f9c`, 53,508,964 bytes, SHA-256
 `5018c0efb0cfcfd27ef227b347cff8fe45d80f523c04542a5430e793af7fef5f`.
-It has one 8192×8192 RGB texture, one 308,048-vertex mesh, 41-joint skin with
-`JOINTS_0`/`JOINTS_1` and `WEIGHTS_0`/`WEIGHTS_1`, and one 1.04167-second
-walk animation. `tools/build_walking_model.py` now verifies the exact original
-and creates `web/assets/walking-model.glb.gz` for runtime: its texture alone is
-resampled to 2048×2048 to reduce mobile GPU memory; all 133 other buffer views,
-including geometry, all eight weights and animation, match the original bytes.
-The original remains untouched on `origin/main`. Identical-camera comparisons
-of original and 2K runtime views had mean RGB difference about 0.15/255 at
-512px. The source preview now composites the live GLB with eight-weight skinning and
-its 24-frame sampled walk; Low/WebGL failure uses unmirrored, same-model baked
-frames. Previewed idle and both walking directions in Chromium. The original
-geometry/rig/animation comparison and sampled weight sums pass. Offline source,
-standalone HTML and extracted unsigned APK browser tests have passed model,
-movement, firing, collision, aura and fallback checks, but final signing,
-regression testing and Android device checks are still pending. Normal mode
-loads the large model data lazily; Low does not load or decode it. Do not restore the unrelated old model, title
-art, voice or failed rifle prototypes. Keep all existing APK/ZIP backups intact.
+It has a 308,048-vertex mesh, 41-joint skin, eight weight influences, one
+8192×8192 RGB texture and one 1.04167-second walk. The original remains
+untouched on `origin/main`. `tools/build_walking_model.py` verifies its hash and
+copies all 133 non-texture buffer views byte-for-byte; only the texture is
+resampled to 2048×2048 for mobile memory. The decoded runtime GLB SHA-256 is
+`46af97609c92367fc878ae3eb5b189803cc0c164b625749897b506143d654ba8`.
+Identical-camera original/2K screenshots differed by about 0.15/255 mean RGB at
+512px. The renderer handles both weight sets in positions and normals, plays
+24 samples of the authored walk in real left/right 3D views, and uses a planted
+idle. The GLB does not contain a rifle or shooting clip; firing is unchanged.
+
+Low/recovery, unavailable/lost WebGL, software WebGL, sustained slow rendering
+and model errors use unmirrored baked frames from the same model, rig and walk.
+Normal 3D data is loaded lazily; Low does not load or decompress it. The APK and
+standalone HTML embed the compressed runtime GLB for offline file-origin use.
+The player is painted between the existing back/front aura layers and keeps the
+previous collision rectangle, projectile anchor, motion, stairs, pickups, boost
+and damage rules. The title portrait, old voice lines, old model/rifle
+experiments and Kika gameplay were not restored.
+
+**Artifacts:**
+
+- `PopAttack-walking-model.apk`: 45,829,408 bytes, SHA-256
+  `33b68d5b2d51f5f7eaa0e0940c8d29b81d4543eda7c4dd8b62eee74d31101e18`.
+  Test certificate SHA-256
+  `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`,
+  the same temporary test identity as the prior no-player build.
+- `PopAttack-walking-model-browser.zip`: 46,191,909 bytes, SHA-256
+  `6f24538feab216bd1cc05ca6ff72603ef76694c4b178e5f5e574573acfc996c8`;
+  contains the single offline `PopAttack.html`.
+- The protected 8K/4K APKs, recovered root browser ZIP, prior no-player APK/ZIP
+  and `Pop-Panic.apk` retain the hashes in README and `tests/test_build_safety.py`.
+  The separately modified user ZIP and the original APK signing key remain missing.
+
+**Verification:** all 21 Python tests passed against the signed APK, including
+asset/byte provenance, both influence sets, backup protection, CLI and ZIP
+integrity. Project v2 signature verification and independent `apksigtool verify`
+(prototype) passed; all six stored APK entries were four-byte aligned. The
+standalone ZIP entry exactly matched the generated HTML. The signed APK's
+extracted assets and the standalone HTML were exercised offline in Chromium for
+normal live 3D, Low, no-WebGL, software WebGL, recovery, reduced motion,
+fflate, unsupported native gzip, cancellation into Low, sustained slow-GPU and
+corrupt-model fallback. Those checks covered GPU use of the second weight set,
+context loss, two genuine walking directions, idle floor/deck contact, aura
+layering, movement, shots, collision, shield and boost behavior. The source
+preview was also visually inspected and tested. Full-HD/no-WebGL, trusted
+two-thumb default/reversed, stair transfers, Kika-disabled, launch recovery,
+soundtrack, largest split, material latency and display-density checks passed.
+The conservative reachability probe still warns for stages 5, 8 and 10; this
+is not proof a route is unreachable. On the headless software renderer only, a
+120-frame Full-HD 24-ball probe measured about 1.1 FPS forced-live and 59.5 FPS
+with the automatic same-model fallback; this is not a phone benchmark.
+
+**Remaining risks:** no official Android SDK verifier or physical Android
+installation, GPU memory or performance test was available. The 8K/4K key is
+unknown, so a differently signed app must be uninstalled first, clearing its
+data and high score. The test key is outside the repo and may disappear on a
+sandbox reset. A loaded live model remains allocated if the user switches to Low
+until a page reload or fallback disposes it. The known high-refresh scheduling
+and reported two-column ladder latch issues remain unresolved. Remote artifact
+verification is pending.
 
 ## Date uncertain — Character removal and invisible-player builds
 
