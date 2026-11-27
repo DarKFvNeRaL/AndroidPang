@@ -3,6 +3,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 
+from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT
+
 
 class _References(HTMLParser):
     def __init__(self):
@@ -32,6 +34,10 @@ def referenced_files(web: Path) -> list[str]:
         if path.startswith('assets/'):
             parser.paths.add(path)
     parser.paths.update(('index.html', 'style.css'))
+    # The small descriptor fetches this model in an HTTP source preview. APK
+    # and standalone exporters instead embed the same bytes in that script.
+    if MODEL_SCRIPT in parser.paths:
+        parser.paths.add(MODEL_ARCHIVE)
     parser.paths.update(p.relative_to(web).as_posix()
                         for p in (web / 'assets').glob('*-license.txt'))
     for path in parser.paths:

@@ -391,7 +391,7 @@ function clearStage(){
 function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  drawHarborLife();
  if(mode==='ready')return;
- if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);}
+ if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();}
  if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
  drawBricks();drawRubble();for(const r of reels)drawReel(r);
  for(const s of shots)drawHarpoon(s);drawArrowBreaks();
@@ -405,6 +405,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  const aura=fading?clearAura:heroAura();
  if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
  if(!aura&&breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
+ drawPlayer();
  if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
  drawStatus();drawLostHeart();
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;

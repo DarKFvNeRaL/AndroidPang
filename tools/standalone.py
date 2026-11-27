@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from web_assets import referenced_files
+from model_assets import MODEL_SCRIPT, embedded_script
 
 root = Path(__file__).resolve().parents[1]
 web = root / 'web'
@@ -35,7 +36,8 @@ html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</
 
 
 def inline_script(match):
-    script = (web / match[1]).read_text(encoding='utf-8')
+    script = (embedded_script(web).decode('ascii') if match[1] == MODEL_SCRIPT
+              else (web / match[1]).read_text(encoding='utf-8'))
     return '<script>' + script + '</script>'
 
 

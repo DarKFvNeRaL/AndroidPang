@@ -30,7 +30,7 @@ function drawStatus(){
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
 }
-// Preserve the existing post-hit transition duration without drawing a character.
+// Preserve the existing post-hit transition duration.
 const knockoutDuration=3.4;
 let knockoutTime=0,countTime=0,countEnd=3;
 // A fresh run visits the Earth briefing before the regular stage countdown.
