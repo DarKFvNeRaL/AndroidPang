@@ -72,9 +72,10 @@ class DownloadServerTest(unittest.TestCase):
             self.assertEqual(response.read(), replacement)
 
     def test_missing_artifact_and_unknown_path_report_errors(self):
-        with self.assertRaises(HTTPError) as missing:
-            self.get('/not-a-route')
-        self.assertEqual(missing.exception.code, 404)
+        for path in ['/not-a-route', '/PopAttack-test.apk']:
+            with self.assertRaises(HTTPError) as missing:
+                self.get(path)
+            self.assertEqual(missing.exception.code, 404)
         server_module.APK.unlink()
         for path in ['/', '/apk']:
             with self.assertRaises(HTTPError) as unavailable:
