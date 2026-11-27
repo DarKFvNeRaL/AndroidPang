@@ -24,50 +24,80 @@
     return out;
   }
   function decompress(input, expected) {
+    function fallback() {
+      try {
+        if (typeof fflate === 'undefined') throw new Error('Gzip decoder unavailable');
+        const result = fflate.gunzipSync(typeof input === 'string' ? decodeAll(input) : input);
+        if (result.length !== expected) throw new Error('Incomplete walking model');
+        return Promise.resolve(result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength));
+      } catch (error) { return Promise.reject(error); }
+    }
     // Modern WebViews can inflate incrementally. This avoids an extra complete
     // base64-decoded 14 MB copy alongside the 29 MB model and texture.
     if (typeof DecompressionStream === 'function' && typeof ReadableStream === 'function') {
-      const isText = typeof input === 'string';
-      let at = 0;
-      const source = new ReadableStream({pull(controller) {
-        if (at >= input.length) { controller.close(); return; }
-        const end = Math.min(input.length, at + 1024 * 1024);
-        const chunk = isText ? decodeChunk(input.slice(at, end)) : input.subarray(at, end);
-        at = end; controller.enqueue(chunk);
-      }});
-      const reader = source.pipeThrough(new DecompressionStream('gzip')).getReader();
-      const out = new Uint8Array(expected);
-      let written = 0;
-      function read() {
-        return reader.read().then(result => {
-          if (result.done) {
-            if (written !== expected) throw new Error('Incomplete walking model');
-            return out.buffer;
-          }
-          if (written + result.value.length > expected) throw new Error('Invalid walking model size');
-          out.set(result.value, written); written += result.value.length;
-          return read();
-        });
-      }
-      return read();
+      try {
+        const isText = typeof input === 'string';
+        let at = 0;
+        const source = new ReadableStream({pull(controller) {
+          if (at >= input.length) { controller.close(); return; }
+          const end = Math.min(input.length, at + 1024 * 1024);
+          const chunk = isText ? decodeChunk(input.slice(at, end)) : input.subarray(at, end);
+          at = end; controller.enqueue(chunk);
+        }});
+        const reader = source.pipeThrough(new DecompressionStream('gzip')).getReader();
+        const out = new Uint8Array(expected);
+        let written = 0;
+        function read() {
+          return reader.read().then(result => {
+            if (result.done) {
+              if (written !== expected) throw new Error('Incomplete walking model');
+              return out.buffer;
+            }
+            if (written + result.value.length > expected) throw new Error('Invalid walking model size');
+            out.set(result.value, written); written += result.value.length;
+            return read();
+          });
+        }
+        return read().catch(fallback);
+      } catch (error) { return fallback(); }
     }
-    if (typeof fflate === 'undefined') return Promise.reject(new Error('Gzip decoder unavailable'));
-    const result = fflate.gunzipSync(typeof input === 'string' ? decodeAll(input) : input);
-    if (result.length !== expected) return Promise.reject(new Error('Incomplete walking model'));
-    return Promise.resolve(result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength));
+    return fallback();
+  }
+  function descriptor() {
+    if (window.POP_ATTACK_WALK_MODEL) return Promise.resolve(window.POP_ATTACK_WALK_MODEL);
+    const tag = document.getElementById('walking-model-data');
+    if (!tag) return Promise.reject(new Error('Walking model descriptor missing'));
+    if (tag.type === 'text/plain') {
+      // Standalone HTML keeps the compressed data inert until Normal play.
+      const input = {decodedBytes:Number(tag.dataset.bytes), gzipBase64:tag.textContent};
+      window.POP_ATTACK_WALK_MODEL = input;
+      return Promise.resolve(input);
+    }
+    if (!tag.dataset.src) return Promise.reject(new Error('Walking model descriptor missing'));
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = tag.dataset.src;
+      script.onload = () => window.POP_ATTACK_WALK_MODEL ? resolve(window.POP_ATTACK_WALK_MODEL)
+        : reject(new Error('Walking model descriptor did not initialize'));
+      script.onerror = () => reject(new Error('Walking model descriptor could not be loaded'));
+      document.head.appendChild(script);
+    });
   }
   function loadModel() {
-    const input = window.POP_ATTACK_WALK_MODEL;
-    if (!input || !Number.isSafeInteger(input.decodedBytes) || input.decodedBytes < 28 || input.decodedBytes > 40000000)
-      return Promise.reject(new Error('Missing or invalid walking model descriptor'));
-    if (typeof input.gzipBase64 === 'string') return decompress(input.gzipBase64, input.decodedBytes);
-    if (typeof input.url === 'string') {
-      return fetch(input.url).then(response => {
-        if (!response.ok) throw new Error('Walking model HTTP ' + response.status);
-        return response.arrayBuffer();
-      }).then(bytes => decompress(new Uint8Array(bytes), input.decodedBytes));
-    }
-    return Promise.reject(new Error('Walking model data unavailable'));
+    return descriptor().then(input => {
+      // Switching to Low while the lazy descriptor loads must not inflate it.
+      if (state !== 'loading' || low()) return null;
+      if (!input || !Number.isSafeInteger(input.decodedBytes) || input.decodedBytes < 28 || input.decodedBytes > 40000000)
+        throw new Error('Missing or invalid walking model descriptor');
+      if (typeof input.gzipBase64 === 'string') return decompress(input.gzipBase64, input.decodedBytes);
+      if (typeof input.url === 'string') {
+        return fetch(input.url).then(response => {
+          if (!response.ok) throw new Error('Walking model HTTP ' + response.status);
+          return response.arrayBuffer();
+        }).then(bytes => low() ? null : decompress(new Uint8Array(bytes), input.decodedBytes));
+      }
+      throw new Error('Walking model data unavailable');
+    });
   }
   function low() { return typeof lowGraphics !== 'undefined' && lowGraphics; }
   function dispose() {
@@ -95,7 +125,7 @@
       const gl = renderer.getContext();
       if (renderer.capabilities.maxTextureSize < 2048 || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 6 ||
           (!renderer.capabilities.isWebGL2 && !gl.getExtension('OES_element_index_uint')) ||
-          (!renderer.capabilities.vertexTextures && gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < 180))
+          (!renderer.capabilities.floatVertexTextures && gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < 180))
         throw new Error('GPU cannot render the walking rig');
       scene = new THREE.Scene(); root = new THREE.Group(); scene.add(root);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.15));
@@ -105,7 +135,7 @@
       loadModel().then(data => {
         if (state !== 'loading') return;
         // Don't allocate the mesh if Low was selected during the asynchronous load.
-        if (low()) { dispose(); state = 'idle'; return; }
+        if (low() || !data) { dispose(); state = 'idle'; return; }
         if (new DataView(data).getUint32(0, true) !== 0x46546c67) throw new Error('Invalid walking GLB');
         new THREE.GLTFLoader().parse(data, '', gltf => {
           if (state !== 'loading') return;
@@ -128,8 +158,11 @@
             details = {vertices: mesh.geometry.attributes.position.count, joints: mesh.skeleton.bones.length,
                        duration: gltf.animations[0].duration, texture: mesh.material.map.image.width};
             state = 'ready'; lastKey = 'idle'; lastFrame = 0; lastYaw = 0;
-            // The compressed embedded script is no longer needed after parsing.
+            // Release the compressed payload (including standalone inert text)
+            // after parsing. Low mode never requests or decodes it.
             if (window.POP_ATTACK_WALK_MODEL) window.POP_ATTACK_WALK_MODEL.gzipBase64 = null;
+            const dataTag = document.getElementById('walking-model-data');
+            if (dataTag && dataTag.type === 'text/plain') dataTag.textContent = '';
           } catch (error) { fail(error); }
         }, fail);
       }).catch(fail);

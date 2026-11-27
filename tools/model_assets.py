@@ -14,7 +14,7 @@ MODEL_SCRIPT = 'walking-model-data.js'
 MODEL_ARCHIVE = 'assets/walking-model.glb.gz'
 
 
-def embedded_script(web: Path) -> bytes:
+def embedded_payload(web: Path) -> tuple[int, bytes]:
     compressed = (web / MODEL_ARCHIVE).read_bytes()
     decoded = gzip.decompress(compressed)
     if len(decoded) < 28 or struct.unpack_from('<4sII', decoded) != (b'glTF', 2, len(decoded)):
@@ -23,7 +23,11 @@ def embedded_script(web: Path) -> bytes:
     match = re.search(r'decodedBytes:(\d+)', source)
     if not match or int(match[1]) != len(decoded):
         raise ValueError('Walking-model descriptor does not match its archive')
-    encoded = base64.b64encode(compressed)
+    return len(decoded), base64.b64encode(compressed)
+
+
+def embedded_script(web: Path) -> bytes:
+    length, encoded = embedded_payload(web)
     return (b'/* Losslessly embedded runtime GLB for offline file:// builds. */\n'
-            b'window.POP_ATTACK_WALK_MODEL={decodedBytes:' + str(len(decoded)).encode('ascii') +
+            b'window.POP_ATTACK_WALK_MODEL={decodedBytes:' + str(length).encode('ascii') +
             b',gzipBase64:"' + encoded + b'"};\n')

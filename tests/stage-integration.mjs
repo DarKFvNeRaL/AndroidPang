@@ -65,7 +65,7 @@ try {
     } finally {
       player.climb = null; player.feet = ground;
     }
-    return {paths, disabled: !DOG_ENABLED, noPainter: typeof drawPlayer === 'undefined'};
+    return {paths, disabled: !DOG_ENABLED, hasPainter: typeof drawPlayer === 'function'};
   });
   assert.deepEqual(transfer.paths.map(path => path.map(s => s.t)), [[.25, .5, .75], [.25, .5, .75]]);
   for (let i = 0; i < 3; i++) {
@@ -73,7 +73,7 @@ try {
     assert.ok(Math.abs(transfer.paths[0][i].x - transfer.paths[1][2 - i].x) < 1e-9);
   }
   assert.equal(transfer.disabled, true);
-  assert.equal(transfer.noPainter, true);
+  assert.equal(transfer.hasPainter, true);
   assert.deepEqual(errors, []);
   console.log('PASS: harbor clocks, aura contact, two music joins and bidirectional stair transfer.');
 } finally {

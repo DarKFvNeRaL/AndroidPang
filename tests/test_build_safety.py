@@ -1,5 +1,7 @@
 """Guard the protected backups and resource-selection behavior."""
+import base64
 import hashlib
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +18,8 @@ BACKUPS = {
     'popattack4k.apk': '937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5',
     'PopAttack-browser.zip': '6ab12222a3eb25fab747dc66f5655fcde052f0ea1fcf5d81057102526aba0de8',
     'Pop-Panic.apk': '81dad0a07585d23dd7d06927e6ec0c0ce02c386dab2474baab9b27bb14fc536a',
+    'PopAttack-no-player.apk': '7f85b2849eec00501d52cec62256a19b8ccbb0f426e2f01cc8fc5fa5b8ff1791',
+    'PopAttack-no-player-browser.zip': '92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000',
 }
 
 
@@ -61,8 +65,13 @@ class BuildSafetyTest(unittest.TestCase):
             html = zf.read('PopAttack.html')
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'marcos3d', b'hero-3d', b'title-marcos',
-                         b'walkingmarcostest', b'sculpt-play', b'drawplayershadow'):
+                         b'walkingmarcostest', b'sculpt-play'):
                 self.assertNotIn(text, html.lower())
+            match = re.search(rb'<script id="walking-model-data" type="text/plain" data-bytes="(\d+)">([A-Za-z0-9+/=]+)</script>', html)
+            self.assertIsNotNone(match)
+            self.assertEqual(base64.b64decode(match[2]), (ROOT / 'web/assets/walking-model.glb.gz').read_bytes())
+            self.assertIn(b'WalkingModel', html)
+            self.assertNotIn(b'url:"assets/walking-model.glb.gz"', html)
 
 
 if __name__ == '__main__':

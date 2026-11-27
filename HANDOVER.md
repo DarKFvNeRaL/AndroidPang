@@ -17,12 +17,20 @@ The original remains untouched on `origin/main`. Identical-camera comparisons
 of original and 2K runtime views had mean RGB difference about 0.15/255 at
 512px. The source preview now composites the live GLB with eight-weight skinning and
 its 24-frame sampled walk; Low/WebGL failure uses unmirrored, same-model baked
-frames. Previewed the idle and both walking directions in Chromium. Offline
-packaging integration has been added, but build, gameplay, fallback and device
-checks are still pending; no build has been made for this request. Do not restore the unrelated old model, title
+frames. Previewed idle and both walking directions in Chromium. The original
+geometry/rig/animation comparison and sampled weight sums pass. Offline source,
+standalone HTML and extracted unsigned APK browser tests have passed model,
+movement, firing, collision, aura and fallback checks, but final signing,
+regression testing and Android device checks are still pending. Normal mode
+loads the large model data lazily; Low does not load or decode it. Do not restore the unrelated old model, title
 art, voice or failed rifle prototypes. Keep all existing APK/ZIP backups intact.
 
-## 2026-11-20 — Character removal and invisible-player builds
+## Date uncertain — Character removal and invisible-player builds
+
+**Chronology:** this removal happened after the motion-reference/T-pose entry
+below, regardless of the inconsistent recorded calendar dates in those earlier
+entries. Its previously recorded date was 2026-11-20; the exact date cannot be
+reconciled reliably.
 
 **Request:** remove all Marco models, animation rules, character-specific art,
 references and related material. The user chose to keep controls, collisions,

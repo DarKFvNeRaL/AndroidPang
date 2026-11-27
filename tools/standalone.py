@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from web_assets import referenced_files
-from model_assets import MODEL_SCRIPT, embedded_script
+from model_assets import MODEL_SCRIPT, embedded_payload
 
 root = Path(__file__).resolve().parents[1]
 web = root / 'web'
@@ -36,11 +36,19 @@ html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</
 
 
 def inline_script(match):
-    script = (embedded_script(web).decode('ascii') if match[1] == MODEL_SCRIPT
-              else (web / match[1]).read_text(encoding='utf-8'))
+    script = (web / match[1]).read_text(encoding='utf-8')
     return '<script>' + script + '</script>'
 
 
+# The APK loads its embedded model script only when Normal graphics is needed.
+# A single-file export cannot lazy-load a separate script, so store its payload
+# as inert text and let the same loader read it only when gameplay requests it.
+model_tag = f'<script id="walking-model-data" data-src="{MODEL_SCRIPT}"></script>'
+if html.count(model_tag) != 1:
+    raise ValueError('Expected exactly one lazy walking-model descriptor')
+size, encoded = embedded_payload(web)
+html = html.replace(model_tag, f'<script id="walking-model-data" type="text/plain" '
+                    f'data-bytes="{size}">{encoded.decode("ascii")}</script>')
 html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)
 html = re.sub(r'src="(assets/[^\"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
 licenses = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((web / 'assets').glob('*-license.txt')))
