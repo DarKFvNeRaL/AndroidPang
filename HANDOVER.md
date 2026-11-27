@@ -1,5 +1,18 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Selected walking GLB integration (in progress; no build yet)
+
+The user superseded the invisible-player instruction and selected the repository
+file `marcos simple walking.glb` for the player. At `origin/main` commit
+`db171ca929fb1c343909cc30116ffb659882294e`, this is Git blob
+`95e428dc8cbd6e0bb8295e3beb540876b5910f9c`, 53,508,964 bytes, SHA-256
+`5018c0efb0cfcfd27ef227b347cff8fe45d80f523c04542a5430e793af7fef5f`.
+It has one 8192×8192 RGB texture, one 308,048-vertex mesh, 41-joint skin with
+`JOINTS_0`/`JOINTS_1` and `WEIGHTS_0`/`WEIGHTS_1`, and one 1.04167-second
+walk animation. Implementation and compatibility checks are pending; no build
+has been made for this request. Do not restore the unrelated old model, title
+art, voice or failed rifle prototypes. Keep all existing APK/ZIP backups intact.
+
 ## 2026-11-20 — Character removal and invisible-player builds
 
 **Request:** remove all Marco models, animation rules, character-specific art,

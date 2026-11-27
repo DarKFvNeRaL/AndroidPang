@@ -4,6 +4,11 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
+**New request in progress:** the user has selected `marcos simple walking.glb`
+from the repository for the player. The invisible-player description below is
+the last completed build, not the requested new state. See the top entry in
+`HANDOVER.md` for progress; the earlier builds remain unchanged.
+
 The player is deliberately **invisible**, with no replacement character or
 player shadow. Movement, stairs and falling, collisions, pickups and firing
 remain active with the existing speeds and hitbox. Projectiles, shield/green/gold

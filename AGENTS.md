@@ -2,10 +2,11 @@ Read `HANDOVER.md` and the current-state section of `README.md` before changing 
 
 ## Current player state
 
-- At the user's direction the player is invisible. Do not restore a character, placeholder, player shadow, model-specific presentation, voice lines, or related assets without the user's direction.
-- Preserve generic movement, controls, ladder/fall physics, collisions, firing, pickups and boost/status feedback. Hitbox dimensions and projectile anchors remain as in `web/game.js`.
-- Kika remains disabled (`DOG_ENABLED=false`) and her gameplay painter is a no-op. Retain her and Vera's unrelated art. The build uses no 3D model or LFS input.
-- `PopAttack-test.apk`, `popattack4k.apk` and the recovered root `PopAttack-browser.zip` are protected backups containing the old character; do not overwrite them. The user's separately modified ZIP remains missing. Git history and the recovery archive are not purged.
+- The user has superseded the invisible-player request and selected exactly `marcos simple walking.glb` from `origin/main` (`db171ca`). Implement that GLB and its supplied walk; do not substitute a different character or restore old title art, voice lines, rifle/pose experiments or unrelated models without direction.
+- The original file is 53,508,964 bytes, SHA-256 `5018c0efb0cfcfd27ef227b347cff8fe45d80f523c04542a5430e793af7fef5f`. Keep its geometry, textures, skin and animation intact; validate the source and offline packaging. It has an 8192px texture and eight skin influences (two sets), so GPU support, correct skinning and a same-model fallback need attention.
+- Preserve generic movement, controls, ladder/fall physics, collisions, firing, pickups and boost/status feedback. Hitbox dimensions and projectile anchors remain as in `web/game.js` unless the user says otherwise.
+- Kika remains disabled (`DOG_ENABLED=false`) and her gameplay painter is a no-op. Retain her and Vera's unrelated art.
+- `PopAttack-test.apk`, `popattack4k.apk`, the recovered root `PopAttack-browser.zip`, and the prior no-player APK/ZIP are existing artifacts; do not overwrite them. The user's separately modified ZIP remains missing. Git history and the recovery archive are not purged.
 
 ## Shipping
 
