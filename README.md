@@ -22,7 +22,17 @@ they still contain the removed character:
 | `popattack4k.apk` | 83,313,612 B | `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5` |
 | `PopAttack-browser.zip` | recovered tracked copy; not the missing user-modified ZIP | `6ab12222a3eb25fab747dc66f5655fcde052f0ea1fcf5d81057102526aba0de8` |
 
-Do not overwrite these backups, or the original `Pop-Panic.apk` Android shell.
+### Current separate builds
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-no-player.apk` | 30,611,357 B | `7f85b2849eec00501d52cec62256a19b8ccbb0f426e2f01cc8fc5fa5b8ff1791` |
+| `PopAttack-no-player-browser.zip` | 30,971,910 B | `92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000` |
+
+These are separate from the protected backups. The APK is v2 test-signed with a
+new certificate; the browser ZIP contains the offline standalone HTML.
+
+Do not overwrite the three backups above or the original `Pop-Panic.apk` Android shell.
 Older history, backups and historical notes have not been purged. The previous
 signing key is unavailable. A newly signed APK with the same application ID
 cannot update an existing installation signed by a different key: uninstalling
@@ -32,21 +42,21 @@ performance or installation claim is made until tested on a physical device.
 ### Build and run
 
 No external model, LFS object or model downloader is needed. The builders use
-only the standard library; the APK signer requires OpenSSL, and signature
-verification also requires `cryptography`. Work under `build/` so the backups
-are never overwritten:
+only the standard library; both signing and signature verification require
+OpenSSL and `cryptography`. Work under `build/` so the backups are never
+overwritten:
 
 ```bash
 python3 tools/package.py              # build/PopAttack-unsigned.apk
 python3 tools/standalone.py           # build/browser/PopAttack.html and ZIP
 
-# Generate a temporary key outside the repository if no test key exists:
-mkdir -p /tmp/tkey
-openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tkey/key.pem \
-  -out /tmp/tkey/cert.pem -days 3650 -subj '/CN=PopAttack local test'
+# Generate a fresh test key outside the repository (do not commit it):
+keydir=$(mktemp -d "${TMPDIR:-/tmp}/popattack-key.XXXXXX")
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$keydir/key.pem" \
+  -out "$keydir/cert.pem" -days 3650 -subj '/CN=PopAttack local test'
 python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-no-player.apk \
-  --key /tmp/tkey/key.pem --cert /tmp/tkey/cert.pem
-python3 tools/sign_apkv2.py --verify --cert /tmp/tkey/cert.pem build/PopAttack-no-player.apk
+  --key "$keydir/key.pem" --cert "$keydir/cert.pem"
+python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-no-player.apk
 APK_UNDER_TEST=build/PopAttack-no-player.apk python3 tests/test_packaged_assets.py
 ```
 
@@ -70,8 +80,7 @@ Every stage starts with at least one largest-size ball. All ten ball trajectory 
 The harbor progresses through ten lighting keys. Stage clear resets equipment,
 fades the equipped shield aura over 1.8 seconds and starts the celebration
 music after one active second. Kika is disabled. Pause freezes the transition,
-not its five-second
-advance deadline; a fresh tap after that deadline advances to the next stage.
+not its five-second advance deadline; a fresh tap after that deadline advances to the next stage.
 Stage ten shows the world-clear sign. Each stage has a 3–2–1 countdown, which a
 play gesture can shorten to at most one second.
 

@@ -1,6 +1,8 @@
 /build/
 *.keystore
 *.jks
+*.pem
+*.key
 *.idsig
 node_modules/
 __pycache__/

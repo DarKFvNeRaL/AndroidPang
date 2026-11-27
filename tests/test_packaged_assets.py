@@ -4,6 +4,7 @@ Run after tools/package.py. Set APK_UNDER_TEST to test a signed APK instead.
 The preserved root APKs are deliberately not the default test subject.
 """
 from html.parser import HTMLParser
+import json
 import os
 from pathlib import Path
 import re
@@ -53,6 +54,13 @@ class PackagedAssetsTest(unittest.TestCase):
                 with self.subTest(path=path):
                     self.assertEqual(apk.read('assets/' + path), (WEB / path).read_bytes())
             self.assertIsNone(apk.testzip())
+
+    def test_character_voice_lines_are_not_in_the_sample_bank(self):
+        with ZipFile(APK) as apk:
+            script = apk.read('assets/sample-bank.js').decode('utf-8')
+        bank = json.loads(script.split('const sampleBank=', 1)[1].strip().removesuffix(';'))
+        self.assertFalse({'alright', 'gameover', 'gokika', 'goodkika', 'yeah'} & bank.keys())
+        self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
     def test_no_character_model_renderers_or_atlases_in_new_package(self):
         forbidden_paths = ('marco', 'hero-3d', 'sculpt-play', 'gltfloader', 'three.min', 'fflate')

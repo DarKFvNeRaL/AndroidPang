@@ -1,8 +1,7 @@
-"""Sign an APK with the APK Signature Scheme v2, using nothing but openssl.
+"""Sign an APK with APK Signature Scheme v2 using OpenSSL and cryptography.
 
-The release artifact is deliberately unsigned -- the player signs it with their
-own key. This script exists only so a test build can be installed on a phone
-without pulling in the Android SDK: v2 alone is enough for anything with
+This script signs a test build without pulling in the Android SDK. Keep the key
+outside the repository; v2 alone is enough for anything with
 `minSdkVersion` 24 or newer.
 
     python3 tools/sign_apkv2.py build/Pop-Panic-unsigned.apk build/Pop-Panic-test.apk \
@@ -166,6 +165,10 @@ def cert_to_der(cert_path):
 
 
 def sign(apk, out, key, cert, passphrase=''):
+    root = Path(__file__).resolve().parents[1]
+    protected = {root / name for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk')}
+    if Path(out).resolve() in protected:
+        raise SystemExit('refusing to overwrite the original shell or a protected backup')
     blob = Path(apk).read_bytes()
     eocd_off, cd_off, _ = find_eocd(blob)
 

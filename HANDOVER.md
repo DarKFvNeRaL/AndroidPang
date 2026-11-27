@@ -1,21 +1,59 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Character removal and invisible-player gameplay (in progress)
+## 2026-11-20 — Character removal and invisible-player builds
 
-The user superseded the shooting-animation request and asked to remove all Marco
-models, animation rules, character-specific artwork and references. They chose
-to keep player controls, collisions, physics and firing, but draw no player or
-replacement, and to preserve the 8K/4K APKs and recovered browser ZIP unchanged.
-The old binaries still contain the character; the missing separately modified ZIP
-has not been found. Git history and the recovery archive have not been purged.
+**Request:** remove all Marco models, animation rules, character-specific art,
+references and related material. The user chose to keep controls, collisions,
+physics and firing, with no visible player or placeholder, and to preserve the
+existing 8K/4K APKs and recovered browser ZIP as unchanged backups.
 
-The current source removes the gameplay and title character renderers, art,
-model/rig files, voice lines, old prototypes and dedicated builders/tests. It
-retains the existing hitbox, movement, shots and boost effects. Kika stays
-disabled; Vera and the dogs' unrelated assets remain. The builders package only
-referenced resources and use a safe browser output directory. New artifact and
-verification results will be added after testing. The old signing key is missing;
-a differently signed installation requires uninstalling first, clearing app data.
+**Changes:** removed live/fallback renderers, models and title portrait, walking,
+turn, recoil, pose, crying/eye and shadow code, character-specific voice lines,
+references, diagnostics, model tooling and tests. Mixed screenshots containing
+the character were also removed; dog-only references, Vera, Kika and their art
+remain. The player has the same movement speeds, collision rectangle, projectile
+anchor, ladder/fall physics and gameplay rules. Shield effects, hit/status
+feedback, heart loss and projectiles remain visible; non-spoken pickup sounds
+replace the removed voice cues. Kika remains disabled and her painter is a no-op.
+The help screen explicitly states that the player is invisible.
+
+**Artifacts:**
+
+- `PopAttack-no-player.apk`: 30,611,357 bytes, SHA-256
+  `7f85b2849eec00501d52cec62256a19b8ccbb0f426e2f01cc8fc5fa5b8ff1791`.
+  New v2 test certificate SHA-256
+  `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
+- `PopAttack-no-player-browser.zip`: 30,971,910 bytes, SHA-256
+  `92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000`;
+  contains standalone `PopAttack.html`.
+- Original 8K and 4K APKs and the recovered root browser ZIP are unchanged,
+  verified at SHA-256 `266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c`,
+  `937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`
+  and `6ab12222a3eb25fab747dc66f5655fcde052f0ea1fcf5d81057102526aba0de8`.
+  These backups still contain the character; the distinct user-modified ZIP is
+  still missing. Git history and `recovery-snapshot/` were not purged.
+
+**Verification:** the APK passed our v2 digest/signature verifier and the
+independent `apksigtool verify` (prototype), ZIP integrity and four-byte
+alignment for all six stored entries. Offline package checks matched each
+referenced file to current source and found no removed character model/renderer/atlas names or
+GLB/glTF assets. The standalone ZIP matches its HTML. Browser pixel comparisons
+of the extracted signed APK and standalone HTML found no player body/shadow in
+playing, clear and knockout scenes in Normal, Low, no-WebGL, recovery and
+reduced-motion modes. Keyboard movement, firing, collision, split, shield and
+boost feedback passed, as did full-HD/no-WebGL, real two-thumb default/reversed,
+stair transfer, Kika-disabled, launch recovery, soundtrack, largest split,
+material-latency, display-density and all 16 Python tests. The old conservative
+reachability warnings for stages 5, 8 and 10 remain and are not proof of an
+unreachable route. Source/preview and builds are not Android hardware tests.
+
+**Remaining risks:** the previous signing key is unavailable, so this APK
+cannot update a differently signed installation. Uninstalling the old app
+first clears app data and high score. No physical Android install, FPS or memory
+measurement was performed. High-refresh scheduling and reported ladder latch
+issues remain as documented in README. The download preview serves only the new
+named APK; source preview serves `web/`. The temporary signing key is outside the
+repository and may disappear on sandbox reset.
 
 **Historical entries below are superseded where they mention the character, old
 builders, old rules or "current" builds. They document past work only and do not

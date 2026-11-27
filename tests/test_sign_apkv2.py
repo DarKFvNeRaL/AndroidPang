@@ -16,6 +16,13 @@ def take(data, offset=0):
 
 
 class V2SignerTest(unittest.TestCase):
+    def test_refuses_to_overwrite_protected_originals(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk'):
+            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, 'protected backup'):
+                # Guard is checked before reading or signing the input.
+                sign_apkv2.sign('missing-input', root / name, 'key', 'cert')
+
     def test_v2_only_has_no_stripping_protection_attribute(self):
         signed_messages = []
         with patch.object(sign_apkv2, 'rsa_subject_public_key_info', return_value=b'public-key'):
