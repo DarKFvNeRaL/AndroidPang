@@ -1,5 +1,52 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Further separate-rifle diagnostics (no build)
+
+The user confirmed `marcos3dwithgun.glb` as the static held-gun reference and
+asked us to continue. **No shooting animation has been integrated and no APK
+has been rebuilt.** The checked-in `variants/marco-4k/pose.js` is the earlier
+`try5` prototype, which drives the rifle through the hair when raised. The
+numerical wrist-target test does not establish mesh contact or collision
+clearance. Do not integrate or ship it as-is.
+
+Later experimental variants cleared some earlier intersections but have other
+problems. In an 8-gait by 11-shot-stage triangle-surface sweep of `try106`,
+selected head regions had no hits, but the right forearm intersected the rifle
+in 33 of 88 samples and the torso intersected it in one. Region boundaries
+were omitted and containment was not exhaustively checked; absence of a hit is
+not proof of clearance. Its right palm also visibly floats rather than
+convincingly gripping the pistol grip. Earlier `try50` had head/upper-arm and
+forearm/rifle intersections despite its apparent head/rifle clearance. Preserve
+the reference-quality two-handed grip; do not treat IK error as visual approval.
+
+The supplied walking rig and the approved held-gun character are recognizably
+related but have visibly different face, body, texture and material details.
+Their UV atlases differ; applying the approved metallic/roughness map directly
+to the walking model is not a valid material transfer. A raw same-UV comparison
+on walking-mesh vertices had median RGB difference 45/255 between base-color
+maps. Existing Low/no-WebGL atlases also depict the approved fused-gun model,
+not this alternate walking rig. Do not substitute or mix models as an allegedly
+identical finished result.
+
+The promising but unapproved `try106` used gun scale `.4`, carry position
+`[.02,1.14,.17]`, raised position `[-.14,1.35,.34]`, angles `.2` and `pi/2`,
+barrel roll `1.2`, left shoulder lift `.6`/forward `.4`, right shoulder lift
+`.65`, right grip `[-.4,-.34,.32]`, left grip `[.3,-.23,.2]`, and a right elbow
+pole interpolating from `[-.2,-1,2]` to `[-1,-.5,-3]`. The 32-by-21 numeric
+sweep had max reach ratio `.90358` and adjacent step `.21844` radians, but that
+does not make it visually acceptable. These experiments and generated source
+previews reside under ignored `build/user-marco-animations/` and may disappear
+on sandbox reset. The approved 8K and previous 4K APK hashes remain
+`266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c` and
+`937fedbf634487e9574a22e260f44100580daf92cb8d22f55db68ee74b95cab5`.
+The protected user-modified browser ZIP remains missing, not recreated.
+
+An editable copy of the exact approved character with a separate rifle and a
+properly weighted arm/hand rig, or an authored shooting clip for that exact
+character, would remove the current asset blocker. The present static reference
+contains no rig or shooting animation. Await the user's decision/input rather
+than presenting the current experiment as finished.
+
 ## 2026-11-26 — New Marco animation files; investigation in progress (no build)
 
 The user supplied three animated files on `origin/main` at commit

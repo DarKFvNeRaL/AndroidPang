@@ -1,7 +1,9 @@
 /*
- * 4K-only Marco rifle pose. The user's walking character and the separately
- * supplied rifle remain separate objects. This is a presentation layer: the
- * original lower-body walking tracks, game physics and projectile are untouched.
+ * NON-SHIPPING 4K rifle-pose prototype. Do not integrate as-is: collision
+ * auditing found that this pose drives the rifle through Marco's hair, and
+ * matching wrist targets does not prove a credible, collision-free grip.
+ * The user's walking character and separately supplied rifle remain separate.
+ * Lower-body tracks, game physics and projectiles are not changed here.
  *
  * Create after the supplied walk mixer has been evaluated at t=0.11; call
  * update after each subsequent mixer update. `weight` is 0 for the two-handed

@@ -97,6 +97,7 @@ try {
     assert.ok(box.count > 3000, 'empty render '+JSON.stringify(box));
     assert.ok(box.left > 2 && box.right < 637 && box.top > 2 && box.bottom < 637, 'frame clipping '+JSON.stringify(box));
   }
-  console.log('PASS: 672 gait/shot combinations, two-wrist contact, unchanged lower tracks, smooth joints, upward muzzle and unclipped frame');
+  console.log('PASS: 672 gait/shot combinations, wrist-target residual, unchanged lower tracks, sampled joint continuity, upward muzzle and unclipped frame');
+  console.log('WARNING: wrist-target proximity is not mesh contact; the prototype has a known rifle/hair intersection and must not be shipped.');
   console.log(JSON.stringify(result));
 } finally { await browser.close(); server.close(); }
