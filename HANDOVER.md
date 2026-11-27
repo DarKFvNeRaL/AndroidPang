@@ -1,5 +1,29 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — User-supplied shooting-motion references (no build)
+
+The user supplied two GIFs showing the requested rotations for moving left and
+right. Exact copies are preserved under `art/uploads/marco-shooting-reference/`:
+
+- `rifle_turn_reversed.gif` (left-turn reference): SHA-256
+  `8ee0223ddcc7d9c9ae2e6ad42670bd0bb2b4abb434150c1260722effaf2f703b`.
+- `Anime Rifle-Raising Character Animation.gif` (right-turn reference): SHA-256
+  `430dd15941585bfdb8b95f0f5acb2c36f9af008267cc0adc730f4ce11be4e89d`.
+
+Each reference has 24 frames at 40 ms per frame (0.96 seconds), progressing from
+front-facing carry to a rear-facing pose with the muzzle up. The right-turn
+example raises the rifle earlier in the rotation; the left-turn example raises
+it later. Neither depicts the return to walking or idle, so that transition must
+be created. These are visual timing/pose references, not skinned 3D clips or a
+replacement for the required arm/hand rig. The 252px left GIF has transparent
+pixels; the 250px right GIF decodes with an opaque black background. Do not use
+it as a raw transparent gameplay sprite. Neither reference validates moving-leg
+continuity, grip geometry or the approved model's materials.
+
+No game integration or new APK has been completed; the model/rig/contact issues
+in the next entry still apply. The verified 4K and approved 8K APKs and the
+recovered tracked browser ZIP have not been overwritten.
+
 ## 2026-11-20 — Further separate-rifle diagnostics (no build)
 
 The user confirmed `marcos3dwithgun.glb` as the static held-gun reference and
