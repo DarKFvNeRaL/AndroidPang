@@ -52,9 +52,7 @@ try {
       Math.random=()=>(idx+.5)/normalBallColors.length;loadStage();if(balls[0].c!==c)throw Error('starter color');
       for(let k=2;k>=0;k--){pop(0);if(balls.slice(-2).some(b=>b.c!==(k?c:0)))throw Error('family color');balls=balls.slice(-1);}
     }}finally{Math.random=random;loadStage();}
-    const old=drawPlayer;let pose;drawPlayer=(...args)=>{pose=args;};
-    try{player.moving=true;player.turn=1;draw();}finally{drawPlayer=old;}
-    if(!pose||!pose[2]||!pose[3])throw Error('static low setting hero');
+    player.moving=true;draw();if(typeof drawPlayer!=='undefined')throw Error('unexpected player painter');
     balls=[newBall(80,100,3,1,2)];pop(0);
     if(!pops.length||!labels.length||balls.length!==2)throw Error('low setting split effects');
     loadStage();
@@ -71,9 +69,8 @@ try {
     await p.evaluate(() => ({
       width: canvas.width,
       height: canvas.height,
-      turn: player.turn,
-      phase: player.phase,
-      face: player.shotFace,
+      x: player.x,
+      face: player.face,
       mode,
     })),
   );
@@ -81,9 +78,6 @@ try {
     await p.evaluate(() => [canvas.width, canvas.height]),
     [1920, 1025],
   );
-  // The live original model or its same-model fallback must be ready. Detailed
-  // pixel/pose checks for both paths live in tests/marcos-walking.mjs.
-  await p.waitForFunction(()=>Marcos3D.available()||$('hero-3d').naturalWidth>0);
   await p.keyboard.up("ArrowLeft");
   await p.keyboard.up("Space");
   // Every launch requires a fresh press and an empty flight AND reel lane.
@@ -91,9 +85,9 @@ try {
     loadStage();bricks=[];dropPlan.clear();setMode('playing');balls=[newBall(35,80,0,0,0)];
     const advance=n=>{for(let i=0;i<n;i++)step(1/120)};
     pressed('fire','test');advance(18);
-    if(player.turn!==1 || shots.length!==1)throw Error('first shot / rear turn');
+    if(shots.length!==1)throw Error('first shot');
     unpress('fire','test');pressed('fire','test');advance(34);
-    if(player.turn!==0 || shots.length!==1 || shots[0].age<.4)throw Error('press replaced active arrow');
+    if(shots.length!==1 || shots[0].age<.4)throw Error('press replaced active arrow');
     advance(Math.ceil((shots[0].tip+45)/arrowSpeed*120)+1);if(shots.length||!reels.length)throw Error('missing reel');
     unpress('fire','test');pressed('fire','test');if(shots.length)throw Error('press during retract');
     advance(90);if(shots.length||reels.length)throw Error('held/queued shot');
@@ -146,7 +140,6 @@ try {
   });
   const before=await p.evaluate(()=>shipX(bayTime));await p.waitForTimeout(650);
   assert.ok(await p.evaluate(()=>shipX(bayTime))-before>2, 'sailboat must visibly cross the bay');
-  await p.waitForFunction(() => player.turn === 0, null, { timeout: 15000 });
   console.log(
     await p.evaluate(async (samples) => {
       loadStage(); setMode("playing"); player.x=W*.70;
@@ -167,7 +160,7 @@ try {
       draw=()=>{if(mode==='playing')time=90;if(measuring)paints++;drawFrame();};
       let last = await new Promise(requestAnimationFrame);measuring=true;
       while (deltas.length < samples) {
-        // Exercise moving joints, turning and projectile rendering, not an idle hero.
+        // Exercise movement and projectile rendering during the sample.
         held.left.clear();held.right.clear();
         held[Math.floor(deltas.length/30)%2?'left':'right'].add('bench');
         if(deltas.length%15===0){pressed('fire','bench');unpress('fire','bench');}
@@ -181,7 +174,7 @@ try {
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
-        renderer: Marcos3D.available() ? "webgl" : "atlas",
+        renderer: "2d (no player sprite)",
         fps: paints*1000 / sum, refreshHz:deltas.length*1000/sum,
         p95: deltas[Math.floor(deltas.length*.95)],
         worstMs: deltas[deltas.length-1],
@@ -231,11 +224,11 @@ try {
   });
   await p.evaluate(()=>{
     loadStage();lives=1;setMode('playing');balls=[newBall(player.x-3,ground-16,1,0,0)];
-    step(1/120);draw();if(mode!=='knockout'||hurtSide!==-1||hitFlash!==hurtDuration)throw Error('missing directional final hit');
+    step(1/120);draw();if(mode!=='knockout'||lives!==0||knockoutTime!==0)throw Error('missing final hit');
     for(let n=0;n<54;n++)step(1/120);
-    if(mode!=='knockout')throw Error('hit pose cut short');
-    step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='knockout')throw Error('cry cut short');draw();
-    step(cryDuration-cryTime-.001);if(mode!=='knockout')throw Error('cry ended before its duration');step(.002);if(mode!=='over')throw Error('missing game over after crying');
+    if(mode!=='knockout')throw Error('knockout cut short');
+    step(1.5);draw();if(mode!=='knockout'||heartTime<=0)throw Error('heart ended early');step(.06);if(mode!=='knockout')throw Error('knockout cut short');draw();
+    step(knockoutDuration-knockoutTime-.001);if(mode!=='knockout')throw Error('knockout ended before its duration');step(.002);if(mode!=='over')throw Error('missing game over after knockout');
   });
   await p.evaluate(()=>{
     for(const mark of lifeMilestones)for(const hp of [1,2,3,4,5]){lives=hp;score=mark-2;points(1);if(lives!==hp)throw Error('early threshold life');points(1);points(20000);
@@ -272,8 +265,6 @@ try {
       if(Math.abs(player.x-x-(boots?7.7:6.16))>1e-6)throw Error('not half speed');}
     setMode('paused');step(.5);if(gullSlow!==1.9)throw Error('pause consumed slow');setMode('playing');
     for(let i=0;i<229;i++)step(1/120);if(gullSlow>0)throw Error('slow expired late');
-    // The original GLB has no alternate boot mesh; speed effects were checked
-    // above without requiring a nonexistent sculpt-renderer uniform.
     stage=9;loadStage();setMode('playing');if(bricks.length<2||!bricks.some(b=>b.large))throw Error('late layout');
     const rock={large:true,u:.5,y:200},tile={large:false,u:.5,y:155};bricks=[rock,tile];
     balls=[newBall(W*.5,90,3,1,4)];gulls=[];const s={x:W*.5,tip:80};
@@ -498,29 +489,23 @@ try {
     player.deck=deck;player.feet=deck.y-brickHalf;player.x=deck.u*W+brickWidth(deck)/2+6;moveOnStairs(.02);
     if(!player.falling||player.deck)throw Error('walk off high platform');
     for(let i=0;i<200;i++)moveOnStairs(1/120);if(player.falling||player.feet!==ground)throw Error('fall persisted after landing');
-    const floor=player.feet;player.moving=true;advanceBodyMotion(.15,1);const forward=player.lean;advanceBodyMotion(.01,-1);if(player.lean<=0||forward<=0||player.feet!==floor)throw Error('turn lost inertia or changed footing');advanceBodyMotion(.4,-1);if(player.lean>=0||player.landing)throw Error('body did not settle');
     if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing retained sit/wag sequence');
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected companion on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();
     if(mode!=='clear'||pup)throw Error('disabled companion appeared on clear');
-    cheerTime=clearLeadIn+cheerDuration;if(celebrationScale()!==1)throw Error('clear changed hero size');
     const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;shield=speedBoots=lifeGrace=true;greenLeft=breakLeft=invul=2;clearStage();
       if(shield||greenLeft||breakLeft||speedBoots||invul||lifeGrace)throw Error('clear retained equipment');
-      const draw=drawPlayer;let pose;try{drawPlayer=(...args)=>{pose=args};
-        advanceCheer(.99);drawHeroEvent();if(pose[7]||pose[9]||trackKey)throw Error('early clear pose/music');
-      }finally{drawPlayer=draw;}togglePause();advanceCheer(2);resumeGame();advanceCheer(.02);advanceCheer(.1);
-      if(heard.includes('goodkika'))throw Error('disabled companion was praised');
+      advanceCheer(.99);draw();if(trackKey)throw Error('early clear music');
+      togglePause();advanceCheer(2);resumeGame();advanceCheer(.02);advanceCheer(.1);
+      if(heard.length)throw Error('unexpected companion voice');
     }finally{sfx=say;}
-    const text=ctx.fillText,lines=[];try{
-      ctx.fillText=t=>lines.push(t);drawDogPraise();if(lines.length)throw Error('disabled companion praise');
-    }finally{ctx.fillText=text;}
   });
   await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(30,120,2,0,1)];
     fire();const tip=shots[0].tip;step(.05);if(arrowSpeed!==321.4||Math.abs(tip-shots[0].tip-arrowSpeed*.05)>.00001)throw Error('arrow flight speed');shots=[];
     beginStage();advanceCountdown(3);const heldBall=balls[0],startX=heldBall.x,startY=heldBall.y;step(.25);setMode('paused');step(.3);setMode('playing');step(.25);
     if(heldBall.x!==startX||heldBall.y!==startY||ballStartHold>0)throw Error('opening ball hold');step(.01);if(heldBall.x===startX)throw Error('ball never released');
-    // Even the last few pixels off a stair or low ledge use the fall pose.
+    // Even the last few pixels off a stair or low ledge use falling physics.
     player.feet=ground-3;player.climb={deck:{u:.5,y:100,large:true,columns:1},side:1,off:-climbReach()};held.left.add('drop');moveOnStairs(.01);releaseAll();if(!player.falling||player.climb)throw Error('low stair fall');
     moveOnStairs(.2);if(player.falling||player.feet!==ground)throw Error('fall landing');
     time=30;gulls=Array.from({length:5},(_,i)=>({x:player.x+i,y:ground-10,age:1,phase:0,dx:80,vy:0,contacts:new Set()}));
@@ -556,7 +541,7 @@ try {
       for(const y of [ground-snackRadius,ground-heroHeight/2]){snacks=[{x:player.x,y,kind:3}];collectSnacks();}
       greenLeft=1;for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
       if(shotLock||greenLeft!==goldSeconds||balls.some(b=>visibleBallColor(b)!==auraBallColor))throw Error('gold refill, aura jam or bomb color');
-      if(cues.join()!=='yeah,alright,reload,blast,alright')throw Error('wrong pickup cues: '+cues.join());
+      if(cues.join()!=='reload,reload,reload,blast,reload')throw Error('wrong pickup cues: '+cues.join());
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
       advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==0||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
       advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==370)throw Error('first wave');
@@ -585,7 +570,7 @@ try {
       if(time!==t||gullTime!==gt||balls[0].x!==at||shots.length||resumeHold)throw Error('resume freeze');step(.01);fire();if(time===t||shots.length!==1||heard.at(-1)!=='bow')throw Error('resume release');
       snacks=[{kind:1,x:player.x,y:ground-10}];collectSnacks();if(heard.at(-1)!=='crunch')throw Error('fruit sound');shotLock=1;const tethers=shots.length;fire();if(heard.at(-1)!=='error'||shots.length!==tethers)throw Error('jam error feedback');shotLock=0;
       dropBoost('clock',player.x,ground-18);updatePickup(0);if(heard.at(-1)!=='clock')throw Error('clock pickup sound');heard.length=0;clockLeft=1.01;step(.02);if(heard.join()!=='clock')throw Error('clock tick');
-      lives=1;shield=false;invul=0;shots=[];bricks=[];balls=[newBall(player.x,ground-16,1,0,0)];heard.length=0;step(.001);step(.421);step(.1);if(mode!=='knockout'||heard.join()!=='balloon,moan,gameover')throw Error('crying voice timing: '+mode+' '+heard);
+      lives=1;shield=false;invul=0;shots=[];bricks=[];balls=[newBall(player.x,ground-16,1,0,0)];heard.length=0;step(.001);step(.421);step(.1);if(mode!=='knockout'||heard.join()!=='balloon,moan')throw Error('knockout audio timing: '+mode+' '+heard);
     }finally{sfx=play;}
     const draws=[],paint=ctx.drawImage;try{ctx.drawImage=c=>draws.push(c.width);
       for(const f of [0,.125,.5,.875,1])drawBallShadow({x:50,y:ground-10-ground*f,r:10});
@@ -600,17 +585,7 @@ try {
     if(atob(sampleBank.shot).length/88200>.131)throw Error('long shot');
   });
   await p.evaluate(()=>{
-    // The current hero uses the shared soft ground-shadow mips, not the old
-    // sculpt silhouette. Check the actual projection at three heights.
-    const original=ctx.drawImage,oldFeet=player.feet,samples=[];ctx.save();ctx.resetTransform();
-    try{for(const feet of [ground,ground*.625,ground*.3]){
-      const draws=[];ctx.drawImage=(img,x,y,w,h)=>draws.push({valid:shadeMips.includes(img),x,y,w,h,alpha:ctx.globalAlpha});
-      player.feet=feet;drawPlayerShadow();samples.push({height:ground-feet,draws});
-    }}finally{ctx.drawImage=original;ctx.restore();player.feet=oldFeet;}
-    for(const {height,draws} of samples){
-      const cx=player.x+groundSlope(player.x)*height,cy=ground+1+4*height/ground;
-      if(!draws.length||draws.some(d=>!d.valid||d.w<=0||d.h<=0||d.alpha<=0||Math.abs(d.x+d.w/2-cx)>1e-7||Math.abs(d.y+d.h/2-cy)>1e-7))throw Error('hero floor projection/mips');
-    }
+    if(typeof drawPlayer!=='undefined'||typeof drawPlayerShadow!=='undefined')throw Error('player presentation unexpectedly present');
     if(groundSlope(W*.05)>=0||groundSlope(W*.95)<=0)throw Error('cast towards light');
     stage=4;score=5400;continuesLeft=maxContinues;
     for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();
@@ -640,7 +615,7 @@ try {
     }
     loadStage();if(kikaBites!==0)throw Error('bite allowance not reset');shield=true;clearStage();if(clearAura!==1||clearAuraOpacity()!==1||shield)throw Error('clear shield snapshot');
     advanceCheer(.9);if(Math.abs(clearAuraOpacity()-.5)>.001)throw Error('shield fade midpoint');advanceCheer(1);if(clearAuraOpacity()!==0)throw Error('shield never faded');
-    loadStage();if(celebrationScale()!==1||heroAura())throw Error('fresh round visuals');shield=true;greenLeft=.25;if(heroAura()!==3)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');shield=false;greenLeft=2;if(heroAura()!==2)throw Error('lost green aura');clearStage();cheerTime=3;if(celebrationScale()!==1)throw Error('solo clear size');
+    loadStage();if(heroAura())throw Error('fresh round effects');shield=true;greenLeft=.25;if(heroAura()!==3)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');shield=false;greenLeft=2;if(heroAura()!==2)throw Error('lost green aura');clearStage();cheerTime=3;if(clearAura!==2)throw Error('clear aura snapshot');
     stage=0;loadStage();setMode('playing');
   });
   const campaign=await p.evaluate(()=>{
@@ -748,8 +723,7 @@ try {
   await p.waitForFunction(t=>bayTime>t+.1,pausedTime);
   assert.equal(await p.locator('.tide').isVisible(), true);
   assert.deepEqual(errors, []);
-  // A WebView without WebGL still plays using the same-model atlas, without
-  // throwing or stalling when the live renderer is unavailable.
+  // The 2D game and controls must also work when WebGL is unavailable.
   const fallback=await browser.newPage();await fallback.addInitScript(()=>{
     const real=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:real.call(this,k,...a);};
@@ -760,10 +734,10 @@ try {
   await fallback.waitForTimeout(600);await fallback.click('#primary');
   await fallback.waitForFunction(()=>mode==='countdown'||mode==='playing');
   await fallback.evaluate(()=>{advanceCountdown(3);mode='playing';player.moving=true;draw();draw();});
-  assert.equal(await fallback.evaluate(()=>!Marcos3D.available()&&$('hero-3d').naturalWidth>0),true);
+  assert.equal(await fallback.evaluate(()=>mode==='playing'&&typeof drawPlayer==='undefined'),true);
   assert.deepEqual(fallbackErrors,[]);
   await fallback.close();
-  console.log('PASS: Full-HD gameplay and fallback checks (see any reachability warnings above).');
+  console.log('PASS: Full-HD gameplay and no-WebGL checks (see any reachability warnings above).');
 } finally {
   await browser.close();
 }

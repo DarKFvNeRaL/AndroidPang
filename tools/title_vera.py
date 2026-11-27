@@ -1,18 +1,4 @@
-"""Bake Vera's title medallion with live motion, from the same builder as Marcos.
-
-Marcos' badge animates: a 64-frame loop with a body bob, a head counter-move and
-a rocking medal. Vera shipped as a single still frame, so on the title screen she
-stood frozen while Marcos waved -- which is precisely what the debug video shows.
-
-The motion here is Marcos' own, not an approximation of it. `tools/title_plate.py`
-supplies the plate and ribbon, `tools/title_motion.py` the linework, and
-`tools/title_motion.py` extracts the animation from his baked 64-frame sprite and
-samples it for her. The two loops therefore share one phase, one bob amplitude,
-one salute-sway curve and one sparkle schedule, so they breathe together instead
-of drifting against each other.
-
-Her palette is biased 4% away from his toward red. Both characters are painted
-warm, and identical warm faces next to each other read as a rendering mistake.
+"""Bake Vera's animated title medallion.
 
 Usage: PYTHONPATH=tools python3 tools/title_vera.py
 """
@@ -29,15 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'web/assets'
 SRC = ROOT / 'art/title-heroes/vera-sculpt.png'
 
-ART = 840              # the hero's art size; the pair must match
-PASTE = (112, 35)      # the hero's paste offset
+ART = 840
+PASTE = (112, 35)
 
 
 def main():
     art = ink_character(key_green(SRC, ART))
 
-    # Warm bias away from Marcos. Small enough to stay on-model, large enough
-    # that the two portraits do not read as the same face recoloured.
+    # Preserve Vera's existing warm palette.
     a = np.asarray(art, dtype=float)
     rgb = a[..., :3]
     rgb[..., 0] = np.clip(rgb[..., 0] * 1.045 + 3, 0, 255)

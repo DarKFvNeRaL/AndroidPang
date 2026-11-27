@@ -24,7 +24,7 @@ class DownloadServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
-        server_module.APK = Path(cls.temp.name) / 'PopAttack-test.apk'
+        server_module.APK = Path(cls.temp.name) / 'PopAttack-no-player.apk'
         server_module._metadata_cache = None
         cls.server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), QuietHandler)
         cls.server.daemon_threads = True
@@ -47,7 +47,7 @@ class DownloadServerTest(unittest.TestCase):
         return urlopen(Request(self.url + path, method=method), timeout=5)
 
     def test_aliases_and_head_serve_the_same_current_bytes(self):
-        for path in ['/apk', '/download?x=1', '/PopAttack-test.apk']:
+        for path in ['/apk', '/download?x=1', '/PopAttack-no-player.apk']:
             with self.get(path) as response:
                 self.assertEqual(response.read(), self.content)
                 self.assertEqual(response.headers['Content-Length'], str(len(self.content)))

@@ -9,10 +9,7 @@ function warmMaterials(){warmBallArt();
  // Only prepare work that could coincide with a split in this stage. Use the
  // existing unlocked bus, never play a silent cue or allocate a second mixer.
  if(mode==='countdown'){
-   // One-time WebGL warm-up for the sculpted actors; a no-op once compiled.
-   prepareKika();
    if(mixer&&busLevel('fx')&&!sampleCache.has('balloon')){sampleBuffer(mixer.ac,'balloon');return;}
-   if(mixer&&busLevel('fx')&&!sampleCache.has('gokika')){sampleBuffer(mixer.ac,'gokika');return;}
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
  }
  // The tinted strip is already decoded, so every palette tile can be built in

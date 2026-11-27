@@ -2,7 +2,8 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
-from build_marcos_game_data import embedded_script
+
+from web_assets import referenced_files
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -21,46 +22,22 @@ def add(archive, name, data, compression):
     archive.writestr(info, data)
 
 
-# Do not package superseded art even if a developer has old generated files
-# locally. Kika's historical sheets remain in the repo for future work, but are
-# not used by the current game. The current model and both atlases are retained.
-OLD_MARCO_ASSETS = {
-    'assets/hero-stand.webp', 'assets/hero-stand-alpha.png',
-    'assets/hero-run.webp', 'assets/hero-idle.webp', 'assets/hero-shoot.webp',
-    'assets/hero-art.json', 'assets/hero-sprite.json',
-}
-UNUSED_HISTORICAL_ASSETS = {
-    'assets/title-hero-wave.webp', 'assets/harbor-dog.webp', 'assets/dog-sit.webp',
-}
-
-
 if __name__ == '__main__':
     OUT.parent.mkdir(exist_ok=True)
-    index_html = (WEB / 'index.html').read_bytes()
+    assets = referenced_files(WEB)
     with ZipFile(ROOT / 'Pop-Panic.apk') as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
-                data=(ROOT/'android/menu-audio.dex').read_bytes() if item.filename=='classes.dex' else original.read(item)
+                data = (ROOT / 'android/menu-audio.dex').read_bytes() if item.filename == 'classes.dex' else original.read(item)
                 if item.filename == 'AndroidManifest.xml':
                     # Equal UTF-8 and UTF-16 lengths preserve binary XML pool offsets.
                     label = 'Pop Panic!\0'.encode('utf-16le')
                     assert data.count(label) == 1
                     data = data.replace(label, 'POP ATTACK\0'.encode('utf-16le'))
                 add(out, item.filename, data, item.compress_type)
-        for path in sorted(WEB.rglob('*')):
-            if path.is_file():
-                relative = path.relative_to(WEB).as_posix()
-                name = 'assets/' + relative
-                if relative in OLD_MARCO_ASSETS or relative in UNUSED_HISTORICAL_ASSETS:
-                    continue
-                if relative.endswith('.glb'):
-                    continue  # The exact original is embedded in marcos3d-data.js.
-                if relative == 'marcos3d-data.js':
-                    data = embedded_script()
-                elif relative == 'index.html':
-                    data = index_html
-                else:
-                    data = path.read_bytes()
-                # Android's media loader can seek directly within uncompressed assets.
-                add(out, name, data, ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
+        for relative in assets:
+            path = WEB / relative
+            # Android's media loader can seek directly within uncompressed assets.
+            add(out, 'assets/' + relative, path.read_bytes(),
+                ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
     print(OUT)

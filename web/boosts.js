@@ -33,8 +33,7 @@ function dropSourceLoot(source,x,y,random=Math.random){
    }
  }
 }
-// Rear flame and near fringe share a boot anchor and sway as one volume. The
-// near pass draws only the flame base so the face and both hands stay clear.
+// The active effect has a ground glow and a gently swaying flame.
 const groundGlow=surface(96,24);
 {
  const g=groundGlow.getContext('2d');g.scale(48,12);
@@ -54,8 +53,7 @@ const goldIcon=document.getElementById('gold-icon');
 // Draw the aura as two overlapping halves whose heights breathe out of phase.
 // One image per side keeps it to two drawImage calls a pass and makes the
 // silhouette irregular instead of a mirrored, perfectly symmetric flame.
-// Both halves are anchored at the boots, so the fire stays planted while the
-// tips flicker.
+// Both halves are anchored at the player position while the tips flicker.
 function auraHalves(icon,sx,sy,sw,sh,dx,dy,dw,dh,alpha,t){
  const hw=sw/2,ov=dw*.035;
  const g1=1+.055*Math.sin(t*6.1),g2=1+.055*Math.sin(t*6.1+2.4);
@@ -67,40 +65,23 @@ function auraHalves(icon,sx,sy,sw,sh,dx,dy,dw,dh,alpha,t){
 function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
  if(!icon.naturalWidth)return;
- const wave=Math.sin(actor.phase*Math.PI/4),run=actor.moving||actor.climb?1:0;
- const u=(typeof heroSpriteSize==='number'?heroSpriteSize:55)/55;
- // The sheet's solid flame stops ~2.6% short of its bottom edge (measured
- // alpha), and it was cropped to the sole line, so his boots poked out under
- // the aura. Grow it past the feet at both ends and for the drawing below.
- const h=(54+1.2*Math.sin(tick*7)+run*1.6*Math.abs(wave)+2*actor.turn)*u;
- const hl=h*1.075;   // envelope height: 2.6% reaches the sole, the rest tucks under the shadow
- // Wider than he is. At 34 the shield was narrower than his 64-unit sprite, so
- // his shoulders and arms broke through the flame edge while he ran. 47 clears
- // the sprite's own half-width with room for the running pose.
- const w=(47+2*actor.turn+1.4*Math.sin(tick*9)+actor.kick*2)*u;
- ctx.save();const v=clearProgress(),scale=1.2*celebrationScale();ctx.translate(actor.x,actor.feet+1+(pup?(ground-actor.feet)*v*v*(3-2*v):0));ctx.scale(scale,scale);
+ const hl=(54+1.2*Math.sin(tick*7))*1.075;
+ const w=47+1.4*Math.sin(tick*9);
+ ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(1.2,1.2);
  ctx.globalAlpha=opacity;
  if(!front){
-   // Coloured light under the boots, drawn first so the dark contact shadow
-   // still reads on top of it.
    ctx.globalAlpha=.60*opacity;
-   ctx.drawImage(auraGlow[aura]||groundGlow,-21*u,-4,42*u,8);
-   // Contact shadow: a tight, dark pool under the boots so he reads as
-   // standing on the quay instead of hovering inside the light.
-   ctx.fillStyle='#0d1620';ctx.globalAlpha=.42*opacity;
-   ctx.beginPath();ctx.ellipse(0,-.6,11.5*u,2.6*u,0,0,6.2832);ctx.fill();
+   ctx.drawImage(auraGlow[aura]||groundGlow,-21,-4,42,8);
  }
  if(aura===3){
-   // Same swaying, boot-anchored volume as the blue shield. Each frame has its
-   // own rising gold flame behind the hero and branched plasma in front.
+   // Each frame has a rising gold flame and branched plasma.
    const i=Math.floor(tick*16)%16,cw=icon.naturalWidth/4,ch=icon.naturalHeight/8;
    auraHalves(icon,i%4*cw,((i>>2)+(front?4:0))*ch,cw,ch,-w*.70,-hl*1.16,w*1.4,hl*1.18,
      front?.34*opacity:.60*opacity,tick);
  }else if(!front){
    auraHalves(icon,0,0,icon.naturalWidth,icon.naturalHeight,-w/2,-hl,w,hl,.60*opacity,tick);
  }else{
-   // Only the base of the flame crosses in front, at low alpha, so the face,
-   // launcher and hands stay completely legible.
+   // The near fringe uses only the base of the flame at low alpha.
    const ih=icon.naturalHeight,frac=.14;
    auraHalves(icon,0,ih*(1-frac),icon.naturalWidth,ih*frac,-w/2,-hl*frac,w,hl*frac,.30*opacity,tick);
  }

@@ -1,7 +1,7 @@
 """Serve the current signed APK for direct download over the preview proxy.
 
 The private GitHub link requires a sign-in. Keep the preview's existing URLs,
-but read the tracked root artifact rather than an obsolete second APK copy.
+and serve only the separately named current artifact, never a protected backup.
 """
 import hashlib
 import http.server
@@ -10,7 +10,7 @@ import socketserver
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
-APK_NAME = 'PopAttack-test.apk'
+APK_NAME = 'PopAttack-no-player.apk'
 APK = ROOT / APK_NAME
 _metadata_lock = threading.Lock()
 _metadata_cache = None
@@ -96,7 +96,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path in ('/', '/index.html'):
             return self._send_index()
-        # Keep all previously published download URLs working.
+        # Generic download aliases serve the current, separately named build.
         if path.lstrip('/') in (APK_NAME, 'apk', 'download'):
             return self._stream(True)
         self._not_found()

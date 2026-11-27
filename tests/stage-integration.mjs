@@ -1,5 +1,4 @@
 // Stage integration: pass extracted APK assets/index.html or a standalone HTML.
-// The filename is historical; the current game uses the original Marco GLB.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
@@ -48,14 +47,10 @@ try {
   await page.evaluate(() => { setMode('clear'); cheerTime = 3; syncMusic(); });
   assert.equal(await page.evaluate(() => trackKey === 'clear' && !joining && standby.paused), true);
 
-  // Both directions use the same transfer path in reverse. The supplied model
-  // has no hatch/peace/pet clips; test actual movement rather than old Sculpt
-  // uniforms, and test the model pixels in marcos-walking.mjs instead.
+  // Both directions use the same physical transfer path in reverse.
   const transfer = await page.evaluate(() => {
     stage = 4; loadStage(); setMode('playing');
-    const deck = stairDecks[0], paths = [], calls = [];
-    const original = drawPlayer;
-    drawPlayer = (...args) => calls.push(args);
+    const deck = stairDecks[0], paths = [];
     try {
       for (const down of [false, true]) {
         const c = {deck, side: 1, transfer: {down, t: 0, rise: transferRise, deckX: deck.u * W}};
@@ -68,9 +63,9 @@ try {
         paths.push(samples);
       }
     } finally {
-      drawPlayer = original; player.climb = null; player.feet = ground;
+      player.climb = null; player.feet = ground;
     }
-    return {paths, moving: calls.map(args => args[2]), disabled: !DOG_ENABLED};
+    return {paths, disabled: !DOG_ENABLED, noPainter: typeof drawPlayer === 'undefined'};
   });
   assert.deepEqual(transfer.paths.map(path => path.map(s => s.t)), [[.25, .5, .75], [.25, .5, .75]]);
   for (let i = 0; i < 3; i++) {
@@ -78,7 +73,7 @@ try {
     assert.ok(Math.abs(transfer.paths[0][i].x - transfer.paths[1][2 - i].x) < 1e-9);
   }
   assert.equal(transfer.disabled, true);
-  assert.deepEqual(transfer.moving, [true, true, true, true, true, true]);
+  assert.equal(transfer.noPainter, true);
   assert.deepEqual(errors, []);
   console.log('PASS: harbor clocks, aura contact, two music joins and bidirectional stair transfer.');
 } finally {

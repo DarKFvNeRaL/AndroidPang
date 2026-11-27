@@ -1,29 +1,16 @@
-Read `HANDOVER.md` before changing the game. For every build, add a dated entry with the request, meaningful changes/tuning, artifacts, checks actually run, and remaining risks or feedback. Update the current-state and play/build instructions when they change. Do not commit signing keys or overwrite the original APK.
+Read `HANDOVER.md` and the current-state section of `README.md` before changing the game. For every build, add a dated handover entry with the request, meaningful changes/tuning, artifacts, checks actually run, and remaining risks or feedback. Update current-state and build instructions when they change. Do not commit signing keys or overwrite the original APK.
 
-## Read first
+## Current player state
 
-`README.md` → "Current state — read this first" carries the known bugs, deliberate design decisions, and build instructions. The top HANDOVER entry describes the current build; entries below it are historical.
-
-## Current Marco model
-
-- Marco is the exact supplied `walkingmarcostest.glb`, with its original rig, walk and 8K textures. Do not replace it, resize its textures, or remove his aura without the user's direction.
-- `web/marcos3d.js` renders the live model and walk. `web/sculpt-play.js` draws it at 61.6 field units; its low/no-WebGL atlas contains lossless frames of that same model. The 640-pixel render frame prevents stride clipping.
-- The scaled collision dimensions are in `web/game.js`; see README before changing the model size or hitbox. `heroSpriteSize` is unassigned, so the aura itself remains unchanged.
-- The GLB is in Git LFS. An LFS pointer is not a build input. The default builders embed the verified original bytes losslessly for offline play; see README for `MARCOS_HERO_GLB`.
-- The user authorized a **separate** 4K-texture comparison APK, `popattack4k.apk`, built by `tools/build_popattack4k.py` from the verified original. Keep the original GLB, 8K `PopAttack-test.apk`, default builders, geometry, rig, walk, size, hitbox, aura, and fallback atlases unchanged. Read README/HANDOVER for its build, verification and installation implications.
-- `web/hero3d.js`, `web/sculpt.js`, and the legacy still/run/idle art generators are not used for current Marco gameplay. Kika is disabled by `DOG_ENABLED=false`, but her assets and code are retained.
-- Keep sprites transparent; never flatten RGBA onto a key colour or add an offset silhouette to fake a rim light.
+- At the user's direction the player is invisible. Do not restore a character, placeholder, player shadow, model-specific presentation, voice lines, or related assets without the user's direction.
+- Preserve generic movement, controls, ladder/fall physics, collisions, firing, pickups and boost/status feedback. Hitbox dimensions and projectile anchors remain as in `web/game.js`.
+- Kika remains disabled (`DOG_ENABLED=false`) and her gameplay painter is a no-op. Retain her and Vera's unrelated art. The build uses no 3D model or LFS input.
+- `PopAttack-test.apk`, `popattack4k.apk` and the recovered root `PopAttack-browser.zip` are protected backups containing the old character; do not overwrite them. The user's separately modified ZIP remains missing. Git history and the recovery archive are not purged.
 
 ## Shipping
 
-Sign every build, verify it, and report the size and SHA-256. A build is not delivered until a working download link is in the message, and never send a link you have not confirmed exists on the remote:
+Sign and verify every new APK; report its size and SHA-256. Use a distinct filename, never one of the protected names. A build is not delivered until a working download link is in the message, and never send a link that has not been verified on the remote with `gh api`. Browser builds should use `tools/standalone.py`'s safe `build/browser` default, or another non-root directory.
 
-```
-gh api repos/DarKFvNeRaL/AndroidPang/contents/PopAttack-test.apk?ref=arena/ae4936c0-androidpang --jq .size
-```
-
-`PopAttack-test.apk` is the tracked 8K distributable APK; `popattack4k.apk` is its separate 4K comparison build. Verify each requested APK on the remote before providing a link. The browser ZIP may already be tracked despite the ignore rules; do not overwrite or stage a user's pre-existing modified output. `PopAttack.html` and the unsigned APK are ignored build outputs.
-
-**Signing key.** The test key lives outside the repo (`/tmp/tkey`) and is lost when the sandbox resets, so it is regenerated per session. A build updates an installed APK only if their signing keys match; otherwise the phone must uninstall first, which clears the saved best score. Say so when shipping after a key change.
+The previous test signing key is missing. A new key cannot update an old installation with the same app ID; uninstalling first clears app data and the best score. Say so when shipping after a key change. Never commit any key.
 
 **Push early.** The sandbox resets and wipes uncommitted work. Commit and push before running anything long.

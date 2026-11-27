@@ -5,7 +5,7 @@
 // Web Audio makeup gain is 1.4125x. Single mastered peaks stay below the
 // knee; only overlapping effects compress. Target .070 weighted RMS.
 const fxTrim=.070/(.105*1.4125);
-let mixer=null, endingVoice=null, lineFinished=false;
+let mixer=null;
 const sampleCache=new Map(),voices=new Set(),lastCue=new Map();
 function sampleBuffer(ac,key){
  if(sampleCache.has(key))return sampleCache.get(key);
@@ -28,8 +28,7 @@ function playSample(key){
  const now=ac.currentTime;if((key==='balloon'||key==='error')&&now-(lastCue.get(key)??-1)<(key==='error'?.16:.07))return;lastCue.set(key,now);
  if(voices.size>=6){const oldest=voices.values().next().value;oldest.stop();voices.delete(oldest);}
  const src=ac.createBufferSource();src.buffer=sampleBuffer(ac,key);src.connect(comp);voices.add(src);
- if(key==='gameover')endingVoice=src;
- src.onended=()=>{voices.delete(src);src.disconnect();if(src===endingVoice){endingVoice=null;lineFinished=true;syncMusic();}};src.start();
+ src.onended=()=>{voices.delete(src);src.disconnect();};src.start();
 }
 // One active media deck, plus a standby only at a gameplay loop boundary.
 // Tracks stay encoded/streamable instead of retaining entire decoded songs.
@@ -53,8 +52,7 @@ function joinStageMusic(){
  if(t===1){const old=music;music=standby;standby=old;music.loop=true;stopJoin();}
 }
 function syncMusic(){
- if(mode!=='over'&&mode!=='knockout'){lineFinished=false;endingVoice=null;}
- const ending=(mode==='knockout'&&lineFinished)||(mode==='over'&&!endingVoice);
+ const ending=mode==='over'||(mode==='knockout'&&knockoutTime>=.42);
  const clearing=mode==='clear'||(mode==='paused'&&pausedFrom==='clear');
  const key=ending?'loss':mode==='ready'?'intro':clearing?(cheerTime>=clearLeadIn?'clear':null):mode==='won'?'clear':['world','countdown','playing','paused'].includes(mode)?'play':null;
  if(trackKey!==key){music.pause();stopJoin();trackKey=key;if(key){music.src=tracks.querySelector('#music-'+key).dataset.src;music.loop=key==='intro'||key==='play';}else{music.removeAttribute('src');music.load();}}

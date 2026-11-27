@@ -1,7 +1,7 @@
-"""Verify every referenced web resource and license exists in a built APK.
+"""Validate a newly built APK's offline resources and absence of old assets.
 
-Run after packaging; optionally set APK_UNDER_TEST to a signed or unsigned APK.
-Dynamic image/audio paths are declared as data-src in the page and checked too.
+Run after tools/package.py. Set APK_UNDER_TEST to test a signed APK instead.
+The preserved root APKs are deliberately not the default test subject.
 """
 from html.parser import HTMLParser
 import os
@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
-APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'PopAttack-test.apk'))
+APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'build/PopAttack-unsigned.apk'))
 
 
 class References(HTMLParser):
@@ -29,12 +29,12 @@ class References(HTMLParser):
 
 def web_references():
     parser = References()
-    parser.feed((WEB / 'index.html').read_text())
-    for url in re.findall(r'url\(([^)]+)\)', (WEB / 'style.css').read_text()):
-        url = url.strip(' \"\'')
+    parser.feed((WEB / 'index.html').read_text(encoding='utf-8'))
+    for url in re.findall(r'url\(([^)]+)\)', (WEB / 'style.css').read_text(encoding='utf-8')):
+        url = url.strip(' "\'')
         if url.startswith('assets/'):
             parser.paths.add(url)
-    parser.paths.add('index.html')
+    parser.paths.update(('index.html', 'style.css'))
     parser.paths.update(p.relative_to(WEB).as_posix() for p in (WEB / 'assets').glob('*-license.txt'))
     return parser.paths
 
@@ -44,18 +44,30 @@ class PackagedAssetsTest(unittest.TestCase):
         missing = sorted(path for path in web_references() if not (WEB / path).is_file())
         self.assertEqual(missing, [])
 
-    def test_package_matches_referenced_sources_and_licenses(self):
+    def test_package_matches_referenced_sources_only(self):
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
+            actual = {name.removeprefix('assets/') for name in names if name.startswith('assets/')}
+            self.assertEqual(actual, web_references())
             for path in sorted(web_references()):
-                packaged = 'assets/' + path
                 with self.subTest(path=path):
-                    self.assertIn(packaged, names)
-                    # Offline builds replace this one source loader with the
-                    # losslessly embedded original; test_marcos_build checks it.
-                    if path != 'marcos3d-data.js':
-                        self.assertEqual(apk.read(packaged), (WEB / path).read_bytes())
-            self.assertIn('assets/assets/threejs-license.txt', names)
+                    self.assertEqual(apk.read('assets/' + path), (WEB / path).read_bytes())
+            self.assertIsNone(apk.testzip())
+
+    def test_no_character_model_renderers_or_atlases_in_new_package(self):
+        forbidden_paths = ('marco', 'hero-3d', 'sculpt-play', 'gltfloader', 'three.min', 'fflate')
+        forbidden_code = (b'marcos3d', b'hero-3d', b'title-marcos',
+                          b'walkingmarcostest', b'sculpt-play', b'drawplayershadow')
+        with ZipFile(APK) as apk:
+            for name in apk.namelist():
+                lower = name.lower()
+                with self.subTest(path=name):
+                    self.assertFalse(any(value in lower for value in forbidden_paths))
+                    self.assertFalse(lower.endswith(('.glb', '.gltf')))
+                    if lower.startswith('assets/') and lower.endswith(('.js', '.html', '.css')):
+                        data = apk.read(name).lower()
+                        for value in forbidden_code:
+                            self.assertNotIn(value, data)
 
 
 if __name__ == '__main__':

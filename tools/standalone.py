@@ -1,20 +1,26 @@
-"""Export a single offline HTML file; no sandbox or web server required."""
+"""Export an offline HTML file and browser ZIP without touching the backups."""
 import argparse
 import base64
 import re
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
-from build_marcos_game_data import embedded_script
+
+from web_assets import referenced_files
 
 root = Path(__file__).resolve().parents[1]
 web = root / 'web'
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--output-dir', type=Path, default=root,
-                    help='directory for generated HTML and ZIP (default: repository root)')
+parser.add_argument('--output-dir', type=Path, default=root / 'build/browser',
+                    help='directory for generated HTML and ZIP (default: build/browser)')
 output = parser.parse_args().output_dir
+html_path = output / 'PopAttack.html'
+zip_path = output / 'PopAttack-browser.zip'
+if zip_path.resolve() == (root / 'PopAttack-browser.zip').resolve():
+    parser.error('the root browser ZIP is a preserved backup; choose another output directory')
+referenced_files(web)  # Validate all offline resources before writing anything.
 output.mkdir(parents=True, exist_ok=True)
-html = (web / 'index.html').read_text()
-css = (web / 'style.css').read_text()
+html = (web / 'index.html').read_text(encoding='utf-8')
+css = (web / 'style.css').read_text(encoding='utf-8')
 
 
 def data_uri(name):
@@ -26,19 +32,21 @@ def data_uri(name):
 
 css = re.sub(r'url\((assets/[^)]+)\)', lambda m: f'url({data_uri(m[1])})', css)
 html = html.replace('<link rel="stylesheet" href="style.css">', f'<style>{css}</style>')
+
+
 def inline_script(match):
-    name = match[1]
-    script = embedded_script().decode('ascii') if name == 'marcos3d-data.js' else (web / name).read_text()
+    script = (web / match[1]).read_text(encoding='utf-8')
     return '<script>' + script + '</script>'
 
 
 html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)
-html = re.sub(r'src="(assets/[^"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
-licenses = '\n'.join(p.read_text() for p in sorted((web / 'assets').glob('*-license.txt')))
+html = re.sub(r'src="(assets/[^\"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
+licenses = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((web / 'assets').glob('*-license.txt')))
 html = html.replace('</head>', f'<script type="text/plain" id="font-licenses">{licenses}</script></head>')
-# write_bytes (not write_text): on Windows text mode would translate LF to CRLF
-# and the standalone file would no longer be byte-identical to the ZIP entry.
-(output / 'PopAttack.html').write_bytes(html.encode())
-
-with ZipFile(output / 'PopAttack-browser.zip', 'w') as out:
-    out.writestr(ZipInfo('PopAttack.html'), html.encode(), compress_type=ZIP_DEFLATED)
+# Avoid platform newline translation so HTML and the ZIP entry are identical.
+content = html.encode('utf-8')
+html_path.write_bytes(content)
+with ZipFile(zip_path, 'w') as out:
+    out.writestr(ZipInfo('PopAttack.html'), content, compress_type=ZIP_DEFLATED)
+print(html_path)
+print(zip_path)

@@ -1,5 +1,5 @@
 // Compare actual game paints using the same browser and hardware. Pass a
-// standalone HTML path. BENCH_ATLAS=1 explicitly measures the no-WebGL fallback.
+// extracted assets/index.html or a standalone HTML path.
 import {chromium} from 'playwright-core';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
@@ -8,7 +8,6 @@ const samples = Number(process.env.BENCH_FRAMES || 600);
 const warmup = Number(process.env.BENCH_WARMUP || 90);
 if (!Number.isInteger(samples) || samples < 1 || !Number.isInteger(warmup) || warmup < 1)
   throw Error('BENCH_FRAMES and BENCH_WARMUP must be positive integers');
-const atlas = process.env.BENCH_ATLAS === '1';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN,
   args: JSON.parse(process.env.CHROME_ARGS || '[]'),
@@ -21,14 +20,8 @@ try {
     localStorage.setItem('pop-panic-low', 'off');
   });
   await page.goto(pathToFileURL(resolve(process.argv[2] || 'PopAttack.html')).href);
-  if (!atlas) {
-    await page.waitForFunction(() => Marcos3D.available(), null,
-                               {timeout: Number(process.env.MODEL_TIMEOUT_MS || 120000)});
-  } else {
-    await page.waitForFunction(() => $('hero-3d').naturalWidth > 0);
-  }
   await page.click('#primary');
-  console.log(await page.evaluate(async ({samples, warmup, atlas}) => {
+  console.log(await page.evaluate(async ({samples, warmup}) => {
     stage = 9; beginStage(); advanceCountdown(3); shield = true; invul = 120;
     player.x = W * .80; time = 100; pupWait = 100;
     balls = Array.from({length: 24}, (_, i) => newBall(50 + (i * 53) % (W * .39), 75 + i * 5, i % 4, 0, i % 5));
@@ -44,15 +37,15 @@ try {
         if (++frame === warmup + samples) { draw = paint; releaseAll(); done(); }
       };
     });
-    if (mode !== 'playing' || lowGraphics || (!atlas && !Marcos3D.available()))
+    if (mode !== 'playing' || lowGraphics)
       throw Error('inactive full-quality benchmark');
     const ms = gaps.reduce((a, b) => a + b, 0), q = (v, n) => +v[Math.ceil(v.length * n) - 1].toFixed(2);
     gaps.sort((a, b) => a - b); cost.sort((a, b) => a - b);
-    return {renderer: Marcos3D.available() ? 'original GLB' : 'same-model atlas',
+    return {renderer: '2d (no player sprite)',
             resolution: [canvas.width, canvas.height], fps: +(1000 * gaps.length / ms).toFixed(2),
             p95Interval: q(gaps, .95), p99Interval: q(gaps, .99),
             over25ms: gaps.filter(n => n > 25).length, drawCpuP95: q(cost, .95)};
-  }, {samples, warmup, atlas}));
+  }, {samples, warmup}));
 } finally {
   await browser.close();
 }

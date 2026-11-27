@@ -1,2 +1,0 @@
-# This candidate rig exceeds GitHub's 100 MB blob limit; keep it in LFS.
-art/uploads/marcos-3d-model-pack/walkingmarcostest.glb filter=lfs diff=lfs merge=lfs -track

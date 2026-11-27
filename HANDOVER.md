@@ -1,6 +1,27 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Motion references and T-pose transfer probe (no build)
+## 2026-11-20 — Character removal and invisible-player gameplay (in progress)
+
+The user superseded the shooting-animation request and asked to remove all Marco
+models, animation rules, character-specific artwork and references. They chose
+to keep player controls, collisions, physics and firing, but draw no player or
+replacement, and to preserve the 8K/4K APKs and recovered browser ZIP unchanged.
+The old binaries still contain the character; the missing separately modified ZIP
+has not been found. Git history and the recovery archive have not been purged.
+
+The current source removes the gameplay and title character renderers, art,
+model/rig files, voice lines, old prototypes and dedicated builders/tests. It
+retains the existing hitbox, movement, shots and boost effects. Kika stays
+disabled; Vera and the dogs' unrelated assets remain. The builders package only
+referenced resources and use a safe browser output directory. New artifact and
+verification results will be added after testing. The old signing key is missing;
+a differently signed installation requires uninstalling first, clearing app data.
+
+**Historical entries below are superseded where they mention the character, old
+builders, old rules or "current" builds. They document past work only and do not
+instruct restoration of deleted material.**
+
+## 2026-11-27 — Motion references and T-pose transfer probe (no build)
 
 **Status:** the requested 4K shooting animation is still blocked. No candidate
 was integrated, and neither APK nor the recovered browser ZIP was overwritten.

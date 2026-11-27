@@ -1,16 +1,7 @@
-"""Shared title-card motion, so both medallions run the same loop.
+"""Bake the title medallion animation used by Vera.
 
-A title badge is a 64-frame sprite, not a live render. This module holds the
-four pieces that make that sprite:
-
-  * `key_green`   -- cut a character off its green backing
-  * `ink_character` -- the tapered linework pass
-  * `motion_layer` -- place the character on the plate under the salute sway
-  * `plate_frames` -- the whole loop: bob, sway, shadow, ribbon, sparkles
-
-Marcos was baked by `tools/title_marcos.py` with these curves baked in. Vera now
-samples the same curves, at the same phase, so the pair is synchronised by
-construction rather than by eye.
+The 64-frame sprite combines a green-keyed portrait, ink, bob and sway,
+plate shadow, ribbon and sparkles.
 """
 import math
 
@@ -67,8 +58,7 @@ def ink_character(portrait):
     return ink
 
 
-# The curves below are Marcos' baked motion, lifted verbatim so both badges run
-# the identical loop.
+# Curves used by the Vera title medallion.
 def bob(t):
     """Vertical body lift, in pixels, over one cycle."""
     return 6 * math.sin(t)
@@ -109,7 +99,7 @@ def motion_layer(art, t, paste, clip_shape):
 
 
 def clip_shape():
-    """The hero's clip: torso cut at the rim, raised hand and ribbon in front."""
+    """Clip the portrait at the rim, with raised hand and ribbon in front."""
     clip = Image.new('L', (S, S))
     m = ImageDraw.Draw(clip)
     m.rectangle((0, 0, S, 570), fill=255)

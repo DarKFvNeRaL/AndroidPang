@@ -233,16 +233,6 @@ function moveOnStairs(dt){
      if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,rail)-rail*Math.min(8,coreWidth(stop)/4)+(player.climb.off||0);player.deck=stop;player.climb=null;return;}}
    const wasFeet=player.feet;
    player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
-   // The climb and the ladder art now share one rung grid (rungsFor), and the
-   // stride is read from the grid instead of being timed independently. Before
-   // this the legs ran on their own clock, so a boot could be anywhere between
-   // two treads while he slid past them; now each rung passed is half a stride,
-   // so the same foot comes down on the same tread every time.
-   const rungs=rungsFor(ground-deck.y),span=rungs[rungs.length-1]-rungs[0];
-   if(rungs.length>1&&span>0){
-     const kn=clamp((ground-player.feet-rungs[0])/span,0,1);
-     player.phase=(kn*span*(4/rungPitch))%8;
-   }
    const moved=Math.abs(player.feet-wasFeet)>.01;player.moving=moved;
    // Arriving at the top deck must plant him on it, not at the rail: standing
    // on the rail end is outside the walk-off test, so he used to step over the
@@ -265,7 +255,7 @@ function moveOnStairs(dt){
  for(const p of bricks){const top=p.y-brickHalf;
    if(from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
  player.feet=Math.min(ground,to);
- if(land||player.feet===ground){player.landing=Math.min(1,player.dy/520);player.deck=land;player.falling=false;player.dy=0;}
+ if(land||player.feet===ground){player.deck=land;player.falling=false;player.dy=0;}
 
 }
 // A tapered pair of channel rails projects forward from the mounting bolts.

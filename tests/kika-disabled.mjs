@@ -23,20 +23,20 @@ try {
       resetDog(); pupWait = 0; advanceDog(1);
       attempts.push(pup === null);
     }
-    // Check the retained helper directly without enabling the companion.
+    // Check the retained companion helper without enabling her.
     pup = {x: player.x, age: 1, dir: 1, facing: 1, bite: 0, bark: 0};
     const standing = dogPose();
     setMode('clear'); cheerTime = clearLeadIn + .5;
     const celebrating = dogPose();
     pup = null;
-    return {disabled, attempts, standing: standing.yWrist, celebrating: celebrating.yWrist};
+    return {disabled, attempts, standing: [standing.x, standing.scale, standing.phase], celebrating: [celebrating.x, celebrating.scale, celebrating.phase]};
   });
   assert.equal(result.disabled, true);
   assert.deepEqual(result.attempts, [true, true, true]);
-  for (const value of [result.standing, result.celebrating])
-    assert.ok(Number.isFinite(value) && value > 0, 'dog pose must not contain a NaN wrist');
+  for (const value of [...result.standing, ...result.celebrating])
+    assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
   assert.deepEqual(errors, []);
-  console.log('PASS: Kika remains disabled; retained wrist poses are finite.');
+  console.log('PASS: Kika remains disabled; retained pose data are finite.');
 } finally {
   await browser.close();
 }

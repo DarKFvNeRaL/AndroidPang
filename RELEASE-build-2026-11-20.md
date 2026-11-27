@@ -1,3 +1,5 @@
+> Historical release only. This does not describe the current source; its character-specific details and build instructions are superseded by README and HANDOVER.
+
 # POP ATTACK — build 2026-11-20
 
 > **Historical. Superseded.** This describes the 2026-11-20 sculpt-renderer build and
