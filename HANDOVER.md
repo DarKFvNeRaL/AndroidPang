@@ -37,8 +37,10 @@ The help screen explicitly states that the player is invisible.
 independent `apksigtool verify` (prototype), ZIP integrity and four-byte
 alignment for all six stored entries. Offline package checks matched each
 referenced file to current source and found no removed character model/renderer/atlas names or
-GLB/glTF assets. The standalone ZIP matches its HTML. Browser pixel comparisons
-of the extracted signed APK and standalone HTML found no player body/shadow in
+GLB/glTF assets. The standalone ZIP matches its HTML. Both published files were
+retrieved from GitHub at commit `77aa1046dfd6d4d7ccad0a7c2315f412652b5356`
+and matched the local SHA-256 and bytes. Browser pixel comparisons of the
+extracted signed APK and standalone HTML found no player body/shadow in
 playing, clear and knockout scenes in Normal, Low, no-WebGL, recovery and
 reduced-motion modes. Keyboard movement, firing, collision, split, shield and
 boost feedback passed, as did full-HD/no-WebGL, real two-thumb default/reversed,
