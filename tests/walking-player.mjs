@@ -12,10 +12,13 @@ const configs = [
   {name:'normal', live:true},
   {name:'low', low:true},
   {name:'no-webgl', noWebGL:true},
+  {name:'software', software:true},
   {name:'recovery', low:true, hash:'#recovery'},
   {name:'reduced-motion', live:true, reduced:true},
   {name:'fflate', live:true, noStream:true},
   {name:'bad-stream', live:true, badStream:true},
+  {name:'cancel-load', live:true, cancelOnce:true},
+  {name:'slow-gpu', live:true, slow:true},
   {name:'bad-model', broken:true},
 ];
 const names = process.env.WALK_MODES ? process.env.WALK_MODES.split(',') : configs.map(c => c.name);
@@ -29,15 +32,26 @@ try {
     const context = await browser.newContext({viewport:{width:844,height:390},
       reducedMotion:config.reduced ? 'reduce' : 'no-preference'});
     if (entry.startsWith('file:')) await context.setOffline(true);
-    await context.addInitScript(({low,noWebGL,noStream,badStream}) => {
+    await context.addInitScript(({low,noWebGL,noStream,badStream,software}) => {
       localStorage.setItem('pop-panic-low', low ? 'on' : 'off');
       window.requestAnimationFrame = () => 0;
+      // Live-render tests explicitly opt into software WebGL in headless CI.
+      // The separate software case tests the normal production decision.
+      window.POP_ATTACK_FORCE_WEBGL = !software;
       if (noStream) Object.defineProperty(window, 'DecompressionStream', {value:undefined, configurable:true});
       if (badStream) Object.defineProperty(window, 'DecompressionStream', {value:class {constructor(){throw Error('gzip unsupported');}}, configurable:true});
-      if (noWebGL) {
+      if (noWebGL || software) {
         const get = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
-          return /webgl/i.test(kind) ? null : get.call(this,kind,...args);
+          if (noWebGL && /webgl/i.test(kind)) return null;
+          const gl = get.call(this,kind,...args);
+          if (software && gl && /webgl/i.test(kind) && !gl.walkSoftwareMock) {
+            const extension = gl.getExtension.bind(gl), parameter = gl.getParameter.bind(gl);
+            gl.getExtension = name => name === 'WEBGL_debug_renderer_info' ? {UNMASKED_RENDERER_WEBGL:0x9246} : extension(name);
+            gl.getParameter = name => name === 0x9246 ? 'SwiftShader (test)' : parameter(name);
+            gl.walkSoftwareMock = true;
+          }
+          return gl;
         };
       }
       window.walkTest = {calls:[], sequence:[], capture:false, mirrored:0};
@@ -72,15 +86,21 @@ try {
       dogs:['i','b'].every(s=>getComputedStyle(document.querySelector('.menu-dogs '+s)).backgroundImage !== 'none')}));
     assert.deepEqual(initial,{state:'idle',model:'function',companionDisabled:true,vera:true,dogs:true},
       `${config.name}: untouched title should not initialize the 3D model`);
-    await page.evaluate(broken => {
+    await page.evaluate(({broken,cancelOnce}) => {
       if (broken) window.POP_ATTACK_WALK_MODEL={decodedBytes:100,gzipBase64:'!invalid!'};
       const apply=WalkingSkin.apply;
       WalkingSkin.apply=mesh=>{window.capturedWalkingMesh=mesh;apply(mesh);};
       beginStage();advanceCountdown(3);balls=[];gulls=[];pickups=[];snacks=[];bricks=[];pops=[];labels=[];shots=[];reels=[];
       pup=null;shield=false;greenLeft=breakLeft=invul=heartTime=clearAura=0;lifeGrace=false;draw();
-    },!!config.broken);
-    if (config.live || config.broken || config.noWebGL) {
-      await page.waitForFunction(() => ['ready','failed'].includes(WalkingModel.info().state),
+      if(cancelOnce){lowGraphics=true;draw();}
+    },{broken:!!config.broken,cancelOnce:!!config.cancelOnce});
+    if (config.cancelOnce) {
+      await page.waitForFunction(()=>WalkingModel.info().state==='idle',null,{polling:100,timeout:30000});
+      assert.equal(await page.evaluate(()=>heroPaintRect.source),'idle','switching to Low during loading uses the idle fallback');
+      await page.evaluate(()=>{lowGraphics=false;draw();});
+    }
+    if (config.live || config.broken || config.noWebGL || config.software) {
+      await page.waitForFunction(() => ['ready','failed','fallback'].includes(WalkingModel.info().state),
         null,{polling:150,timeout:180000});
     }
     const info=await page.evaluate(() => {draw();return {rect:heroPaintRect,model:WalkingModel.info(),lowGraphics};});
@@ -105,7 +125,7 @@ try {
         `${config.name}: preserve and use the authored second weights ${JSON.stringify(weights)}`);
     } else {
       assert.equal(info.rect.source,'idle');
-      assert.equal(info.model.state,config.low?'idle':'failed');
+      assert.equal(info.model.state,config.low?'idle':config.software?'fallback':'failed');
       if (config.low) assert.equal(info.lowGraphics,true);
     }
     assert.equal(info.rect.size,76);
@@ -226,12 +246,29 @@ try {
       if (lose) {
         await page.waitForFunction(()=>WalkingModel.info().state==='failed',null,{polling:100,timeout:30000});
         assert.equal(await page.evaluate(()=>{draw();return heroPaintRect.source;}),'idle','context loss falls back');
+        console.log('PASS WebGL context-loss fallback.');
       }
     }
-    if (config.low) {
-      assert.equal(await page.evaluate(()=>typeof window.POP_ATTACK_WALK_MODEL),'undefined', 'Low should not initialize model data');
-      assert.equal(requests.some(url=>url.includes('walking-model.glb.gz')),false,'Low should not fetch the model');
-      assert.equal(requests.some(url=>url.includes('walking-model-data.js')),false,'Low should not load the model descriptor');
+    if (config.slow) {
+      const degraded=await page.evaluate(()=>{
+        const old=performance.now.bind(performance);let clock=old();
+        Object.defineProperty(performance,'now',{value:()=>clock,configurable:true});
+        try {
+          loadStage();setMode('playing');balls=[];bricks=[];player.moving=true;player.face=1;
+          for(let i=0;i<11;i++){clock+=60;tick+=.04;draw();}
+          return {info:WalkingModel.info(),sprite:heroPaintRect.source};
+        } finally {delete performance.now;}
+      });
+      assert.equal(degraded.info.state,'fallback','sustained slow live rendering switches to sprites');
+      assert.match(degraded.info.reason,/slow rendering/);
+      assert.notEqual(degraded.sprite,'live');
+      await page.waitForFunction(()=>document.getElementById('walking-right').naturalWidth>0,null,{polling:100,timeout:30000});
+      assert.equal(await page.evaluate(()=>{draw();return heroPaintRect.source;}),'right');
+    }
+    if (config.low || config.software || config.noWebGL) {
+      assert.equal(await page.evaluate(()=>typeof window.POP_ATTACK_WALK_MODEL),'undefined', 'Low/software/no-WebGL should not initialize model data');
+      assert.equal(requests.some(url=>url.includes('walking-model.glb.gz')),false,'Low/software/no-WebGL should not fetch the model');
+      assert.equal(requests.some(url=>url.includes('walking-model-data.js')),false,'Low/software/no-WebGL should not load the model descriptor');
     }
     if (entry.startsWith('file:'))
       assert.ok(requests.every(url=>/^(file:|data:|blob:)/.test(url)),`${config.name}: unexpected network request`);

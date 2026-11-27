@@ -101,9 +101,23 @@
   }
   function low() { return typeof lowGraphics !== 'undefined' && lowGraphics; }
   function dispose() {
+    if (scene) scene.traverse(object => {
+      if (!object.isMesh) return;
+      if (object.geometry) object.geometry.dispose();
+      for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
+        if (!material) continue;
+        if (material.map) material.map.dispose();
+        material.dispose();
+      }
+    });
     if (renderer) renderer.dispose();
     renderer = null; canvas = null; scene = camera = root = action = mixer = null;
     details = null; lastKey = '';
+  }
+  function useFallback(why) {
+    if (state === 'failed' || state === 'fallback') return;
+    state = 'fallback'; reason = String(why); dispose();
+    if (typeof console !== 'undefined' && console.info) console.info('Walking model: using sprite fallback:', reason);
   }
   function fail(error) {
     if (state === 'failed') return;
@@ -123,6 +137,14 @@
       renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false);
       renderer.setClearColor(0x000000, 0); renderer.outputEncoding = THREE.sRGBEncoding;
       const gl = renderer.getContext();
+      const debug = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) || '') : '';
+      // Software rasterizers can take seconds per frame for this 473k-triangle
+      // rig. Keep the exact same animated appearance using the baked frames.
+      // The override is for renderer diagnostics and the atlas bake only.
+      if (!window.POP_ATTACK_FORCE_WEBGL && /swiftshader|llvmpipe|softpipe|swrast|software rasterizer|microsoft basic/i.test(gpu)) {
+        useFallback('software WebGL'); return;
+      }
       if (renderer.capabilities.maxTextureSize < 2048 || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 6 ||
           (!renderer.capabilities.isWebGL2 && !gl.getExtension('OES_element_index_uint')) ||
           (!renderer.capabilities.floatVertexTextures && gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < 180))
@@ -182,7 +204,7 @@
     } catch (error) { fail(error); return null; }
   }
   window.WalkingModel = {
-    ensure: start, renderFrame,
+    ensure: start, renderFrame, useFallback,
     image: () => state === 'ready' ? canvas : null,
     available: () => state === 'ready',
     info: () => ({state, reason, frame: lastFrame, yaw: lastYaw, details}),

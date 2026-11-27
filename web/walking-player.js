@@ -5,6 +5,7 @@
 let heroPaintRect = null;
 const heroFrameSize = 76, heroFootGap = 9 / 320, heroWalkSpeed = 1.25;
 let heroLastActor = null, heroLastTick = null, heroWasMoving = false, heroWalkTime = 0;
+let heroLastReal = null, heroSlowFrames = 0;
 
 function drawPlayerShadow() {
  const height = Math.max(0, ground - player.feet), f = shadowFraction(height);
@@ -12,11 +13,20 @@ function drawPlayerShadow() {
 }
 function drawPlayer() {
  const moving = mode === 'playing' && !!player.moving, direction = player.face < 0 ? -1 : 1;
- if (heroLastActor !== player) {heroLastActor = player; heroLastTick = null; heroWasMoving = false; heroWalkTime = 0;}
+ if (heroLastActor !== player) {heroLastActor = player; heroLastTick = null; heroLastReal = null;
+   heroWasMoving = false; heroWalkTime = 0; heroSlowFrames = 0;}
  const elapsed = heroLastTick === null ? 0 : Math.max(0, Math.min(.25, tick - heroLastTick));
+ const now = performance.now(), realElapsed = heroLastReal === null ? 0 : now - heroLastReal;
+ // If a weak GPU repeatedly stalls real gameplay below ~22 FPS, switch to
+ // identical baked walk frames. Ignore pauses, synthetic time jumps and isolated
+ // slow frames; physics and player speed are never adjusted by this decision.
+ if (moving && heroWasMoving && WalkingModel.available() && elapsed > 0 && elapsed <= .05 &&
+     realElapsed > 45 && realElapsed < 5000) heroSlowFrames++;
+ else if (!moving || elapsed > 0) heroSlowFrames = 0;
+ if (heroSlowFrames >= 8) {WalkingModel.useFallback('sustained slow rendering'); heroSlowFrames = 0;}
  if (!moving) heroWalkTime = 0;
  else if (heroWasMoving) heroWalkTime = (heroWalkTime + elapsed*heroWalkSpeed) % WalkingModel.duration;
- heroLastTick = tick; heroWasMoving = moving;
+ heroLastTick = tick; heroLastReal = now; heroWasMoving = moving;
  const frame = Math.min(WalkingModel.frames-1, Math.floor(heroWalkTime / WalkingModel.duration * WalkingModel.frames));
  let image = null, kind = 'live', sx = 0, sy = 0;
  if (!lowGraphics) { WalkingModel.ensure(); image = WalkingModel.renderFrame(moving, direction, frame); }

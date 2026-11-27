@@ -16,7 +16,7 @@ const decodedBytes = gunzipSync(gzip).length;
 const dataPath = join(temp, 'model-data.js'), htmlPath = join(temp, 'index.html');
 await writeFile(dataPath, `window.POP_ATTACK_WALK_MODEL={decodedBytes:${decodedBytes},gzipBase64:"${gzip.toString('base64')}"};`);
 const source = name => pathToFileURL(join(root, 'web', name)).href;
-await writeFile(htmlPath, `<!doctype html><meta charset="utf-8"><script>window.lowGraphics=false;</script>
+await writeFile(htmlPath, `<!doctype html><meta charset="utf-8"><script>window.lowGraphics=false;window.POP_ATTACK_FORCE_WEBGL=true;</script>
 <script src="${source('three.min.js')}"></script><script src="${source('GLTFLoader.js')}"></script>
 <script src="${source('fflate.min.js')}"></script><script src="${source('walking-skin.js')}"></script>
 <script src="${pathToFileURL(dataPath).href}"></script><script src="${source('walking-model.js')}"></script>`);
