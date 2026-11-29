@@ -1,5 +1,13 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — New 2D character (in progress)
+
+The user approved a 2D character based on `art/character-2d/reference.png` with
+breathing idle, left/right walking, immediate upward shooting, ladder climbing
+with the rifle on a back strap, falling, hit and stage-clear reactions. Preserve
+gameplay, the restored title hero and all existing builds. Work quickly and run
+only essential shipping checks; create distinct new builds.
+
 ## 2026-11-20 — Animated Marcos in the game build
 
 **Request:** implement the approved breathing/walking GLB in the game quickly,

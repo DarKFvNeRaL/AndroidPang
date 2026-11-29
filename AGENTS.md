@@ -1,5 +1,7 @@
 Read `HANDOVER.md` and the current-state section of `README.md` before changing the game. For every build, add a dated handover entry with the request, meaningful changes/tuning, artifacts, checks actually run, and remaining risks or feedback. Update current-state and build instructions when they change. Do not commit signing keys or overwrite the original APK.
 
+The user prefers fast implementation, without unnecessary code or testing. Do only checks needed to ship safely.
+
 ## Current player state
 
 - The original animated title hero remains in its previous left-side position. The player is `Marcos-walk-breathe-2K.glb`, with 41-joint walking and breathing idle clips and two 2K textures. The current build is `PopAttack-marcos-animated.apk` plus `PopAttack-marcos-animated-browser.zip`.
