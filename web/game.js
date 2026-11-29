@@ -282,6 +282,7 @@ function fire(){
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
+ player.heroShotAt=tick; // Visual recoil only; the harpoon has already launched.
  sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
@@ -368,6 +369,7 @@ function step(dt){
  if(!greenLeft)checkGullTouches();
  const impact=!greenLeft&&!invul&&balls.find(touchesHero);
  if(impact){
+   player.heroHitAt=tick;player.heroHitSide=impact.x<player.x?1:-1; // Visual reaction only.
    pop(balls.indexOf(impact)); // Consume the actual hit once, even when a shield takes the damage.
    if(shield){
      shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;breakY=player.feet;

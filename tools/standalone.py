@@ -44,11 +44,12 @@ def inline_script(match):
 # A single-file export cannot lazy-load a separate script, so store its payload
 # as inert text and let the same loader read it only when gameplay requests it.
 model_tag = f'<script id="marcos-model-data" data-src="{MODEL_SCRIPT}"></script>'
-if html.count(model_tag) != 1:
-    raise ValueError('Expected exactly one lazy animated-model descriptor')
-size, encoded = embedded_payload(web)
-html = html.replace(model_tag, f'<script id="marcos-model-data" type="text/plain" '
-                    f'data-bytes="{size}">{encoded.decode("ascii")}</script>')
+if html.count(model_tag) > 1:
+    raise ValueError('Expected at most one lazy animated-model descriptor')
+if model_tag in html:
+    size, encoded = embedded_payload(web)
+    html = html.replace(model_tag, f'<script id="marcos-model-data" type="text/plain" '
+                        f'data-bytes="{size}">{encoded.decode("ascii")}</script>')
 html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)
 html = re.sub(r'src="(assets/[^\"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
 licenses = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((web / 'assets').glob('*-license.txt')))
