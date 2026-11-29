@@ -6,9 +6,11 @@ Branch: `arena/ae4936c0-androidpang`.
 
 The restored animated title hero remains in its original lower-left position.
 The gameplay character is a **2D interpretation of the supplied reference** in
-`art/character-2d/reference.png`: breathing and blinking idle, alternating
-left/right steps, upward aim and recoil while standing or walking, and a rear
-ladder pose with alternating hands and feet and a rifle on its back strap. It
+`art/character-2d/reference.png`: breathing and blinking idle, balanced
+left/right steps with alternating knee bends, and a single rifle held with two
+hands and aimed vertically while standing or walking. The same side-aim artwork
+is used for both shot states and mirrored when facing left. The rear ladder pose
+has alternating hands and feet and a rifle on its back strap. The character
 also leans when falling or hit, and celebrates a stage clear. Both Normal and
 Low/recovery use the same offline 2D atlases; no WebGL/model download is needed.
 The shot launches immediately, and shooting does not stop walking. Ladder
@@ -20,8 +22,8 @@ Vera and the title dogs remain; Kika is disabled in play.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-2d-character-v2.apk` | 35,707,299 B | `27fd39d30eba6822ae99cc01ad93c13d8d800453aee30571322d2c441f73ece6` |
-| `PopAttack-2d-character-v2-browser.zip` | 36,225,111 B | `feb7bd6a3217344934d0f527728cb9d4c8944e0c5c5d0304e443e0439c3590a9` |
+| `PopAttack-2d-character-v4.apk` | 35,700,785 B | `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7` |
+| `PopAttack-2d-character-v4-browser.zip` | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
 The ZIP contains one offline `PopAttack.html`. The APK is v2 test-signed with
 the same temporary certificate as the previous animated/static builds
@@ -35,9 +37,9 @@ on a physical Android device.
 
 The original `Pop-Panic.apk`, 8K/4K APKs, recovered root browser ZIP, and
 no-player, walking, static, animated and arena-player APK/ZIP pairs are
-preserved. The initial `PopAttack-2d-character.apk` /
-`PopAttack-2d-character-browser.zip` test pair is preserved too. Their hashes are
-recorded in `tests/test_build_safety.py`; never overwrite or delete them.
+preserved. The initial 2D pair, the previous v2 pair and the intermediate v3
+pair are preserved too. Their hashes are recorded in `tests/test_build_safety.py`;
+never overwrite or delete them.
 
 ### Build and run
 
@@ -47,7 +49,7 @@ Work under `build/` and choose a fresh release name:
 
 ```bash
 python3 tools/package.py              # build/PopAttack-unsigned.apk
-python3 tools/standalone.py --output-dir build/hero-2d-v2
+python3 tools/standalone.py --output-dir build/hero-2d-v4
 
 # Generate a fresh test key outside the repository (do not commit it):
 keydir=$(mktemp -d "${TMPDIR:-/tmp}/popattack-key.XXXXXX")
@@ -63,8 +65,9 @@ APK_UNDER_TEST=build/PopAttack-new-test.apk python3 tests/test_packaged_assets.p
 the original ZIP. Open the standalone HTML directly, or serve `web/` over HTTP.
 To regenerate the 2D atlases from the committed reference and generated pose
 art, run `python3 tools/build_hero_2d.py` with Pillow, NumPy and SciPy installed.
-The left-facing walking/shooting views mirror the right-facing artwork; the
-rear ladder animation keeps the gun and body fixed while its limbs alternate.
+`python3 tests/hero_2d_gait.py` checks the stride geometry, grounding and
+vertical aim. Left-facing walking/shooting views mirror the right-facing
+artwork; the rear ladder keeps the gun and body fixed while its limbs alternate.
 The former 3D assets and builds remain preserved but are not used by this build.
 
 Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite

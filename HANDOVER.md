@@ -1,13 +1,56 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Animation corrections (in progress)
+## 2026-11-20 — Corrected 2D rifle poses and walking (v4)
 
-The user approved correcting the extra arms/hands and duplicate rifle shown in
-`art/character-2d/feedback/`, aiming the single rifle exactly vertically, and
-balancing both legs' walk extension in both directions. Preserve the title,
-gameplay and prior builds; work quickly and ship separate APK/ZIP artifacts.
+**Request:** the user approved correcting the extra arms/hands and duplicate
+rifle in `art/character-2d/feedback/`, aiming straight up, and balancing both
+legs' extension and alternating walk, including while firing. Preserve the
+ladder strap, title, gameplay and existing artifacts, and work quickly.
 
-## 2026-11-20 — 2D reference character, final build
+**Implementation:** `tools/build_hero_2d.py` no longer selects the defective
+front aiming experiments. Standing and moving shots now share the keyed
+`shoot-right-vertical-v3.png` pose with two hands holding one rifle. Its upper
+body is sheared at the waist to make the barrel vertical and centre it over the
+projectile; left-facing shots are mirrored and recoil is a vertical translation
+rather than a barrel tilt. Walking uses `walk-neutral-v3.png`; one side-facing
+boot is reused on the other leg to match direction and sole height. The walk
+and moving-shot atlases have 16 cutout frames with hip and knee joints: each
+foot travels the same horizontal distance in opposing phases, and knee bend
+alternates. This is a stylized cutout cycle, not hand-drawn animation. The
+prior idle, ladder and clear atlases are byte-identical; title and gameplay
+files are unchanged. Ladder shots still fire while the visible rifle is
+strapped and both hands remain on the ladder.
+
+**Current separately named artifacts:**
+
+- `PopAttack-2d-character-v4.apk`: 35,700,785 bytes, SHA-256
+  `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7`.
+- `PopAttack-2d-character-v4-browser.zip`: 36,216,241 bytes, SHA-256
+  `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc`.
+  The ZIP contains one offline `PopAttack.html`.
+
+The intermediate v3 pair was retained, not overwritten: APK 35,684,532 bytes,
+SHA-256 `c1c7404713549338b544a88c1f5341040b7c59700b4a4a204dad335c6e5707ed`;
+ZIP 36,203,752 bytes, SHA-256
+`b25f7937af63e928ddc1f442d56ccffb12b8d15bc3ad8d069ac6e1b9f64cc596`.
+All previous pairs also remain. The v4 APK uses the v2/static/animated test
+certificate fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`;
+the original and arena-player certificates differ. A differently signed prior
+installation must be uninstalled first, clearing its data and best score. No
+key was committed.
+
+**Checks:** APK v2 digest and signature verified. Four packaged-asset tests,
+four backup/standalone-safety tests and three gait/vertical-aim checks passed.
+The focused Chromium smoke test passed in Normal and Low for source, extracted
+APK assets offline and standalone HTML offline: both movement directions,
+standing/moving shots, ladder ascent/hold/descent and ladder fire, fall/hit,
+idle and clear. Multiple animation frames and the unchanged idle/ladder/clear
+poses were visually inspected. Both v4 artifacts were fetched via `gh api`
+at commit `1999cf1` and matched locally byte for byte. No physical Android
+installation or phone performance test was made; the cutout animation still
+needs user feedback. Earlier stage-route and frame-pacing caveats remain.
+
+## 2026-11-20 — 2D reference character, v2 (superseded)
 
 **Request:** make the approved 2D interpretation of the supplied red-haired,
 blue-eyed rifle-holding character; breathing/blinking, left/right walking,
