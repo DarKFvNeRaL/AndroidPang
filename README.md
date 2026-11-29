@@ -4,40 +4,40 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**Awaiting animation feedback:** a separate, review-only motion experiment is
-available at `research/animation-study/PopAttack-motion-preview.html`; its
-limitations, credits and controls are in `research/animation-study/README.md`.
-The user must approve the direction before it is integrated or packaged. It
-has not changed the production game or the v4 builds below.
+**Current browser update:** the user authorized integrating the reviewed
+motion study into the playable browser game. The source in `web/` and the new
+browser ZIP use the CMU-adapted, distance-driven walk, starting/stopping
+transitions, raised-rifle idle/shooting, rear ladder, and visual fall, landing
+and hit reactions. The independent review viewer remains available at
+`research/animation-study/PopAttack-motion-preview.html`; its credits and
+limitations are in `research/animation-study/README.md`.
 
-The restored animated title hero remains in its original lower-left position.
-The gameplay character is a **2D interpretation of the supplied reference** in
-`art/character-2d/reference.png`: breathing and blinking idle, balanced
-left/right steps with alternating knee bends, and a single rifle held with two
-hands and aimed vertically while standing or walking. The same side-aim artwork
-is used for both shot states and mirrored when facing left. The rear ladder pose
-has alternating hands and feet and a rifle on its back strap. The character
-also leans when falling or hit, and celebrates a stage clear. Both Normal and
-Low/recovery use the same offline 2D atlases; no WebGL/model download is needed.
-The shot launches immediately, and shooting does not stop walking. Ladder
-shots still launch, while the character keeps its hands on the ladder and its
-rifle strapped. Controls, physics, hitboxes, effects and pickups are unchanged.
-Vera and the title dogs remain; Kika is disabled in play.
+The restored title hero remains in its original lower-left position. The
+character holds one vertically aimed rifle with two hands; the same side art is
+mirrored to face left. The rifle stays on the back strap for the ladder pose.
+The shot still launches immediately, including while moving or on a ladder.
+Controls, collisions, physics, projectile rules and pickups are unchanged;
+Normal and Low use the same offline 2D art. Vera and the title dogs remain;
+Kika is disabled in play. Rifle raise/lower, exact ladder-hand contacts and the
+side-to-rear pivot remain provisional; the transitions are not fully foot-locked.
+No physical-phone performance test has been made.
 
-### Current separate builds
+### Current and previous separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-2d-character-v4.apk` | 35,700,785 B | `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7` |
-| `PopAttack-2d-character-v4-browser.zip` | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
+| `PopAttack-motion-browser.zip` | 41,631,978 B | `04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9` |
+| `PopAttack-2d-character-v4.apk` (previous) | 35,700,785 B | `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7` |
+| `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
-The ZIP contains one offline `PopAttack.html`. The APK is v2 test-signed with
-the same temporary certificate as the previous animated/static builds
+Each browser ZIP contains one offline `PopAttack.html`. **No updated APK was
+built** for the motion integration. The previous v4 APK is v2 test-signed with
+the same temporary certificate as the earlier animated/static builds
 (fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
 The original 8K/4K key is unavailable, and the preserved arena-player APK used
 a different certificate. A differently signed installation must be uninstalled
-first, **clearing its saved data and high score**. The build has not been tested
-on a physical Android device.
+first, **clearing its saved data and high score**. No physical Android test has
+been made.
 
 ### Preserved backups
 
@@ -49,32 +49,28 @@ never overwrite or delete them.
 
 ### Build and run
 
-The checked-in 2D WebP atlases are sufficient for packaging; building uses
-Python's standard library, and signing requires `cryptography` and OpenSSL.
-Work under `build/` and choose a fresh release name:
+The checked-in WebP atlases are sufficient to run and package the browser game;
+these commands use Python's standard library and write only under `build/`:
 
 ```bash
-python3 tools/package.py              # build/PopAttack-unsigned.apk
-python3 tools/standalone.py --output-dir build/hero-2d-v4
-
-# Generate a fresh test key outside the repository (do not commit it):
-keydir=$(mktemp -d "${TMPDIR:-/tmp}/popattack-key.XXXXXX")
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$keydir/key.pem" \
-  -out "$keydir/cert.pem" -days 3650 -subj '/CN=PopAttack local test'
-python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-new-test.apk \
-  --key "$keydir/key.pem" --cert "$keydir/cert.pem"
-python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-new-test.apk
-APK_UNDER_TEST=build/PopAttack-new-test.apk python3 tests/test_packaged_assets.py
+python3 tools/install_motion_assets.py --check
+python3 tools/standalone.py --output-dir build/motion-browser
+python3 -m http.server 3001 --bind 0.0.0.0 --directory web
 ```
 
-`tools/standalone.py --output-dir DIR` refuses the repository root to protect
-the original ZIP. Open the standalone HTML directly, or serve `web/` over HTTP.
-To regenerate the 2D atlases from the committed reference and generated pose
-art, run `python3 tools/build_hero_2d.py` with Pillow, NumPy and SciPy installed.
-`python3 tests/hero_2d_gait.py` checks the stride geometry, grounding and
-vertical aim. Left-facing walking/shooting views mirror the right-facing
-artwork; the rear ladder keeps the gun and body fixed while its limbs alternate.
-The former 3D assets and builds remain preserved but are not used by this build.
+Open the standalone `build/motion-browser/PopAttack.html` directly, or visit the
+HTTP server. The exporter refuses the repository root to protect the original
+ZIP. To regenerate the motion-study atlases, follow the study README (Pillow,
+NumPy and SciPy required), then run `python3 tools/install_motion_assets.py` to
+copy them and their metadata into `web/`. `tests/hero_2d_gait.py` checks the
+previous v4 atlas geometry; the current retargeted rig is checked by the study's
+`test_preview_rig.py` and the browser smoke test. The former 3D assets and all
+previous builds remain preserved but are not used by the current browser game.
+
+An APK is a separate build, not part of this browser update. If requested later,
+`tools/package.py` produces `build/PopAttack-unsigned.apk`; sign a fresh-named
+copy with `tools/sign_apkv2.py`, verify the signature and packaged assets, and
+never commit a signing key or overwrite a preserved artifact.
 
 Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite
 its 60 FPS target; the conservative ladder reachability probe reports some
@@ -98,7 +94,8 @@ play gesture can shorten to at most one second.
 The player runs at **123.2 world units/second**, or **154** with speed boots.
 An unshielded life loss, stage clear or timeout removes the boots; a shield hit
 does not. Green protection also prevents poop jams and gull slows. A lost heart
-flies to the center and breaks apart. The boots change speed without changing the walking animation timing.
+flies to the center and breaks apart. The distance-driven gait cycles faster
+with the boots while retaining the same stride length.
 
 The first gull enters after ten seconds of active play. Gulls can deflect balls
 and slow the hero for two seconds; each bird has a single contact per target and
@@ -143,8 +140,8 @@ art. Rebuild the wordmark with `python3 tools/attack_title.py`.
 
 ## Art and preview
 
-Run `python3 -m http.server 8000` at the repository root and open `/web/`.
-For offline `file://` play, use the generated standalone HTML.
+Run `python3 -m http.server 3001 --bind 0.0.0.0 --directory web` and open its
+root page. For offline `file://` play, use the generated standalone HTML.
 
 ### Rebuilding the shipped art
 
@@ -152,7 +149,8 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
-| `hero-2d-*.webp` | `tools/build_hero_2d.py` | Pillow, NumPy, SciPy |
+| `hero-motion-*.webp` and `marcos-motion-data.js` | `research/animation-study/build_preview_assets.py`, then `tools/install_motion_assets.py` | Pillow, NumPy, SciPy for generation; standard library for copying |
+| `hero-2d-*.webp` (clear, loading fallback and preserved v4 art) | `tools/build_hero_2d.py` | Pillow, NumPy, SciPy |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
 | `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
 | `neon-*.webp`, `pop-attack.webp`, `world-clear.webp` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy |
@@ -211,9 +209,9 @@ Successful ball boost rolls get one conditional second roll at the same rate (ne
 
 ## Verification and frame pacing
 
-`tests/hero-2d.mjs` checks both graphics modes, including idle, movement,
-shooting while moving, climbing/descending/holding and reaction states. Run it
-against a source HTTP URL, extracted APK `assets/index.html` or standalone HTML;
+`tests/hero-2d.mjs` checks both graphics modes, including distance-driven gait,
+immediate shooting, pause, ladder ascent/descent/hold, fall/landing, hit and
+clear. Run it against a source HTTP URL, extracted APK `assets/index.html` or standalone HTML;
 it requires `playwright-core` and a Chromium executable. `tests/fullhd.mjs` exercises wider gameplay and a
 conservative stage-reachability probe. The probe prints unresolved routes as
 warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on them. For comparable

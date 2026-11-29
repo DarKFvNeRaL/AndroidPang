@@ -1,6 +1,60 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Reviewed motion integrated into the browser game
+
+**Request:** implement the reviewed study in the browser game and keep a live
+version open while the user tests. This supersedes the earlier preview-only
+approval gate. Preserve gameplay, the restored title and all previous builds;
+no new APK was requested.
+
+**Implementation:** the reviewed `07_01` gait, ten cropped intensity sheets,
+idle legs, raised two-handed rifle/blink and rear climbing sheet are copied
+byte-for-byte into `web/assets/hero-motion-*.webp`; the generated metadata is
+`web/marcos-motion-data.js`. `tools/install_motion_assets.py --check` verifies
+both copies and metadata against the study. CMU's acknowledgment and BVH
+conversion credit are included in `web/assets/mocap-license.txt` and the
+offline HTML. `web/marcos-player.js` advances walk phase from real horizontal
+travel at each simulation step, with the reviewed full-support sub-frame
+correction, and anchors ladder phase to actual feet height and the rung grid.
+Stopping, ascent, descent, blocked travel, boosts and paused rendering therefore
+follow actual movement. The game supplies paint-only motion, shot and hit hooks;
+existing controls, speed, shots, collision, ladder and falling physics remain.
+Visual recoil, falling lean, grounded landing squash, hit response and the
+existing stage-clear celebration are retained. The side rifle is shifted by
+about 0.59 game units to put the muzzle on the existing projectile's x-axis.
+
+**Artifact:** `PopAttack-motion-browser.zip`, 41,631,978 bytes, SHA-256
+`04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9`.
+It contains a single self-contained `PopAttack.html`. The artifact at commit
+`5154f6c` was downloaded through `gh api` and matched locally byte for byte.
+The v4 APK/ZIP and all earlier artifacts are preserved; no updated APK was
+built or signed.
+
+**Checks:** nine study BVH/rig tests and three historical v4 gait tests passed.
+The focused Chromium smoke test passed on the live source and standalone HTML
+offline in Normal and Low: actual distance/boost/wall motion, both facing and
+immediate fire, pause/resume, ladder up/hold/down and ladder fire, physical
+fall/landing, actual hit/knockout and clear. Trusted two-thumb input, control
+reversal and pause/sign checks passed on the standalone HTML. Five build-safety
+checks verified the backups, resource selection, offline ZIP contents and study
+asset copies. Individual in-game shots, walking, ladder, fall, hit and clear
+frames were inspected. A short desktop software-rendered Low comparison was
+made, but this is not a physical-device test or a comprehensive performance
+benchmark.
+
+**Remaining risks:** the rifle remains high-ready rather than having a separate
+raise/lower; ladder hand contacts and the side-to-rear/reholster pivot are
+approximate. Starting/stopping is not fully foot-locked. Recoil and hip motion
+can offset the muzzle vertically from the unchanged projectile, and hit/fall
+transforms can affect alignment. This is still mesh-deformed 2D artwork. The
+gait, climb and small body sheets can consume roughly 81.6 MiB when all are
+decoded; they warm asynchronously, but low-memory phone behavior and subjective
+smoothness still need the user's device feedback. Existing stage-route and
+high-refresh caveats remain.
+
 ## 2026-11-20 — Animation research and review-only motion study
+
+*Historical state before the browser integration described above.*
 
 The user found the v4 animation unconvincing and approved research plus a
 separate animation preview, **not** production integration or a new build.
@@ -21,9 +75,9 @@ pose throughout the front/side modes; no low-to-high raise/lower is shown.
 Ladder hand contacts and the side-to-back turn/reholstering are placeholders.
 Starting/stopping is illustrative rather than fully foot-locked. The character
 is a deformed 2D cutout, not hand-redrawn animation. The fall/hit is a visual
-study, not game physics. The user needs to review it before any integration or
-packaging. No production game, prior build, controls, physics or level was
-changed, and no physical phone was tested.
+study, not game physics. At that point it still needed user review before
+integration or packaging. No production game, prior build, controls, physics or
+level was changed during the study, and no physical phone was tested.
 
 Focused checks include BVH transform/bone-length tests, numerical planted-foot
 and rung/speed tests, plus an offline Chromium smoke test of actions, direction,

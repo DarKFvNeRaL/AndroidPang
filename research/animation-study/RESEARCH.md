@@ -1,8 +1,8 @@
 # Pop Attack — movement and arcade reference study
 
-**Status:** animation preview research only. The game, physics, content, previous
-builds and their controls are not being changed at this stage. The five games
-below are references, not copied assets or approval to add their mechanics.
+**Status:** the user authorized integrating the reviewed motion study into the
+browser game. Physics, controls and previous builds are preserved. The five
+games below are references, not copied assets or approval to add their mechanics.
 
 ## The five requested games
 
@@ -52,9 +52,9 @@ analysis of gameplay footage. No external game artwork has been used.
   cycle must work while shooting. Ladder hands, feet and back strap must remain
   readable. Reactions and pose changes should not snap or show duplicate rifles.
 - Preview normal and slowed movement at game scale and with a visible ground
-  reference; ask the user to approve before game integration or packaging.
+  reference. The user subsequently authorized the browser integration.
 
-## Review-only experiment
+## Separate review viewer
 
 `PopAttack-motion-preview.html` is a single offline HTML preview, separate from
 the game. See [README.md](README.md) for controls, generation and tests. It
@@ -79,6 +79,7 @@ or performance evaluation is claimed.
 
 ## Constraints
 
-No new APK, offline game ZIP, or runtime/gameplay changes until the user
-approves the animation preview. Do not overwrite earlier builds. The preview is
-an isolated experiment and must not imply that unreviewed animation has shipped.
+The user approved integration into the browser version. A separately named
+offline browser ZIP was built; no APK was requested or built for this update.
+Do not overwrite earlier builds. The viewer remains an isolated illustration,
+while game-side fall/landing and ladder timing use actual gameplay movement.
