@@ -68,14 +68,18 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
     def test_2d_character_and_original_title_are_packaged(self):
-        poses = ('idle', 'walk', 'shoot-idle', 'shoot-walk', 'climb', 'clear')
-        required = {'assets/marcos-player.js', 'assets/assets/title-marcos-wave.webp',
-                    'assets/assets/title-marcos-still.webp'}
-        required.update('assets/assets/hero-2d-' + pose + '.webp' for pose in poses)
+        poses = ('upper', 'upper-blink', 'idle-legs', 'climb')
+        poses += tuple(f'gait-{n:03}' for n in range(10, 101, 10))
+        required = {'assets/marcos-player.js', 'assets/marcos-motion-data.js',
+                    'assets/assets/title-marcos-wave.webp', 'assets/assets/title-marcos-still.webp',
+                    'assets/assets/hero-2d-shoot-idle.webp', 'assets/assets/hero-2d-clear.webp',
+                    'assets/assets/mocap-license.txt'}
+        required.update('assets/assets/hero-motion-' + pose + '.webp' for pose in poses)
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
             self.assertNotIn('assets/' + MODEL_SCRIPT, names)
+            self.assertNotIn('assets/assets/hero-2d-walk.webp', names)
             self.assertFalse(any(name.endswith('.glb.gz') for name in names))
 
 

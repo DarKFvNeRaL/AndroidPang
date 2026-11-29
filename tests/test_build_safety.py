@@ -75,18 +75,27 @@ class BuildSafetyTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 referenced_files(web)
 
+    def test_runtime_motion_assets_match_the_reviewed_study(self):
+        run = subprocess.run([sys.executable, str(ROOT / 'tools/install_motion_assets.py'),
+                              '--check'], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/hero-2d-v4'))
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/motion-browser'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'walkingmarcostest', b'sculpt-play', b'WalkingModel', b'MarcosModel'):
                 self.assertNotIn(text.lower(), html.lower())
-            for name in ('hero-2d-idle.webp', 'hero-2d-walk.webp', 'hero-2d-shoot-walk.webp',
-                         'hero-2d-shoot-idle.webp', 'hero-2d-climb.webp', 'hero-2d-clear.webp',
-                         'title-marcos-wave.webp', 'title-marcos-still.webp'):
+            motion = ('upper', 'upper-blink', 'idle-legs', 'climb')
+            motion += tuple(f'gait-{n:03}' for n in range(10, 101, 10))
+            names = tuple('hero-motion-' + name + '.webp' for name in motion)
+            names += ('hero-2d-shoot-idle.webp', 'hero-2d-clear.webp',
+                      'title-marcos-wave.webp', 'title-marcos-still.webp')
+            for name in names:
                 self.assertIn(base64.b64encode((ROOT / 'web/assets' / name).read_bytes()), html)
+            self.assertIn(b'The data used in this project was obtained from mocap.cs.cmu.edu', html)
 
 
 if __name__ == '__main__':

@@ -118,7 +118,7 @@ function drawPlayer() {
    ? (heroMoving ? 'shoot-walk' : 'shoot-idle') : falling ? 'fall'
    : heroMoving ? 'walk' : 'idle';
  let frame = kind === 'climb' ? climbFrame : gaitFrame;
- let blink = false;
+ let blink = false, supportCorrection = 0, renderedPose = 'side', muzzle = null;
  const clearImage = document.getElementById('hero-2d-clear');
  const idleLegs = heroImage('idle-legs'), upper = heroImage('upper');
  const fallback = document.getElementById('hero-2d-shoot-idle');
@@ -146,9 +146,9 @@ function drawPlayer() {
  const mirror = !clearing && !rear && direction < 0;
  if (!clearing) ctx.scale((rear ? 1 : direction) * turnWidth, 1);
  if (fullBody) {
-   drawHeroFrame(fullBody, 0);
+   renderedPose = 'clear'; drawHeroFrame(fullBody, 0);
  } else if (rear && heroImageReady(rearImage)) {
-   drawHeroFrame(rearImage, climbFrame);
+   renderedPose = 'climb'; drawHeroFrame(rearImage, climbFrame);
  } else if (canDrawSide) {
    let hip = heroMotionMeta.idleHipOffset;
    const gait = level > 0 ? heroMotionMeta.gaits[level-1] : null;
@@ -159,9 +159,9 @@ function drawPlayer() {
      const flatSupport = captureFrame >= 70 && captureFrame <= 115 || captureFrame >= 140 && captureFrame <= 165;
      // The atlas is discrete; move a fully planted shoe back by the distance
      // travelled since its sample, including at boost speed and while firing.
-     const correction = level === heroMotionMeta.gaits.length && flatSupport
+     supportCorrection = level === heroMotionMeta.gaits.length && flatSupport
        ? -(phase - gaitFrame/heroMotionMeta.frames)*heroMotionMeta.strideUnits : 0;
-     ctx.save(); ctx.translate(correction, 0); drawHeroGait(legs, gaitFrame); ctx.restore();
+     ctx.save(); ctx.translate(supportCorrection, 0); drawHeroGait(legs, gaitFrame); ctx.restore();
      hip = gait.hipOffsets[gaitFrame];
    } else drawHeroSingle(idleLegs);
    const recoil = shooting && !climbing && heroShotAge < .45 ? 1.55*Math.exp(-heroShotAge*11) : 0;
@@ -180,17 +180,20 @@ function drawPlayer() {
    if (shooting && !climbing) {
      const rawY = (heroMotionMeta.muzzle[1]-heroFloor)*heroUnit;
      const muzzleY = pivotY + (rawY-pivotY)*(1+breath) + hip*heroUnit + recoil;
+     const transform = ctx.getTransform();
+     muzzle = {x:(transform.c*muzzleY+transform.e)*W/canvas.width,
+       y:(transform.d*muzzleY+transform.f)*H/canvas.height};
      drawHeroFlash(0, muzzleY, heroShotAge);
    }
  } else {
    // The small previous raised-rifle pose is a loading/error fallback only.
-   drawHeroFrame(fallback, 0); kind = 'fallback'; frame = 0;
+   renderedPose = 'fallback'; drawHeroFrame(fallback, 0); kind = 'fallback'; frame = 0;
  }
  ctx.restore();
  heroPaintRect = {x:player.x, feet:player.feet, left:player.x-heroPaintWidth/2,
    top:player.feet-heroFloor*heroUnit, width:heroPaintWidth, height:heroPaintHeight,
    direction, moving:heroMoving, frame, source:kind, shooting, hit, falling, climbing,
    clearing, mirrored:mirror, rear, rearMix:heroRearMix, gaitLevel:level, phase,
-   walkDistance:heroWalkDistance, climbDistance:heroClimbDistance, blink,
-   shotAge:heroShotAge, hitAge:heroHitAge, landingAge:heroLandingAge};
+   walkDistance:heroWalkDistance, climbDistance:heroClimbDistance, blink, renderedPose,
+   supportCorrection, muzzle, shotAge:heroShotAge, hitAge:heroHitAge, landingAge:heroLandingAge};
 }
