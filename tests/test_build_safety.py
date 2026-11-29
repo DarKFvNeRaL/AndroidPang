@@ -28,6 +28,8 @@ BACKUPS = {
     'PopAttack-marcos-animated-browser.zip': 'b1830477d686330a97799c910856113a33d890a182bc381f2e5e8b11470820e6',
     'PopAttack-arena-player.apk': '9f69fe2d597646fec6d370dcc38c41603667cd5bd0a60e3fd807a12e58f544d0',
     'PopAttack-arena-player-browser.zip': 'e83e1ab9c650109b90850e181c9963b2924a0cf7e8969fd4b3f1c10717d1dcf7',
+    'PopAttack-2d-character.apk': 'b0cd3ec4002e9992f87b7f90122806b654e3f39c4141109c9887b4249d5e1201',
+    'PopAttack-2d-character-browser.zip': 'ac6ff7584295063262ffdfa2d64f29107ec8a2ad52376eb2ee4103f50edc1e19',
 }
 
 
@@ -67,7 +69,7 @@ class BuildSafetyTest(unittest.TestCase):
                 referenced_files(web)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = ROOT / 'build/hero-2d-browser'
+        out = ROOT / 'build/hero-2d-v2'
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
