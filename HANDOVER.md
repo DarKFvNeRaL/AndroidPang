@@ -1,5 +1,12 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Animation corrections (in progress)
+
+The user approved correcting the extra arms/hands and duplicate rifle shown in
+`art/character-2d/feedback/`, aiming the single rifle exactly vertically, and
+balancing both legs' walk extension in both directions. Preserve the title,
+gameplay and prior builds; work quickly and ship separate APK/ZIP artifacts.
+
 ## 2026-11-20 — 2D reference character, final build
 
 **Request:** make the approved 2D interpretation of the supplied red-haired,
