@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#112432">
+  <title>Pop Attack · Motion study</title>
+  <style>__PREVIEW_CSS__</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="intro">
+        <div class="eyebrow"><span class="brand-mark" aria-hidden="true">✳</span> POP ATTACK <span class="slash">/</span> MOTION LAB <span class="edition">01</span></div>
+        <h1>Let’s find his <em>rhythm.</em></h1>
+        <p>A first look at a more grounded Marcos. Try each action at game scale and up close, then tell us what feels right.</p>
+      </div>
+      <div class="header-side">
+        <span class="review-badge"><span></span> REVIEW ONLY</span>
+        <button class="download" id="download" type="button"><span aria-hidden="true">↓</span> Save offline preview</button>
+      </div>
+    </header>
+
+    <section class="controls card" aria-labelledby="controls-title">
+      <div class="section-heading"><div><span class="section-index">01</span><h2 id="controls-title">Choose a motion</h2></div><span class="helper">Preview controls, not game controls</span></div>
+      <div class="motion-buttons" role="group" aria-label="Motion to preview">
+        <button type="button" data-mode="idle">Idle</button>
+        <button type="button" data-mode="walk" class="selected" aria-pressed="true">Walk</button>
+        <button type="button" data-mode="fire">Shoot</button>
+        <button type="button" data-mode="move-fire">Walk + shoot</button>
+        <button type="button" data-mode="climb-up">Climb ↑</button>
+        <button type="button" data-mode="climb-down">Climb ↓</button>
+        <button type="button" data-mode="reaction">Fall + hit</button>
+        <button type="button" data-mode="sequence">Full sequence</button>
+      </div>
+      <div class="control-bottom">
+        <div class="control-group"><span class="control-label">FACING</span><div class="segmented" role="group" aria-label="Facing direction"><button type="button" data-facing="-1" aria-pressed="false">← Left</button><button type="button" data-facing="1" class="active" aria-pressed="true">Right →</button></div></div>
+        <div class="control-group"><span class="control-label">PLAYBACK</span><div class="segmented" role="group" aria-label="Playback speed"><button type="button" data-rate="1" class="active" aria-pressed="true">1×</button><button type="button" data-rate="0.25" aria-pressed="false">¼× slow</button></div></div>
+        <div class="control-group"><span class="control-label">MOVE SPEED</span><div class="segmented" role="group" aria-label="Movement speed"><button type="button" data-pace="base" class="active" aria-pressed="true">Base</button><button type="button" data-pace="boost" aria-pressed="false">Boost</button></div></div>
+        <div class="transport"><button type="button" id="pause" aria-pressed="false"><span aria-hidden="true">Ⅱ</span> Pause</button><button type="button" id="step" title="Advance one simulation frame" disabled>Step →</button></div>
+      </div>
+    </section>
+
+    <section class="views" aria-label="Animated previews">
+      <article class="view-card card">
+        <div class="view-heading"><div><span class="section-index">02</span><h2>In the arena</h2></div><span class="view-tag">GAME PROPORTIONS</span></div>
+        <div class="canvas-wrap arena-wrap"><canvas id="arena" width="860" height="402" aria-label="Character animated against the Pop Attack harbor, at game proportions"></canvas><div class="canvas-overlay"><span class="live-dot"></span><span id="state-name">WALKING · RIGHT</span></div></div>
+        <div class="view-footer"><span>The game’s 402-unit arena and 70-unit sprite box.</span><span id="arena-meta">BASE · 123.2 U/S</span></div>
+      </article>
+      <article class="view-card card">
+        <div class="view-heading"><div><span class="section-index">03</span><h2>Closer look</h2></div><span class="view-tag">4× DETAIL</span></div>
+        <div class="canvas-wrap detail-wrap"><canvas id="detail" width="360" height="302" aria-label="Enlarged view of the same synchronized animation"></canvas><div class="detail-chip">SAME MOMENT <span>↗</span></div></div>
+        <div class="view-footer"><span>Grid moves with the floor, not the character.</span><span>SYNCED</span></div>
+      </article>
+    </section>
+
+    <section class="annotation card" aria-live="polite">
+      <div class="annotation-icon" aria-hidden="true">✳</div>
+      <div><span class="micro-label" id="note-kicker">THE WALK STUDY</span><h2 id="note-title">Steps that travel with the ground.</h2><p id="note-body">The stride follows distance, not a fixed timer. During flat-foot support, the planted shoe is held against the moving ground.</p></div>
+      <div class="metric"><span class="micro-label">FULL STRIDE</span><strong id="stride-value">—</strong><small>game units</small></div>
+    </section>
+
+    <section class="notes-grid">
+      <article><span class="micro-label">ABOUT THIS STUDY</span><h3>What you’re looking at</h3><p>Motion-capture walking adapted to Marcos’s proportions, plus experimental recoil, ladder and reaction poses. The rifle stays in a raised, two-handed ready position between shots; a separate raise/lower transition is not shown yet.</p></article>
+      <article><span class="micro-label">A NOTE ON CLIMBING</span><h3>Feet first, hands next</h3><p>The ladder feet follow the rung spacing and the ascent/descent follows game speed. Hand reaches are approximate in this early study, not yet precise rung-gripping animation.</p></article>
+      <article><span class="micro-label">YOUR CALL</span><h3>Nothing has shipped</h3><p>This is a separate, offline-capable preview—not an APK or a game update. The current game and previous builds stay untouched until you approve the direction.</p></article>
+    </section>
+
+    <details class="references">
+      <summary>Research &amp; credits <span>+</span></summary>
+      <p>The walking timing draws on CMU take 07_01. It was adapted to the character rather than copied at human proportions. The first BVH frame is a synthetic T-pose and is not used.</p>
+      <blockquote>The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.</blockquote>
+      <p>Research references: <a href="https://github.com/una-dinosauria/cmu-mocap">CMU motion-capture conversion</a> · <a href="https://www.adobe.com/in/creativecloud/roc/blog/video/animation-walk-cycle.html">walk-cycle principles</a> · <a href="https://spritekitchen.com/blog/how-to-animate-pixel-art-walk-cycle/">foot planting</a>.</p>
+      <p>The five game references were researched for design context, not copied: <a href="https://www.miniplay.com/game/super-pang">Super Pang</a>, <a href="https://store.steampowered.com/app/350740/The_Bug_Butcher/">The Bug Butcher</a>, <a href="https://store.steampowered.com/app/617440/Arcade_Mayhem_Juanito/">Juanito Arcade Mayhem</a>, <a href="https://www.mobygames.com/game/142094/tumble-pop/">Tumble Pop</a>, and <a href="https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Snow-Bros-Nick-Tom-Special-2213320.html">Snow Bros.</a> This is a textual study, not frame-by-frame footage analysis.</p>
+    </details>
+    <footer><span>POP ATTACK <span class="slash">/</span> MOTION LAB</span><span>MADE FOR REVIEW · NO GAMEPLAY CHANGES</span></footer>
+  </main>
+  <script id="assets" type="application/json">__ASSETS_JSON__</script>
+  <script>__PREVIEW_JS__</script>
+</body>
+</html>
