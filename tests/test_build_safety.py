@@ -37,6 +37,7 @@ BACKUPS = {
     'PopAttack-2d-character-v3-browser.zip': 'b25f7937af63e928ddc1f442d56ccffb12b8d15bc3ad8d069ac6e1b9f64cc596',
     'PopAttack-2d-character-v4.apk': 'af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7',
     'PopAttack-2d-character-v4-browser.zip': 'd9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc',
+    'PopAttack-motion-browser.zip': '04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9',
 }
 
 
