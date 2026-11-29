@@ -20,8 +20,8 @@ Kika is disabled in play.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-arena-player.apk` | 43,658,055 B | `f89b53239dbc93284aa42531064f20077676a8c1e315d1c612cf7f71af364a6a` |
-| `build/browser/PopAttack-browser.zip` | 44,019,985 B | `81a0e98280637325324786707c7213154634f2fc1df4645d668d11b6941a2594` |
+| `PopAttack-arena-player.apk` | 47,978,802 B | `9f69fe2d597646fec6d370dcc38c41603667cd5bd0a60e3fd807a12e58f544d0` |
+| `build/browser/PopAttack-browser.zip` | 48,498,094 B | `e83e1ab9c650109b90850e181c9963b2924a0cf7e8969fd4b3f1c10717d1dcf7` |
 | `PopAttack-marcos-animated.apk` | 61,380,991 B | `697dfc56250872882792eb44c20933d3e49e2f54266530f646d4dabc8cdedd3f` |
 | `PopAttack-marcos-animated-browser.zip` | 61,899,707 B | `b1830477d686330a97799c910856113a33d890a182bc381f2e5e8b11470820e6` |
 

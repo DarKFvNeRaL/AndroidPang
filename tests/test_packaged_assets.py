@@ -76,9 +76,10 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
     def test_old_unrelated_model_and_title_assets_are_not_reintroduced(self):
-        forbidden = ('hero-3d', 'title-marcos', 'walkingmarcostest', 'sculpt-play')
+        forbidden = ('hero-3d', 'walkingmarcostest', 'sculpt-play', 'marcos-animated')
         required = {'assets/walking-model.js', 'assets/walking-skin.js',
-                    'assets/assets/walking-idle.webp', 'assets/assets/walking-right.webp', 'assets/assets/walking-left.webp'}
+                    'assets/assets/walking-idle.webp', 'assets/assets/walking-right.webp',
+                    'assets/assets/walking-left.webp', 'assets/assets/walking-shoot.webp'}
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
