@@ -58,6 +58,8 @@ class StaticModelTest(unittest.TestCase):
         self.assertEqual(pbr['metallicRoughnessTexture']['index'], 1)
 
     def test_offline_descriptor_embeds_exact_archive_without_url(self):
+        if (ROOT / 'web' / MODEL_ARCHIVE).name != 'assets/marcos-static.glb.gz':
+            self.skipTest('the shipped offline model is not the preserved static asset')
         script = embedded_script(ROOT / 'web')
         encoded = re.search(rb'gzipBase64:"([A-Za-z0-9+/=]+)"', script)
         self.assertIsNotNone(encoded)

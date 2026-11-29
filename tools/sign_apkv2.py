@@ -129,19 +129,11 @@ def sign_digest(key_path, passphrase, data):
     The payload and output are closed files in their own directory: on Windows
     an open NamedTemporaryFile cannot be written by openssl (or read back).
     """
-    directory = Path(tempfile.mkdtemp())
-    try:
-        payload, out = directory / 'payload.bin', directory / 'signature.bin'
-        payload.write_bytes(data)
-        cmd = ['openssl', 'dgst', '-sha256', '-sign', str(key_path),
-               '-keyform', 'PEM', '-out', str(out), str(payload)]
-        if passphrase:
-            cmd += ['-passin', f'pass:{passphrase}']
-        subprocess.run(cmd, check=True)
-        return out.read_bytes()
-    finally:
-        import shutil
-        shutil.rmtree(directory, ignore_errors=True)
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    password = passphrase.encode() if passphrase else None
+    key = serialization.load_pem_private_key(Path(key_path).read_bytes(), password=password)
+    return key.sign(data, padding.PKCS1v15(), hashes.SHA256())
 
 
 def rsa_subject_public_key_info(cert_der):
@@ -159,6 +151,11 @@ def rsa_subject_public_key_info(cert_der):
 
 def cert_to_der(cert_path):
     """The v2 block carries the first certificate, DER-encoded."""
+    data = Path(cert_path).read_bytes()
+    if b'-----BEGIN CERTIFICATE-----' in data:
+        from cryptography import x509
+        from cryptography.hazmat.primitives import serialization
+        return x509.load_pem_x509_certificate(data).public_bytes(serialization.Encoding.DER)
     result = subprocess.run(['openssl', 'x509', '-in', str(cert_path), '-outform', 'DER'],
                             check=True, capture_output=True)
     return result.stdout

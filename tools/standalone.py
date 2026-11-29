@@ -40,15 +40,15 @@ def inline_script(match):
     return '<script>' + script + '</script>'
 
 
-# The APK loads its embedded model script only when Normal graphics is needed.
-# A single-file export cannot lazy-load a separate script, so store its payload
-# as inert text and let the same loader read it only when gameplay requests it.
-model_tag = f'<script id="marcos-model-data" data-src="{MODEL_SCRIPT}"></script>'
+# Current 2D sprites need no model. Retain optional embedding for a source page
+# that explicitly selects the preserved lazy-loaded 3D renderer instead.
+model_id = MODEL_SCRIPT.removesuffix('.js')
+model_tag = f'<script id="{model_id}" data-src="{MODEL_SCRIPT}"></script>'
 if html.count(model_tag) > 1:
-    raise ValueError('Expected at most one lazy animated-model descriptor')
+    raise ValueError('Expected at most one lazy model descriptor')
 if model_tag in html:
     size, encoded = embedded_payload(web)
-    html = html.replace(model_tag, f'<script id="marcos-model-data" type="text/plain" '
+    html = html.replace(model_tag, f'<script id="{model_id}" type="text/plain" '
                         f'data-bytes="{size}">{encoded.decode("ascii")}</script>')
 html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)
 html = re.sub(r'src="(assets/[^\"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)

@@ -1,12 +1,16 @@
-/* Live rendering of the user's selected marcos simple walking.glb. The runtime
- * copy keeps its mesh, eight-weight rig and walk intact, with a 2K texture for
- * mobile memory. Low graphics and any load/WebGL failure use renders of this
- * very same model instead; the game simulation never depends on WebGL. */
+/* Live rendering of the arena.ai held-gun player.  The model keeps its 41-joint
+ * rig, four-weight skinning and Idle/Walk_Left/Walk_Right clips; Low graphics
+ * and any load/WebGL failure use renders of this same model instead.  The game
+ * simulation never depends on WebGL. */
 (function () {
   'use strict';
-  const FRAME_COUNT = 24, DURATION = 1.0416666666666667, YAW = 1.40, SIZE = 320;
-  let state = 'idle', reason = '', canvas = null, renderer = null, scene, camera, root, action, mixer;
-  let lastKey = '', lastFrame = 0, lastYaw = 0, details = null;
+  const FRAME_COUNT = 24, DURATION = 1.0416666666666667, SIZE = 320;
+  const CLIPS = ['Idle', 'Walk', 'Walk_Left', 'Walk_Right'];
+  // Turning away reveals the held rifle on the near side; the other direction
+  // is drawn mirrored by walking-player.js, so one authored pose serves both.
+  const SHOOT_TURN = Math.PI * 2 / 3, GUN_ARM = 1.4, SUPPORT_ARM = .6;
+  let state = 'idle', reason = '', canvas = null, renderer = null, scene, camera, root, mixer;
+  let actions = {}, current = '', bones = {}, lastKey = '', details = null;
 
   function decodeChunk(text) {
     const raw = atob(text), out = new Uint8Array(raw.length);
@@ -32,8 +36,6 @@
         return Promise.resolve(result.buffer.slice(result.byteOffset, result.byteOffset + result.byteLength));
       } catch (error) { return Promise.reject(error); }
     }
-    // Modern WebViews can inflate incrementally. This avoids an extra complete
-    // base64-decoded 14 MB copy alongside the 29 MB model and texture.
     if (typeof DecompressionStream === 'function' && typeof ReadableStream === 'function') {
       try {
         const isText = typeof input === 'string';
@@ -68,7 +70,6 @@
     const tag = document.getElementById('walking-model-data');
     if (!tag) return Promise.reject(new Error('Walking model descriptor missing'));
     if (tag.type === 'text/plain') {
-      // Standalone HTML keeps the compressed data inert until Normal play.
       const input = {decodedBytes:Number(tag.dataset.bytes), gzipBase64:tag.textContent};
       window.POP_ATTACK_WALK_MODEL = input;
       return Promise.resolve(input);
@@ -85,7 +86,6 @@
   }
   function loadModel() {
     return descriptor().then(input => {
-      // Switching to Low while the lazy descriptor loads must not inflate it.
       if (state !== 'loading' || low()) return null;
       if (!input || !Number.isSafeInteger(input.decodedBytes) || input.decodedBytes < 28 || input.decodedBytes > 40000000)
         throw new Error('Missing or invalid walking model descriptor');
@@ -111,8 +111,8 @@
       }
     });
     if (renderer) renderer.dispose();
-    renderer = null; canvas = null; scene = camera = root = action = mixer = null;
-    details = null; lastKey = '';
+    renderer = null; canvas = null; scene = camera = root = mixer = null;
+    actions = {}; current = ''; bones = {}; details = null; lastKey = '';
   }
   function useFallback(why) {
     if (state === 'failed' || state === 'fallback') return;
@@ -129,7 +129,7 @@
     if (state !== 'idle' || low()) return;
     state = 'loading';
     try {
-      if (typeof THREE === 'undefined' || !THREE.GLTFLoader || !window.WalkingSkin)
+      if (typeof THREE === 'undefined' || !THREE.GLTFLoader)
         throw new Error('3D loader unavailable');
       canvas = document.createElement('canvas'); canvas.width = canvas.height = SIZE;
       canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); fail('WebGL context lost'); });
@@ -139,9 +139,6 @@
       const gl = renderer.getContext();
       const debug = gl.getExtension('WEBGL_debug_renderer_info');
       const gpu = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) || '') : '';
-      // Software rasterizers can take seconds per frame for this 473k-triangle
-      // rig. Keep the exact same animated appearance using the baked frames.
-      // The override is for renderer diagnostics and the atlas bake only.
       if (!window.POP_ATTACK_FORCE_WEBGL && /swiftshader|llvmpipe|softpipe|swrast|software rasterizer|microsoft basic/i.test(gpu)) {
         useFallback('software WebGL'); return;
       }
@@ -156,7 +153,6 @@
       camera.position.set(0, .9, 6); camera.lookAt(0, .9, 0);
       loadModel().then(data => {
         if (state !== 'loading') return;
-        // Don't allocate the mesh if Low was selected during the asynchronous load.
         if (low() || !data) { dispose(); state = 'idle'; return; }
         if (new DataView(data).getUint32(0, true) !== 0x46546c67) throw new Error('Invalid walking GLB');
         new THREE.GLTFLoader().parse(data, '', gltf => {
@@ -165,23 +161,25 @@
             if (low()) { dispose(); state = 'idle'; return; }
             let mesh = null, meshes = 0;
             gltf.scene.traverse(object => {
-              if (object.isSkinnedMesh) { mesh = object; meshes++; WalkingSkin.apply(object); object.frustumCulled = false; }
+              if (object.isSkinnedMesh) { mesh = object; meshes++; object.frustumCulled = false; }
             });
-            if (meshes !== 1 || !gltf.animations || gltf.animations.length !== 1 ||
-                Math.abs(gltf.animations[0].duration - DURATION) > .001)
-              throw new Error('Unexpected walking model rig or animation');
+            if (meshes !== 1 || !gltf.animations) throw new Error('Unexpected walking model rig');
             root.add(gltf.scene);
-            mixer = new THREE.AnimationMixer(gltf.scene); action = mixer.clipAction(gltf.animations[0]);
-            action.play(); action.paused = true; action.time = 0; mixer.update(0);
+            mixer = new THREE.AnimationMixer(gltf.scene);
+            for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+            for (const name of CLIPS) if (!actions[name]) throw new Error('Missing animation: ' + name);
+            for (const name of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head',
+              'RightArm', 'LeftArm', 'RightForeArm', 'LeftForeArm', 'RightHand', 'LeftHand'])
+              bones[name] = gltf.scene.getObjectByName(name);
+            current = 'Idle'; actions.Idle.play(); actions.Idle.paused = true;
+            actions.Idle.time = 0; mixer.update(0);
             renderer.render(scene, camera);
             const programs = renderer.info.programs || [];
             if (gl.isContextLost() || !programs.length || programs.some(p => p.program && !gl.getProgramParameter(p.program, gl.LINK_STATUS)))
               throw new Error('Walking shader could not be linked');
             details = {vertices: mesh.geometry.attributes.position.count, joints: mesh.skeleton.bones.length,
-                       duration: gltf.animations[0].duration, texture: mesh.material.map.image.width};
-            state = 'ready'; lastKey = 'idle'; lastFrame = 0; lastYaw = 0;
-            // Release the compressed payload (including standalone inert text)
-            // after parsing. Low mode never requests or decodes it.
+                       clips: gltf.animations.map(c => c.name), texture: mesh.material.map ? mesh.material.map.image.width : 0};
+            state = 'ready'; lastKey = '';
             if (window.POP_ATTACK_WALK_MODEL) window.POP_ATTACK_WALK_MODEL.gzipBase64 = null;
             const dataTag = document.getElementById('walking-model-data');
             if (dataTag && dataTag.type === 'text/plain') dataTag.textContent = '';
@@ -190,16 +188,39 @@
       }).catch(fail);
     } catch (error) { fail(error); }
   }
-  function renderFrame(moving, direction, frame) {
+  function setClip(name) {
+    if (current === name) return;
+    mixer.stopAllAction();
+    const action = actions[name];
+    action.reset(); action.play(); action.paused = true;
+    current = name;
+  }
+  function rotateBone(name, x, y, z) {
+    const bone = bones[name];
+    if (bone) bone.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)));
+  }
+  function renderFrame(moving, direction, frame, shoot = 0) {
     if (state !== 'ready') return null;
-    const number = moving ? Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(frame))) : 0;
-    const yaw = moving ? (direction < 0 ? -YAW : YAW) : 0;
-    const key = moving ? (direction < 0 ? 'L' : 'R') + number : 'idle';
+    const amount = Math.max(0, Math.min(1, shoot));
+    const base = amount > 0 ? 'Idle' : moving ? (direction < 0 ? 'Walk_Left' : 'Walk_Right') : 'Idle';
+    setClip(base);
+    const action = actions[base];
+    if (base === 'Idle') action.time = amount > 0 ? 0 : (performance.now() / 1000) % 3;
+    else action.time = (Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(frame))) / FRAME_COUNT) * DURATION;
+    root.rotation.y = 0;
+    mixer.update(0);
+    if (amount > 0) {
+      const ease = amount * amount * (3 - 2 * amount);
+      root.rotation.y = -SHOOT_TURN * ease;
+      rotateBone('LeftArm', GUN_ARM * ease, 0, 0);
+      rotateBone('RightArm', SUPPORT_ARM * ease, 0, 0);
+    }
+    const key = base + ':' + frame + ':' + Math.round(amount * 8) + ':' +
+      (base === 'Idle' ? Math.floor(action.time * 10) : 0);
     if (key === lastKey) return canvas;
     try {
-      root.rotation.y = yaw; action.time = moving ? number * DURATION / FRAME_COUNT : 0;
-      mixer.update(0); renderer.render(scene, camera);
-      lastKey = key; lastFrame = number; lastYaw = yaw;
+      renderer.render(scene, camera);
+      lastKey = key;
       return canvas;
     } catch (error) { fail(error); return null; }
   }
@@ -207,7 +228,7 @@
     ensure: start, renderFrame, useFallback,
     image: () => state === 'ready' ? canvas : null,
     available: () => state === 'ready',
-    info: () => ({state, reason, frame: lastFrame, yaw: lastYaw, details}),
+    info: () => ({state, reason, details}),
     frames: FRAME_COUNT, duration: DURATION, size: SIZE
   };
 })();

@@ -1,4 +1,4 @@
-"""Validate a newly built APK's offline resources and selected animated model.
+"""Validate a newly built APK's offline resources and selected walking model.
 
 Run after tools/package.py. Set APK_UNDER_TEST to test a signed APK instead.
 The preserved root APKs are deliberately not the default test subject.
@@ -75,12 +75,11 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertFalse({'alright', 'gameover', 'gokika', 'goodkika', 'yeah'} & bank.keys())
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
-    def test_animated_player_and_original_title_are_packaged(self):
-        forbidden = ('hero-3d', 'walkingmarcostest', 'sculpt-play', 'walking-model', 'walking-skin', 'walking-player')
-        required = {'assets/marcos-model.js', 'assets/marcos-player.js', 'assets/marcos-model-data.js',
-                    'assets/assets/marcos-animated-idle.webp', 'assets/assets/marcos-animated-right.webp',
-                    'assets/assets/marcos-animated-left.webp', 'assets/assets/title-marcos-wave.webp',
-                    'assets/assets/title-marcos-still.webp'}
+    def test_old_unrelated_model_and_title_assets_are_not_reintroduced(self):
+        forbidden = ('hero-3d', 'walkingmarcostest', 'sculpt-play', 'marcos-animated')
+        required = {'assets/walking-model.js', 'assets/walking-skin.js',
+                    'assets/assets/walking-idle.webp', 'assets/assets/walking-right.webp',
+                    'assets/assets/walking-left.webp', 'assets/assets/walking-shoot.webp'}
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
@@ -91,7 +90,6 @@ class PackagedAssetsTest(unittest.TestCase):
                         data = apk.read(name).lower()
                         for value in forbidden:
                             self.assertNotIn(value.encode(), data)
-
 
 
 if __name__ == '__main__':
