@@ -1,5 +1,14 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Direct offline HTML delivery
+
+The user requested a direct link to the HTML game instead of the protected live
+preview or a ZIP. `PopAttack-motion.html` is the standalone offline HTML already
+tested in Normal and Low and is byte-identical to the `PopAttack.html` inside
+`PopAttack-motion-browser.zip`. It is 55,683,051 bytes, SHA-256
+`44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6`.
+This adds a separately named copy; it does not change game code or prior builds.
+
 ## 2026-11-20 — Embedded preview access correction
 
 The direct sandbox URL previously given to the user returned an E2B 403 because

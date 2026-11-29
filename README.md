@@ -27,10 +27,12 @@ No physical-phone performance test has been made.
 | File | Size | SHA-256 |
 | --- | ---: | --- |
 | `PopAttack-motion-browser.zip` | 41,631,978 B | `04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9` |
+| `PopAttack-motion.html` | 55,683,051 B | `44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6` |
 | `PopAttack-2d-character-v4.apk` (previous) | 35,700,785 B | `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7` |
 | `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
-Each browser ZIP contains one offline `PopAttack.html`. **No updated APK was
+Each browser ZIP contains one offline `PopAttack.html`; `PopAttack-motion.html`
+is the identical game supplied as a direct HTML download. **No updated APK was
 built** for the motion integration. The previous v4 APK is v2 test-signed with
 the same temporary certificate as the earlier animated/static builds
 (fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
