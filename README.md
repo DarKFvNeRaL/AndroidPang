@@ -4,28 +4,24 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-The title's original animated hero has been restored in its original lower-left
-medallion and position (with the original still image for reduced-motion and
-recovery). The in-game player is the selected **`art/3dmarcosnoanimation.glb`**.
-It is a static model with a rifle and has no authored skeleton or animation;
-its left/right views turn, but no walk or shooting animation is invented. Both
-8192×8192 textures are resampled to 2048×2048 for the runtime copy, with mesh
-and other original data unchanged. Normal graphics loads the 3D model lazily;
-Low/recovery, unsupported or lost WebGL, software rendering and model errors use
-pre-rendered views of that same model. Movement, stairs, falling, hitboxes,
-firing, pickups and boosts are unchanged. Vera and the title dogs remain, and
-Kika is still disabled during gameplay.
+The original animated title hero remains in its lower-left medallion. In-game
+Marco is the rifle-holding **`Marcos-walk-breathe-2K.glb`**, with a 41-joint
+rig, walking in both directions and a smooth breathing idle. Both embedded
+textures are 2048×2048. Normal graphics plays the GLB's animations; Low,
+recovery, software/no-WebGL and renderer failures use animated views baked from
+the same model and clips. Movement, stairs, hitboxes, firing, pickups and
+boosts are unchanged. Vera and the title dogs remain; Kika is disabled in play.
 
 ### Current separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-marcos-static.apk` | 50,033,265 B | `55980b7f32ac0fef750f9994b0c948edc90a18a142a309f54f812dcfb3367f33` |
-| `PopAttack-marcos-static-browser.zip` | 50,547,350 B | `f57b0d2a5b90943bc55186ea03679176fa92dd0425689d7b75f3c6cdf67be2c3` |
+| `PopAttack-marcos-animated.apk` | 61,380,991 B | `697dfc56250872882792eb44c20933d3e49e2f54266530f646d4dabc8cdedd3f` |
+| `PopAttack-marcos-animated-browser.zip` | 61,899,707 B | `b1830477d686330a97799c910856113a33d890a182bc381f2e5e8b11470820e6` |
 
 The APK is v2 test-signed. The ZIP contains one offline `PopAttack.html`.
 Neither requires a model download at runtime. The APK uses the same temporary
-test certificate as the preceding no-player and walking APKs (SHA-256 fingerprint
+test certificate as the preceding no-player, walking and static APKs (SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
 The original 8K/4K signing key is unavailable: a differently signed installed
 app must be uninstalled first, **clearing its saved data and high score**. No
@@ -42,6 +38,8 @@ physical Android installation, memory or performance measurement has been made.
 | `PopAttack-no-player-browser.zip` | `92db302311a9a5bd4faeefb6ae2a6dcc9c889c95252824e2555ddc93380e4000` |
 | `PopAttack-walking-model.apk` | `33b68d5b2d51f5f7eaa0e0940c8d29b81d4543eda7c4dd8b62eee74d31101e18` |
 | `PopAttack-walking-model-browser.zip` | `6f24538feab216bd1cc05ca6ff72603ef76694c4b178e5f5e574573acfc996c8` |
+| `PopAttack-marcos-static.apk` | `55980b7f32ac0fef750f9994b0c948edc90a18a142a309f54f812dcfb3367f33` |
+| `PopAttack-marcos-static-browser.zip` | `f57b0d2a5b90943bc55186ea03679176fa92dd0425689d7b75f3c6cdf67be2c3` |
 
 Do not overwrite these files or the original `Pop-Panic.apk` Android shell.
 Older history, backups and historical notes have not been purged.
@@ -61,10 +59,10 @@ python3 tools/standalone.py           # build/browser/PopAttack.html and ZIP
 keydir=$(mktemp -d "${TMPDIR:-/tmp}/popattack-key.XXXXXX")
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$keydir/key.pem" \
   -out "$keydir/cert.pem" -days 3650 -subj '/CN=PopAttack local test'
-python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-marcos-static.apk \
+python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-marcos-animated.apk \
   --key "$keydir/key.pem" --cert "$keydir/cert.pem"
-python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-marcos-static.apk
-APK_UNDER_TEST=build/PopAttack-marcos-static.apk python3 tests/test_packaged_assets.py
+python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-marcos-animated.apk
+APK_UNDER_TEST=build/PopAttack-marcos-animated.apk python3 tests/test_packaged_assets.py
 ```
 
 `tools/standalone.py --output-dir DIR` accepts another directory, but refuses
@@ -74,21 +72,19 @@ HTML directly, or serve the source with `python3 -m http.server 8000 --bind
 checkout may fall back to sprites because local model fetch is restricted; the
 APK and standalone embed the same runtime GLB losslessly for offline access.
 
-To regenerate the model asset, obtain the verified LFS object or extract the
-identical historical Git blob. Pillow 13.0.0 produced the shipped copy:
+The runtime model is the checked-in `Marcos-walk-breathe-2K.glb`, SHA-256
+`7381c7d6a5e199b8224cfe25345da68064c60effa4a07a76528f25f11a0afb1d`.
+To rebuild the lossless compressed model and same-model fallback frames:
 
 ```bash
-git show '62b41a7:marcos3dwithgun.glb' > /tmp/3dmarcosnoanimation.glb
-python3 tools/build_marcos_static_model.py /tmp/3dmarcosnoanimation.glb
-CHROME_BIN=/path/to/chromium node tools/bake_marcos_static.mjs  # playwright-core + WebGL
+gzip -n -9 -c Marcos-walk-breathe-2K.glb > web/assets/marcos-animated.glb.gz
+CHROME_BIN=/path/to/chromium node tools/bake_marcos_animated.mjs  # playwright-core + WebGL
 ```
 
-The original is 50,304,712 bytes and has SHA-256
-`c859d4ce6ea7a038141e69adb2c59a140e82058c2389cdb59b3bbbc3082fa924`,
-identical to the pointer in `art/3dmarcosnoanimation.glb`. The builder checks
-that hash and never modifies its input. `tests/test_marcos_static_model.py`
-checks both 2K textures, all non-texture buffer views and metadata against the
-historical object, and verifies the original title animation and positioning.
+The GLB's authored walk and skeleton are the previously rigged version of the
+same rifle-holding character; the breathing idle was added separately. The
+APK and standalone HTML embed the exact GLB for offline use. The preserved
+static asset and original user model remain available in Git and backups.
 
 Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite
 its 60 FPS target; the conservative ladder reachability probe reports some
@@ -112,7 +108,7 @@ play gesture can shorten to at most one second.
 The player runs at **123.2 world units/second**, or **154** with speed boots.
 An unshielded life loss, stage clear or timeout removes the boots; a shield hit
 does not. Green protection also prevents poop jams and gull slows. A lost heart
-flies to the center and breaks apart. The boots change speed without changing the selected static model.
+flies to the center and breaks apart. The boots change speed without changing the walking animation timing.
 
 The first gull enters after ten seconds of active play. Gulls can deflect balls
 and slow the hero for two seconds; each bird has a single contact per target and
@@ -166,7 +162,7 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
-| `marcos-static.glb.gz`, `marcos-{idle,left,right}.webp` | `tools/build_marcos_static_model.py`, `tools/bake_marcos_static.mjs` | Pillow, Chromium + playwright-core |
+| `marcos-animated.glb.gz`, `marcos-animated-{idle,left,right}.webp` | `gzip`, `tools/bake_marcos_animated.mjs` | Chromium + playwright-core |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
 | `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
 | `neon-*.webp`, `pop-attack.webp`, `world-clear.webp` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy |
@@ -177,7 +173,7 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 | `gold-aura.webp`, `aura.webp` | `tools/lightning_aura.py` | Pillow, NumPy |
 | `samples` in `sample-bank.js` | `tools/build_foley.py` | miniaudio, NumPy, SciPy |
 
-**Static player and hitbox.** `web/marcos-model.js` renders the selected model
+**Animated player and hitbox.** `web/marcos-model.js` renders the selected model
 and `web/marcos-player.js` composites it over the game, with the same-model
 fallback when needed. `web/game.js` keeps the collision rectangle:
 `heroHeight=57.2`, half-width `11.88`, head inset `5.5` and foot inset `2.2`.
@@ -226,13 +222,10 @@ Successful ball boost rolls get one conditional second roll at the same rate (ne
 
 ## Verification and frame pacing
 
-`tests/marcos-player.mjs` checks the selected static model on WebGL 1 and 2,
-grounded feet, distinct left/right views, offline fallback and preserved
-movement, firing, collision and aura behavior. It also exercises software and
-no-WebGL fallback, context loss, model errors, low/recovery, reduced motion and
-both gzip decoders. Run it against a source HTTP URL, extracted APK
-`assets/index.html` or standalone HTML; browser tests require `playwright-core`
-and a Chromium executable. `tests/fullhd.mjs` exercises wider gameplay and a
+`tests/marcos-player.mjs` checks breathing, walking left/right, movement and
+firing in live 3D and Low fallback. Run it against a source HTTP URL, extracted
+APK `assets/index.html` or standalone HTML; it requires `playwright-core` and a
+Chromium executable. `tests/fullhd.mjs` exercises wider gameplay and a
 conservative stage-reachability probe. The probe prints unresolved routes as
 warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on them. For comparable
 desktop paint measurements, run `tests/frame-pacing.mjs` against extracted APK

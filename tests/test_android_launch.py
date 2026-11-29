@@ -33,7 +33,7 @@ class AndroidLaunchScriptTest(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Native launch reached the game title.', result.stdout)
-        self.assertIn(f'<{ROOT / "PopAttack-marcos-static.apk"}>', self.log.read_text())
+        self.assertIn(f'<{ROOT / "PopAttack-marcos-animated.apk"}>', self.log.read_text())
         self.assertIn('<-r>', self.log.read_text())
 
     def test_explicit_apk_with_spaces_is_passed_as_one_argument(self):

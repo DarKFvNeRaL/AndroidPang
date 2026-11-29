@@ -24,6 +24,8 @@ BACKUPS = {
     'PopAttack-walking-model-browser.zip': '6f24538feab216bd1cc05ca6ff72603ef76694c4b178e5f5e574573acfc996c8',
     'PopAttack-marcos-static.apk': '55980b7f32ac0fef750f9994b0c948edc90a18a142a309f54f812dcfb3367f33',
     'PopAttack-marcos-static-browser.zip': 'f57b0d2a5b90943bc55186ea03679176fa92dd0425689d7b75f3c6cdf67be2c3',
+    'PopAttack-marcos-animated.apk': '697dfc56250872882792eb44c20933d3e49e2f54266530f646d4dabc8cdedd3f',
+    'PopAttack-marcos-animated-browser.zip': 'b1830477d686330a97799c910856113a33d890a182bc381f2e5e8b11470820e6',
 }
 
 

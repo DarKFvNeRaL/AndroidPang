@@ -1,5 +1,34 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Animated Marcos in the game build
+
+**Request:** implement the approved breathing/walking GLB in the game quickly,
+without changing gameplay or overwriting previous builds.
+
+**Changes:** `web/marcos-model.js` loads the exact
+`Marcos-walk-breathe-2K.glb` losslessly: its 41-joint rig plays the breathing
+`Idle` and `Walk_Left`/`Walk_Right` clips. `web/marcos-player.js` selects the
+clip from movement and facing while retaining the collision, movement, firing,
+aura and shadow logic. The same animation is baked into offline atlases for
+Low/recovery, software/no-WebGL and failed/slow rendering. The original animated
+title hero and existing backups are unchanged.
+
+**Artifacts:** `PopAttack-marcos-animated.apk`, 61,380,991 bytes, SHA-256
+`697dfc56250872882792eb44c20933d3e49e2f54266530f646d4dabc8cdedd3f`;
+`PopAttack-marcos-animated-browser.zip`, 61,899,707 bytes, SHA-256
+`b1830477d686330a97799c910856113a33d890a182bc381f2e5e8b11470820e6`.
+The APK uses the prior temporary test certificate
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
+
+**Checks:** signed APK verification and four packaged-asset checks passed.
+Chromium exercised live 3D and Low fallback breathing, left/right walking,
+movement and firing on the source and extracted APK offline. Both files were
+retrieved via `gh api` from commit `d62c93d` and matched byte-for-byte. No
+physical Android installation, memory or performance test was made; the model
+is large, so weak GPUs automatically fall back to the baked animation. A
+previous differently signed installation must be uninstalled first, clearing
+saved data and score.
+
 ## 2026-11-20 — Animated character GLB export
 
 **Request:** create an animated GLB for the latest APK's rifle-holding character,

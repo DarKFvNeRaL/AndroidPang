@@ -10,7 +10,7 @@ import socketserver
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
-APK_NAME = 'PopAttack-marcos-static.apk'
+APK_NAME = 'PopAttack-marcos-animated.apk'
 APK = ROOT / APK_NAME
 _metadata_lock = threading.Lock()
 _metadata_cache = None
