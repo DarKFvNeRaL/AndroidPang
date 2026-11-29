@@ -45,7 +45,10 @@ try {
   assert.ok(await page.evaluate(()=>player.feet-window.topFeet)>0,'descends');
   assert.ok(await page.evaluate(()=>heroClimbFrame-window.upFrame)<0,'descending reverses limb cycle');
   assert.equal(await page.evaluate(()=>heroPaintRect.source),'climb');
-  await page.evaluate(()=>{player.climb=null;player.deck=null;player.feet=ground-30;player.falling=true;draw();});
+  await page.evaluate(()=>{shots=[];reels=[];fire();draw();});
+  assert.equal(await page.evaluate(()=>shots.length),1,'ladder fire still works');
+  assert.equal(await page.evaluate(()=>heroPaintRect.source),'climb','rifle stays strapped on the ladder');
+  await page.evaluate(()=>{player.heroShotAt=-Infinity;player.climb=null;player.deck=null;player.feet=ground-30;player.falling=true;draw();});
   assert.equal(await page.evaluate(()=>heroPaintRect.falling),true,'fall reaction');
   await page.evaluate(()=>{player.feet=ground;player.falling=false;player.x=W/2;player.moving=false;bricks=[];balls=[newBall(player.x,ground-30,0,0,0),newBall(30,60,3,0,1)];shield=false;greenLeft=invul=0;ballStartHold=10;window.beforeLives=lives;step(1/120);draw();});
   assert.equal(await page.evaluate(()=>lives),await page.evaluate(()=>window.beforeLives-1),'normal hit costs a life');

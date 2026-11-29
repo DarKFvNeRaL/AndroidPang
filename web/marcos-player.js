@@ -39,9 +39,11 @@ function drawPlayer() {
  const clearing = mode === 'clear' || mode === 'paused' && pausedFrom === 'clear' || mode === 'won';
  let kind, frame = 0;
  if (clearing) kind = 'clear';
+ // Keep both hands on the ladder and the rifle on its back strap, including
+ // when an allowed ladder shot launches; the projectile rules are unchanged.
+ else if (climbing) {kind = 'climb'; frame = Math.floor(heroClimbFrame) % 16;}
  else if (shooting && moving) {kind = 'shoot-walk'; frame = Math.floor(heroWalkTime / heroWalkCycle * 16) % 16;}
  else if (shooting) kind = 'shoot-idle';
- else if (climbing) {kind = 'climb'; frame = Math.floor(heroClimbFrame) % 16;}
  else if (falling) {kind = 'walk'; frame = Math.floor(heroFallTime * 12) % 16;}
  else if (moving) {kind = 'walk'; frame = Math.floor(heroWalkTime / heroWalkCycle * 16) % 16;}
  else {kind = 'idle'; frame = Math.floor(heroIdleTime / heroIdleCycle * 24) % 24;}
@@ -58,7 +60,7 @@ function drawPlayer() {
  ctx.translate(player.x, player.feet);
  // These are visual reactions only: collisions and the actor's position stay put.
  if (falling && !shooting && !clearing) ctx.rotate(direction * (.18 + .04*Math.sin(heroFallTime*12)));
- if (shooting) ctx.rotate(direction * .055 * Math.exp(-shotAge*12));
+ if (shooting && !climbing) ctx.rotate(direction * .055 * Math.exp(-shotAge*12));
  if (hit && !clearing) {
    const strength = Math.exp(-hitAge*6), side = player.heroHitSide || 1;
    ctx.translate(side*2.2*strength, 0); ctx.rotate(side*.19*strength);
@@ -69,7 +71,7 @@ function drawPlayer() {
  ctx.drawImage(image, frame%columns*heroCellWidth, Math.floor(frame/columns)*heroCellHeight,
    heroCellWidth, heroCellHeight, x, y, heroPaintWidth, heroPaintHeight);
  // A brief muzzle flash makes the already-immediate shot readable on a phone.
- if (shooting && shotAge < .09) {
+ if (shooting && !climbing && shotAge < .09) {
    const mx = kind === 'shoot-idle' ? 6 : 7, my = kind === 'shoot-idle' ? -60 : -62;
    ctx.fillStyle = '#fff3a4'; ctx.beginPath();
    ctx.moveTo(mx, my-4); ctx.lineTo(mx+1.2, my-1); ctx.lineTo(mx+3.5, my);
