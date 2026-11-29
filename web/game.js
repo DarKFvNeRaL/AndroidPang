@@ -207,7 +207,7 @@ function updatePickup(dt){
    if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
-function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
+function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false,shoot:0};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
@@ -282,6 +282,7 @@ function fire(){
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
+ player.shoot=SHOOT_TIME;
  sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
@@ -346,7 +347,8 @@ function step(dt){
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);
- const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);
+ let n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);
+ if(player.shoot>0){player.shoot=Math.max(0,player.shoot-dt);if(player.shoot>0)n=0;}
  player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
  player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt);advanceBomb(dt);updatePickup(dt);
  gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const heldTime=Math.min(ballStartHold,dt),movingTime=dt-heldTime;

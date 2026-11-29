@@ -35,7 +35,7 @@ try {
   const images = await page.evaluate(() => {
     const n = WalkingModel.size, count = WalkingModel.frames;
     const make = (cols, rows) => {const c = document.createElement('canvas');c.width = cols*n;c.height = rows*n;return c;};
-    const idle = make(1, 1), right = make(6, 4), left = make(6, 4);
+    const idle = make(1, 1), right = make(6, 4), left = make(6, 4), shoot = make(8, 1);
     const scratch = make(1, 1), s = scratch.getContext('2d', {willReadFrequently: true});
     function capture(target, moving, dir, frame) {
       const image = WalkingModel.renderFrame(moving, dir, frame);
@@ -50,8 +50,17 @@ try {
     }
     capture(idle, false, 1, 0);
     for (let i=0; i<count; i++) {capture(right, true, 1, i);capture(left, true, -1, i);}
+    // The shoot rotation is fast, so eight samples of the authored turn are
+    // enough for the offline fallback; walking-player mirrors them when needed.
+    for (let i=0; i<8; i++) {
+      const amount = i/7;
+      const image = WalkingModel.renderFrame(false, -1, 0, amount);
+      if (!image) throw Error('renderer failed while baking shoot frame '+i);
+      s.clearRect(0, 0, n, n); s.drawImage(image, 0, 0);
+      shoot.getContext('2d').drawImage(image, i*n, 0);
+    }
     return {idle:idle.toDataURL('image/webp', .95), right:right.toDataURL('image/webp', .95),
-            left:left.toDataURL('image/webp', .95)};
+            left:left.toDataURL('image/webp', .95), shoot:shoot.toDataURL('image/webp', .95)};
   });
   if (errors.length) throw Error(errors.join('\n'));
   for (const [name, uri] of Object.entries(images)) {

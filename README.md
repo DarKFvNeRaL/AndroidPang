@@ -4,25 +4,31 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-The original animated title hero remains in its lower-left medallion. In-game
-Marco is the rifle-holding **`Marcos-walk-breathe-2K.glb`**, with a 41-joint
-rig, walking in both directions and a smooth breathing idle. Both embedded
-textures are 2048×2048. Normal graphics plays the GLB's animations; Low,
-recovery, software/no-WebGL and renderer failures use animated views baked from
-the same model and clips. Movement, stairs, hitboxes, firing, pickups and
-boosts are unchanged. Vera and the title dogs remain; Kika is disabled in play.
+The shipped player is the arena.ai **`Marcos-walk-breathe-2K.glb`** held-gun
+model, rendered by `walking-model.js`/`walking-player.js`. Its 41-joint rig,
+four influences, two 2048px maps and four clips (`Idle`, `Walk`, `Walk_Left`,
+`Walk_Right`) are retained; the triangle-split mesh is welded and
+quadric-decimated to ~155k triangles. Idle faces the player; moving left/right
+plays the authored walk. A fire tap makes a 0.15 s back turn that raises the
+rifle vertically, then resumes the prior movement; only that window locks
+movement. Low/recovery graphics, lost/software WebGL, slow rendering and model
+errors use idle/walk/shoot frames baked from this same model. Gameplay,
+collisions, pickups and boosts are unchanged. Vera and the title dogs remain;
+Kika is disabled in play.
 
 ### Current separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
+| `PopAttack-arena-player.apk` | 43,658,055 B | `f89b53239dbc93284aa42531064f20077676a8c1e315d1c612cf7f71af364a6a` |
+| `build/browser/PopAttack-browser.zip` | 44,019,985 B | `81a0e98280637325324786707c7213154634f2fc1df4645d668d11b6941a2594` |
 | `PopAttack-marcos-animated.apk` | 61,380,991 B | `697dfc56250872882792eb44c20933d3e49e2f54266530f646d4dabc8cdedd3f` |
 | `PopAttack-marcos-animated-browser.zip` | 61,899,707 B | `b1830477d686330a97799c910856113a33d890a182bc381f2e5e8b11470820e6` |
 
-The APK is v2 test-signed. The ZIP contains one offline `PopAttack.html`.
-Neither requires a model download at runtime. The APK uses the same temporary
-test certificate as the preceding no-player, walking and static APKs (SHA-256 fingerprint
-`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
+The arena APK is v2 test-signed with a fresh temporary certificate (SHA-256
+fingerprint `3b70248db10462a8a59a850562b03402a4939cb8306a7f384d9b9d91bb3521b8`).
+The ZIP contains one offline `PopAttack.html`. Neither requires a model download
+at runtime.
 The original 8K/4K signing key is unavailable: a differently signed installed
 app must be uninstalled first, **clearing its saved data and high score**. No
 physical Android installation, memory or performance measurement has been made.
@@ -48,21 +54,19 @@ Older history, backups and historical notes have not been purged.
 
 The checked-in compressed runtime GLB and fallback frames are sufficient for
 normal builds. Building uses Python's standard library; signing and signature
-verification also require OpenSSL and `cryptography`. Work under `build/` so the
-backups are never overwritten:
+verification require `cryptography`. Work under `build/` so the backups are
+never overwritten:
 
 ```bash
 python3 tools/package.py              # build/PopAttack-unsigned.apk
 python3 tools/standalone.py           # build/browser/PopAttack.html and ZIP
 
 # Generate a fresh test key outside the repository (do not commit it):
-keydir=$(mktemp -d "${TMPDIR:-/tmp}/popattack-key.XXXXXX")
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$keydir/key.pem" \
-  -out "$keydir/cert.pem" -days 3650 -subj '/CN=PopAttack local test'
-python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-marcos-animated.apk \
-  --key "$keydir/key.pem" --cert "$keydir/cert.pem"
-python3 tools/sign_apkv2.py --verify --cert "$keydir/cert.pem" build/PopAttack-marcos-animated.apk
-APK_UNDER_TEST=build/PopAttack-marcos-animated.apk python3 tests/test_packaged_assets.py
+python3 -c "from cryptography import x509; from cryptography.hazmat.primitives import hashes,serialization; from cryptography.hazmat.primitives.asymmetric import rsa; from cryptography.x509.oid import NameOID; import datetime; k=rsa.generate_private_key(public_exponent=65537,key_size=2048); n=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME,'PopAttack local test')]); c=x509.CertificateBuilder().subject_name(n).issuer_name(n).public_key(k.public_key()).serial_number(x509.random_serial_number()).not_valid_before(datetime.datetime.now(datetime.timezone.utc)).not_valid_after(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(days=3650)).sign(k,hashes.SHA256()); open('key.pem','wb').write(k.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.TraditionalOpenSSL,serialization.NoEncryption())); open('cert.pem','wb').write(c.public_bytes(serialization.Encoding.PEM))"
+python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-arena-player.apk \
+  --key key.pem --cert cert.pem
+python3 tools/sign_apkv2.py --verify --cert cert.pem build/PopAttack-arena-player.apk
+APK_UNDER_TEST=build/PopAttack-arena-player.apk python3 tests/test_packaged_assets.py
 ```
 
 `tools/standalone.py --output-dir DIR` accepts another directory, but refuses
@@ -72,19 +76,18 @@ HTML directly, or serve the source with `python3 -m http.server 8000 --bind
 checkout may fall back to sprites because local model fetch is restricted; the
 APK and standalone embed the same runtime GLB losslessly for offline access.
 
-The runtime model is the checked-in `Marcos-walk-breathe-2K.glb`, SHA-256
-`7381c7d6a5e199b8224cfe25345da68064c60effa4a07a76528f25f11a0afb1d`.
-To rebuild the lossless compressed model and same-model fallback frames:
+To rebuild the welded/decimated runtime model and its same-model fallback
+frames (requires NumPy and `fast-simplification`, plus playwright-core and a
+WebGL Chromium for the offline baker):
 
 ```bash
-gzip -n -9 -c Marcos-walk-breathe-2K.glb > web/assets/marcos-animated.glb.gz
-CHROME_BIN=/path/to/chromium node tools/bake_marcos_animated.mjs  # playwright-core + WebGL
+python3 tools/build_player_model.py /path/to/Marcos-walk-breathe-2K.glb --triangles 40000
+CHROME_BIN=/path/to/chromium node tools/bake_walking_atlas.mjs
 ```
 
-The GLB's authored walk and skeleton are the previously rigged version of the
-same rifle-holding character; the breathing idle was added separately. The
-APK and standalone HTML embed the exact GLB for offline use. The preserved
-static asset and original user model remain available in Git and backups.
+The source GLB is never modified. The APK and standalone HTML embed the same
+runtime asset losslessly for offline use. The preserved static and
+`marcos-animated` assets remain available in Git and backups.
 
 Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite
 its 60 FPS target; the conservative ladder reachability probe reports some
