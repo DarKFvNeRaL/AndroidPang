@@ -1,5 +1,26 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Animated character GLB export
+
+**Request:** create an animated GLB for the latest APK's rifle-holding character,
+with left/right walking and smooth breathing at idle. No APK or gameplay change
+was requested.
+
+**Result:** `Marcos-walk-breathe-2K.glb`, 91,576,008 bytes, SHA-256
+`7381c7d6a5e199b8224cfe25345da68064c60effa4a07a76528f25f11a0afb1d`.
+The previously rigged version uses the same character mesh/texture source as the
+static APK; it retains the original 41-joint rig and authored walk, with both
+embedded textures from the APK at 2048². `Idle` is a new three-second smooth
+breathing loop; `Walk`, `Walk_Left` and `Walk_Right` retain the walk and add
+appropriate facing. `tools/animate_marcos_walk_idle.py` reproduces this export.
+The GLB retains the PBR color and metallic/roughness textures; actual shadows
+and environment reflections depend on the viewer's lighting and settings.
+
+**Checks:** glTF Validator reported zero errors and one inherited skinned-node
+parent warning. A Chromium/Three.js smoke check loaded the 41-joint mesh and
+both textures, rendered breathing and distinct left/right moving frames. No
+APK was modified or Android device tested.
+
 ## 2026-11-20 — Restored title animation and selected 2K static model
 
 **Request:** restore the original animated title hero at its exact former
