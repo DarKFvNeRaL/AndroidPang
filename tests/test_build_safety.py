@@ -1,6 +1,7 @@
 """Guard the protected backups and resource-selection behavior."""
 import base64
 import hashlib
+import os
 import re
 from pathlib import Path
 import subprocess
@@ -71,7 +72,7 @@ class BuildSafetyTest(unittest.TestCase):
                 referenced_files(web)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = ROOT / 'build/hero-2d-v2'
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/hero-2d-v3'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
