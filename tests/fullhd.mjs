@@ -52,7 +52,7 @@ try {
       Math.random=()=>(idx+.5)/normalBallColors.length;loadStage();if(balls[0].c!==c)throw Error('starter color');
       for(let k=2;k>=0;k--){pop(0);if(balls.slice(-2).some(b=>b.c!==(k?c:0)))throw Error('family color');balls=balls.slice(-1);}
     }}finally{Math.random=random;loadStage();}
-    player.moving=true;draw();if(typeof drawPlayer!=='function'||!heroPaintRect)throw Error('static player not painted');
+    player.moving=true;draw();if(typeof drawPlayer!=='function'||!heroPaintRect)throw Error('animated player not painted');
     balls=[newBall(80,100,3,1,2)];pop(0);
     if(!pops.length||!labels.length||balls.length!==2)throw Error('low setting split effects');
     loadStage();
@@ -174,7 +174,7 @@ try {
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
-        renderer: `static model (${heroPaintRect?.source || 'loading'})`,
+        renderer: `animated model (${heroPaintRect?.source || 'loading'})`,
         fps: paints*1000 / sum, refreshHz:deltas.length*1000/sum,
         p95: deltas[Math.floor(deltas.length*.95)],
         worstMs: deltas[deltas.length-1],
@@ -585,7 +585,7 @@ try {
     if(atob(sampleBank.shot).length/88200>.131)throw Error('long shot');
   });
   await p.evaluate(()=>{
-    if(typeof drawPlayer!=='function'||typeof drawPlayerShadow!=='function')throw Error('missing static player presentation');
+    if(typeof drawPlayer!=='function'||typeof drawPlayerShadow!=='function')throw Error('missing animated player presentation');
     if(groundSlope(W*.05)>=0||groundSlope(W*.95)<=0)throw Error('cast towards light');
     stage=4;score=5400;continuesLeft=maxContinues;
     for(let remaining=3;remaining>0;remaining--){lives=0;finish('Out of lives.');if($('action').textContent!=='Continue?')throw Error('continue prompt');activity();

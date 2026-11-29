@@ -1,10 +1,9 @@
-/* Live rendering of the exact static 3dmarcosnoanimation.glb. Its mesh and
- * material properties are retained, with both textures resized to 2K. Offline
- * image fallbacks are rendered from the same model, never the old walk rig. */
+/* Render the selected rifle-holding character's skinned walk and breathing
+ * idle. The offline sprite fallback is baked from this exact same 2K GLB. */
 (function () {
   'use strict';
-  const YAW = 1.40, SIZE = 320;
-  let state = 'idle', reason = '', canvas = null, renderer = null, scene, camera, root;
+  const SIZE = 320, WALK_DURATION = 1.0416666269302368, IDLE_DURATION = 3;
+  let state = 'idle', reason = '', canvas = null, renderer = null, scene, camera, root, mixer, actions, active;
   let lastKey = '', lastYaw = 0, details = null;
 
   function decodeChunk(text) {
@@ -32,7 +31,7 @@
       } catch (error) { return Promise.reject(error); }
     }
     // Modern WebViews can inflate incrementally. This avoids an extra complete
-    // base64-decoded 14 MB copy alongside the 20 MB model and textures.
+    // base64-decoded archive alongside the large model and textures.
     if (typeof DecompressionStream === 'function' && typeof ReadableStream === 'function') {
       try {
         const isText = typeof input === 'string';
@@ -86,7 +85,7 @@
     return descriptor().then(input => {
       // Switching to Low while the lazy descriptor loads must not inflate it.
       if (state !== 'loading' || low()) return null;
-      if (!input || !Number.isSafeInteger(input.decodedBytes) || input.decodedBytes < 28 || input.decodedBytes > 40000000)
+      if (!input || !Number.isSafeInteger(input.decodedBytes) || input.decodedBytes < 28 || input.decodedBytes > 100000000)
         throw new Error('Missing or invalid Marcos model descriptor');
       if (typeof input.gzipBase64 === 'string') return decompress(input.gzipBase64, input.decodedBytes);
       if (typeof input.url === 'string') {
@@ -110,7 +109,7 @@
       }
     });
     if (renderer) renderer.dispose();
-    renderer = null; canvas = null; scene = camera = root = null;
+    renderer = null; canvas = null; scene = camera = root = mixer = actions = active = null;
     details = null; lastKey = '';
   }
   function useFallback(why) {
@@ -139,43 +138,49 @@
       const debug = gl.getExtension('WEBGL_debug_renderer_info');
       const gpu = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) || '') : '';
       // Software rasterizers can take seconds per frame for this 500k-triangle
-      // mesh. Keep the same static appearance using the baked views.
+      // mesh. Use the same animated appearance from baked frames instead.
       // The override is for renderer diagnostics and the atlas bake only.
       if (!window.POP_ATTACK_FORCE_WEBGL && /swiftshader|llvmpipe|softpipe|swrast|software rasterizer|microsoft basic/i.test(gpu)) {
         useFallback('software WebGL'); return;
       }
-      if (renderer.capabilities.maxTextureSize < 2048 ||
-          (!renderer.capabilities.isWebGL2 && !gl.getExtension('OES_element_index_uint')))
-        throw new Error('GPU cannot render the static model');
+      if (renderer.capabilities.maxTextureSize < 2048 || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 5 ||
+          (!renderer.capabilities.isWebGL2 && !gl.getExtension('OES_element_index_uint')) ||
+          (!renderer.capabilities.floatVertexTextures && gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < 180))
+        throw new Error('GPU cannot render the animated model');
       scene = new THREE.Scene(); root = new THREE.Group(); scene.add(root);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.15));
       const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-2, 4, 5); scene.add(key);
       camera = new THREE.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, 0.01, 100);
-      camera.position.set(0, 0, 6); camera.lookAt(0, 0, 0);
+      camera.position.set(0, .83, 6); camera.lookAt(0, .83, 0);
       loadModel().then(data => {
         if (state !== 'loading') return;
         // Don't allocate the mesh if Low was selected during the asynchronous load.
         if (low() || !data) { dispose(); state = 'idle'; return; }
-        if (new DataView(data).getUint32(0, true) !== 0x46546c67) throw new Error('Invalid static GLB');
+        if (new DataView(data).getUint32(0, true) !== 0x46546c67) throw new Error('Invalid animated GLB');
         new THREE.GLTFLoader().parse(data, '', gltf => {
           if (state !== 'loading') return;
           try {
             if (low()) { dispose(); state = 'idle'; return; }
             let mesh = null, meshes = 0;
             gltf.scene.traverse(object => {
-              if (object.isMesh) { mesh = object; meshes++; object.frustumCulled = false; }
+              if (object.isSkinnedMesh) { mesh = object; meshes++; object.frustumCulled = false; }
             });
-            if (meshes !== 1 || mesh.isSkinnedMesh || (gltf.animations && gltf.animations.length))
-              throw new Error('Expected the unanimated static Marcos model');
+            const names = ['Idle', 'Walk_Left', 'Walk_Right'];
+            const clips = Object.fromEntries(names.map(name => [name, THREE.AnimationClip.findByName(gltf.animations, name)]));
+            if (meshes !== 1 || mesh.skeleton.bones.length !== 41 || names.some(name => !clips[name]))
+              throw new Error('Expected the animated Marcos rig and clips');
             root.add(gltf.scene);
+            mixer = new THREE.AnimationMixer(gltf.scene);
+            actions = Object.fromEntries(names.map(name => [name, mixer.clipAction(clips[name])]));
+            active = actions.Idle; active.play(); active.paused = true; active.time = 0; mixer.update(0);
             renderer.render(scene, camera);
             const programs = renderer.info.programs || [];
             if (gl.isContextLost() || !programs.length || programs.some(p => p.program && !gl.getProgramParameter(p.program, gl.LINK_STATUS)))
-              throw new Error('Model shader could not be linked');
-            details = {vertices: mesh.geometry.attributes.position.count,
+              throw new Error('Animated model shader could not be linked');
+            details = {vertices: mesh.geometry.attributes.position.count, joints: mesh.skeleton.bones.length,
                        textures: [mesh.material.map.image.width, mesh.material.roughnessMap.image.width],
-                       animationClips: 0};
-            state = 'ready'; lastKey = 'idle'; lastYaw = 0;
+                       clips: names};
+            state = 'ready'; lastKey = 'Idle:0'; lastYaw = 0;
             // Release the compressed payload (including standalone inert text)
             // after parsing. Low mode never requests or decodes it.
             if (window.POP_ATTACK_MARCOS_MODEL) window.POP_ATTACK_MARCOS_MODEL.gzipBase64 = null;
@@ -186,20 +191,26 @@
       }).catch(fail);
     } catch (error) { fail(error); }
   }
-  function renderFrame(moving, direction) {
+  function renderFrame(moving, direction, seconds) {
     if (state !== 'ready') return null;
-    const yaw = moving ? (direction < 0 ? -YAW : YAW) : 0;
-    const key = moving ? (direction < 0 ? 'L' : 'R') : 'idle';
+    const name = moving ? (direction < 0 ? 'Walk_Left' : 'Walk_Right') : 'Idle';
+    const duration = moving ? WALK_DURATION : IDLE_DURATION;
+    const time = Math.max(0, Number(seconds) || 0) % duration, key = name + ':' + time;
     if (key === lastKey) return canvas;
     try {
-      root.rotation.y = yaw; renderer.render(scene, camera);
-      lastKey = key; lastYaw = yaw; return canvas;
+      if (active !== actions[name]) {
+        if (active) active.stop();
+        active = actions[name]; active.reset().play(); active.paused = true;
+      }
+      active.time = time; mixer.update(0); renderer.render(scene, camera);
+      lastKey = key; lastYaw = moving ? (direction < 0 ? -1.4 : 1.4) : 0; return canvas;
     } catch (error) { fail(error); return null; }
   }
   window.MarcosModel = {
     ensure: start, renderFrame, useFallback,
     image: () => state === 'ready' ? canvas : null,
     available: () => state === 'ready',
-    info: () => ({state, reason, yaw: lastYaw, details}), size: SIZE
+    info: () => ({state, reason, yaw: lastYaw, details}),
+    size: SIZE, walkDuration: WALK_DURATION, idleDuration: IDLE_DURATION
   };
 })();

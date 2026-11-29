@@ -45,7 +45,7 @@ def inline_script(match):
 # as inert text and let the same loader read it only when gameplay requests it.
 model_tag = f'<script id="marcos-model-data" data-src="{MODEL_SCRIPT}"></script>'
 if html.count(model_tag) != 1:
-    raise ValueError('Expected exactly one lazy static-model descriptor')
+    raise ValueError('Expected exactly one lazy animated-model descriptor')
 size, encoded = embedded_payload(web)
 html = html.replace(model_tag, f'<script id="marcos-model-data" type="text/plain" '
                     f'data-bytes="{size}">{encoded.decode("ascii")}</script>')

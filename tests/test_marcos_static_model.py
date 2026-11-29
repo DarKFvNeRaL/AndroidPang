@@ -37,7 +37,7 @@ def png_size(data):
 class StaticModelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.compressed = (ROOT / 'web' / MODEL_ARCHIVE).read_bytes()
+        cls.compressed = (ROOT / 'web/assets/marcos-static.glb.gz').read_bytes()
         cls.runtime = gzip.decompress(cls.compressed)
         cls.document, cls.binary = unpack_glb(cls.runtime)
 
@@ -61,7 +61,9 @@ class StaticModelTest(unittest.TestCase):
         script = embedded_script(ROOT / 'web')
         encoded = re.search(rb'gzipBase64:"([A-Za-z0-9+/=]+)"', script)
         self.assertIsNotNone(encoded)
-        self.assertEqual(base64.b64decode(encoded[1]), self.compressed)
+        self.assertEqual(base64.b64decode(encoded[1]), (ROOT / 'web' / MODEL_ARCHIVE).read_bytes())
+        self.assertEqual(sha(gzip.decompress(base64.b64decode(encoded[1]))),
+                         '7381c7d6a5e199b8224cfe25345da68064c60effa4a07a76528f25f11a0afb1d')
         self.assertIn(b'POP_ATTACK_MARCOS_MODEL', script)
         self.assertNotIn(b'url:', script)
 

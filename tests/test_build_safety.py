@@ -72,9 +72,9 @@ class BuildSafetyTest(unittest.TestCase):
                 self.assertNotIn(text, html.lower())
             match = re.search(rb'<script id="marcos-model-data" type="text/plain" data-bytes="(\d+)">([A-Za-z0-9+/=]+)</script>', html)
             self.assertIsNotNone(match)
-            self.assertEqual(base64.b64decode(match[2]), (ROOT / 'web/assets/marcos-static.glb.gz').read_bytes())
+            self.assertEqual(base64.b64decode(match[2]), (ROOT / 'web/assets/marcos-animated.glb.gz').read_bytes())
             self.assertIn(b'MarcosModel', html)
-            self.assertNotIn(b'url:"assets/marcos-static.glb.gz"', html)
+            self.assertNotIn(b'url:"assets/marcos-animated.glb.gz"', html)
             for name in ('title-marcos-wave.webp', 'title-marcos-still.webp'):
                 self.assertIn(base64.b64encode((ROOT / 'web/assets' / name).read_bytes()), html)
 

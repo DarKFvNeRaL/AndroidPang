@@ -1,4 +1,4 @@
-"""Validate a newly built APK's offline resources and selected static model.
+"""Validate a newly built APK's offline resources and selected animated model.
 
 Run after tools/package.py. Set APK_UNDER_TEST to test a signed APK instead.
 The preserved root APKs are deliberately not the default test subject.
@@ -75,11 +75,11 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertFalse({'alright', 'gameover', 'gokika', 'goodkika', 'yeah'} & bank.keys())
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
-    def test_static_player_and_original_animated_title_are_packaged(self):
+    def test_animated_player_and_original_title_are_packaged(self):
         forbidden = ('hero-3d', 'walkingmarcostest', 'sculpt-play', 'walking-model', 'walking-skin', 'walking-player')
         required = {'assets/marcos-model.js', 'assets/marcos-player.js', 'assets/marcos-model-data.js',
-                    'assets/assets/marcos-idle.webp', 'assets/assets/marcos-right.webp',
-                    'assets/assets/marcos-left.webp', 'assets/assets/title-marcos-wave.webp',
+                    'assets/assets/marcos-animated-idle.webp', 'assets/assets/marcos-animated-right.webp',
+                    'assets/assets/marcos-animated-left.webp', 'assets/assets/title-marcos-wave.webp',
                     'assets/assets/title-marcos-still.webp'}
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
