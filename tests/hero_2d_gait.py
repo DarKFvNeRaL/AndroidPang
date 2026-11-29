@@ -17,28 +17,39 @@ hero = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hero)
 
 
-def projected_foot(hip, foot, stretch, angle, offset):
-    dx, dy = foot[0] - hip[0], (foot[1] - hip[1]) * stretch
-    return hip[0] + offset + dx * math.cos(angle) - dy * math.sin(angle)
+def projected_foot(hip, knee, foot, stretch, angle, bend, offset):
+    upper_x, upper_y = knee[0]-hip[0], (knee[1]-hip[1])*stretch
+    lower_x, lower_y = foot[0]-knee[0], (foot[1]-knee[1])*stretch
+    return (hip[0] + offset + upper_x*math.cos(angle) - upper_y*math.sin(angle)
+            + lower_x*math.cos(angle+bend) - lower_y*math.sin(angle+bend))
 
 
 class HeroGaitTest(unittest.TestCase):
     def test_equal_opposing_foot_travel_on_every_frame(self):
         for rig in (hero.WALK_RIG, hero.SHOOT_RIG):
-            hip_l, hip_r, foot_l, foot_r = rig
-            stretch = (foot_l[1] - hip_l[1]) / (foot_r[1] - hip_r[1])
+            (hip_l, knee_l, foot_l), (hip_r, knee_r, foot_r) = rig
             offsets = (300 - hip_l[0], 300 - hip_r[0])
             center = (foot_l[0] + offsets[0] + foot_r[0] + offsets[1]) / 2
-            rests = (
-                hero.balanced_angle(hip_l, foot_l, 1, 0, center - foot_l[0] - offsets[0]),
-                hero.balanced_angle(hip_r, foot_r, stretch, 0, center - foot_r[0] - offsets[1]),
-            )
             for frame in range(16):
-                displacement = hero.STRIDE * math.sin(2 * math.pi * frame / 16)
-                left = hero.balanced_angle(hip_l, foot_l, 1, rests[0], displacement)
-                right = hero.balanced_angle(hip_r, foot_r, stretch, rests[1], -displacement)
-                self.assertAlmostEqual(projected_foot(hip_l, foot_l, 1, left, offsets[0]), center + displacement, places=6)
-                self.assertAlmostEqual(projected_foot(hip_r, foot_r, stretch, right, offsets[1]), center - displacement, places=6)
+                phase = 2 * math.pi * frame / 16
+                displacement = hero.STRIDE * math.sin(phase)
+                left, right = hero.gait_configuration(rig, phase)
+                a_l, bend_l, stretch_l, offset_l = left
+                a_r, bend_r, stretch_r, offset_r = right
+                self.assertAlmostEqual(projected_foot(hip_l, knee_l, foot_l, stretch_l, a_l, bend_l, offset_l), center + displacement, places=6)
+                self.assertAlmostEqual(projected_foot(hip_r, knee_r, foot_r, stretch_r, a_r, bend_r, offset_r), center - displacement, places=6)
+                opposite_left, opposite_right = hero.gait_configuration(rig, phase + math.pi)
+                self.assertAlmostEqual(bend_l, opposite_right[1], places=6)
+                self.assertAlmostEqual(bend_r, opposite_left[1], places=6)
+            self.assertAlmostEqual(hero.gait_configuration(rig, 0)[0][1], hero.KNEE_BEND)
+            self.assertAlmostEqual(hero.gait_configuration(rig, math.pi)[1][1], hero.KNEE_BEND)
+
+    def test_walk_frames_are_grounded(self):
+        for name in ('walk', 'shoot-walk'):
+            atlas = np.asarray(Image.open(ROOT / f'web/assets/hero-2d-{name}.webp').convert('RGBA'))
+            for n in range(16):
+                row, col = n // 4, n % 4
+                self.assertTrue((atlas[row*320+304, col*256:(col+1)*256, 3] > 40).any(), (name, n))
 
     def test_aim_muzzle_is_vertical_and_grounded(self):
         for name, count in (('shoot-idle', 1), ('shoot-walk', 16)):

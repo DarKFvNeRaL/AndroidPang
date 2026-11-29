@@ -18,9 +18,13 @@ WORK = (320, 420)
 ORIGIN = (160, 360)
 FLOOR = 304
 RESAMPLE = Image.Resampling.BICUBIC
-WALK_RIG = ((215, 870), (375, 870), (146, 1542), (517, 1497))
-SHOOT_RIG = ((205, 865), (380, 865), (129, 1536), (463, 1536))
+# Each entry is (hip, knee, sole-centre) in the original keyed image.
+WALK_RIG = (((215, 870), (185, 1160), (253, 1537)),
+            ((375, 870), (425, 1160), (517, 1497)))
+SHOOT_RIG = (((205, 865), (170, 1160), (129, 1536)),
+             ((380, 865), (420, 1160), (463, 1536)))
 STRIDE = 145
+KNEE_BEND = .65
 
 
 def green_key(path):
@@ -98,20 +102,55 @@ def render_layer(image, anchor_x, ground_y, scale, angle=0, pivot=(0, 0), stretc
     return image.transform(WORK, Image.Transform.AFFINE, coeffs, resample=RESAMPLE)
 
 
-def balanced_angle(hip, foot, stretch, rest, displacement):
-    """Find a leg angle for an exact horizontal foot displacement.
+def bent_vector(hip, knee, foot, stretch, bend):
+    """The foot relative to the hip, after bending the lower leg at the knee."""
+    dx, dy = foot[0]-knee[0], (foot[1]-knee[1])*stretch
+    co, si = math.cos(bend), math.sin(bend)
+    return (knee[0]-hip[0] + co*dx - si*dy,
+            (knee[1]-hip[1])*stretch + si*dx + co*dy)
 
-    Solving per leg instead of applying equal angles compensates for different
-    boot shapes and offsets, so both feet travel the same distance per stride.
-    """
-    dx, dy = foot[0] - hip[0], (foot[1] - hip[1]) * stretch
-    target = dx * math.cos(rest) - dy * math.sin(rest) + displacement
-    angle = rest
-    for _ in range(5):
-        x = dx * math.cos(angle) - dy * math.sin(angle)
-        slope = -dx * math.sin(angle) - dy * math.cos(angle)
+
+def balanced_angle(hip, knee, foot, stretch, bend, target):
+    """Solve each hip angle for an exact horizontal foot position."""
+    dx, dy = bent_vector(hip, knee, foot, stretch, bend)
+    angle = 0
+    for _ in range(6):
+        x = hip[0] + dx*math.cos(angle) - dy*math.sin(angle)
+        slope = -dx*math.sin(angle) - dy*math.cos(angle)
         angle -= (x - target) / slope
     return angle
+
+
+def gait_configuration(rig, phase):
+    """Return matching, opposing steps and alternating knees for a walk frame."""
+    (hl, kl, fl), (hr, kr, fr) = rig
+    stretch = (fl[1]-hl[1]) / (fr[1]-hr[1])
+    # In side view both hip joints project near the centre of the body.
+    ol, oright = 300-hl[0], 300-hr[0]
+    midpoint = (fl[0]+ol + fr[0]+oright) / 2
+    stride = STRIDE * math.sin(phase)
+    bend_l = KNEE_BEND * max(0, math.cos(phase))
+    bend_r = KNEE_BEND * max(0, -math.cos(phase))
+    a_l = balanced_angle(hl, kl, fl, 1, bend_l, midpoint+stride-ol)
+    a_r = balanced_angle(hr, kr, fr, stretch, bend_r, midpoint-stride-oright)
+    return ((a_l, bend_l, 1, ol), (a_r, bend_r, stretch, oright))
+
+
+def split_leg(layer, knee_y):
+    # A small overlap hides the joint without leaving a detached lower leg.
+    return (mask_layer(layer, [(0, 840), (672, 840), (672, knee_y+15), (0, knee_y+15)]),
+            mask_layer(layer, [(0, knee_y-15), (672, knee_y-15), (672, 1571), (0, 1571)]))
+
+
+def bent_leg_layers(parts, hip, knee, anchor, ground, scale, angle, bend, stretch):
+    """Connect the knee after rotating the upper and lower segments separately."""
+    dx, dy = knee[0]-hip[0], (knee[1]-hip[1])*stretch
+    kx = hip[0] + dx*math.cos(angle) - dy*math.sin(angle)
+    ky = hip[1] + dx*math.sin(angle) + dy*math.cos(angle)
+    upper, lower = parts
+    return [render_layer(lower, anchor+knee[0]-kx, ground+knee[1]-ky, scale,
+                         angle+bend, knee, stretch_y=stretch),
+            render_layer(upper, anchor, ground, scale, angle, hip, stretch_y=stretch)]
 
 
 def compose(layers):
@@ -159,33 +198,30 @@ def run():
         ]))
     sheet('idle', idle_frames)
 
-    # A neutral two-legged pose replaces the asymmetric old stride. The feet
-    # have different shapes, so normalize their height and solve for the SAME
-    # horizontal travel in opposite phases rather than using equal rotations.
+    # The neutral artwork's shoes face different directions. Reuse the single
+    # side-facing shoe on the other leg, matching its sole height, before
+    # making a jointed walk. Both feet then have equal travel and each knee
+    # bends in its own swing phase instead of the old one-sided limp.
     walk = green_key(ART / 'generated/walk-neutral-v3.png')
     walk_body = torso_layer(walk, [(335, 730), (425, 730), (500, 805),
                                     (500, 870), (465, 899), (380, 900), (345, 860)])
-    walk_back = mask_layer(walk, [(0, 840), (300, 840), (300, 1571), (0, 1571)])
+    walk_back = mask_layer(walk, [(0, 0), (300, 0), (300, 1306), (0, 1306)])
+    side_boot = mask_layer(walk, [(365, 1298), (510, 1298), (510, 1335),
+                                   (672, 1400), (672, 1569), (365, 1569)])
+    side_boot = side_boot.crop((365, 1298, 672, 1521)).resize((307, 264), RESAMPLE)
+    walk_back.alpha_composite(side_boot, (101, 1297))
     walk_front = mask_layer(walk, [(300, 840), (672, 840), (672, 1571), (300, 1571)])
-    hip_l, hip_r, foot_l, foot_r = WALK_RIG
-    stretch_r = (foot_l[1]-hip_l[1]) / (foot_r[1]-hip_r[1])
-    # In a side-view gait both hip joints project near the body's centre.
-    # Align them before balancing the swing; otherwise the limbs cross as an X
-    # on one half of the cycle and form a V on the other.
-    offset_l, offset_r = 300-hip_l[0], 300-hip_r[0]
-    midpoint = (foot_l[0]+offset_l + foot_r[0]+offset_r) / 2
-    rest_l = balanced_angle(hip_l, foot_l, 1, 0, midpoint-foot_l[0]-offset_l)
-    rest_r = balanced_angle(hip_r, foot_r, stretch_r, 0, midpoint-foot_r[0]-offset_r)
+    (hip_l, knee_l, _), (hip_r, knee_r, _) = WALK_RIG
+    left_parts, right_parts = split_leg(walk_back, knee_l[1]), split_leg(walk_front, knee_r[1])
     walk_frames = []
     for n in range(16):
-        stride = STRIDE * math.sin(2 * math.pi * n / 16)
-        a_l = balanced_angle(hip_l, foot_l, 1, rest_l, stride)
-        a_r = balanced_angle(hip_r, foot_r, stretch_r, rest_r, -stride)
-        walk_frames.append(compose([
-            render_layer(walk_back, 315-offset_l, 1561, 250 / 1451, a_l, hip_l),
-            render_layer(walk_front, 315-offset_r, 1561, 250 / 1451, a_r, hip_r, stretch_y=stretch_r),
-            render_layer(walk_body, 315, 1561, 250 / 1451),
-        ]))
+        left, right = gait_configuration(WALK_RIG, 2 * math.pi * n / 16)
+        a_l, bend_l, stretch_l, offset_l = left
+        a_r, bend_r, stretch_r, offset_r = right
+        walk_frames.append(compose(
+            bent_leg_layers(left_parts, hip_l, knee_l, 315-offset_l, 1561, 250/1451, a_l, bend_l, stretch_l) +
+            bent_leg_layers(right_parts, hip_r, knee_r, 315-offset_r, 1561, 250/1451, a_r, bend_r, stretch_r) +
+            [render_layer(walk_body, 315, 1561, 250/1451)]))
     sheet('walk', walk_frames)
 
     # One anatomically correct two-handed aiming pose serves both standing and
@@ -197,27 +233,25 @@ def run():
                                        (505, 870), (475, 899), (430, 899), (410, 865)])
     shoot_left = mask_layer(shoot, [(0, 840), (300, 840), (300, 1571), (0, 1571)])
     shoot_right = mask_layer(shoot, [(300, 840), (672, 840), (672, 1571), (300, 1571)])
-    shot_hip_l, shot_hip_r, shot_foot_l, shot_foot_r = SHOOT_RIG
-    shot_offset_l, shot_offset_r = 300-shot_hip_l[0], 300-shot_hip_r[0]
-    shot_midpoint = (shot_foot_l[0]+shot_offset_l + shot_foot_r[0]+shot_offset_r) / 2
-    shot_rest_l = balanced_angle(shot_hip_l, shot_foot_l, 1, 0, shot_midpoint-shot_foot_l[0]-shot_offset_l)
-    shot_rest_r = balanced_angle(shot_hip_r, shot_foot_r, 1, 0, shot_midpoint-shot_foot_r[0]-shot_offset_r)
-    def shooting_frame(left_angle, right_angle, moving=True):
-        offset_l = shot_offset_l if moving else 0
-        offset_r = shot_offset_r if moving else 0
-        return compose([
-            render_layer(shoot_left, 390-offset_l, 1555, 250 / 1320, left_angle, shot_hip_l),
-            render_layer(shoot_right, 390-offset_r, 1555, 250 / 1320, right_angle, shot_hip_r),
-            render_layer(shoot_body, 390, 1555, 250 / 1320, pivot=(390, 865), shear_x=.11),
-        ])
+    (shot_hip_l, shot_knee_l, _), (shot_hip_r, shot_knee_r, _) = SHOOT_RIG
+    left_parts = split_leg(shoot_left, shot_knee_l[1])
+    right_parts = split_leg(shoot_right, shot_knee_r[1])
+    shot_body = render_layer(shoot_body, 390, 1555, 250/1320, pivot=(390, 865), shear_x=.11)
     shoot_frames = []
     for n in range(16):
-        stride = STRIDE * math.sin(2 * math.pi * n / 16)
-        a_l = balanced_angle(shot_hip_l, shot_foot_l, 1, shot_rest_l, stride)
-        a_r = balanced_angle(shot_hip_r, shot_foot_r, 1, shot_rest_r, -stride)
-        shoot_frames.append(shooting_frame(a_l, a_r))
+        left, right = gait_configuration(SHOOT_RIG, 2 * math.pi * n / 16)
+        a_l, bend_l, stretch_l, offset_l = left
+        a_r, bend_r, stretch_r, offset_r = right
+        shoot_frames.append(compose(
+            bent_leg_layers(left_parts, shot_hip_l, shot_knee_l, 390-offset_l, 1555, 250/1320, a_l, bend_l, stretch_l) +
+            bent_leg_layers(right_parts, shot_hip_r, shot_knee_r, 390-offset_r, 1555, 250/1320, a_r, bend_r, stretch_r) +
+            [shot_body]))
     sheet('shoot-walk', shoot_frames)
-    sheet('shoot-idle', [shooting_frame(0, 0, moving=False)], columns=1)
+    sheet('shoot-idle', [compose([
+        render_layer(shoot_left, 390, 1555, 250/1320),
+        render_layer(shoot_right, 390, 1555, 250/1320),
+        shot_body,
+    ])], columns=1)
 
     # Rear pose retains the rifle on its strap. Independently stretch the two
     # hands at their wrist pivots. Alternate a bent and a straight leg, mirrored
