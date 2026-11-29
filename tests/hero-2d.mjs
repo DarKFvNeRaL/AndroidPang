@@ -36,6 +36,12 @@ try {
   if(!low && process.env.HERO_SCREENSHOT)await page.screenshot({path:process.env.HERO_SCREENSHOT});
   await page.evaluate(()=>{shots=[];reels=[];player.moving=false;fire();draw();});
   assert.equal(await page.evaluate(()=>heroPaintRect.source),'shoot-idle','stationary aim');
+  assert.equal(await page.evaluate(()=>heroPaintRect.mirrored),false,'right-facing stationary aim');
+  await page.evaluate(()=>{player.face=-1;draw();});
+  assert.equal(await page.evaluate(()=>heroPaintRect.mirrored),true,'left-facing stationary aim');
+  await page.evaluate(()=>{player.moving=true;draw();});
+  assert.equal(await page.evaluate(()=>heroPaintRect.source),'shoot-walk','left-facing moving aim');
+  assert.equal(await page.evaluate(()=>heroPaintRect.mirrored),true,'left-facing moving aim');
   await page.evaluate(()=>{stage=2;loadStage();setMode('playing');ballStartHold=10;balls=[newBall(30,60,3,0,1)];bricks=bricks.filter(b=>b.large);const d=stairDecks[0];player.x=edgeOf(d,d.railSides[0]);useStairs();draw();window.climbInitial=heroClimbFrame;held.climb.add('test');for(let i=0;i<25;i++){step(1/120);draw();}held.climb.clear();window.topFeet=player.feet;window.upFrame=heroClimbFrame;});
   assert.ok(await page.evaluate(()=>!!player.climb),'entered actual ladder');
   assert.notEqual(await page.evaluate(()=>heroClimbFrame),await page.evaluate(()=>window.climbInitial),'climbing alternates limbs');

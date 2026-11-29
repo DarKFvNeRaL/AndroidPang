@@ -18,6 +18,9 @@ WORK = (320, 420)
 ORIGIN = (160, 360)
 FLOOR = 304
 RESAMPLE = Image.Resampling.BICUBIC
+WALK_RIG = ((215, 870), (375, 870), (146, 1542), (517, 1497))
+SHOOT_RIG = ((205, 865), (380, 865), (129, 1536), (463, 1536))
+STRIDE = 145
 
 
 def green_key(path):
@@ -164,8 +167,7 @@ def run():
                                     (500, 870), (465, 899), (380, 900), (345, 860)])
     walk_back = mask_layer(walk, [(0, 840), (300, 840), (300, 1571), (0, 1571)])
     walk_front = mask_layer(walk, [(300, 840), (672, 840), (672, 1571), (300, 1571)])
-    hip_l, hip_r = (215, 870), (375, 870)
-    foot_l, foot_r = (146, 1542), (517, 1497)
+    hip_l, hip_r, foot_l, foot_r = WALK_RIG
     stretch_r = (foot_l[1]-hip_l[1]) / (foot_r[1]-hip_r[1])
     # In a side-view gait both hip joints project near the body's centre.
     # Align them before balancing the swing; otherwise the limbs cross as an X
@@ -176,7 +178,7 @@ def run():
     rest_r = balanced_angle(hip_r, foot_r, stretch_r, 0, midpoint-foot_r[0]-offset_r)
     walk_frames = []
     for n in range(16):
-        stride = 145 * math.sin(2 * math.pi * n / 16)
+        stride = STRIDE * math.sin(2 * math.pi * n / 16)
         a_l = balanced_angle(hip_l, foot_l, 1, rest_l, stride)
         a_r = balanced_angle(hip_r, foot_r, stretch_r, rest_r, -stride)
         walk_frames.append(compose([
@@ -195,8 +197,7 @@ def run():
                                        (505, 870), (475, 899), (430, 899), (410, 865)])
     shoot_left = mask_layer(shoot, [(0, 840), (300, 840), (300, 1571), (0, 1571)])
     shoot_right = mask_layer(shoot, [(300, 840), (672, 840), (672, 1571), (300, 1571)])
-    shot_hip_l, shot_hip_r = (205, 865), (380, 865)
-    shot_foot_l, shot_foot_r = (129, 1536), (463, 1536)
+    shot_hip_l, shot_hip_r, shot_foot_l, shot_foot_r = SHOOT_RIG
     shot_offset_l, shot_offset_r = 300-shot_hip_l[0], 300-shot_hip_r[0]
     shot_midpoint = (shot_foot_l[0]+shot_offset_l + shot_foot_r[0]+shot_offset_r) / 2
     shot_rest_l = balanced_angle(shot_hip_l, shot_foot_l, 1, 0, shot_midpoint-shot_foot_l[0]-shot_offset_l)
@@ -211,7 +212,7 @@ def run():
         ])
     shoot_frames = []
     for n in range(16):
-        stride = 145 * math.sin(2 * math.pi * n / 16)
+        stride = STRIDE * math.sin(2 * math.pi * n / 16)
         a_l = balanced_angle(shot_hip_l, shot_foot_l, 1, shot_rest_l, stride)
         a_r = balanced_angle(shot_hip_r, shot_foot_r, 1, shot_rest_r, -stride)
         shoot_frames.append(shooting_frame(a_l, a_r))
