@@ -1,5 +1,34 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Animation research and review-only motion study
+
+The user found the v4 animation unconvincing and approved research plus a
+separate animation preview, **not** production integration or a new build.
+`research/animation-study/RESEARCH.md` records the five requested arcade
+references and movement/mocap sources; its game research is textual rather than
+frame-by-frame footage analysis. The standalone, offline-capable
+`research/animation-study/PopAttack-motion-preview.html` presents the adapted
+CMU 07_01 walk at game proportions and enlarged, plus idle, upward shooting,
+ladder ascent/descent, fall/hit, slow motion and a sequence. The recorded walk
+is retargeted to the existing 2D art; flat-foot contact is distance-driven at
+the game's base and boost speeds, with ten transitional stride levels. The
+study, source generator, metadata and licenses/credits are documented in
+`research/animation-study/README.md`.
+
+**Important limitations:** the rifle is already in a two-handed raised ready
+pose throughout the front/side modes; no low-to-high raise/lower is shown.
+Ladder hand contacts and the side-to-back turn/reholstering are placeholders.
+Starting/stopping is illustrative rather than fully foot-locked. The character
+is a deformed 2D cutout, not hand-redrawn animation. The fall/hit is a visual
+study, not game physics. The user needs to review it before any integration or
+packaging. No production game, prior build, controls, physics or level was
+changed, and no physical phone was tested.
+
+Focused checks include BVH transform/bone-length tests, numerical planted-foot
+and rung/speed tests, plus an offline Chromium smoke test of actions, direction,
+speed, pause/step, download, sequence and a mobile-width layout. See the study
+README for the commands. Keep all existing APK/ZIP artifacts untouched.
+
 ## 2026-11-20 — Corrected 2D rifle poses and walking (v4)
 
 **Request:** the user approved correcting the extra arms/hands and duplicate

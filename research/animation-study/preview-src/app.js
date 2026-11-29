@@ -1,6 +1,9 @@
 /* Isolated review viewer. No game code or game state is imported or modified. */
 'use strict';
 (() => {
+  // Capture a clean initial document, rather than saving transient button or
+  // paused-state markup when the user downloads a copy mid-preview.
+  const offlineMarkup = '<!doctype html>\n' + document.documentElement.outerHTML;
   const pack = JSON.parse(document.getElementById('assets').textContent);
   const meta = pack.metadata;
   const byId = id => document.getElementById(id);
@@ -81,9 +84,17 @@
       button.setAttribute('aria-pressed', String(chosen));
     }
     setMode(mode === 'sequence' ? 'idle' : mode);
+    if (state.paused) {
+      // While paused, show the selected pose immediately so Step is useful.
+      state.rearMix = climbing(state.mode) ? 1 : 0;
+      state.intensity = moving(state.mode) ? 1 : 0;
+    }
     draw();
   }
-  motionButtons.forEach(button => button.addEventListener('click', () => chooseMotion(button.dataset.mode)));
+  motionButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === state.selected));
+    button.addEventListener('click', () => chooseMotion(button.dataset.mode));
+  });
   facingButtons.forEach(button => button.addEventListener('click', () => {
     state.facing = Number(button.dataset.facing);
     syncButtons(facingButtons, 'facing', state.facing);
@@ -108,8 +119,7 @@
   byId('pause').addEventListener('click', togglePause);
   byId('step').addEventListener('click', () => { if (state.paused && state.ready) { advance(1/60); draw(); } });
   byId('download').addEventListener('click', () => {
-    const html = '<!doctype html>\n' + document.documentElement.outerHTML;
-    const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+    const url = URL.createObjectURL(new Blob([offlineMarkup], {type:'text/html;charset=utf-8'}));
     const a = document.createElement('a'); a.href = url; a.download = 'PopAttack-motion-preview.html';
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000);
   });
@@ -150,7 +160,8 @@
     const t = mod(state.reactionTime, 2.5);
     if (t < .62) {
       const p = t / .62;
-      return {lift:45 * (1 - p*p), angle:.11 * (1 - p), squash:0};
+      // Keep the entire short-drop pose visible even in the close-up pane.
+      return {lift:12 * (1 - p*p), angle:.11 * (1 - p), squash:0};
     }
     if (t < .94) return {lift:0, angle:0, squash:.11 * Math.sin(Math.PI * (t-.62)/.32)};
     const h = Math.max(0, t - 1.35);
@@ -166,15 +177,22 @@
     const unit = 70 / meta.cell[1];
     ctx.drawImage(image, -128*unit, -meta.floor*unit, 256*unit, 320*unit);
   }
-  function drawLadder(ctx, x, feet, unitScale, offset) {
+  function drawGait(ctx, image, frame) {
+    const unit = 70 / meta.cell[1];
+    const [x0,y0,x1,y1] = meta.gaitCrop, width=x1-x0, height=y1-y0;
+    ctx.drawImage(image, (frame%meta.columns)*width, Math.floor(frame/meta.columns)*height, width, height,
+                  (x0-128)*unit, (y0-meta.floor)*unit, width*unit, height*unit);
+  }
+  function drawLadder(ctx, x, feet, unitScale, offset, top, bottom) {
     ctx.save(); ctx.translate(x, feet); ctx.scale(unitScale, unitScale);
     ctx.lineWidth = 2.2; ctx.strokeStyle = '#4a6570';
-    ctx.beginPath(); ctx.moveTo(-13,-125); ctx.lineTo(-13,38); ctx.moveTo(13,-125); ctx.lineTo(13,38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-13,top); ctx.lineTo(-13,bottom); ctx.moveTo(13,top); ctx.lineTo(13,bottom); ctx.stroke();
     ctx.lineWidth = .55; ctx.strokeStyle = '#d5e5db';
-    ctx.beginPath(); ctx.moveTo(-13.4,-125); ctx.lineTo(-13.4,38); ctx.moveTo(12.6,-125); ctx.lineTo(12.6,38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-13.4,top); ctx.lineTo(-13.4,bottom); ctx.moveTo(12.6,top); ctx.lineTo(12.6,bottom); ctx.stroke();
     // The rear shoe's measured bottom is about .43 units above the floor.
     const first = -10.43 + mod(offset, meta.rungPitch);
-    for (let n = -13; n <= 5; n++) {
+    const start = Math.ceil((top-first)/meta.rungPitch), end = Math.floor((bottom-first)/meta.rungPitch);
+    for (let n = start; n <= end; n++) {
       const y = first + n * meta.rungPitch;
       ctx.strokeStyle = '#4a6570'; ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.moveTo(-13,y); ctx.lineTo(13,y); ctx.stroke();
@@ -186,7 +204,9 @@
   function drawActor(ctx, x, feet, scale) {
     const r = reaction();
     const rear = state.rearMix > .5;
-    const turnWidth = Math.max(.06, Math.abs(1 - 2*state.rearMix));
+    // A limited-width pivot is only a provisional transition between the
+    // side and rear drawings, not a finished rifle-reholstering animation.
+    const turnWidth = Math.max(.60, Math.abs(1 - 2*state.rearMix));
     const phase = mod(state.walked / meta.strideUnits, 1);
     const frame = Math.floor(phase * meta.frames) % meta.frames;
     ctx.save(); ctx.translate(x, feet - r.lift*scale); ctx.scale(scale, scale);
@@ -201,7 +221,15 @@
       if (level <= 0) drawSingle(ctx, images.idleLegs);
       else {
         const idx = Math.min(meta.gaits.length-1, level-1);
-        drawAtlas(ctx, images[`gait${idx}`], frame);
+        const captureFrame = meta.sourceFrames[0] + frame/meta.frames*(meta.sourceFrames[1]-meta.sourceFrames[0]);
+        const flatSupport = (captureFrame >= 70 && captureFrame <= 115) ||
+                            (captureFrame >= 140 && captureFrame <= 165);
+        // Compensate for the fraction of a stride after this atlas sample.
+        // Without this, a pinned shoe would still jitter by up to a frame's
+        // worth of travel as the character moves between discrete drawings.
+        const correction = level === meta.gaits.length && flatSupport
+          ? -(phase - frame/meta.frames)*meta.strideUnits : 0;
+        ctx.save(); ctx.translate(correction, 0); drawGait(ctx, images[`gait${idx}`], frame); ctx.restore();
         hip = meta.gaits[idx].hipOffsets[frame];
       }
       const unit = 70/320;
@@ -248,7 +276,7 @@
     ctx.restore();
     const x=60+mod(state.worldX,w-120), rear=state.rearMix>.01;
     const feet=floor-54*state.rearMix;
-    if(rear) {ctx.save();ctx.globalAlpha=Math.min(1,state.rearMix*2);drawLadder(ctx,x,feet,1,state.climbDistance);ctx.restore();}
+    if(rear) {ctx.save();ctx.globalAlpha=Math.min(1,state.rearMix*2);drawLadder(ctx,x,feet,1,state.climbDistance,-feet,floor-feet);ctx.restore();}
     if(!rear)shadow(ctx,x,floor,1,reaction().lift);
     drawActor(ctx,x,feet,1);
   }
@@ -265,7 +293,7 @@
     ctx.strokeStyle='#94ad9b';ctx.lineWidth=1;
     for(let gx=-spacing-offset;gx<w+spacing;gx+=spacing){ctx.beginPath();ctx.moveTo(gx,floor);ctx.lineTo(gx,floor+8);ctx.stroke();}
     const rear=state.rearMix>.01;
-    if(rear){ctx.save();ctx.globalAlpha=Math.min(1,state.rearMix*2);drawLadder(ctx,x,floor,z,state.climbDistance);ctx.restore();}
+    if(rear){ctx.save();ctx.globalAlpha=Math.min(1,state.rearMix*2);drawLadder(ctx,x,floor,z,state.climbDistance,-floor/z,(h-floor)/z);ctx.restore();}
     if(!rear)shadow(ctx,x,floor,z,reaction().lift);
     drawActor(ctx,x,floor,z);
   }
@@ -278,8 +306,8 @@
   function tick(now) {
     if (previous === null) previous = now;
     const dt = Math.min(.05, Math.max(0, (now-previous)/1000)); previous=now;
-    if (state.ready && !state.paused) advance(dt*state.rate);
-    draw(); requestAnimationFrame(tick);
+    if (state.ready && !state.paused) {advance(dt*state.rate); draw();}
+    requestAnimationFrame(tick);
   }
   byId('stride-value').textContent = meta.strideUnits.toFixed(1);
   modeDescription();

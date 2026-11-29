@@ -39,7 +39,10 @@ CLIMB_SPEED = 98
 RUNG_PITCH = 10
 FRAME_COUNT = 48
 COLUMNS = 8
-AMPLITUDES = (.2, .4, .6, .8, 1.)
+# Leg-only frames have no pixels above y=175. Cropping the transparent space
+# cuts decoded image memory by more than half on phones.
+GAIT_CROP = (0, 170, 256, 310)
+AMPLITUDES = tuple(i / 10 for i in range(1, 11))
 BEGIN, END = 55, 186
 HORIZONTAL_SCALE = 50
 
@@ -256,12 +259,18 @@ def gait_frame(phase, intensity, data):
     return result.resize(CELL, Image.Resampling.LANCZOS), (hip_y - HIPS_REST) * CELL_SCALE
 
 
-def sheet(images, path):
+def sheet(images, path, crop=None):
     rows = math.ceil(len(images) / COLUMNS)
-    atlas = Image.new('RGBA', (CELL[0] * COLUMNS, CELL[1] * rows))
+    width, height = (crop[2] - crop[0], crop[3] - crop[1]) if crop else CELL
+    atlas = Image.new('RGBA', (width * COLUMNS, height * rows))
     for index, frame in enumerate(images):
-        atlas.alpha_composite(frame, ((index % COLUMNS) * CELL[0],
-                                      (index // COLUMNS) * CELL[1]))
+        if crop:
+            bbox = frame.getchannel('A').getbbox()
+            if bbox and (bbox[0] < crop[0] or bbox[1] < crop[1] or
+                         bbox[2] > crop[2] or bbox[3] > crop[3]):
+                raise ValueError(f'Frame {index} exceeds the leg-atlas crop: {bbox}')
+            frame = frame.crop(crop)
+        atlas.alpha_composite(frame, ((index % COLUMNS) * width, (index // COLUMNS) * height))
     atlas.save(path, 'WEBP', quality=91, method=6)
 
 
@@ -272,7 +281,7 @@ def gait_sheet(intensity):
         images.append(frame)
         offsets.append(round(hip, 5))
     name = f'gait-{round(intensity * 100):03}.webp'
-    sheet(images, OUT / name)
+    sheet(images, OUT / name, crop=GAIT_CROP)
     return {'intensity': intensity, 'file': name, 'hipOffsets': offsets}
 
 
@@ -379,13 +388,13 @@ def main():
     print('Generated upper body and rest pose.', flush=True)
     with ProcessPoolExecutor(max_workers=2) as pool:
         gaits = list(pool.map(gait_sheet, AMPLITUDES))
-    print('Generated five retargeted gait levels.', flush=True)
+    print('Generated ten retargeted gait levels.', flush=True)
     parts = climb_inputs(DATA)
     sheet([climb_frame(i / FRAME_COUNT, parts) for i in range(FRAME_COUNT)], OUT / 'climb.webp')
     root = DATA['positions']['Hips']
     stride = float((root[END, 2] - root[BEGIN, 2]) * HORIZONTAL_SCALE * CELL_SCALE * DRAW_HEIGHT / CELL[1])
     metadata = dict(cell=list(CELL), floor=FLOOR, columns=COLUMNS, frames=FRAME_COUNT,
-                    idleHipOffset=idle_hip, gaits=gaits, strideUnits=stride,
+                    gaitCrop=list(GAIT_CROP), idleHipOffset=idle_hip, gaits=gaits, strideUnits=stride,
                     baseSpeed=BASE_SPEED, boostedSpeed=154, climbSpeed=CLIMB_SPEED,
                     rungPitch=RUNG_PITCH, climbStride=RUNG_PITCH * 2,
                     sourceFrames=[BEGIN, END], captureFrameTime=.0083333,

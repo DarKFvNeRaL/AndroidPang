@@ -54,6 +54,27 @@ analysis of gameplay footage. No external game artwork has been used.
 - Preview normal and slowed movement at game scale and with a visible ground
   reference; ask the user to approve before game integration or packaging.
 
+## Review-only experiment
+
+`PopAttack-motion-preview.html` is a single offline HTML preview, separate from
+the game. See [README.md](README.md) for controls, generation and tests. It
+adapts `07_01` frames 55–186 using a two-bone leg mesh and a planted-shoe
+support window. The full stride spans approximately 49.776 game units, giving a
+0.404-second cycle at the unchanged 123.2-unit/s base speed; animation phase is
+based on actual distance, including the 154-unit/s boost. A sub-frame shift
+reduces the atlas-sampling jitter while each shoe is flat and planted. The
+transition into/out of the full stride is approximate, not fully foot-locked.
+
+The preview includes idle/breathing, mirrored movement, visual shooting recoil,
+ascending/descending ladder motion, a short fall and a hit/landing reaction.
+It offers game-proportion and enlarged views, ¼× playback, pause and stepping.
+Its rifle remains in the same raised two-handed pose between shots: a separate
+low-to-high raise/lower has **not** been animated. The ladder's feet follow the
+10-unit rung pitch and 98-unit/s game climb speed; its hand reaches and the
+side-to-rear pivot are **provisional**, not exact gripping/reholstering. The
+character is still a textured 2D mesh cutout, and no physical-device visual
+or performance evaluation is claimed.
+
 ## Constraints
 
 No new APK, offline game ZIP, or runtime/gameplay changes until the user

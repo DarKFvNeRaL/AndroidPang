@@ -4,6 +4,12 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
+**Awaiting animation feedback:** a separate, review-only motion experiment is
+available at `research/animation-study/PopAttack-motion-preview.html`; its
+limitations, credits and controls are in `research/animation-study/README.md`.
+The user must approve the direction before it is integrated or packaged. It
+has not changed the production game or the v4 builds below.
+
 The restored animated title hero remains in its original lower-left position.
 The gameplay character is a **2D interpretation of the supplied reference** in
 `art/character-2d/reference.png`: breathing and blinking idle, balanced
