@@ -283,6 +283,7 @@ function fire(){
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
  player.heroShotAt=tick; // Visual recoil only; the harpoon has already launched.
+ if(typeof heroReactShot==='function')heroReactShot();
  sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
@@ -342,14 +343,17 @@ function step(dt){
  if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
  tick+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);advanceArrowBreaks(dt);}
- if(mode==='knockout'){const previous=knockoutTime;knockoutTime+=dt;if(previous<.42&&knockoutTime>=.42)syncMusic();if(knockoutTime>=knockoutDuration)finish('Out of lives.');return;}
+ if(mode==='knockout'){if(typeof advanceHeroEffects==='function')advanceHeroEffects(dt);const previous=knockoutTime;knockoutTime+=dt;if(previous<.42&&knockoutTime>=.42)syncMusic();if(knockoutTime>=knockoutDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);
+ const oldHeroX=player.x,oldHeroFeet=player.feet,wasHeroClimbing=!!player.climb,wasHeroFalling=!!player.falling;
  const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);
  player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
- player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt);advanceBomb(dt);updatePickup(dt);
+ player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt);
+ if(typeof advanceHeroMotion==='function')advanceHeroMotion(dt,oldHeroX,oldHeroFeet,wasHeroClimbing,wasHeroFalling);
+ advanceBomb(dt);updatePickup(dt);
  gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const heldTime=Math.min(ballStartHold,dt),movingTime=dt-heldTime;
  ballStartHold-=heldTime;const slowed=Math.min(movingTime,Math.max(0,clockLeft-heldTime));const ticks=Math.ceil(clockLeft);clockLeft=Math.max(0,clockLeft-dt);if(clockLeft>0&&Math.ceil(clockLeft)<ticks)sfx('clock');
  if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed);for(const b of balls){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();}
@@ -370,6 +374,7 @@ function step(dt){
  const impact=!greenLeft&&!invul&&balls.find(touchesHero);
  if(impact){
    player.heroHitAt=tick;player.heroHitSide=impact.x<player.x?1:-1; // Visual reaction only.
+   if(typeof heroReactHit==='function')heroReactHit();
    pop(balls.indexOf(impact)); // Consume the actual hit once, even when a shield takes the damage.
    if(shield){
      shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;breakY=player.feet;
