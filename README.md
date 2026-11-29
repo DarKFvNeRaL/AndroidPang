@@ -55,7 +55,7 @@ these commands use Python's standard library and write only under `build/`:
 ```bash
 python3 tools/install_motion_assets.py --check
 python3 tools/standalone.py --output-dir build/motion-browser
-python3 -m http.server 3001 --bind 0.0.0.0 --directory web
+python3 tools/preview_game.py --port 3004
 ```
 
 Open the standalone `build/motion-browser/PopAttack.html` directly, or visit the
@@ -140,8 +140,10 @@ art. Rebuild the wordmark with `python3 tools/attack_title.py`.
 
 ## Art and preview
 
-Run `python3 -m http.server 3001 --bind 0.0.0.0 --directory web` and open its
-root page. For offline `file://` play, use the generated standalone HTML.
+Run `python3 tools/preview_game.py --port 3004` to serve only the game files.
+In Arena, open the embedded Live Preview rather than a raw sandbox URL, which
+may require a protected gateway header. For offline `file://` play, use the
+generated standalone HTML.
 
 ### Rebuilding the shipped art
 

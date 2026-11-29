@@ -71,7 +71,8 @@ python3 tools/install_motion_assets.py --check
 python3 -m unittest discover -s research/animation-study -p 'test_*.py' -v
 # With playwright-core and a Chromium executable available:
 CHROME_BIN=/path/to/chromium node research/animation-study/test_preview.mjs
-CHROME_BIN=/path/to/chromium node tests/hero-2d.mjs http://127.0.0.1:3001/
+# Start the game preview server first: python3 tools/preview_game.py --port 3004
+CHROME_BIN=/path/to/chromium node tests/hero-2d.mjs http://127.0.0.1:3004/
 ```
 
 The motion-capture files and converter notes are in `mocap/`. CMU asks for

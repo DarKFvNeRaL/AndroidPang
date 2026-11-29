@@ -1,5 +1,17 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Embedded preview access correction
+
+The direct sandbox URL previously given to the user returned an E2B 403 because
+it lacked the gateway's traffic-access header. Do not ask the user to provide
+or expose any token. Start `python3 tools/preview_game.py --port 3004` with
+`start_process` and direct the user to Arena's **Pop Attack** Live Preview panel
+instead of constructing a raw URL. The preview server serves only `web/`, does
+not read or store a token, and supports CORS/OPTIONS for a cross-origin preview.
+The local server, preflight test and Normal/Low game smoke passed; the embedded
+preview has not yet been confirmed on the user's side. The existing offline
+browser ZIP remains the fallback. No gameplay or build artifact was changed.
+
 ## 2026-11-20 — Reviewed motion integrated into the browser game
 
 **Request:** implement the reviewed study in the browser game and keep a live
