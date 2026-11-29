@@ -1,9 +1,8 @@
-"""Validate a newly built APK's offline resources and selected walking model.
+"""Validate a newly built APK's offline resources and selected 2D character.
 
 Run after tools/package.py. Set APK_UNDER_TEST to test a signed APK instead.
 The preserved root APKs are deliberately not the default test subject.
 """
-import base64
 from html.parser import HTMLParser
 import json
 import os
@@ -17,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'build/PopAttack-unsigned.apk'))
 sys.path.insert(0, str(ROOT / 'tools'))
-from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT, embedded_script
+from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT
 
 
 class References(HTMLParser):
@@ -51,21 +50,14 @@ class PackagedAssetsTest(unittest.TestCase):
         missing = sorted(path for path in web_references() if not (WEB / path).is_file())
         self.assertEqual(missing, [])
 
-    def test_package_matches_referenced_sources_and_embedded_model(self):
+    def test_package_matches_referenced_sources(self):
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             actual = {name.removeprefix('assets/') for name in names if name.startswith('assets/')}
-            # The archive is embedded exactly once in the script for file://.
-            self.assertEqual(actual, web_references() - {MODEL_ARCHIVE})
+            self.assertEqual(actual, web_references())
             for path in sorted(actual):
                 with self.subTest(path=path):
-                    expected = embedded_script(WEB) if path == MODEL_SCRIPT else (WEB / path).read_bytes()
-                    self.assertEqual(apk.read('assets/' + path), expected)
-            script = apk.read('assets/' + MODEL_SCRIPT)
-            encoded = re.search(rb'gzipBase64:"([A-Za-z0-9+/=]+)"', script)
-            self.assertIsNotNone(encoded)
-            self.assertEqual(base64.b64decode(encoded[1]), (WEB / MODEL_ARCHIVE).read_bytes())
-            self.assertNotIn(b'url:', script)
+                    self.assertEqual(apk.read('assets/' + path), (WEB / path).read_bytes())
             self.assertIsNone(apk.testzip())
 
     def test_character_voice_lines_are_not_in_the_sample_bank(self):
@@ -75,21 +67,16 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertFalse({'alright', 'gameover', 'gokika', 'goodkika', 'yeah'} & bank.keys())
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
-    def test_old_unrelated_model_and_title_assets_are_not_reintroduced(self):
-        forbidden = ('hero-3d', 'walkingmarcostest', 'sculpt-play', 'marcos-animated')
-        required = {'assets/walking-model.js', 'assets/walking-skin.js',
-                    'assets/assets/walking-idle.webp', 'assets/assets/walking-right.webp',
-                    'assets/assets/walking-left.webp', 'assets/assets/walking-shoot.webp'}
+    def test_2d_character_and_original_title_are_packaged(self):
+        poses = ('idle', 'walk', 'shoot-idle', 'shoot-walk', 'climb', 'clear')
+        required = {'assets/marcos-player.js', 'assets/assets/title-marcos-wave.webp',
+                    'assets/assets/title-marcos-still.webp'}
+        required.update('assets/assets/hero-2d-' + pose + '.webp' for pose in poses)
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
-            for name in names:
-                with self.subTest(path=name):
-                    self.assertFalse(any(value in name.lower() for value in forbidden))
-                    if name.startswith('assets/') and name.endswith(('.js', '.html', '.css')) and name != 'assets/' + MODEL_SCRIPT:
-                        data = apk.read(name).lower()
-                        for value in forbidden:
-                            self.assertNotIn(value.encode(), data)
+            self.assertNotIn('assets/' + MODEL_SCRIPT, names)
+            self.assertFalse(any(name.endswith('.glb.gz') for name in names))
 
 
 if __name__ == '__main__':
