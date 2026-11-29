@@ -77,6 +77,20 @@ class PreviewRigTests(unittest.TestCase):
             self.assertGreaterEqual(min(gaps), -1e-9)
             self.assertAlmostEqual(min(gaps), 0, places=8)
 
+    def test_hip_anticipation_keeps_targets_reachable_and_avoids_sharp_bob(self):
+        meta = json.loads((rig.OUT / 'metadata.json').read_text())
+        for gait in meta['gaits']:
+            heights = np.asarray(gait['hipOffsets']) * rig.DRAW_HEIGHT / rig.CELL[1]
+            max_step = np.max(np.abs(np.roll(heights, -1) - heights))
+            self.assertLessEqual(max_step, .501, gait['file'])
+        raw = [rig.gait_config(i / rig.FRAME_COUNT, 1, self.data)[0]
+               for i in range(rig.FRAME_COUNT)]
+        smoothed = rig.smooth_hips(raw)
+        self.assertTrue(all(after + 1e-9 >= before for before, after in zip(raw, smoothed)))
+        bound = 24 / self.unit / rig.FRAME_COUNT
+        self.assertLessEqual(max(abs(smoothed[(i + 1) % len(smoothed)] - smoothed[i])
+                                 for i in range(len(smoothed))), bound + 1e-8)
+
     def test_leg_atlases_are_cropped_for_mobile_memory(self):
         meta = json.loads((rig.OUT / 'metadata.json').read_text())
         self.assertEqual(meta['gaitCrop'], list(rig.GAIT_CROP))

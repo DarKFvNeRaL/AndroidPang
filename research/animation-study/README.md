@@ -27,10 +27,11 @@ all earlier builds. Do not integrate or package it until the user approves.
   distance: at the game's 123.2-unit/s base speed one cycle is about 0.404 s;
   boost uses 154 units/s. Consequently this is a brisk gait at the current
   unchanged game speed. Flat-foot support windows are pinned to the world;
-  a sub-frame correction reduces jitter from discrete sprite frames. Starting
-  and stopping use ten intermediate stride levels and are illustrative, not
-  a guarantee of exact foot planting during the transition. Leg atlases crop
-  empty space to reduce the amount of decoded image memory needed on phones.
+  a sub-frame correction reduces jitter from discrete sprite frames. The hip
+  anticipates long steps instead of dropping suddenly at maximum extension.
+  Starting and stopping use ten nonzero stride-intensity levels and are
+  illustrative, not a guarantee of exact foot planting during the transition.
+  Leg atlases crop empty space to reduce decoded image memory on phones.
 - The side pose uses **one high-ready, vertically aimed rifle with both hands
   attached** for idle, movement and shooting. Recoil is visual. A separate
   low-to-high raise/lower animation is **not shown** yet.

@@ -62,8 +62,10 @@ adapts `07_01` frames 55–186 using a two-bone leg mesh and a planted-shoe
 support window. The full stride spans approximately 49.776 game units, giving a
 0.404-second cycle at the unchanged 123.2-unit/s base speed; animation phase is
 based on actual distance, including the 154-unit/s boost. A sub-frame shift
-reduces the atlas-sampling jitter while each shoe is flat and planted. The
-transition into/out of the full stride is approximate, not fully foot-locked.
+reduces the atlas-sampling jitter while each shoe is flat and planted. The hip
+anticipates the longer steps to reduce abrupt vertical drops without moving the
+planted ankle. The transition into/out of the full stride is approximate, not
+fully foot-locked.
 
 The preview includes idle/breathing, mirrored movement, visual shooting recoil,
 ascending/descending ladder motion, a short fall and a hit/landing reaction.

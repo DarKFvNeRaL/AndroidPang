@@ -11,8 +11,9 @@ frame-by-frame footage analysis. The standalone, offline-capable
 CMU 07_01 walk at game proportions and enlarged, plus idle, upward shooting,
 ladder ascent/descent, fall/hit, slow motion and a sequence. The recorded walk
 is retargeted to the existing 2D art; flat-foot contact is distance-driven at
-the game's base and boost speeds, with ten transitional stride levels. The
-study, source generator, metadata and licenses/credits are documented in
+the game's base and boost speeds, with ten nonzero stride-intensity levels.
+Hip anticipation softens sharp drops at long steps. The study, source generator,
+metadata and licenses/credits are documented in
 `research/animation-study/README.md`.
 
 **Important limitations:** the rifle is already in a two-handed raised ready

@@ -235,8 +235,12 @@ def gait_config(phase, intensity, data):
     return float(hip_y), targets
 
 
-def gait_frame(phase, intensity, data):
+def gait_frame(phase, intensity, data, hip_override=None):
     hip_y, targets = gait_config(phase, intensity, data)
+    if hip_override is not None:
+        # Anticipate extreme contacts rather than jerking the body down at the
+        # last moment. The smoothed hip is never higher than reach permits.
+        hip_y = max(hip_y, hip_override)
     result = Image.new('RGBA', WORK)
     source_bones = [((215, 870), (190, 1120), (172, 1305)),
                     ((375, 870), (425, 1120), (435, 1320))]
@@ -274,10 +278,33 @@ def sheet(images, path, crop=None):
     atlas.save(path, 'WEBP', quality=91, method=6)
 
 
+def smooth_hips(raw):
+    """Limit hip-speed spikes, anticipating leg extension without sliding feet.
+
+    The circular upper envelope lowers the hip early enough to keep both ankle
+    targets reachable. A short periodic filter softens its corners, and an
+    offset restores any required clearance lost by filtering.
+    """
+    game_per_source = CELL_SCALE * DRAW_HEIGHT / CELL[1]
+    slope = 24 / game_per_source  # source-art units per cycle
+    count = len(raw)
+    if max(abs(raw[(i + 1) % count] - raw[i]) for i in range(count)) <= slope / count:
+        return list(raw)
+    roof = [max(raw[j] - slope * min((i - j) % count, (j - i) % count) / count
+                for j in range(count)) for i in range(count)]
+    weights = (1, 2, 3, 2, 1)
+    result = [sum(weights[k] * roof[(i + k - 2) % count] for k in range(5)) / sum(weights)
+              for i in range(count)]
+    clearance = max(0, max(raw[i] - result[i] for i in range(count)))
+    return [value + clearance for value in result]
+
+
 def gait_sheet(intensity):
     images, offsets = [], []
+    raw_hips = [gait_config(index / FRAME_COUNT, intensity, DATA)[0] for index in range(FRAME_COUNT)]
+    hips = smooth_hips(raw_hips)
     for index in range(FRAME_COUNT):
-        frame, hip = gait_frame(index / FRAME_COUNT, intensity, DATA)
+        frame, hip = gait_frame(index / FRAME_COUNT, intensity, DATA, hip_override=hips[index])
         images.append(frame)
         offsets.append(round(hip, 5))
     name = f'gait-{round(intensity * 100):03}.webp'
