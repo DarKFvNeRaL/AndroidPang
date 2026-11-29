@@ -30,6 +30,8 @@ BACKUPS = {
     'PopAttack-arena-player-browser.zip': 'e83e1ab9c650109b90850e181c9963b2924a0cf7e8969fd4b3f1c10717d1dcf7',
     'PopAttack-2d-character.apk': 'b0cd3ec4002e9992f87b7f90122806b654e3f39c4141109c9887b4249d5e1201',
     'PopAttack-2d-character-browser.zip': 'ac6ff7584295063262ffdfa2d64f29107ec8a2ad52376eb2ee4103f50edc1e19',
+    'PopAttack-2d-character-v2.apk': '27fd39d30eba6822ae99cc01ad93c13d8d800453aee30571322d2c441f73ece6',
+    'PopAttack-2d-character-v2-browser.zip': 'feb7bd6a3217344934d0f527728cb9d4c8944e0c5c5d0304e443e0439c3590a9',
 }
 
 

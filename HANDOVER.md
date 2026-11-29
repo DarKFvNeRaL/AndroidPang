@@ -1,12 +1,79 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — New 2D character (in progress)
+## 2026-11-20 — 2D reference character, final build
 
-The user approved a 2D character based on `art/character-2d/reference.png` with
-breathing idle, left/right walking, immediate upward shooting, ladder climbing
-with the rifle on a back strap, falling, hit and stage-clear reactions. Preserve
-gameplay, the restored title hero and all existing builds. Work quickly and run
-only essential shipping checks; create distinct new builds.
+**Request:** make the approved 2D interpretation of the supplied red-haired,
+blue-eyed rifle-holding character; breathing/blinking, left/right walking,
+immediate upward shots while standing or walking, ladder climbing/descending
+with the rifle on a back strap, and falling/hit/clear reactions. Preserve the
+restored title, existing builds and gameplay; work quickly.
+
+**Implementation:** the actual reference is `art/character-2d/reference.png`.
+`tools/build_hero_2d.py` keys it and the generated side/rear/aim/celebration
+poses in `art/character-2d/generated/` and produces six compact WebP atlases.
+Idle has breathing and a blink, the walking and moving-aim legs swing in
+opposition, and the rear ladder pose alternates its cutout arms and bent/straight
+legs. Left-facing motion mirrors the right art; side/rear poses are interpreted
+from the single front reference, not captured views. `web/marcos-player.js`
+selects these offline 2D frames in both graphics modes and adds visual recoil,
+muzzle flash, falling/hit lean and a short clear bounce. Climb phase follows
+actual vertical distance, freezes when stopped and reverses when descending;
+a permitted ladder shot launches normally while the visible rifle remains
+strapped and both hands remain on the ladder. Collisions, projectiles, speed,
+ladder/fall physics, pickups, effects and controls remain as before. A parallel
+arena-player change had introduced a 0.15-second movement lock on firing; that
+lock is not used in this build because this request requires firing *while*
+walking. The original animated title assets exactly match `f7754d2`, and their
+CSS is unchanged from the restored `6a12458` build.
+
+**Artifacts (separately named; existing builds preserved):**
+
+- `PopAttack-2d-character-v2.apk`: 35,707,299 bytes, SHA-256
+  `27fd39d30eba6822ae99cc01ad93c13d8d800453aee30571322d2c441f73ece6`.
+- `PopAttack-2d-character-v2-browser.zip`: 36,225,111 bytes, SHA-256
+  `feb7bd6a3217344934d0f527728cb9d4c8944e0c5c5d0304e443e0439c3590a9`.
+  Contains a single offline `PopAttack.html`.
+
+The APK uses the prior temporary certificate fingerprint
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`
+(the earlier animated/static builds), not the concurrent arena-player key. A
+previous differently signed install must be removed first, clearing saved data
+and the best score. No signing key was committed.
+
+**Checks:** APK v2 digest and signature verified. Four packaged-asset tests and
+four backup/standalone-safety tests passed. The focused Chromium smoke check
+passed in Normal and Low against source, the extracted APK assets offline, and
+the standalone HTML offline: idle frames/blink, left/right walking, immediate
+shot and movement during firing, actual ladder ascent/hold/descent and ladder
+firing, falling, actual collision/hit, and stage clear. Both final artifacts
+were retrieved via `gh api` at commit `7f90f91` and matched locally byte for
+byte. No physical Android installation or phone performance test was made.
+The 2D frames use cutout interpolation, and visual quality on the user's device
+still needs feedback. Earlier stage-route and frame-pacing caveats remain.
+
+## 2026-11-20 — First 2D packaging pass (preserved)
+
+A first internal 2D package was built before the ladder-shot pose refinement;
+it is not the final build but was kept rather than overwritten. The APK
+`PopAttack-2d-character.apk` is 35,707,210 bytes, SHA-256
+`b0cd3ec4002e9992f87b7f90122806b654e3f39c4141109c9887b4249d5e1201`;
+the browser ZIP `PopAttack-2d-character-browser.zip` is 36,225,034 bytes,
+SHA-256 `ac6ff7584295063262ffdfa2d64f29107ec8a2ad52376eb2ee4103f50edc1e19`.
+Its APK signature, packaged assets, backup safety, Chromium source/offline
+smoke tests and remote bytes at `c181b1d` were checked. The final v2 keeps the
+rifle strapped even when firing while on a ladder.
+
+## 2026-11-20 — Concurrent arena-player build preserved
+
+The remote branch advanced while this 2D work was underway. Its commits
+`3de9bac`, `4bc1c6a` and `174384d` were merged without dropping their source
+or artifacts. `PopAttack-arena-player.apk` is 47,978,802 bytes, SHA-256
+`9f69fe2d597646fec6d370dcc38c41603667cd5bd0a60e3fd807a12e58f544d0`;
+`PopAttack-arena-player-browser.zip` is 48,498,094 bytes, SHA-256
+`e83e1ab9c650109b90850e181c9963b2924a0cf7e8969fd4b3f1c10717d1dcf7`.
+Its recorded signing certificate is `3b70248db10462a8a59a850562b03402a4939cb8306a7f384d9b9d91bb3521b8`.
+The arena build was preserved as-is, not separately device-tested in this turn;
+the user's subsequently approved 2D character is the current source selection.
 
 ## 2026-11-20 — Animated Marcos in the game build
 
