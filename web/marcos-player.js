@@ -53,14 +53,15 @@ function drawPlayer() {
  }
  if (!image || !image.naturalWidth) {heroPaintRect = null; return;}
  const columns = image.naturalWidth / heroCellWidth;
- const mirror = direction < 0 && (kind === 'walk' || kind === 'shoot-walk');
+ const mirror = direction < 0 && (kind === 'walk' || kind === 'shoot-walk' || kind === 'shoot-idle');
  const x = -heroPaintWidth / 2, y = -heroFloor * heroPaintHeight / heroCellHeight;
  ctx.save();
  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
  ctx.translate(player.x, player.feet);
  // These are visual reactions only: collisions and the actor's position stay put.
  if (falling && !shooting && !clearing) ctx.rotate(direction * (.18 + .04*Math.sin(heroFallTime*12)));
- if (shooting && !climbing) ctx.rotate(direction * .055 * Math.exp(-shotAge*12));
+ // Recoil moves down rather than tilting the gun away from vertical.
+ if (shooting && !climbing) ctx.translate(0, 1.2 * Math.exp(-shotAge*12));
  if (hit && !clearing) {
    const strength = Math.exp(-hitAge*6), side = player.heroHitSide || 1;
    ctx.translate(side*2.2*strength, 0); ctx.rotate(side*.19*strength);
@@ -72,7 +73,7 @@ function drawPlayer() {
    heroCellWidth, heroCellHeight, x, y, heroPaintWidth, heroPaintHeight);
  // A brief muzzle flash makes the already-immediate shot readable on a phone.
  if (shooting && !climbing && shotAge < .09) {
-   const mx = kind === 'shoot-idle' ? 6 : 7, my = kind === 'shoot-idle' ? -60 : -62;
+   const mx = 0, my = -63; // centred on the vertical muzzle and projectile
    ctx.fillStyle = '#fff3a4'; ctx.beginPath();
    ctx.moveTo(mx, my-4); ctx.lineTo(mx+1.2, my-1); ctx.lineTo(mx+3.5, my);
    ctx.lineTo(mx+1.2, my+1); ctx.lineTo(mx, my+3); ctx.lineTo(mx-1.2, my+1);

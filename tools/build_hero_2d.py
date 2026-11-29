@@ -67,17 +67,48 @@ def mask_layer(image, polygon):
     return layer
 
 
-def render_layer(image, anchor_x, ground_y, scale, angle=0, pivot=(0, 0), stretch_y=1):
+def torso_layer(image, pouch_polygon):
+    """Keep the waist and pouch while tapering the hips over the moving legs."""
+    mask = Image.new('L', image.size)
+    d = ImageDraw.Draw(mask)
+    d.rectangle((0, 0, 672, 820), fill=255)
+    d.polygon([(150, 810), (405, 810), (385, 850), (335, 895),
+               (255, 895), (190, 850), (150, 850)], fill=255)
+    d.polygon(pouch_polygon, fill=255)
+    layer = image.copy()
+    layer.putalpha(ImageChops.multiply(image.getchannel('A'), mask))
+    return layer
+
+
+def render_layer(image, anchor_x, ground_y, scale, angle=0, pivot=(0, 0), stretch_y=1, shear_x=0):
     """Transform a cutout about a joint into the common, oversize work canvas."""
     ox, oy = ORIGIN
     px, py = pivot
     co, si = math.cos(angle), math.sin(angle)
     xbase, ybase = anchor_x - ox / scale, ground_y - oy / scale
-    coeffs = (co / scale, si / scale,
-              px + co * (xbase - px) + si * (ybase - py),
-              -si / (scale * stretch_y), co / (scale * stretch_y),
-              py + (-si * (xbase - px) + co * (ybase - py)) / stretch_y)
+    # Inverse rotation, vertical stretch, and optional horizontal shear.
+    a, b = co / scale, si / scale
+    c = px + co * (xbase - px) + si * (ybase - py)
+    d, e = -si / (scale * stretch_y), co / (scale * stretch_y)
+    f = py + (-si * (xbase - px) + co * (ybase - py)) / stretch_y
+    coeffs = (a - shear_x*d, b - shear_x*e, c - shear_x*(f - py), d, e, f)
     return image.transform(WORK, Image.Transform.AFFINE, coeffs, resample=RESAMPLE)
+
+
+def balanced_angle(hip, foot, stretch, rest, displacement):
+    """Find a leg angle for an exact horizontal foot displacement.
+
+    Solving per leg instead of applying equal angles compensates for different
+    boot shapes and offsets, so both feet travel the same distance per stride.
+    """
+    dx, dy = foot[0] - hip[0], (foot[1] - hip[1]) * stretch
+    target = dx * math.cos(rest) - dy * math.sin(rest) + displacement
+    angle = rest
+    for _ in range(5):
+        x = dx * math.cos(angle) - dy * math.sin(angle)
+        slope = -dx * math.sin(angle) - dy * math.cos(angle)
+        angle -= (x - target) / slope
+    return angle
 
 
 def compose(layers):
@@ -125,41 +156,67 @@ def run():
         ]))
     sheet('idle', idle_frames)
 
-    # The side walking artwork has two distinct legs. Split at the hips and
-    # swing the legs in opposite directions, keeping the rifle and torso steady.
-    walk = green_key(ART / 'generated/walk-right.png')
-    walk_body = mask_layer(walk, [(0, 0), (672, 0), (672, 895), (0, 895)])
-    walk_back = mask_layer(walk, [(0, 850), (270, 850), (300, 900), (320, 980),
-                                  (310, 1080), (300, 1160), (265, 1270), (265, 1571), (0, 1571)])
-    walk_front = mask_layer(walk, [(270, 850), (672, 850), (672, 1571), (265, 1571),
-                                   (265, 1270), (300, 1160), (310, 1080), (320, 980), (300, 900)])
+    # A neutral two-legged pose replaces the asymmetric old stride. The feet
+    # have different shapes, so normalize their height and solve for the SAME
+    # horizontal travel in opposite phases rather than using equal rotations.
+    walk = green_key(ART / 'generated/walk-neutral-v3.png')
+    walk_body = torso_layer(walk, [(335, 730), (425, 730), (500, 805),
+                                    (500, 870), (465, 899), (380, 900), (345, 860)])
+    walk_back = mask_layer(walk, [(0, 840), (300, 840), (300, 1571), (0, 1571)])
+    walk_front = mask_layer(walk, [(300, 840), (672, 840), (672, 1571), (300, 1571)])
+    hip_l, hip_r = (215, 870), (375, 870)
+    foot_l, foot_r = (146, 1542), (517, 1497)
+    stretch_r = (foot_l[1]-hip_l[1]) / (foot_r[1]-hip_r[1])
+    # In a side-view gait both hip joints project near the body's centre.
+    # Align them before balancing the swing; otherwise the limbs cross as an X
+    # on one half of the cycle and form a V on the other.
+    offset_l, offset_r = 300-hip_l[0], 300-hip_r[0]
+    midpoint = (foot_l[0]+offset_l + foot_r[0]+offset_r) / 2
+    rest_l = balanced_angle(hip_l, foot_l, 1, 0, midpoint-foot_l[0]-offset_l)
+    rest_r = balanced_angle(hip_r, foot_r, stretch_r, 0, midpoint-foot_r[0]-offset_r)
     walk_frames = []
     for n in range(16):
-        swing = math.sin(2 * math.pi * n / 16)
+        stride = 145 * math.sin(2 * math.pi * n / 16)
+        a_l = balanced_angle(hip_l, foot_l, 1, rest_l, stride)
+        a_r = balanced_angle(hip_r, foot_r, stretch_r, rest_r, -stride)
         walk_frames.append(compose([
-            render_layer(walk_back, 315, 1538, 250 / 1433, -.22 + .25*swing, (240, 865)),
-            render_layer(walk_front, 315, 1538, 250 / 1433, .22 - .25*swing, (350, 865)),
-            render_layer(walk_body, 315, 1538, 250 / 1433),
+            render_layer(walk_back, 315-offset_l, 1561, 250 / 1451, a_l, hip_l),
+            render_layer(walk_front, 315-offset_r, 1561, 250 / 1451, a_r, hip_r, stretch_y=stretch_r),
+            render_layer(walk_body, 315, 1561, 250 / 1451),
         ]))
     sheet('walk', walk_frames)
 
-    # Two hands hold the raised rifle; legs continue their opposing gait while
-    # firing. A separate front pose is used for a stationary shot.
-    shoot = green_key(ART / 'generated/shoot-right.png')
-    shoot_body = mask_layer(shoot, [(0, 0), (672, 0), (672, 900), (0, 900)])
-    shoot_left = mask_layer(shoot, [(0, 840), (288, 840), (300, 940), (300, 1571), (0, 1571)])
-    shoot_right = mask_layer(shoot, [(288, 840), (672, 840), (672, 1571), (300, 1571), (300, 940)])
+    # One anatomically correct two-handed aiming pose serves both standing and
+    # moving shots. Straighten its rifle to vertical by shearing the upper body
+    # about the waist; this keeps both hands attached and puts the muzzle over
+    # the real projectile origin. Recoil is vertical in the runtime renderer.
+    shoot = green_key(ART / 'generated/shoot-right-vertical-v3.png')
+    shoot_body = torso_layer(shoot, [(400, 735), (448, 735), (505, 815),
+                                       (505, 870), (475, 899), (430, 899), (410, 865)])
+    shoot_left = mask_layer(shoot, [(0, 840), (300, 840), (300, 1571), (0, 1571)])
+    shoot_right = mask_layer(shoot, [(300, 840), (672, 840), (672, 1571), (300, 1571)])
+    shot_hip_l, shot_hip_r = (205, 865), (380, 865)
+    shot_foot_l, shot_foot_r = (129, 1536), (463, 1536)
+    shot_offset_l, shot_offset_r = 300-shot_hip_l[0], 300-shot_hip_r[0]
+    shot_midpoint = (shot_foot_l[0]+shot_offset_l + shot_foot_r[0]+shot_offset_r) / 2
+    shot_rest_l = balanced_angle(shot_hip_l, shot_foot_l, 1, 0, shot_midpoint-shot_foot_l[0]-shot_offset_l)
+    shot_rest_r = balanced_angle(shot_hip_r, shot_foot_r, 1, 0, shot_midpoint-shot_foot_r[0]-shot_offset_r)
+    def shooting_frame(left_angle, right_angle, moving=True):
+        offset_l = shot_offset_l if moving else 0
+        offset_r = shot_offset_r if moving else 0
+        return compose([
+            render_layer(shoot_left, 390-offset_l, 1555, 250 / 1320, left_angle, shot_hip_l),
+            render_layer(shoot_right, 390-offset_r, 1555, 250 / 1320, right_angle, shot_hip_r),
+            render_layer(shoot_body, 390, 1555, 250 / 1320, pivot=(390, 865), shear_x=.11),
+        ])
     shoot_frames = []
     for n in range(16):
-        swing = math.sin(2 * math.pi * n / 16)
-        shoot_frames.append(compose([
-            render_layer(shoot_left, 380, 1554, 250 / 1318, -.19*swing, (205, 865)),
-            render_layer(shoot_right, 380, 1554, 250 / 1318, .19*swing, (380, 865)),
-            render_layer(shoot_body, 380, 1554, 250 / 1318),
-        ]))
+        stride = 145 * math.sin(2 * math.pi * n / 16)
+        a_l = balanced_angle(shot_hip_l, shot_foot_l, 1, shot_rest_l, stride)
+        a_r = balanced_angle(shot_hip_r, shot_foot_r, 1, shot_rest_r, -stride)
+        shoot_frames.append(shooting_frame(a_l, a_r))
     sheet('shoot-walk', shoot_frames)
-    front = green_key(ART / 'generated/shoot-front-fixed.png')
-    sheet('shoot-idle', [compose([render_layer(front, 355, 1558, 250 / 1445)])], columns=1)
+    sheet('shoot-idle', [shooting_frame(0, 0, moving=False)], columns=1)
 
     # Rear pose retains the rifle on its strap. Independently stretch the two
     # hands at their wrist pivots. Alternate a bent and a straight leg, mirrored
