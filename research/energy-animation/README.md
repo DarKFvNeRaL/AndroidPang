@@ -1,6 +1,6 @@
 # Energy-character motion study (unfinished)
 
-This is separate from the playable game and the older rifle-character animation study. It is a review of eight weaponless character states based on `art/energy-character/reference/energy-actions-and-walk.png` and the later back-facing ladder reference `art/energy-character/reference/energy-actions-climb-reference.png`. **The current output is not finished or approved for integration.**
+This independent study is separate from the older rifle-character animation study. It reviews eight weaponless character states based on `art/energy-character/reference/energy-actions-and-walk.png` and the later back-facing ladder reference `art/energy-character/reference/energy-actions-climb-reference.png`. The user authorized a **WIP in-game prototype** using these assets; that is not approval of the study as finished. See the root README for the prototype's additional transition keys, lighting, limitations and packages.
 
 The working review assets, limitations and instructions are in `art/energy-character/animation-pack/README.md`. Its offline viewer shows all eight states, individual frames, planted/moving landmarks, the illustrative rung grid and the currently abrupt state changes. The source drawings under `art/energy-character/source/` are generated adaptations; the two reference sheets were supplied by the user. The earlier `research/animation-study/` art is for a different rifle-holding design and is not interchangeable.
 

@@ -39,6 +39,10 @@ BACKUPS = {
     'PopAttack-2d-character-v4-browser.zip': 'd9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc',
     'PopAttack-motion-browser.zip': '04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9',
     'PopAttack-motion.html': '44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6',
+    'Energy-character-motion-WIP.zip': 'ffcc6e67e8e3069c6353286782f26b8caa875a57ae1b7ed116e19fedf3f254c7',
+    'Energy-character-motion-WIP-v2.zip': '487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca',
+    'PopAttack-energy-character-WIP.apk': '617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42',
+    'PopAttack-energy-character-WIP-browser.zip': 'ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26',
 }
 
 

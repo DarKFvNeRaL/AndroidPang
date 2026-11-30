@@ -166,7 +166,11 @@ def sign(apk, out, key, cert, passphrase=''):
     protected = {root / name for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk',
                                           'PopAttack-no-player.apk', 'PopAttack-walking-model.apk',
                                           'PopAttack-marcos-static.apk', 'PopAttack-marcos-animated.apk')}
-    if Path(out).resolve() in protected:
+    destination = Path(out).resolve()
+    # Treat every existing root-level APK as a preserved build, including later
+    # WIP artifacts. Rebuilds can still overwrite disposable files under build/.
+    if destination in protected or (destination.parent == root and
+                                    destination.suffix.lower() == '.apk' and destination.exists()):
         raise SystemExit('refusing to overwrite the original shell or a protected backup')
     blob = Path(apk).read_bytes()
     eocd_off, cd_off, _ = find_eocd(blob)

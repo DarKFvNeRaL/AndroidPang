@@ -4,42 +4,50 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**Current browser update:** the user authorized integrating the reviewed
-motion study into the playable browser game. The source in `web/` and the new
-browser ZIP use the CMU-adapted, distance-driven walk, starting/stopping
-transitions, raised-rifle idle/shooting, rear ladder, and visual fall, landing
-and hit reactions. The independent review viewer remains available at
-`research/animation-study/PopAttack-motion-preview.html`; its credits and
-limitations are in `research/animation-study/README.md`.
+**Current build: an unfinished energy-character integration prototype.** The
+user authorized trying the weaponless motion study in the game; that is not
+approval of the walk, ladder contacts or transitions as finished. The earlier
+rifle-character game and motion-review files remain preserved.
 
-The restored title hero remains in its original lower-left position. The
-character holds one vertically aimed rifle with two hands; the same side art is
-mirrored to face left. The rifle stays on the back strap for the ladder pose.
-The shot still launches immediately, including while moving or on a ladder.
-Controls, collisions, physics, projectile rules and pickups are unchanged;
-Normal and Low use the same offline 2D art. Vera and the title dogs remain;
-Kika is disabled in play. Rifle raise/lower, exact ladder-hand contacts and the
-side-to-rear pivot remain provisional; the transitions are not fully foot-locked.
-No physical-phone performance test has been made.
+The prototype uses the approved idle and upward-shot artwork, distance-driven
+side walking, rear-facing climb/descent, provisional turn and half-raise keys,
+and separate blue energy effects. Shots remain immediate, including while
+moving or on a ladder. Controls, collisions, speeds, projectiles and pickups
+are unchanged. The title hero, Vera and title dogs remain; Kika is disabled in
+play. The ladder grip, planted feet and transitions still need artistic review:
+visual cadence uses a 30-unit stride, so feet are **not** exactly locked, and
+still-key turns can pop. The original source cells are 384×640, not full-HD
+character artwork.
+
+Normal graphics uses an estimated normal/occlusion map, estimated single-sprite
+flow interpolation, stage/blue lighting, soft painted shadows and 2D parallax.
+These are approximations derived from 2D images, not 3D geometry or physically
+accurate global illumination. Low graphics or unavailable WebGL uses the same
+color art without dynamic character lighting. No physical Android performance
+or installation test has been made. In this sandbox's 24-ball SwiftShader
+software test at a 1920×1025 playfield, Normal measured ~6.1 FPS and Low ~55
+FPS; **30 FPS in Normal is not established** and needs real-device testing.
 
 ### Current and previous separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-motion-browser.zip` | 41,631,978 B | `04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9` |
-| `PopAttack-motion.html` | 55,683,051 B | `44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6` |
+| `PopAttack-energy-character-WIP.apk` (prototype) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
+| `PopAttack-energy-character-WIP-browser.zip` (prototype) | 46,753,843 B | `ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26` |
+| `Energy-character-motion-WIP-v2.zip` (separate study) | 12,403,474 B | `487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca` |
+| `PopAttack-motion-browser.zip` (previous rifle version) | 41,631,978 B | `04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9` |
+| `PopAttack-motion.html` (previous rifle version) | 55,683,051 B | `44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6` |
 | `PopAttack-2d-character-v4.apk` (previous) | 35,700,785 B | `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7` |
 | `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
-Each browser ZIP contains one offline `PopAttack.html`; `PopAttack-motion.html`
-is the identical game supplied as a direct HTML download. **No updated APK was
-built** for the motion integration. The previous v4 APK is v2 test-signed with
-the same temporary certificate as the earlier animated/static builds
-(fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
-The original 8K/4K key is unavailable, and the preserved arena-player APK used
-a different certificate. A differently signed installation must be uninstalled
-first, **clearing its saved data and high score**. No physical Android test has
-been made.
+The browser ZIP contains one offline `PopAttack.html`; extract it and open it
+in a browser. The new APK has a verified v2 test signature, and its certificate
+matches the previous v4 APK (SHA-256 fingerprint
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
+The original 8K/4K key is unavailable, and the arena-player APK used a
+different certificate. Android will require a differently signed installation
+to be uninstalled first, **clearing its saved data and high score**. No
+physical Android installation or performance test has been made.
 
 ### Preserved backups
 
@@ -51,28 +59,30 @@ never overwrite or delete them.
 
 ### Build and run
 
-The checked-in WebP atlases are sufficient to run and package the browser game;
+The checked-in WebP atlases are sufficient to run and package the prototype;
 these commands use Python's standard library and write only under `build/`:
 
 ```bash
-python3 tools/install_motion_assets.py --check
-python3 tools/standalone.py --output-dir build/motion-browser
-python3 tools/preview_game.py --port 3004
+python3 tools/standalone.py --output-dir build/energy-browser
+python3 tools/package.py
+python3 tools/preview_game.py --host 0.0.0.0 --port 3011
 ```
 
-Open the standalone `build/motion-browser/PopAttack.html` directly, or visit the
-HTTP server. The exporter refuses the repository root to protect the original
-ZIP. To regenerate the motion-study atlases, follow the study README (Pillow,
-NumPy and SciPy required), then run `python3 tools/install_motion_assets.py` to
-copy them and their metadata into `web/`. `tests/hero_2d_gait.py` checks the
-previous v4 atlas geometry; the current retargeted rig is checked by the study's
-`test_preview_rig.py` and the browser smoke test. The former 3D assets and all
-previous builds remain preserved but are not used by the current browser game.
+Open `build/energy-browser/PopAttack.html` directly, or visit the HTTP server.
+The exporter refuses the repository root to protect the original ZIP.
+`tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
+named copy with `tools/sign_apkv2.py` and verify it. Never commit signing keys
+or overwrite a preserved artifact. It embeds the energy textures in the APK
+HTML because restricted `file://` WebViews otherwise reject their WebGL upload;
+no network or relaxed native file permissions are needed.
 
-An APK is a separate build, not part of this browser update. If requested later,
-`tools/package.py` produces `build/PopAttack-unsigned.apk`; sign a fresh-named
-copy with `tools/sign_apkv2.py`, verify the signature and packaged assets, and
-never commit a signing key or overwrite a preserved artifact.
+To regenerate the current runtime atlases, run
+`python3 tools/build_energy_assets.py` (Pillow, NumPy and OpenCV required),
+or use `--check` to compare without writing. See
+`research/energy-animation/README.md` before rebuilding the underlying study:
+its default build preserves the accepted idle and shooting sheets, whereas
+`--all` overwrites them. The earlier rifle art and its independent viewer are
+still available in `research/animation-study/` and `web/marcos-player.js`.
 
 Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite
 its 60 FPS target; the conservative ladder reachability probe reports some
@@ -153,8 +163,9 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
-| `hero-motion-*.webp` and `marcos-motion-data.js` | `research/animation-study/build_preview_assets.py`, then `tools/install_motion_assets.py` | Pillow, NumPy, SciPy for generation; standard library for copying |
-| `hero-2d-*.webp` (clear, loading fallback and preserved v4 art) | `tools/build_hero_2d.py` | Pillow, NumPy, SciPy |
+| `hero-energy-*.webp`, `energy-motion-data.js` (current WIP) | `tools/build_energy_assets.py` from the reviewed study and provisional transition sources | Pillow, NumPy, OpenCV |
+| `hero-motion-*.webp` and `marcos-motion-data.js` (preserved rifle build) | `research/animation-study/build_preview_assets.py`, then `tools/install_motion_assets.py` | Pillow, NumPy, SciPy for generation; standard library for copying |
+| `hero-2d-*.webp` (preserved v4 art) | `tools/build_hero_2d.py` | Pillow, NumPy, SciPy |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
 | `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
 | `neon-*.webp`, `pop-attack.webp`, `world-clear.webp` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy |
@@ -165,10 +176,12 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 | `gold-aura.webp`, `aura.webp` | `tools/lightning_aura.py` | Pillow, NumPy |
 | `samples` in `sample-bank.js` | `tools/build_foley.py` | miniaudio, NumPy, SciPy |
 
-**Animated player and hitbox.** `web/marcos-player.js` composites the baked 2D
-poses without changing `web/game.js` collision dimensions: `heroHeight=57.2`,
-half-width `11.88`, head inset `5.5` and foot inset `2.2`. The same height
-anchors pickups and projectiles; aura and damage feedback remain.
+**Animated player and hitbox.** `web/energy-player.js` routes the WIP 2D
+poses; `web/energy-lighting.js` applies inferred normal-map lighting and
+`web/energy-effects.js` paints the separate beam. Collision dimensions in
+`web/game.js` remain `heroHeight=57.2`, half-width `11.88`, head inset `5.5`
+and foot inset `2.2`. The same height anchors pickups and the underlying
+projectile; aura and damage feedback remain.
 
 `ball-preview.webp` is the half-size title/menu sheet; the full material atlas
 is loaded during the countdown. Tap the right half of the screen or press Space
@@ -186,8 +199,10 @@ Drag on the left to move with the fixed eight-way stick; an eight-pixel drag
 starts full-speed movement. A right-side press fires once. The two fingers do
 not steal each other's roles. Options can reverse the controls and save graphics,
 audio, picture and framerate preferences. Low graphics disables background
-motion and world shadows; gameplay remains the same. Show framerate is on by default and displays rendered FPS. Both graphics
-modes target 60 FPS, with the high-refresh caveat above. Canvas resolution follows
+motion, world shadows and dynamic character lighting; gameplay remains the
+same. Show framerate is on by default and displays rendered FPS. Both graphics
+modes target 60 FPS, but measured performance is not guaranteed (see above),
+with the high-refresh caveat above. Canvas resolution follows
 the viewport and device pixel ratio. Android stays immersive; browsers request
 fullscreen on Start where supported.
 
@@ -213,15 +228,18 @@ Successful ball boost rolls get one conditional second roll at the same rate (ne
 
 ## Verification and frame pacing
 
-`tests/hero-2d.mjs` checks both graphics modes, including distance-driven gait,
-immediate shooting, pause, ladder ascent/descent/hold, fall/landing, hit and
-clear. Run it against a source HTTP URL, extracted APK `assets/index.html` or standalone HTML;
-it requires `playwright-core` and a Chromium executable. `tests/fullhd.mjs` exercises wider gameplay and a
-conservative stage-reachability probe. The probe prints unresolved routes as
-warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on them. For comparable
-desktop paint measurements, run `tests/frame-pacing.mjs` against extracted APK
-assets or a standalone HTML with the same browser, machine and launch flags.
-Desktop numbers are not a physical-phone performance measurement.
+`tests/energy-player.mjs` checks Normal, Low and no-WebGL paths, actual shader
+pixels, animation selection, distance-driven gait, immediate shooting, pause,
+ladder ascent/descent/hold, fall/landing, hit and clear. Run it against a source
+HTTP URL, extracted APK `assets/index.html` or standalone HTML; it requires
+`playwright-core` and a Chromium executable. `tests/fullhd.mjs` exercises wider
+gameplay and a conservative stage-reachability probe. The probe prints
+unresolved routes as warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on
+them. For comparable desktop paint measurements, run `tests/frame-pacing.mjs`
+against extracted APK assets or a standalone HTML with the same browser,
+machine and launch flags; set `BENCH_LOW=1` for Low. The test waits for image
+warmup before sampling, so it does not measure startup. Desktop software
+numbers are not a physical-phone performance measurement.
 
 ### Android launch troubleshooting
 
