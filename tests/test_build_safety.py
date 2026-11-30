@@ -77,27 +77,28 @@ class BuildSafetyTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 referenced_files(web)
 
-    def test_runtime_motion_assets_match_the_reviewed_study(self):
+    def test_preserved_rifle_motion_assets_match_the_reviewed_study(self):
         run = subprocess.run([sys.executable, str(ROOT / 'tools/install_motion_assets.py'),
                               '--check'], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/motion-browser'))
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-browser'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'walkingmarcostest', b'sculpt-play', b'WalkingModel', b'MarcosModel'):
                 self.assertNotIn(text.lower(), html.lower())
-            motion = ('upper', 'upper-blink', 'idle-legs', 'climb')
-            motion += tuple(f'gait-{n:03}' for n in range(10, 101, 10))
-            names = tuple('hero-motion-' + name + '.webp' for name in motion)
-            names += ('hero-2d-shoot-idle.webp', 'hero-2d-clear.webp',
-                      'title-marcos-wave.webp', 'title-marcos-still.webp')
+            states = ('idle', 'walk', 'climb', 'descend', 'shoot', 'turn-front',
+                      'turn-back', 'attack-mid', 'ladder-mid')
+            names = tuple('hero-energy-' + state + suffix + '.webp'
+                          for state in states for suffix in ('', '-material', '-flow'))
+            names += ('title-marcos-wave.webp', 'title-marcos-still.webp')
             for name in names:
                 self.assertIn(base64.b64encode((ROOT / 'web/assets' / name).read_bytes()), html)
-            self.assertIn(b'The data used in this project was obtained from mocap.cs.cmu.edu', html)
+            self.assertIn(b'Normal-mapped, single-sprite renderer', html)
+            self.assertNotIn(base64.b64encode((ROOT / 'web/assets/hero-motion-climb.webp').read_bytes()), html)
 
 
 if __name__ == '__main__':

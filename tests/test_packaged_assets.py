@@ -67,19 +67,19 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertFalse({'alright', 'gameover', 'gokika', 'goodkika', 'yeah'} & bank.keys())
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
-    def test_2d_character_and_original_title_are_packaged(self):
-        poses = ('upper', 'upper-blink', 'idle-legs', 'climb')
-        poses += tuple(f'gait-{n:03}' for n in range(10, 101, 10))
-        required = {'assets/marcos-player.js', 'assets/marcos-motion-data.js',
-                    'assets/assets/title-marcos-wave.webp', 'assets/assets/title-marcos-still.webp',
-                    'assets/assets/hero-2d-shoot-idle.webp', 'assets/assets/hero-2d-clear.webp',
-                    'assets/assets/mocap-license.txt'}
-        required.update('assets/assets/hero-motion-' + pose + '.webp' for pose in poses)
+    def test_energy_character_and_original_title_are_packaged(self):
+        states = ('idle', 'walk', 'climb', 'descend', 'shoot', 'turn-front',
+                  'turn-back', 'attack-mid', 'ladder-mid')
+        required = {'assets/energy-player.js', 'assets/energy-lighting.js',
+                    'assets/energy-effects.js', 'assets/energy-motion-data.js',
+                    'assets/assets/title-marcos-wave.webp', 'assets/assets/title-marcos-still.webp'}
+        required.update('assets/assets/hero-energy-' + state + suffix + '.webp'
+                        for state in states for suffix in ('', '-material', '-flow'))
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
+            self.assertNotIn('assets/marcos-player.js', names)
             self.assertNotIn('assets/' + MODEL_SCRIPT, names)
-            self.assertNotIn('assets/assets/hero-2d-walk.webp', names)
             self.assertFalse(any(name.endswith('.glb.gz') for name in names))
 
 
