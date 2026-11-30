@@ -104,9 +104,9 @@ try{
   for(const item of poses){
     assert.equal(item.initial.age,0,'beam launches immediately');
     assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
-    assert.equal(item.first.source,'attack-mid','short raise transition remains');
+    assert.equal(item.first.source,item.dir?'attack-mid':'raise-both','direction-specific raise starts immediately');
     assert.equal(item.first.mirrored,item.dir<0);
-    assert.equal(item.after.source,item.dir?'shoot-diagonal':'shoot-both');
+    assert.equal(item.after.source,item.dir?'shoot-diagonal':'shoot-up-revision');
     assert.equal(item.after.mirrored,item.dir<0);
     assert.equal(item.after.shotDirection,item.dir);
     assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.01,'active palm aligned at launch');
@@ -115,11 +115,11 @@ try{
   const gait=await page.evaluate(()=>{
     prepareDirectional();const start=player.x;held.right.add('walk');for(let i=0;i<60;i++)step(1/120);draw();
     return {distance:player.x-start,stride:heroWalkStride,rect:{...heroPaintRect},
-      authored:energyMeta.states['walk-refined'].rootMotionPerCycle[0]*heroUnit};
+      authored:energyMeta.states['walk-revision'].rootMotionPerCycle[0]*heroUnit};
   });
   assert.ok(Math.abs(gait.distance-61.6)<1e-5,'walking speed is unchanged');
-  assert.ok(Math.abs(gait.stride-37.8)<1e-5&&gait.stride===gait.authored,'slower distance-driven stride');
-  assert.equal(gait.rect.source,'walk-refined');
+  assert.ok(Math.abs(gait.stride-40.95)<1e-5&&gait.stride===gait.authored,'revised distance-driven stride');
+  assert.equal(gait.rect.source,'walk-revision');
 
   // Test each finite ray against round targets, its lower cap, its advancing tip,
   // and obstructions deliberately presented in the wrong array order.
@@ -210,9 +210,8 @@ try{
   assert.deepEqual(blockedLadder,{blocked:true,firstIsObstacle:false,secondIsObstacle:true,onLadder:true},
     'retreat below glass that is initially below the visible ladder muzzle');
 
-  // At a narrow stage-five stacked landing, retreating alone can still point
-  // into an indestructible deck. Verify an actual alternative: stand beside
-  // that deck on the ground and clear the glass course using real shots.
+  // At a narrow stage-five stacked landing the clear shaft no longer acts as
+  // solid timber. The separate ground-side firing lane still clears glass.
   const groundLane=await page.evaluate(()=>{
     const savedWidth=W,random=Math.random;
     try{
@@ -235,7 +234,7 @@ try{
       return {blockedByDeck,removed:!bricks.includes(target),attempts,unchanged};
     }finally{W=savedWidth;Math.random=random;}
   });
-  assert.equal(groundLane.blockedByDeck,true,'stacked landing can obstruct the ladder shot');
+  assert.equal(groundLane.blockedByDeck,false,'the clear shaft is not blocked by the lower landing');
   assert.equal(groundLane.removed,true,'a real ground-side firing lane clears that glass');
   assert.equal(groundLane.unchanged,false,'each ground shot reaches a breakable course');
 

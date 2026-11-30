@@ -72,8 +72,8 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
     def test_energy_character_and_original_title_are_packaged(self):
-        states = ('idle', 'walk-refined', 'climb', 'descend', 'shoot-both',
-                  'shoot-diagonal', 'turn-front', 'turn-back', 'attack-mid', 'ladder-mid')
+        states = ('idle', 'walk-revision', 'climb', 'descend', 'shoot-up-revision',
+                  'shoot-diagonal', 'turn-front', 'turn-back', 'attack-mid', 'raise-both', 'raise-diagonal', 'ladder-mid')
         required = {'assets/energy-player.js', 'assets/energy-lighting.js',
                     'assets/energy-software-worker.js', 'assets/energy-software.js',
                     'assets/beam-geometry.js', 'assets/energy-effects.js', 'assets/energy-motion-data.js',

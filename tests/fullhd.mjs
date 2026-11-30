@@ -566,15 +566,17 @@ try {
     setMode('playing');const tiny=newBall(20,120,0,1);balls=[newBall(40,120,3,1),tiny,newBall(70,130,1,-1)];dropPlan.clear();
     const cues=[],play=sfx;try{sfx=name=>cues.push(name);
       const catchBox=kind=>{dropBoost(kind,player.x,ground-18);updatePickup(0);};
-      for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
+      const before=score;for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
+      if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==370||bombFlash!==.42||bombIn!==1)throw Error('first wave was not immediate');
+      drawStatus();if($('bomb-readout').hidden)throw Error('first wave had no PopATTACK');
       for(const y of [ground-snackRadius,ground-heroHeight/2]){snacks=[{x:player.x,y,kind:3}];collectSnacks();}
       greenLeft=1;for(const kind of ['shield','green','arrows','bomb'])catchBox(kind);
       if(shotLock||greenLeft!==goldSeconds||balls.some(b=>visibleBallColor(b)!==auraBallColor))throw Error('gold refill, aura jam or bomb color');
-      if(cues.join()!=='reload,reload,reload,blast,reload')throw Error('wrong pickup cues: '+cues.join());
+      if(cues.join()!=='reload,reload,reload,blast,balloon,reload')throw Error('wrong pickup cues: '+cues.join());
       drawCrate({kind:'bomb',x:40,y:120});if(!crates.has('bomb'))throw Error('missing bomb icon');
-      advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==0||bombIn!==.25||balls.length!==3)throw Error('bomb advanced early');setMode('playing');const before=score;
-      advanceBomb(.25);if(balls.length!==5||balls.filter(b=>b.k===2).length!==2||balls.some(b=>b!==tiny&&b.dy>=0)||score-before!==370)throw Error('first wave');
-      for(let wave=1;wave<=3;wave++){
+      advanceBomb(.75);setMode('paused');step(1);if(bombFlash!==0||bombIn!==.25||balls.length!==5)throw Error('bomb advanced early');setMode('playing');
+      advanceBomb(.25);if(balls.length!==7)throw Error('second wave');
+      for(let wave=2;wave<=3;wave++){
         drawStatus();if($('bomb-readout').hidden||bombFlash!==.42)throw Error('wave had no PopATTACK');
         const notice=$('bomb-readout').getBoundingClientRect(),bay=field.getBoundingClientRect();
         if(notice.top<bay.top||notice.bottom>bay.top+bay.height/3||Math.abs(notice.left+notice.width/2-bay.left-bay.width/2)>1)throw Error('bomb outside upper center');
@@ -626,8 +628,7 @@ try {
     bricks=[hi,lo,{u:.72,y:66,large:false}];planStairs();
     if(!hi.railTop||lo.railTop||lo.railSides!==hi.railSides)throw Error('duplicated stacked shaft');
     player.x=edgeOf(hi,-1);useStairs();if(player.climb)throw Error('climbed nonexistent side');
-    player.x=edgeOf(hi,1);const travel=(down,end)=>{const key=down?'descend':'climb';held[key].add('shaft');
-      for(let i=0;i<700&&player.deck!==end;i++)moveOnStairs(1/120);held[key].clear();if(player.deck!==end)throw Error('missed shared shaft stop');};
+    player.x=edgeOf(hi,1);
     // A crossing on the outside half of a rail stops the climb, can be
     // shot from that rung, and no longer blocks once its actual brick is gone.
     balls=[];gulls=[];snacks=[];
@@ -637,7 +638,16 @@ try {
     fire();const arrow=shots.pop();arrow.tip=0;const impact=arrowContact(arrow);
     if(impact?.kind!=='brick'||bricks[impact.i]!==barrier||arrow.x!==player.x)throw Error('blocked rung cannot shoot glass');
     hitBrick(impact.i);held.climb.clear();
-    travel(false,lo);travel(false,hi);travel(true,lo);
+    let latch=false;held.climb.add('shaft');for(let n=0;n<700&&player.deck!==hi;n++){
+      moveOnStairs(1/120);if(player.deck===lo)throw Error('stopped at intermediate deck');latch ||= !!player.climb?.transfer;
+    }held.climb.clear();if(player.deck!==hi||!latch)throw Error('missed top latch');
+    held.descend.add('shaft');moveOnStairs(1/120);for(let n=0;n<700&&player.climb;n++){
+      moveOnStairs(1/120);if(player.deck===lo)throw Error('stopped descending at intermediate deck');
+    }held.descend.clear();if(player.feet!==ground)throw Error('did not descend continuous shaft');
+    held.climb.add('shaft');for(let n=0;n<700&&Math.abs(player.feet-(lo.y-brickHalf))>.55;n++)moveOnStairs(1/120);
+    held.climb.clear();held.left.add('exit');for(let n=0;n<80&&!player.deck;n++)moveOnStairs(1/120);held.left.clear();
+    if(player.deck!==lo||player.falling)throw Error('cannot step sideways onto intermediate deck');
+    held.descend.add('shaft');moveOnStairs(1/120);held.descend.clear();if(player.climb?.deck!==hi||player.climb?.transfer)throw Error('intermediate re-entry opened a latch');
     for(const ot of [false,true]){loadStage();setMode('playing');overtime=ot;time=20;
       balls=Array.from({length:25},()=>newBall(40,ground-9,0,0,0));advanceDog(.01);
       if(pup||kikaBites||balls.length!==25)throw Error('disabled companion consumed balls');

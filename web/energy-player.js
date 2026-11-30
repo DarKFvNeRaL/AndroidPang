@@ -242,23 +242,27 @@ function drawPlayer(){
  // The half-raised key keeps its own hand position; a spark joins the two.
  const palm=energyMeta.states[name].frameData[sample.frame]?.palm;
  const shiftX=(name==='shoot-up-revision'||name==='shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
- if(surface)ctx.drawImage(surface,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
- else{
-   const [x,y,w,h]=energyMeta.states[name].crop;
-   ctx.drawImage(images[0],sample.frame%4*w,Math.floor(sample.frame/4)*h,w,h,
-     (x-192)*heroUnit+shiftX,(y-590)*heroUnit,w*heroUnit,h*heroUnit);
- }
  let boots=null;
  if(beforeBootTransform){
    const state=energyMeta.states[name],data=state.frameData[sample.frame],now=ctx.getTransform();
    const after=state.frameData[(sample.frame+1)%state.frameCount],fraction=surface?interpolation:0;
    const b=beforeBootTransform,det=b.a*b.d-b.b*b.c;
-   if(data?.boots&&det){boots=data.boots.map((pt,i)=>{
-     const next=after?.boots?.[i]||pt,x=(pt[0]+(next[0]-pt[0])*fraction-192)*heroUnit+shiftX,
-       y=(pt[1]+(next[1]-pt[1])*fraction-heroFloor)*heroUnit;
-     const px=now.a*x+now.c*y+now.e-b.e,py=now.b*x+now.d*y+now.f-b.f;
-     return {x:(b.d*px-b.c*py)/det,y:(b.a*py-b.b*px)/det};
-   });}
+   if(data?.boots&&det){
+     const local=data.boots.map((pt,i)=>{const next=after?.boots?.[i]||pt;return {
+       x:(pt[0]+(next[0]-pt[0])*fraction-192)*heroUnit+shiftX,
+       y:(pt[1]+(next[1]-pt[1])*fraction-heroFloor)*heroUnit};});
+     drawSpeedBootBack(local);
+     boots=local.map(({x,y})=>{
+       const px=now.a*x+now.c*y+now.e-b.e,py=now.b*x+now.d*y+now.f-b.f;
+       return {x:(b.d*px-b.c*py)/det,y:(b.a*py-b.b*px)/det};
+     });
+   }
+ }
+ if(surface)ctx.drawImage(surface,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
+ else{
+   const [x,y,w,h]=energyMeta.states[name].crop;
+   ctx.drawImage(images[0],sample.frame%4*w,Math.floor(sample.frame/4)*h,w,h,
+     (x-192)*heroUnit+shiftX,(y-590)*heroUnit,w*heroUnit,h*heroUnit);
  }
  ctx.restore();
  const ladderPalm=climbing&&energyMeta.states[name].frameData[sample.frame]?.contacts?.rightHand?.point;

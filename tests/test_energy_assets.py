@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 STUDY = ROOT / 'art/energy-character/animation-pack'
 DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
+REVISION = ROOT / 'art/energy-character/revision-motion'
 SOURCES = {
     'idle': STUDY / 'sheets/WIP_Idle.webp',
     'walk': STUDY / 'sheets/WIP_Walk_Right.webp',
@@ -18,8 +19,10 @@ SOURCES = {
     'shoot-diagonal': STUDY / 'sheets/WIP_Shoot_Up_Right.webp',
     'walk-refined': DIRECTIONAL / 'walk-refined.webp',
     'shoot-both': DIRECTIONAL / 'shoot-up-both.webp',
+    'walk-revision': REVISION / 'walk-24.webp',
+    'shoot-up-revision': REVISION / 'shoot-up-hands-closer.webp',
 }
-TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid'}
+TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid', 'raise-both', 'raise-diagonal'}
 
 
 def metadata():
@@ -78,6 +81,32 @@ class EnergyAssetsTest(unittest.TestCase):
                     area = alpha.crop((px-3, py-3, px+4, py+4))
                     self.assertGreater(area.getextrema()[1], 128, (i, dx))
 
+    def test_revision_contacts_hand_spacing_and_boot_anchors(self):
+        states = metadata()['states']
+        walk = states['walk-revision']
+        self.assertAlmostEqual(walk['rootMotionPerCycle'][0], 374.4)
+        for side in ('footA', 'footB'):
+            for a, b in zip(walk['frameData'], walk['frameData'][1:]):
+                first, second = a['contacts'][side], b['contacts'][side]
+                if first['planted'] and second['planted']:
+                    self.assertAlmostEqual(second['point'][0] - first['point'][0] + 374.4/24, 0, delta=.03)
+        old, revised = states['shoot-both'], states['shoot-up-revision']
+        widths = [row['handSeparation'] for row in revised['frameData']]
+        self.assertGreater(widths[21], widths[22])
+        self.assertGreater(widths[22], widths[23])
+        self.assertEqual(old['frameData'][23]['palm'], revised['frameData'][23]['palm'])
+        with Image.open(SOURCES['shoot-both']) as before, Image.open(SOURCES['shoot-up-revision']) as after:
+            def cell(image, i):
+                return image.crop(((i % 4)*384, (i // 4)*640, (i % 4+1)*384, (i // 4+1)*640))
+            self.assertEqual(visible(cell(before, 21)), visible(cell(after, 21)))
+            self.assertNotEqual(visible(cell(before, 22)), visible(cell(after, 22)))
+            self.assertNotEqual(visible(cell(before, 23)), visible(cell(after, 23)))
+        for name, state in states.items():
+            for frame in state['frameData']:
+                self.assertEqual(len(frame['boots']), 2, name)
+                self.assertTrue(all(len(point) == 2 and 0 <= point[0] <= 384 and 0 <= point[1] <= 640
+                                    for point in frame['boots']), name)
+
     def test_each_crop_has_a_transparent_border_for_worker_flow_sampling(self):
         # The software shader clamps within a compact crop. The generator's
         # transparent margin makes those samples equivalent to the full cell.
@@ -120,7 +149,7 @@ class EnergyAssetsTest(unittest.TestCase):
                 columns, rows = (4, 6) if state['frameCount'] > 1 else (1, 1)
                 self.assertEqual(flow.size, (columns*mw, rows*mh), name)
                 self.assertEqual(flow.getextrema()[2], (255, 255), name)
-                if name in ('walk', 'walk-refined', 'climb', 'descend'):
+                if name in ('walk', 'walk-refined', 'walk-revision', 'climb', 'descend'):
                     self.assertLess(flow.getextrema()[0][0], 127, name)
                     self.assertGreater(flow.getextrema()[0][1], 129, name)
                 if not state['loop']:

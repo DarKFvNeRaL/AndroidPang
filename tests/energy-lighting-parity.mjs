@@ -31,12 +31,12 @@ try{
  assert.equal(await cpu.page.evaluate(()=>EnergyLighting.info().backend),targetBackend,
    'the worker parity test requires a software WebGL renderer and a working bitmap worker');
  const cases=[
-   ['idle',0,0,0],['walk-refined',5,.5,0],['walk-refined',5,.5,1],['walk-refined',5,1,0],
-   ['climb',12,.8,0],['descend',13,.3,1],['shoot-both',5,0,1],['shoot-diagonal',5,0,1],
+   ['idle',0,0,0],['walk-revision',5,.5,0],['walk-revision',5,.5,1],['walk-revision',5,1,0],
+   ['climb',12,.8,0],['descend',13,.3,1],['shoot-up-revision',5,0,1],['shoot-diagonal',5,0,1],
    ['turn-front',0,0,0],['turn-back',0,0,1],['attack-mid',0,0,1],['ladder-mid',0,0,0],
    // Identical pose and frame under two different stage skies and suns.
-   ['walk-refined',5,.5,0,[-.9,.28,.9],[1,.85,.72],[.42,.19]],
-   ['walk-refined',5,.5,1,[.9,1.1,.9],[.8,.9,1],[.62,.19]]
+   ['walk-revision',5,.5,0,[-.9,.28,.9],[1,.85,.72],[.42,.19]],
+   ['walk-revision',5,.5,1,[.9,1.1,.9],[.8,.9,1],[.62,.19]]
  ];
  async function compare([name,frame,fraction,energy,sun=[-.4,.5,.9],sky=[.9,.95,1],point=[.55,.19]]){
    const args={name,frame,fraction,energy,sun,sky,point};
@@ -85,7 +85,7 @@ try{
    // revisit an earlier lit walk frame. This tests real transfers and reloads,
    // not just the controller's fake-worker scheduling checks.
    const stats=await cpu.page.evaluate(async()=>{
-     for(const name of ['climb','descend','walk-refined','shoot-both','shoot-diagonal'])for(let frame=0;frame<24;frame++){
+     for(const name of ['climb','descend','walk-revision','shoot-up-revision','shoot-diagonal'])for(let frame=0;frame<24;frame++){
        const params=[name,frame,.5,energyImages(name),[-.4,.5,.9],[.9,.95,1],[.55,.19],1];
        EnergyLighting.render(...params);const target=EnergyLighting.info().software.requested;
        const deadline=performance.now()+30000;
@@ -100,7 +100,7 @@ try{
    assert.ok(stats.frameEvictions>0,'frame cache was actually evicted');
    assert.ok(stats.cacheBytes<=48*1024*1024&&stats.sourceBytes<=56*1024*1024,'LRUs remain bounded');
    console.log(`Cache stress: ${stats.sourceEvictions} atlas and ${stats.frameEvictions} frame evictions`);
-   await compare(['walk-refined',5,.5,1]);
+   await compare(['walk-revision',5,.5,1]);
  }
  assert.deepEqual(gpu.errors,[]);assert.deepEqual(cpu.errors,[]);
  await gpu.context.close();await cpu.context.close();

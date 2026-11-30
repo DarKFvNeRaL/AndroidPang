@@ -113,22 +113,29 @@ function speedFireTiles(){
  }
  return speedFireAtlas;
 }
+function paintBootFlames(boots,opacity){
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=opacity;
+ const atlas=speedFireTiles();
+ boots.forEach((boot,i)=>{
+   const frame=(Math.floor(tick*16)+i*5)%12;
+   ctx.drawImage(atlas,frame*72,0,72,96,boot.x-8,boot.y-17.8,16,21.36);
+ });
+ ctx.restore();
+}
+// Back layer is in sprite-local coordinates, before the character is painted.
+function drawSpeedBootBack(boots){paintBootFlames(boots,.68);}
 function drawSpeedBootFire(){
  const boots=heroPaintRect?.boots;if(!speedBoots||!boots?.length)return;
  ctx.save();ctx.globalCompositeOperation='screen';
  // A faint contact reflection belongs to the actual ground/deck surface; it
  // disappears in midair or on the ladder rather than floating below the actor.
  if(!player.climb&&!player.falling){for(const boot of boots){
-   ctx.globalAlpha=.28*Math.exp(-Math.abs(player.feet-boot.y)*.25);
-   ctx.drawImage(goldGlow,boot.x-12,player.feet-1.2,24,4);
+   ctx.globalAlpha=.18*Math.exp(-Math.abs(player.feet-boot.y)*.25);
+   ctx.drawImage(goldGlow,boot.x-10,player.feet-1.2,20,3);
  }}
- ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.76;
- const atlas=speedFireTiles();
- boots.forEach((boot,i)=>{
-   const frame=(Math.floor(tick*16)+i*5)%12;
-   ctx.drawImage(atlas,frame*72,0,72,96,boot.x-9,boot.y-20,18,24);
- });
  ctx.restore();
+ // A much softer front pass lights the boots without hiding their details.
+ paintBootFlames(boots,.22);
 }
 let breakY=0;
 function drawShieldBreak(x,p){
