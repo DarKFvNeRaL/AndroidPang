@@ -12,18 +12,20 @@ they are the accepted baseline, not a separate throwaway test. See
 [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) for the pinned source and
 build hashes. Earlier rifle-character games and review files remain preserved.
 
-The baseline uses the approved idle and upward-shot artwork, distance-driven
-side walking, rear-facing climb/descent, provisional turn and half-raise keys,
-and separate blue energy effects. Shots remain immediate, including while
-moving or on a ladder. Controls, collisions, speeds, projectiles and pickups
-are unchanged. The title hero, Vera and title dogs remain; Kika is disabled in
-play. The ladder grip, planted feet and transitions still need artistic review:
-visual cadence uses a 30-unit stride, so feet are **not** exactly locked, and
-still-key turns can pop. The original source cells are 384×640, not full-HD
-character artwork.
+The latest directional-beam test builds on the accepted energy character. Its
+new walk uses a longer 37.8-unit distance-driven stride at the same movement
+speed. Upward shots use both raised hands; up-left and up-right shots use the
+corresponding raised hand. A shot launches immediately and remains at its
+launch location. Its finite collision path starts at the visible muzzle, so a
+ball that clears the beam can pass beneath it. On ladders, shots remain
+vertical; ladder movement and transfers are unchanged. Twin-shot slots,
+pickups, the title hero and other established mechanics remain; Kika is still
+disabled in play. The accepted idle/shoot sheets and metadata remain separate
+and unchanged. Ladder grips, foot locking and transitions still need artistic
+review, and the original character cells are 384×640 rather than full-HD art.
 
-The current source and separately named **performance-test** build retain this
-baseline's normal/occlusion maps, single-sprite flow, stage/blue lighting,
+The current source and separately named **directional-beam test** build retain
+the baseline's normal/occlusion maps, single-sprite flow, stage/blue lighting,
 shadows and 2D parallax. These are approximations from 2D images, not 3D meshes
 or physically accurate illumination. GPU-backed devices use the WebGL shader;
 recognized software renderers use a full-source-resolution worker where
@@ -37,19 +39,23 @@ The game and structure-shadow backing buffers follow native pixel density up to
 forced upscaling. Source sprite atlases can be larger; browser/WebView CSS and
 compositor allocations are not under this cap and have not been audited.
 The scheduler targets 60 FPS, including high-refresh displays; **stable 59–60 FPS
-is not established**. With a 1920×1025 playfield and 24 balls in this sandbox's
-headless SwiftShader, the signed APK's extracted assets measured 54.13 FPS in
-Normal and 59.61 FPS in Low over 300 sampled frames after an actual briefing
-and countdown. An in-process SwiftShader run stalled severely; physical Android
-installation, GPU performance and memory have not been tested. See the latest
-[HANDOVER.md](HANDOVER.md) entry for methodology and limitations.
+is not established**. In one headless SwiftShader stress run at 1920×1025, the
+new signed APK's extracted assets measured 29.36 FPS in Normal and 58.64 FPS in
+Low over 300 frames after a real briefing/countdown, with diagonal shots; the
+Normal run included a bomb cascade from 24 to 90 balls and long stalls. Separate
+vertical-shot runs on both the previous and new APKs also stalled heavily.
+These varying software-renderer results are not a phone benchmark. Physical
+Android installation, GPU performance and memory have not been tested. See
+[HANDOVER.md](HANDOVER.md) for the measurements and limitations.
 
 ### Current and previous separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-1080p-performance-test.apk` (current test) | 46,250,500 B | `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8` |
-| `PopAttack-energy-1080p-performance-test-browser.zip` (current test) | 46,759,635 B | `61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273` |
+| `PopAttack-energy-directional-beams-test.apk` (current test) | 49,420,221 B | `bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba` |
+| `PopAttack-energy-directional-beams-test-browser.zip` (current test) | 49,928,782 B | `fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e` |
+| `PopAttack-energy-1080p-performance-test.apk` (previous test) | 46,250,500 B | `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8` |
+| `PopAttack-energy-1080p-performance-test-browser.zip` (previous test) | 46,759,635 B | `61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273` |
 | `PopAttack-energy-character-WIP.apk` (accepted baseline) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
 | `PopAttack-energy-character-WIP-browser.zip` (accepted baseline) | 46,753,843 B | `ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26` |
 | `Energy-character-motion-WIP-v2.zip` (separate study) | 12,403,474 B | `487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca` |
@@ -59,8 +65,9 @@ installation, GPU performance and memory have not been tested. See the latest
 | `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
 The browser ZIP contains one offline `PopAttack.html`; extract it and open it
-in a browser. The performance-test APK has a verified v2 test signature, and its
-certificate matches the accepted energy and previous v4 APKs (SHA-256 fingerprint
+in a browser. The directional-beam test APK has a verified v2 test signature,
+and its certificate matches the performance-test, accepted energy and previous
+v4 APKs (SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
 The private test key is temporary and is not stored in Git; it must be backed
 up securely outside the repository to preserve in-place updates. The original
@@ -83,12 +90,12 @@ The checked-in WebP atlases are sufficient to run and package the baseline;
 these commands use Python's standard library and write only under `build/`:
 
 ```bash
-python3 tools/standalone.py --output-dir build/energy-performance-browser
+python3 tools/standalone.py --output-dir build/directional-browser
 python3 tools/package.py
 python3 tools/preview_game.py --host 0.0.0.0 --port 3012
 ```
 
-Open `build/energy-performance-browser/PopAttack.html` directly, or visit the
+Open `build/directional-browser/PopAttack.html` directly, or visit the
 HTTP server. The exporter refuses the repository root to protect the original
 ZIP. `tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
 named copy with `tools/sign_apkv2.py` and verify it. Never commit signing keys
@@ -105,9 +112,11 @@ its default build preserves the accepted idle and shooting sheets, whereas
 still available in `research/animation-study/` and `web/marcos-player.js`.
 
 The old 144 Hz / 72 FPS scheduling error is fixed in the current source. The
-conservative ladder reachability probe still reports unresolved routes in stages
-5, 8 and 10, and a reported two-column ladder latch issue has not been confirmed
-fixed. See [HANDOVER.md](HANDOVER.md) for current checks and historical context.
+limited glass-reachability probe still warns about some routes in stages 5, 6,
+8, 9 and 10 at narrow widths; it is not proof that they are unreachable. One
+stacked-landing case was separately cleared by firing from beside the beam on
+the ground. Only balls count toward stage clear. See [HANDOVER.md](HANDOVER.md)
+for current checks and historical context.
 
 A ten-stage, Super Pang–style harbor arcade game. The original `Pop-Panic.apk`
 is retained as the Android shell input. A differently signed installation must
@@ -182,7 +191,8 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 
 | Output in `web/assets/` | Tool | Needs |
 | --- | --- | --- |
-| `hero-energy-*.webp`, `energy-motion-data.js` (current WIP) | `tools/build_energy_assets.py` from the reviewed study and provisional transition sources | Pillow, NumPy, OpenCV |
+| `hero-energy-*.webp`, `energy-motion-data.js` | `tools/build_energy_assets.py` from the preserved study, directional sheets and provisional transitions | Pillow, NumPy, OpenCV |
+| Directional walk/two-hand source sheets | `tools/build_directional_energy.py` (keeps accepted study sheets separate) | Pillow, NumPy, SciPy |
 | `hero-motion-*.webp` and `marcos-motion-data.js` (preserved rifle build) | `research/animation-study/build_preview_assets.py`, then `tools/install_motion_assets.py` | Pillow, NumPy, SciPy for generation; standard library for copying |
 | `hero-2d-*.webp` (preserved v4 art) | `tools/build_hero_2d.py` | Pillow, NumPy, SciPy |
 | `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
@@ -199,14 +209,14 @@ The generated WebP art is committed, so no bake is needed to play or build. The 
 poses; `web/energy-lighting.js` applies inferred normal-map lighting and
 `web/energy-effects.js` paints the separate beam. Collision dimensions in
 `web/game.js` remain `heroHeight=57.2`, half-width `11.88`, head inset `5.5`
-and foot inset `2.2`. The same height anchors pickups and the underlying
-projectile; aura and damage feedback remain.
+and foot inset `2.2`. Pickups, aura and damage feedback remain; beam origins
+now use the selected hand landmark or the existing ladder muzzle.
 
 `ball-preview.webp` is the half-size title/menu sheet; the full material atlas
 is loaded during the countdown. Tap the right half of the screen or press Space
-for a single arrow; a fresh press is required after its arrow and rope disappear.
-Twin arrows add a second independent slot. Each arrow travels straight up at
-321.4 units/second.
+for one beam; a fresh press is required after that beam retracts. Twin arrows
+add a second independent slot. Each beam advances at 321.4 units/second along
+its chosen straight or diagonal path.
 
 A clock halves ball speed for **three seconds**. Green grants **four active-play
 seconds** of invincibility; combining it with a blue shield forms a four-second
@@ -215,8 +225,11 @@ Boosts expire after five seconds on the ground and reset between stages. See the
 drop table below for roll rates and duplicate rules.
 
 Drag on the left to move with the fixed eight-way stick; an eight-pixel drag
-starts full-speed movement. A right-side press fires once. The two fingers do
-not steal each other's roles. Options can reverse the controls and save graphics,
+starts full-speed movement. A right-side press fires once. Hold up-left or
+up-right on the stick while pressing Fire for a 45° shot; otherwise it fires
+straight up. Keyboard players can hold ↑/E with ←/→ or A/D while pressing
+Space. The shot direction is fixed at launch and a ladder forces vertical fire.
+The two fingers do not steal each other's roles. Options can reverse the controls and save graphics,
 audio, picture and framerate preferences. Low graphics disables background
 motion, world shadows and dynamic character lighting; gameplay remains the
 same. Show framerate is on by default and displays rendered FPS. Both graphics
@@ -246,11 +259,13 @@ Successful ball boost rolls get one conditional second roll at the same rate (ne
 
 ## Verification and frame pacing
 
-`tests/energy-player.mjs` checks Normal, Low and no-WebGL paths, actual shader
-pixels, animation selection, distance-driven gait, immediate shooting, pause,
-ladder ascent/descent/hold, fall/landing, hit and clear. Run it against a source
-HTTP URL, extracted APK `assets/index.html` or standalone HTML; it requires
-`playwright-core` and a Chromium executable. `tests/fullhd.mjs` exercises wider
+`tests/directional-energy.mjs` checks all three fixed-at-launch paths, trusted
+touch and keyboard input, the visible gap, collision order, ladder cases,
+twin slots and the new animation poses. `tests/energy-player.mjs` checks Normal,
+Low and fallback paths, actual shader pixels, movement, pause, ladder,
+fall/landing, hit and clear. Run them against a source HTTP URL, extracted APK
+`assets/index.html` or standalone HTML; they require `playwright-core` and a
+Chromium executable. `tests/fullhd.mjs` exercises wider
 gameplay and a conservative stage-reachability probe. The probe prints
 unresolved routes as warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on
 them. `tests/native-display.mjs`, `frame-scheduler.mjs`, `crate-cache.mjs`,
@@ -260,8 +275,9 @@ For comparable desktop paint measurements, run `tests/frame-pacing.mjs`
 against extracted APK assets or a standalone HTML with the same browser,
 machine and launch flags; set `BENCH_LOW=1` for Low. By default it waits for
 image warmup before sampling. Set `BENCH_REAL_START=1` to use the actual world
-briefing and countdown, and `BENCH_DETAIL=1` for cache and stall information.
-Local-file tests run offline; desktop software numbers are not a physical-phone
+briefing and countdown, `BENCH_DIAGONAL=1` to exercise aimed shots, and
+`BENCH_DETAIL=1` for cache and stall information. Local-file tests run offline;
+desktop software numbers are not a physical-phone
 performance measurement.
 
 ### Android launch troubleshooting

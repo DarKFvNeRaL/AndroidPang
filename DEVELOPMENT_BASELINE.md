@@ -27,6 +27,18 @@ idle/shoot sheets and metadata, study sources and generators are in
 `tools/build_energy_assets.py`. The previous rifle-character versions, their
 sources and all original/backup APKs and ZIPs remain preserved separately.
 
+## Current directional-beam revision
+
+The current `web/` source adds the user-approved up-left/up/up-right energy
+shots, visible-only beam collisions and a longer, slower walking cycle while
+preserving the pinned snapshot above. The new work is in separately named test
+artifacts: `PopAttack-energy-directional-beams-test.apk` (SHA-256
+`bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba`) and
+`PopAttack-energy-directional-beams-test-browser.zip` (SHA-256
+`fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e`).
+The original accepted animation sheets and prior builds remain untouched. See
+the latest README/HANDOVER for controls, verification and remaining risks.
+
 ## Continuing development
 
 - Start from the current branch and preserve this snapshot and its package

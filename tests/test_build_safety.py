@@ -45,6 +45,8 @@ BACKUPS = {
     'PopAttack-energy-character-WIP-browser.zip': 'ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26',
     'PopAttack-energy-1080p-performance-test.apk': '2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8',
     'PopAttack-energy-1080p-performance-test-browser.zip': '61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273',
+    'PopAttack-energy-directional-beams-test.apk': 'bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba',
+    'PopAttack-energy-directional-beams-test-browser.zip': 'fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e',
 }
 
 

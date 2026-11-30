@@ -1,5 +1,85 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Directional energy beams, visible gap and longer walk
+
+**Request and decision:** let balls pass through the actual gap under the beam,
+slow the walking cycle with greater leg extension without changing movement
+speed, and add distinct up-left, up and up-right firing poses and paths. The
+user approved aiming with the existing stick plus Fire, with vertical-only fire
+on ladders. The original energy-character build remains the development base.
+
+**Changes:** shots launch immediately from the selected palm (the midpoint of
+both hands for straight up), travel at 321.4 units/s along a fixed vertical or
+45° ray, and select the nearest ball, gull, snack or brick on that finite visible
+path. A ball must clear the lower beam cap; player contact remains dangerous.
+Twin slots and their independent retractions are retained. The stick also moves
+the character, so a shot remains at its launch position if he keeps walking.
+Ladder shots stay vertical and transfer shooting remains disabled. The new
+24-frame walk uses a 37.8-unit distance-driven stride instead of 30, with the
+same 123.2-unit/s base speed. A separate two-hand sheet, mirrored single-hand
+diagonal sheet, user references and regenerated runtime maps were added; the
+accepted idle/shoot sheets and metadata remain unchanged. A ladder tip explains
+retreating/shuffling or firing from beside a reinforced beam.
+
+**Artifacts:**
+
+- `PopAttack-energy-directional-beams-test.apk` — 49,420,221 bytes; SHA-256
+  `bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba`.
+- `PopAttack-energy-directional-beams-test-browser.zip` — 49,928,782 bytes;
+  SHA-256 `fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e`.
+  Its single offline `PopAttack.html` is 66,627,933 bytes, SHA-256
+  `c9d5419d0a7b94463a0510ebbd02b9933df9e6209d4c4417d151de3dbccbcef8`.
+
+The APK is v2 test-signed with the accepted energy/performance certificate,
+SHA-256 fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
+The key stays outside Git. An installation signed with a different key must be
+uninstalled first, which clears its app data and high score. Remote verification
+is pending; do not deliver these files until their GitHub bytes are compared.
+
+**Checks:** the project v2 verifier and independent `apksigtool` prototype both
+verified the APK. APK/ZIP CRC, six stored-entry alignments and ZIP-to-HTML byte
+identity passed. Seven backup/build-safety, four packaged-asset, two signer,
+five energy-asset and ten animation-study Python tests passed, as did
+`build_energy_assets.py --check`. Directional gameplay passed on source HTTP,
+extracted signed APK and standalone in Normal and Low, offline without relaxed
+file-access flags. It covers trusted/reversed two-thumb input, keyboard sectors,
+fixed launch paths, all three poses, gait/speed, ball clearance and body damage,
+finite path ordering, ladder override, twin slots and painted beam pixels. A
+mid-ladder retreat and a narrow stage-five stacked landing were exercised: the
+latter's glass was cleared by real shots from the ground beside the beam.
+
+The extracted APK passed energy integration in Normal, Low, no-WebGL,
+worker-blocked and worker-failure modes; standalone fallback cases passed too.
+The actual software worker matched the source WebGL reference for 14 pose/light/
+flow cases (RGB mean error 0.118–1.272/255; alpha 0–0.063/255), including 15
+atlas and 91 frame evictions. Full-HD gameplay/no-WebGL, native/DPR/rotation
+allocation cap, 59.94–240 Hz scheduler, worker scheduling, crate bitmap/fallback,
+parallax pixel parity, stage/ladder, Kika-disabled, launch recovery, trusted
+two-thumb, largest split and offline soundtrack checks passed. The conservative
+Full-HD probe reported 33 unresolved glass-route cases in stages 5, 6, 8, 9
+and 10 at narrow widths; it does not explore every route or prove a blockage.
+Only balls count toward stage clear.
+
+**Measured performance, not a phone benchmark:** headless Chromium SwiftShader,
+1920×1025, a seeded real-play stress scene starting with 24 balls, 60 warmup
+and 300 measured paints after the actual briefing/countdown. With diagonal
+shots the signed APK run measured 29.36 FPS Normal (p95 23.0 ms, one 4.1 s gap)
+and 58.64 FPS Low (p95 17.1 ms); the Normal run's bomb cascade grew to 90 balls.
+Standalone Normal measured 27.19 FPS (p95 23.1 ms, p99 859.7 ms) with several
+long stalls. In separate vertical-shot runs, previous and new APKs measured
+6.67 and 6.70 FPS Normal (p95 453.3 and 471.3 ms); both had green/clock active
+when severe stalls occurred. Gameplay and timing vary, so these samples are not
+controlled proof of a regression or improvement, and the cause is unproven.
+
+**Remaining risks:** stable 59–60 FPS, installation, GPU/memory behavior and
+visual quality on physical Android remain unverified; no Android SDK apksigner
+or device was available. A moving shooter can leave the fixed launch point;
+worker lighting can briefly use raw art or lag within a pose. The longer walk
+is not fully foot-locked, ladder grips and still-key transitions remain
+provisional, and CSS/compositor allocations are not proven to obey the game
+backing-buffer cap. Other glass routes have not been exhaustively established.
+All prior APKs, ZIPs, original shell and the recovery archive remain preserved.
+
 ## 2026-11-20 — Energy-character Full HD / frame-pacing performance test
 
 **Request:** optimize and debug the approved energy-character game without
