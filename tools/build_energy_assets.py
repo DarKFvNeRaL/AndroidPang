@@ -26,6 +26,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / 'art/energy-character/animation-pack'
+DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
 WEB = ROOT / 'web'
 STATES = {
     'idle': 'Idle',
@@ -33,7 +34,11 @@ STATES = {
     'climb': 'Climb_Ladder',
     'descend': 'Descend_Ladder',
     'shoot': 'Shoot_Up',
+    'shoot-diagonal': 'Shoot_Up_Right',
 }
+# New work is kept separate: the previously approved study files and metadata
+# are neither rewritten nor repurposed by this runtime-atlas generator.
+DIRECTIONAL_STATES = {'walk-refined': 'Walk_Refined', 'shoot-both': 'Shoot_Up_Both'}
 # Source poses are independent generated artwork. The first two are fitted to
 # the reviewed standing height; the others share the original front/back rigs.
 TRANSITIONS = {
@@ -99,11 +104,14 @@ def motion_map(current, following, solver):
 
 def assets():
     original = json.loads((STUDY / 'metadata.json').read_text(encoding='utf-8'))
+    directional = json.loads((DIRECTIONAL / 'metadata.json').read_text(encoding='utf-8'))
     result = {'cell': [384, 640], 'pivot': [192, 590], 'columns': 4,
               'fps': 24, 'states': {}}
-    for key, name in STATES.items():
-        src = original['animations'][name]
-        with Image.open(STUDY / src['file']) as image:
+    sources = [(key, STUDY, original['animations'][name]) for key, name in STATES.items()]
+    sources += [(key, DIRECTIONAL, directional['animations'][name])
+                for key, name in DIRECTIONAL_STATES.items()]
+    for key, root, src in sources:
+        with Image.open(root / src['file']) as image:
             sheet = image.convert('RGBA')
         frames = []
         for i in range(src['frameCount']):
