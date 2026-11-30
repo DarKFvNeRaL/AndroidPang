@@ -1,5 +1,38 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Energy-character walk and ladder revision (review only)
+
+**Request:** fix the weaponless character's deformed walk legs and ladder arms,
+reduce the ladder-arm weaving, and use the supplied back-facing ladder reference.
+Keep the accepted idle and shooting animations unchanged.
+
+**Changes:** the side gait uses distinct fuller trouser masks, gentler leg
+motion, and planted-shoe layering. The rear climb alternates higher reaches;
+descent has a separate lower-hand pose with reverse timing. The default study
+builder now regenerates only the four walk/ladder sheets. The two new generated
+pose sources and the user's eight-panel reference are preserved under
+`art/energy-character/`. No game files or APKs were changed.
+
+**Artifact:** `Energy-character-motion-WIP-v2.zip`, 12,403,474 bytes, SHA-256
+`487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca`.
+It contains the offline viewer, metadata, README and eight sheets. The previous
+`Energy-character-motion-WIP.zip` is preserved.
+
+**Checks:** ten Python tests passed, including unchanged hashes and metadata for
+idle/shooting, mirrored frames, reverse descent leg timing, sampled floor/rung
+coordinates, visible-sole and fingertip-colour proxies, and loop-boundary
+checks. All 12 archive members passed CRC and byte-for-byte comparison with the
+source. Chromium offline smoke tests passed for the source and extracted ZIP,
+including actual looping, controls, guides and desktop/mobile layouts. Sampled
+limb frames and 23→0 boundaries were inspected with and without contact dots.
+
+**Remaining risks:** this is still a procedural cutout study, not a finished
+pack. Passing shoes overlap, some joints remain approximate, and fingertips
+near a rung do not prove a wrapped grip or subframe no-slip. Direct state
+changes snap; no physical Android or 60 fps runtime test was performed. The
+user needs to visually review the revised limbs. Idle/shoot sheets must remain
+unchanged unless the user explicitly revises that instruction.
+
 ## 2026-11-20 — Direct offline HTML delivery
 
 The user requested a direct link to the HTML game instead of the protected live
@@ -3084,6 +3117,6 @@ cut into an atlas and the game has no shoot-up art at all.
 
 ## Weaponless energy-character motion study — unfinished
 
-- The user's new six-panel sheet is preserved at `art/energy-character/reference/energy-actions-and-walk.png`. The new work is separate from the rifle-character game and must not overwrite it. User requires eight polished states, open-palm attacks with separate effects, exact back-facing ladder contacts, consistent design and smooth transitions, without trading quality for speed.
-- `art/energy-character/source/` holds generated candidate pose drawings. `research/energy-animation/build_study.py` creates an explicitly **WIP** eight-state cutout study in `art/energy-character/animation-pack/`, with a self-contained *offline viewer plus external local sheets*, metadata and detailed limitations. The attacks are mostly held poses, their proportions differ from idle, the diagonal arm is too steep, the walking and climbing meshes need cleanup, hands do not have proven visible rung grips, and there are no state-transition frames. It is not production-ready and should not be represented as complete.
-- `test_study.py` checks sheet structure, mirrors/reverse, palm and sampled contact arithmetic; `test_viewer.mjs` checks offline controls and desktop/mobile layouts in Chromium. These tests do not establish visual quality, 60 fps stability or Android performance. The current image-generation turn hit its limit. Follow the prioritized work in `research/energy-animation/README.md` rather than simply promoting the draft.
+- The user's six-panel sheet and newer eight-panel back-facing ladder reference are preserved under `art/energy-character/reference/`. This work is separate from the rifle-character game and must not overwrite it. The user requires polished states, separate open-palm effects, back-facing ladder contact and smooth transitions without trading quality for speed.
+- `art/energy-character/source/` holds generated candidate poses. `research/energy-animation/build_study.py` produces an explicitly **WIP** eight-state cutout study in `art/energy-character/animation-pack/`. The walk and ladder limbs were revised for review; the user accepted idle/shooting and those sheets and their metadata must remain unchanged. Descent uses separate lower arms with reverse timing, not reversed climb artwork. Visible rung grips and transitions remain unproven, so do not represent the pack as finished.
+- `test_study.py` checks preserved sheets, mirrors, sampled contacts and loop boundaries; `test_viewer.mjs` checks offline controls and desktop/mobile playback. These checks do not establish visual quality, 60 fps stability or Android performance. See the current prioritized work in `research/energy-animation/README.md`.

@@ -4,7 +4,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PACK = ROOT / 'art/energy-character/animation-pack'
-OUTPUT = ROOT / 'Energy-character-motion-WIP.zip'
+# Keep the previous review ZIP intact; this revision has a distinct name.
+OUTPUT = ROOT / 'Energy-character-motion-WIP-v2.zip'
 FILES = ['README.md', 'preview.html', 'metadata.json', 'metadata.js'] + [
     f'sheets/WIP_{name}.webp' for name in (
         'Idle', 'Walk_Left', 'Walk_Right', 'Climb_Ladder', 'Descend_Ladder',

@@ -3,7 +3,7 @@
 The drawings are generated adaptations of the supplied sheet.  This script
 constructs jointed, rasterized test motion with a physically parameterized gait
 and ladder contacts.  See the adjacent review notes before using the output.
-Requires Python 3.10+, Pillow, numpy, scipy and opencv-python-headless.
+Requires Python 3.10+, Pillow, numpy and opencv-python-headless.
 """
 from __future__ import annotations
 import math
@@ -70,6 +70,20 @@ def to_image(src):
     return Image.fromarray(np.concatenate((np.clip(rgb, 0, 255).astype('uint8'), src[:, :, 3:4]), axis=2), 'RGBA')
 
 
+def clean_small_specks(src):
+    """Discard isolated cutout specks without masking a disconnected limb."""
+    _, labels, stats, _ = cv2.connectedComponentsWithStats((src[:, :, 3] > 16).astype(np.uint8), 8)
+    if len(stats) <= 1:
+        raise ValueError('Empty character frame')
+    main=1+np.argmax(stats[1:, cv2.CC_STAT_AREA])
+    detached=[int(stats[i, cv2.CC_STAT_AREA]) for i in range(1,len(stats)) if i != main]
+    if detached and max(detached) > 8:
+        raise ValueError(f'Unexpected disconnected piece in character frame: {max(detached)} pixels')
+    # Keep the anti-aliased edge immediately around the main silhouette.
+    keep=cv2.dilate((labels == main).astype(np.uint8),np.ones((3,3),np.uint8))
+    return src*keep[:, :, None]
+
+
 def rigid_map(point, a, b, c, d):
     p, a, b, c, d = [np.asarray(v, dtype=float) for v in (point, a, b, c, d)]
     u, v = b-a, d-c
@@ -94,10 +108,35 @@ def bone_deform(point, sb, tb, style='leg'):
     if style == 'leg':
         w = np.clip((point[1]-(b[1]-65))/130, 0, 1)
         w = w*w*(3-2*w)
-    else:
-        d1=distance_segment(point,a,b); d2=distance_segment(point,b,c)
-        w=(d1+8)**2/((d1+8)**2+(d2+8)**2)
-    return q1*(1-w)+q2*w
+        return q1*(1-w)+q2*w
+
+    d1=distance_segment(point,a,b); d2=distance_segment(point,b,c)
+    bias = 6 if style == 'reach' else 8
+    w=(d1+bias)**2/((d1+bias)**2+(d2+bias)**2)
+    q=q1*(1-w)+q2*w
+    if style == 'reach':
+        # The high-reach glove and cuff translate as one piece. Blend into
+        # the forearm, while keeping the inside of the sleeve at the vest.
+        t=smooth(float(np.clip((point[1]-325)/60,0,1)))
+        hand=np.asarray(point)+np.asarray(f)-np.asarray(c)
+        q=q*t+hand*(1-t)
+        u=smooth(float(np.clip((point[0]-455)/65,0,1)))
+        v=smooth(float(np.clip((point[1]-400)/45,0,1)))
+        anchor=(1-u)*v
+        return q*(1-anchor)+np.asarray(point)*anchor
+    if style == 'low':
+        # Preserve the complete glove, including its thumb, during the lower
+        # descending reach; the vest-side sleeve remains fixed at the shoulder.
+        t=smooth(float(np.clip((point[1]-(c[1]+2))/55,0,1)))
+        u=smooth(float(np.clip((point[0]-254)/10,0,1)))
+        hand_weight=(1-t)*(1-u)
+        hand=np.asarray(point)+np.asarray(f)-np.asarray(c)
+        q=q*(1-hand_weight)+hand*hand_weight
+        u=smooth(float(np.clip((point[0]-235)/35,0,1)))
+        v=smooth(float(np.clip((point[1]-475)/40,0,1)))
+        anchor=u*v
+        return q*(1-anchor)+np.asarray(point)*anchor
+    return q
 
 
 def mesh_warp(source, xs, ys, sb, tb, root, scale, style='leg'):
@@ -190,49 +229,75 @@ def ladder_step(phase, base, pitch):
     return base+pitch*(1-smooth(t)),False
 
 
+def long_grip(phase):
+    """A longer planted climbing hold, followed by a two-rung reach.
+
+    The body moves two source-space rungs per cycle. Staggering the hands by
+    half a cycle and holding for 75% leaves at least one grip planted.
+    """
+    p=phase%1
+    if p<.75:
+        return 200+200*p,True
+    return 200+150*(1-smooth((p-.75)/.25)),False
+
+
 def side_inputs():
     a=key('side-rig-v2.png')
-    # Upper drawing including both fists and pouch, stopping above moving pants.
+    # Preserve the original upper body and hands, with enough hip to cover the
+    # moving trouser roots. The separate leg artwork comes from the wider pose.
     upper=mask(a, polys=[[(297,758),(374,758),(391,796),(397,850),(377,884),(318,882),(296,853)],
                          [(470,742),(506,742),(530,777),(531,850),(512,870),(482,862)],
                          [(228,699),(311,699),(319,825),(300,839),(228,829)]],
-               rects=[(0,0,719,770)])
-    pants=mask(a,polys=[[(400,790),(477,780),(481,865),(488,950),(493,1020),(488,1080),
-                          (471,1178),(401,1192),(391,1120),(407,1045),(407,990),(403,930),(400,860)]])
-    # Trace the near shoe; the other shoe is visible just behind it in the input.
+               rects=[(0,0,719,825)])
+    ref=key('side-neutral-right.png')
+    back=mask(ref,polys=[[(271,805),(365,785),(401,824),(395,880),(374,937),
+                          (364,980),(357,1000),(347,1020),(341,1040),(335,1060),
+                          (324,1080),(301,1100),(284,1120),(257,1140),(251,1160),
+                          (224,1180),(185,1201),(102,1170),(108,1150),(120,1120),
+                          (130,1100),(147,1070),(150,1040),(190,1010),(210,980),
+                          (220,942),(241,877),(260,824)]])
+    front=mask(ref,polys=[[(381,790),(454,784),(477,815),(490,877),(503,940),(523,1000),
+                           (532,1055),(538,1110),(570,1152),(550,1188),(508,1210),
+                           (430,1208),(400,1180),(400,1160),(400,1140),(390,1120),
+                           (375,1100),(378,1080),(385,1060),(385,1040),(383,1022),
+                           (370,960),(363,900),(368,835)]])
+    # Reuse one complete side-facing shoe; the moving boot is behind the
+    # planted one, so it cannot obscure the visible contact at the floor.
     shoe=mask(a,polys=[[(245,1170),(350,1167),(363,1195),(365,1213),(373,1230),
-                         (380,1245),(405,1260),(428,1285),(450,1300),(464,1320),
-                         (461,1354),(427,1368),(290,1368),(234,1355),(233,1280)]])
-    return upper,pants,shoe
+                        (380,1245),(405,1260),(428,1285),(450,1300),(464,1320),
+                        (461,1354),(427,1368),(290,1368),(234,1355),(233,1280)]])
+    return upper,back,front,shoe
 
 
 def side_frame(phase, inp):
-    upper,pants,shoe=inp; root=(390,1362); scale=.36
-    sb=((444,805),(457,1020),(424,1180)); ul,ll=lengths(sb)
-    planted_ankle_y=1362-(1368-1192)
-    left=step(phase,95,68); right=step(phase+.5,95,68)
-    targets=[]; hipy=805 + 6*math.sin(4*math.pi*phase)
-    for hipx,(x,lift,theta,planted) in zip((397,430),(left,right)):
-        ankle=np.array([405+x,planted_ankle_y-lift])
-        dx=ankle[0]-hipx
-        # Anticipate extension rather than displacing a planted ankle.
-        maxdist=ul+ll-1
-        hipy=max(hipy,ankle[1]-math.sqrt(max(1,maxdist**2-dx**2)))
-        targets.append([hipx,ankle,theta,planted])
-    result=np.zeros((CELL_H,CELL_W,4),np.uint8); contacts=[]
+    upper,back,front,shoe=inp; root=(390,1362); scale=.36
+    bones=[((365,805),(267,1020),(175,1160)),((420,805),(459,1020),(502,1165))]
+    grids=[(np.linspace(100,410,11),[785,825,870,920,970,1020,1070,1120,1160,1205]),
+           (np.linspace(350,585,10),[785,825,870,920,970,1020,1070,1120,1160,1210])]
+    steps=(step(phase,95,35),step(phase+.5,95,35))
+    hipy=808+5*math.sin(4*math.pi*phase)
+    targets=[]
+    for hipx,(x,lift,theta,planted) in zip((390,420),steps):
+        targets.append((hipx,np.array([405+x,1186-lift]),theta,planted))
+    result=np.zeros((CELL_H,CELL_W,4),np.uint8); contacts=[]; legs=[]; boots=[]
     for i,(hipx,ankle,theta,planted) in enumerate(targets):
-        hip=np.array([hipx,hipy]); knee=ik(hip,ankle,ul,ll,1)
-        leg=mesh_warp(pants,np.linspace(360,510,8),[780,820,880,940,990,1020,1060,1120,1160,1200],
-                      sb,(hip,knee,ankle),root,scale)
-        boot=affine(shoe,(306,1192),ankle,root,scale,theta,brightness=.82 if i==0 else 1)
-        if i==0: leg[:,:,:3]=(leg[:,:,:3].astype(float)*.82).astype(np.uint8)
-        result=over(result,leg); result=over(result,boot)
-        # The foot point is the lowest sole on the unrotated boot. During swing
-        # it is approximate because the shoe rotates around the ankle.
+        hip=np.array([hipx,hipy])
+        # A modest bend and full-width, individually traced pants avoid the
+        # extreme IK kinks and duplicated narrow leg of the first study.
+        knee=np.array([hipx+(ankle[0]-hipx)*.47+12*(1186-ankle[1])/35,
+                       hipy+(ankle[1]-hipy)*.55])
+        xs,ys=grids[i]
+        leg=mesh_warp((back,front)[i],xs,ys,bones[i],(hip,knee,ankle),root,scale)
+        if i==0: leg[:,:,:3]=(leg[:,:,:3].astype(float)*.90).astype(np.uint8)
+        legs.append(leg)
+        boots.append(affine(shoe,(306,1192),ankle,root,scale,theta,brightness=.90 if i==0 else 1))
+        # Exact for a flat planted shoe; approximate when the shoe is rotated.
         sole=ankle+np.array([74,175])
         contacts.append({'point':screen(sole,root,scale).round(2).tolist(),'planted':bool(planted)})
+    for leg in legs: result=over(result,leg)
+    for i in sorted(range(2),key=lambda k: targets[k][3]): result=over(result,boots[i])
     result=over(result,remap_body(upper,root,scale,ymove=hipy-805,phase=phase))
-    return to_image(result),contacts
+    return to_image(clean_small_specks(result)),contacts
 
 
 def ladder_inputs():
@@ -241,27 +306,39 @@ def ladder_inputs():
                          (449,600),(462,689),(465,736),(466,770),(451,802),(370,812),(302,804),
                          (285,790),(218,796),(211,760),(228,692),(271,686),(270,515),
                          (282,459),(275,442),(260,390),(224,390)]])
-    # Each arm is behind the vest. The gloves are separate, upright layers.
-    la=mask(a,polys=[[(263,473),(286,489),(285,552),(259,609),(227,640),(187,632),
-                       (169,608),(168,570),(179,518),(184,493),(230,484)]])
-    ra=mask(a,polys=[[(451,483),(473,479),(504,500),(543,548),(553,594),(544,624),
-                       (525,640),(500,637),(470,612),(448,551)]])
-    lh=mask(a,polys=[[(175,401),(239,399),(258,448),(240,480),(232,516),(180,516),(179,481),(171,448)]])
-    rh=mask(a,polys=[[(474,420),(538,415),(553,452),(548,482),(550,528),(497,528),(495,498),(474,480)]])
+    # Trim the vest along its real edge. Otherwise a stationary red fragment
+    # from the old sleeve appears under the moving left arm.
+    for y in range(487,611):
+        edge=np.interp(y,[487,500,520,550,580,590,610],[268,271,274,279,284,285,288])
+        body[y,:round(edge)]=0
+    arm=mask(a,polys=[[(263,473),(286,489),(285,552),(259,609),(227,640),(187,632),
+                        (169,608),(168,570),(179,518),(184,493),(230,484)]])
+    glove=mask(a,polys=[[(175,401),(239,399),(258,448),(240,480),(232,516),
+                         (180,516),(179,481),(171,448)]])
+    low=np.maximum(arm,glove)  # Continuous sleeve / forearm / glove.
+
+    raw=np.asarray(Image.open(SRC/'back-climb-reach-mid.png').convert('RGB'))
+    reach=mask(key('back-climb-reach-mid.png'),
+               polys=[[(507,237),(591,238),(594,323),(588,352),(592,400),(605,410),
+                       (605,475),(586,495),(551,518),(500,545),(455,560),(446,487),
+                       (469,463),(500,460),(515,442),(516,402),(523,358),(509,330),
+                       (505,315),(503,302),(504,290),(508,278),(508,260)]])
+    # The generated reach contains a little of its own blue vest. The separate
+    # back-facing body is drawn over this sleeve, not the alternate vest.
+    blue=(raw[:,:,2].astype(float)>raw[:,:,0].astype(float)*1.22)&(raw[:,:,2]>raw[:,:,1]*1.06)
+    reach[440:][blue[440:]]=0
     leg=mask(a,polys=[[(371,745),(464,745),(496,791),(507,875),(494,1027),(478,1119),
-                        (386,1126),(378,1040),(380,908),(365,828)]])
+                       (386,1126),(378,1040),(380,908),(365,828)]])
     shoe=mask(a,polys=[[(389,1104),(468,1105),(481,1137),(480,1150),(494,1180),
-                         (499,1219),(482,1241),(383,1242),(379,1215),(382,1152)]])
-    return body,la,ra,lh,rh,leg,shoe
+                        (499,1219),(482,1241),(383,1242),(379,1215),(382,1152)]])
+    return body,low,reach,leg,shoe
 
 
-def ladder_frame(phase,inp):
-    body,la,ra,lh,rh,leg,shoe=inp; root=(360,1250); scale=.45; pitch=100
-    # At any instant each planted grip and sole lies on the same rung grid.
+def ladder_frame(phase,inp,lower_arms=False):
+    body,low,reach,leg,shoe=inp; root=(360,1250); scale=.45; pitch=100
     left_foot=ladder_step(phase,1100,pitch); right_foot=ladder_step(phase+.5,1100,pitch)
-    left_hand=ladder_step(phase+.5,400,pitch); right_hand=ladder_step(phase,400,pitch)
     result=np.zeros((CELL_H,CELL_W,4),np.uint8); data={}
-    # One carefully isolated rear-view pant and shoe are mirrored for the other leg.
+    # The earlier rear-view legs and their rung spacing are left unchanged.
     for name,flip,hipx,(sole_y,planted) in [('leftFoot',True,315,left_foot),('rightFoot',False,405,right_foot)]:
         if flip:
             leg_src=np.ascontiguousarray(leg[:,::-1]); shoe_src=np.ascontiguousarray(shoe[:,::-1])
@@ -271,38 +348,58 @@ def ladder_frame(phase,inp):
             leg_src=leg; shoe_src=shoe
             sb=((405,755),(438,960),(425,1118)); ankle_src=(425,1118); sole_src=(440,1238)
             xs=np.linspace(360,515,8); bend=1; target_x=435
-        upper,lower=lengths(sb)
         ankle=np.array([target_x,sole_y-(sole_src[1]-ankle_src[1])],float)
         hip=np.array([hipx,755.],float)
-        # The source's back-view legs are foreshortened; treating their 2D
-        # lengths as a lateral IK chain causes an implausible frog squat.
-        # Keep each knee under its own side of the pelvis instead.
-        knee=np.array([(hip[0]+ankle[0])*.5 + bend*18,
-                       hip[1]+(ankle[1]-hip[1])*.53])
+        knee=np.array([(hip[0]+ankle[0])*.5+bend*18,hip[1]+(ankle[1]-hip[1])*.53])
         pants=mesh_warp(leg_src,xs,[740,780,830,890,940,960,1000,1050,1100,1140],sb,
                         (hip,knee,ankle),root,scale)
-        boot=affine(shoe_src,ankle_src,ankle,root,scale)
-        result=over(result,pants); result=over(result,boot)
+        result=over(result,pants); result=over(result,affine(shoe_src,ankle_src,ankle,root,scale))
         sole=np.array([target_x+(sole_src[0]-ankle_src[0]),sole_y])
         data[name]={'point':screen(sole,root,scale).round(2).tolist(),'planted':bool(planted)}
-    # Animate each elbow with IK and keep the gripping hand upright.
-    arm_specs=[('leftHand',la,lh,((270,500),(197,590),(208,510)),(210,450),left_hand,1,
-                np.linspace(165,290,7)),
-               ('rightHand',ra,rh,((460,500),(523,590),(520,520)),(516,460),right_hand,-1,
-                np.linspace(445,560,7))]
-    hands=[]
-    for name,arm,hand,sb,grip,(grip_y,planted),bend,xs in arm_specs:
-        upper,lower=lengths(sb); shoulder=np.asarray(sb[0],float)
-        wrist=np.array([sb[2][0],grip_y+(sb[2][1]-grip[1])])
-        elbow=ik(shoulder,wrist,upper,lower,bend)
-        warped=mesh_warp(arm,xs,[475,500,525,550,575,600,625,645],sb,
-                         (shoulder,elbow,wrist),root,scale,style='arm')
-        result=over(result,warped)
-        hands.append(affine(hand,sb[2],wrist,root,scale))
-        data[name]={'point':screen((grip[0],grip_y),root,scale).round(2).tolist(),'planted':bool(planted)}
+
+    if lower_arms:
+        # A separate lower-hand pose for descent, as in the user's reference.
+        # Draw a continuous glove/forearm/sleeve and mirror it to the other side.
+        hands=(('leftHand',False,ladder_step(phase+.5,400,pitch)),
+               ('rightHand',True,ladder_step(phase,400,pitch)))
+        for name,flip,(gy,planted) in hands:
+            sb=((270,500),(197,590),(208,510)); shoulder=np.asarray(sb[0],float)
+            wrist=np.array([208.,gy+95.]); elbow=np.array([197.,590+.55*(wrist[1]-510.)])
+            warped=mesh_warp(low,np.linspace(165,290,15),
+                             [390,405,420,435,450,465,480,495,510,525,540,555,570,585,600,615,630,645],
+                             sb,(shoulder,elbow,wrist),root,scale,style='low')
+            point=screen((210,gy),root,scale).round(2).tolist()
+            if flip:
+                mirrored=np.zeros_like(warped); mirrored[:,4:]=warped[:,::-1][:,:-4]; warped=mirrored
+                point=mirror_point(point); point[0]+=3
+            result=over(result,warped)
+            data[name]={'point':point,'planted':bool(planted)}
+    else:
+        # High climbing reach alternates sides, with vertical rather than
+        # side-to-side movement. The grip area is kept rigid and upright.
+        hands=(('leftHand',True,long_grip(phase+.5)),('rightHand',False,long_grip(phase)))
+        for name,flip,(gy,planted) in hands:
+            sb=((460,480),(570,450),(560,350)); shoulder=np.asarray(sb[0],float)
+            wrist=np.array([526.,gy+87.]); q=(gy-200.)/200.
+            elbow=np.array([540+10*q,398+170*q])
+            warped=mesh_warp(reach,np.linspace(440,610,18),
+                             [225,240,255,275,295,315,335,355,375,395,410,425,440,455,470,485,500,515,530,545,560],
+                             sb,(shoulder,elbow,wrist),root,scale,style='reach')
+            point=screen((516,gy),root,scale).round(2).tolist()
+            if flip:
+                mirrored=np.zeros_like(warped); mirrored[:,7:]=warped[:,::-1][:,:-7]; warped=mirrored
+                point=mirror_point(point); point[0]+=6
+            result=over(result,warped)
+            data[name]={'point':point,'planted':bool(planted)}
     result=over(result,remap_body(body,root,scale))
-    for hand in hands: result=over(result,hand)
-    return to_image(result),data
+    if not lower_arms:
+        # Close small antialiased seams at the vest/sleeve boundary only.
+        alpha=result[:,:,3].copy()
+        for y in range(239,279):
+            for x in list(range(232,240))+list(range(145,153)):
+                if alpha[y,x]<128 and max(alpha[y,x-3:x])>=128 and max(alpha[y,x+1:x+4])>=128:
+                    result[y,x]=[29,20,30,255]
+    return to_image(clean_small_specks(result)),data
 
 
 def save_strip(name,frames):
@@ -313,14 +410,15 @@ def save_strip(name,frames):
     out.save(SHEETS/f'{name}.webp','WEBP',lossless=True,method=4)
 
 
-def preview_contacts(frames, contacts, kind, path):
+def preview_contacts(frames, contacts, kind, path, phases=None):
     # Temporary review image, not an asset. Rungs are drawn only underneath.
     cols=4; indices=[0,3,6,9,12,15,18,21]
     canvas=Image.new('RGB',(CELL_W*cols,CELL_H*2),'#253347')
     for j,i in enumerate(indices):
         bg=Image.new('RGB',(CELL_W,CELL_H),'#f0ece2'); d=ImageDraw.Draw(bg)
         if kind=='ladder':
-            p=i/FRAMES; rung0=GROUND+(.45*(400-1250+200*p)); pitch=45
+            p=i/FRAMES if phases is None else phases[i]
+            rung0=GROUND+(.45*(400-1250+200*p)); pitch=45
             d.rectangle((123,0,131,CELL_H),fill='#a78260');d.rectangle((253,0,261,CELL_H),fill='#a78260')
             for n in range(-20,30):
                 yy=int(round(rung0+n*pitch));d.rectangle((127,yy-3,257,yy+3),fill='#9a7655')
@@ -389,19 +487,33 @@ def mirror_contacts(c):
     return [{'point':mirror_point(e['point']),'planted':e['planted']} for e in c]
 
 
-def run_prototype():
+def run_prototype(rebuild_approved=False):
     temp=ROOT/'build/energy-rig/prototype';temp.mkdir(parents=True,exist_ok=True)
+    if rebuild_approved:
+        meta={'version':1,'status':'unfinished animation study — not production ready',
+              'cell':{'width':CELL_W,'height':CELL_H},'anchor':{'x':CX,'y':GROUND},
+              'columns':COLS,'fps':FPS,'notes':[
+                  'Generated pose art and mesh deformations need visual cleanup.',
+                  'No arm-raise or change-of-facing transitions are provided.',
+                  'Contact marks are approximate art landmarks; validate on your ladder.',
+                  'Effects are not baked into these images.'
+              ],'animations':{}}
+    else:
+        # Default rebuild touches only the four limbs-under-review states.
+        # Retain the user's accepted idle and shooting sheets and metadata.
+        meta=json.loads((PACK/'metadata.json').read_text(encoding='utf-8'))
+        for name in ('Idle','Shoot_Up','Shoot_Up_Left','Shoot_Up_Right'):
+            approved=meta['animations'][name]
+            if not (PACK/approved['file']).is_file():
+                raise FileNotFoundError(f'Missing preserved sheet for {name}; use --all only to recreate it')
     w, wc=zip(*(side_frame(i/FRAMES,side_inputs_cache) for i in range(FRAMES)))
     c, cc=zip(*(ladder_frame(i/FRAMES,ladder_inputs_cache) for i in range(FRAMES)))
-    preview_contacts(w,wc,'walk',temp/'walk.png'); preview_contacts(c,cc,'ladder',temp/'ladder.png')
-    meta={'version':1,'status':'unfinished animation study — not production ready',
-          'cell':{'width':CELL_W,'height':CELL_H},'anchor':{'x':CX,'y':GROUND},
-          'columns':COLS,'fps':FPS,'notes':[
-              'Generated pose art and mesh deformations need visual cleanup.',
-              'No arm-raise or change-of-facing transitions are provided.',
-              'Contact marks are approximate art landmarks; validate on your ladder.',
-              'Effects are not baked into these images.'
-          ],'animations':{}}
+    low, lc=zip(*(ladder_frame(i/FRAMES,ladder_inputs_cache,lower_arms=True) for i in range(FRAMES)))
+    order=[(FRAMES-i)%FRAMES for i in range(FRAMES)]
+    down=[low[i] for i in order]; down_contacts=[lc[i] for i in order]
+    preview_contacts(w,wc,'walk',temp/'walk.png')
+    preview_contacts(c,cc,'ladder',temp/'ladder.png')
+    preview_contacts(down,down_contacts,'ladder',temp/'descend.png',phases=[i/FRAMES for i in order])
     def add(name,frames,**extra):
         save_strip('WIP_'+name,frames)
         meta['animations'][name]={'file':'sheets/WIP_'+name+'.webp','frameCount':len(frames),
@@ -414,32 +526,38 @@ def run_prototype():
         frameData=[{'contacts':{'footA':x[0],'footB':x[1]}} for x in lwc])
     add('Climb_Ladder',c,rootMotionPerCycle=[0,-90],rungPitch=45,
         frameData=[{'ladderPhase':i/FRAMES,'contacts':cc[i]} for i in range(FRAMES)])
-    order=[(FRAMES-i)%FRAMES for i in range(FRAMES)]
-    add('Descend_Ladder',[c[i] for i in order],rootMotionPerCycle=[0,90],rungPitch=45,
-        frameData=[{'ladderPhase':i/FRAMES,'contacts':cc[i]} for i in order])
-    for name,source,root,scale,palm,angle in [
-        ('Idle','front-idle.png',(360,1385),.36,None,0),
-        ('Shoot_Up','shoot-up.png',(360,1388),.50,(390,430),-math.pi/2),
-        ('Shoot_Up_Right','shoot-up-right.png',(360,1385),.47,(390,435),-math.pi/4),
-    ]:
-        a=key(source); frames,points=zip(*(full_pose_frame(a,i/FRAMES,root,scale,
-                                        'idle' if name=='Idle' else 'shot',palm) for i in range(FRAMES)))
-        pose_review(name,frames,points,angle,temp/(name+'.png'))
-        extra={'rootMotionPerCycle':[0,0],'frameData':[{'palm':p} for p in points]}
-        if palm is not None:
-            extra['effectDirection']=[round(math.cos(angle),6),round(math.sin(angle),6)]
-            extra['loop']=False
-        add(name,frames,**extra)
-        if name=='Shoot_Up_Right':
-            add('Shoot_Up_Left',[mirror_frame(f) for f in frames],rootMotionPerCycle=[0,0],loop=False,
-                effectDirection=[-round(math.cos(angle),6),round(math.sin(angle),6)],
-                frameData=[{'palm':mirror_point(p)} for p in points])
+    add('Descend_Ladder',down,rootMotionPerCycle=[0,90],rungPitch=45,
+        frameData=[{'ladderPhase':source_i/FRAMES,'contacts':lc[source_i]} for source_i in order])
+    if rebuild_approved:
+        for name,source,root,scale,palm,angle in [
+            ('Idle','front-idle.png',(360,1385),.36,None,0),
+            ('Shoot_Up','shoot-up.png',(360,1388),.50,(390,430),-math.pi/2),
+            ('Shoot_Up_Right','shoot-up-right.png',(360,1385),.47,(390,435),-math.pi/4),
+        ]:
+            a=key(source); frames,points=zip(*(full_pose_frame(a,i/FRAMES,root,scale,
+                                            'idle' if name=='Idle' else 'shot',palm) for i in range(FRAMES)))
+            pose_review(name,frames,points,angle,temp/(name+'.png'))
+            extra={'rootMotionPerCycle':[0,0],'frameData':[{'palm':p} for p in points]}
+            if palm is not None:
+                extra['effectDirection']=[round(math.cos(angle),6),round(math.sin(angle),6)]
+                extra['loop']=False
+            add(name,frames,**extra)
+            if name=='Shoot_Up_Right':
+                add('Shoot_Up_Left',[mirror_frame(f) for f in frames],rootMotionPerCycle=[0,0],loop=False,
+                    effectDirection=[-round(math.cos(angle),6),round(math.sin(angle),6)],
+                    frameData=[{'palm':mirror_point(p)} for p in points])
     text=json.dumps(meta,indent=2,ensure_ascii=False)+'\n'
     (PACK/'metadata.json').write_text(text,encoding='utf-8')
     # A script, rather than fetch(), makes the preview work after extraction
     # through file:// as well as over HTTP.
     (PACK/'metadata.js').write_text('window.ENERGY_STUDY = '+text.rstrip()+';\n',encoding='utf-8')
-    (temp/'contacts.json').write_text(json.dumps({'walk':wc,'ladder':cc},indent=2))
+    (temp/'contacts.json').write_text(json.dumps({'walk':wc,'climb':cc,'descend':down_contacts},indent=2))
 
 if __name__=='__main__':
-    side_inputs_cache=side_inputs(); ladder_inputs_cache=ladder_inputs(); run_prototype()
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--all',action='store_true',
+                        help='also regenerate the accepted idle and shooting sheets')
+    args=parser.parse_args()
+    side_inputs_cache=side_inputs(); ladder_inputs_cache=ladder_inputs()
+    run_prototype(rebuild_approved=args.all)
