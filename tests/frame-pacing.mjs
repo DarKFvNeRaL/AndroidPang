@@ -11,6 +11,9 @@ const warmScene = process.env.BENCH_SCENE_WARM === '1';
 const realStart = process.env.BENCH_REAL_START === '1';
 const realCountdown = realStart || process.env.BENCH_REAL_COUNTDOWN === '1';
 const detail = process.env.BENCH_DETAIL === '1';
+// Optional aimed-fire stress: press Up only at the same instant as Fire so
+// the measured scene keeps its existing walk path rather than entering stairs.
+const diagonal = process.env.BENCH_DIAGONAL === '1';
 if (!Number.isInteger(samples) || samples < 1 || !Number.isInteger(warmup) || warmup < 1)
   throw Error('BENCH_FRAMES and BENCH_WARMUP must be positive integers');
 const browser = await chromium.launch({
@@ -33,7 +36,7 @@ try {
   if (!realCountdown)
     await page.evaluate(async () => { if (typeof warmEnergyAssets === 'function') await warmEnergyAssets(); });
   await page.click('#primary');
-  console.dir(await page.evaluate(async ({samples, warmup, low, warmScene, realStart, realCountdown, detail}) => {
+  console.dir(await page.evaluate(async ({samples, warmup, low, warmScene, realStart, realCountdown, detail, diagonal}) => {
     const seedRandom = () => { let seed = 2026;
       Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); };
     let energyWarm=false;
@@ -73,7 +76,7 @@ try {
       draw = () => {
         held.left.clear(); held.right.clear();
         held[(frame % 120) < 60 ? 'left' : 'right'].add('bench');
-        if (frame % 31 === 0) fire();
+        if (frame % 31 === 0) {if(diagonal)analog.y=-1;fire();if(diagonal)analog.y=0;}
         const t = performance.now(); paint();
         if (frame >= warmup) {
           gaps.push(t - last); cost.push(performance.now() - t);
@@ -100,11 +103,11 @@ try {
     return {renderer: `${typeof energyMeta === 'undefined' ? 'animated model' : 'energy character'} (${heroPaintRect?.source || 'loading'})`,
             graphics: low ? 'low' : 'normal', lighting: heroPaintRect?.lighting, backend:info?.backend||null,
             rendererInfo:info?.renderer||null, lightingCounts, workerUpdateFps,
-            realStart, realCountdown, sceneWarmup: warmScene&&!realCountdown, ...(detail?{startup,slow}:{}),
+            realStart, realCountdown, diagonal, sceneWarmup: warmScene&&!realCountdown, ...(detail?{startup,slow}:{}),
             resolution: [canvas.width, canvas.height], fps: +(1000 * gaps.length / ms).toFixed(2),
             p95Interval: q(gaps, .95), p99Interval: q(gaps, .99),
             over25ms: gaps.filter(n => n > 25).length, drawCpuP95: q(cost, .95)};
-  }, {samples, warmup, low, warmScene, realStart, realCountdown, detail}), {depth: null});
+  }, {samples, warmup, low, warmScene, realStart, realCountdown, detail, diagonal}), {depth: null});
 } finally {
   await browser.close();
 }

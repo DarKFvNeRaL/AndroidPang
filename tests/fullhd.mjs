@@ -396,7 +396,8 @@ try {
     }W=original;stage=0;loadStage();Math.random=random;return issues;
   });
   if(layoutIssues.length){
-    console.warn('Limited stage reachability probe needs review (not a proof of unreachable glass):',JSON.stringify(layoutIssues));
+    console.warn('Limited stage reachability probe needs review (not a proof of unreachable glass):',JSON.stringify({
+      count:layoutIssues.length,stages:[...new Set(layoutIssues.map(x=>x.stage))],examples:layoutIssues.slice(0,8)}));
     if(process.env.STRICT_STAGE_REACHABILITY==='1')throw Error('stage reachability probe found unresolved cases');
   }
   await p.evaluate(()=>{

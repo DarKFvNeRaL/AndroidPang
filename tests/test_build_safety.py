@@ -120,15 +120,15 @@ class BuildSafetyTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-performance-browser'))
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/directional-browser'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'walkingmarcostest', b'sculpt-play', b'WalkingModel', b'MarcosModel'):
                 self.assertNotIn(text.lower(), html.lower())
-            states = ('idle', 'walk', 'climb', 'descend', 'shoot', 'turn-front',
-                      'turn-back', 'attack-mid', 'ladder-mid')
+            states = ('idle', 'walk-refined', 'climb', 'descend', 'shoot-both',
+                      'shoot-diagonal', 'turn-front', 'turn-back', 'attack-mid', 'ladder-mid')
             names = tuple('hero-energy-' + state + suffix + '.webp'
                           for state in states for suffix in ('', '-material', '-flow'))
             names += ('title-marcos-wave.webp', 'title-marcos-still.webp')
