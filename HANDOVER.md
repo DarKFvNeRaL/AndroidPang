@@ -1,5 +1,97 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Energy-character Full HD / frame-pacing performance test
+
+**Request:** optimize and debug the approved energy-character game without
+changing its achieved gameplay or art, aiming for stable 59–60 FPS and no
+rendering above Full HD. Keep the accepted idle/shooting sheets and metadata,
+controls, collision and shot rules, effects, pickups, title art and Kika's
+in-game disabled state. Preserve all prior builds and the recovery archive.
+
+**Changes:** the game canvas follows the device DPR up to 1920×1080 landscape
+or 1080×1920 portrait, preserving aspect ratio. Resize shrinks before growing,
+so rotation does not allocate a transient 1920×1920 game buffer. The structure
+shadow buffer is also capped. A fractional 60 Hz presentation deadline fixes the
+old 144 Hz/72 FPS scheduler error; 144 Hz necessarily alternates two- and
+three-refresh gaps. The normal-map WebGL path reuses allocated textures and
+avoids redundant work. Recognized software WebGL renderers can instead use a
+full 384×640 worker implementation of the same light/flow equations; worker
+failure falls back to WebGL. The worker keeps bounded 48 MiB frame and 56 MiB
+atlas caches, coalesces requests, rejects obsolete poses and prevents a fresh
+old-stage sky from bridging into a different stage. These limits do **not**
+include the original decoded art, output bitmaps or other browser allocations.
+Common character states and crate tiles are warmed asynchronously; immutable
+crate snapshots preserve the original pixels, with the original canvas tile
+retained if snapshots fail. Parallax receives layer hints only outside the title
+and Low mode. No new mesh or character source artwork was substituted.
+
+**Artifacts:**
+
+- `PopAttack-energy-1080p-performance-test.apk` — 46,250,500 bytes; SHA-256
+  `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8`.
+- `PopAttack-energy-1080p-performance-test-browser.zip` — 46,759,635 bytes;
+  SHA-256 `61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273`.
+  It contains the fresh offline `PopAttack.html`, SHA-256
+  `538f9c8a4f82e20070cfbbd4edf470e20c832c636568bc4ab9c5195870ca7ec7`.
+
+The APK is v2 signed with the same temporary test certificate as the accepted
+energy APK: SHA-256 fingerprint
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
+The original 8K/4K signing key is unavailable; a differently signed install
+must be uninstalled before installing this one, clearing saved data and high
+score. The private test key remains outside the repository.
+
+**Checks:** the project v2 digest/signature verifier and independent
+`apksigtool` prototype verified the signed APK; its ZIP CRC and six stored-entry
+alignments passed. The browser ZIP passed CRC and its HTML matched the generated
+file byte for byte. Seventeen Python packaging, protected-backup, source-asset
+and signing tests, ten animation-study tests, and `build_energy_assets.py
+--check` passed. Source, signed APK assets and standalone were exercised in
+Chromium for Normal, Low, no-WebGL, blocked/failed worker, actual lighting,
+immediate shots, movement, pause, ladder, fall and hit. APK and standalone were
+also tested offline without relaxed file-access flags: all seven crate snapshots
+were pixel-identical at three scales/backgrounds, with rejection and absence
+fallbacks. The real worker matched the approved WebGL reference over 13
+light/flow/pose cases (visible RGB mean error 0.117–1.012/255, alpha mean error
+0–0.061/255), including stage-light changes and a revisit after eight atlas and
+100 frame evictions. The updated WebGL path was pixel-identical in those cases.
+Controller tests cover pose isolation, coalescing, stage-sky guard and cleanup.
+
+Display tests covered desktop/mobile DPRs, landscape, portrait, 4K and ultrawide,
+including intermediate resize allocations; scheduler tests covered 59.94–240 Hz.
+Parallax promotion differed by at most one channel value out of 255 in two
+controlled screenshots. Full-HD gameplay, trusted two-thumb/reversed controls,
+Kika-disabled, stage/ladder integration, launch recovery, largest-ball split and
+offline soundtrack checks passed. The limited reachability probe still warns
+about routes in stages 5, 8 and 10; it is not proof they are unreachable.
+
+**Measured performance, not a phone benchmark:** on the two-core headless
+Chromium SwiftShader sandbox, using the seeded scripted 24-ball, 1920×1025 stress
+scene after a real six-second briefing and three-second countdown, the accepted
+baseline measured 25.66 FPS (p95 50.2 ms) over 300 samples after 60 warmup
+paints. In separate runs with the same harness, the current source measured
+55.04 FPS (p95 25.1 ms), the extracted signed APK measured 54.13 FPS (p95
+27.8 ms), its Low mode measured 59.61 FPS (p95 17.1 ms), and the standalone
+Normal measured 49.99 FPS (p95 28.1 ms). A longer 600-frame source run measured
+58.30 FPS Normal (p95 21.8 ms) and 59.80 FPS Low (p95 17.0 ms). Inputs are
+paint-driven and gameplay is real-time, so individual runs are not identical.
+With forced in-process SwiftShader, a 300-frame source run fell to 6.18 FPS
+(p95 494 ms, p99 2,232.6 ms), while a shorter run reached 58.55 FPS. The exact
+cause of these long stalls remains unproven. In the 300-frame signed-APK Normal
+run, 35 paints used the raw same-pose fallback while the worker caught up.
+
+**Remaining risks:** stable 59–60 FPS, full lighting continuity during rapid
+pose changes, memory behavior and installation on physical Android are not
+verified. Worker output can lag within the same pose or briefly show unlit art;
+blocked workers fall back to potentially slow WebGL. Source atlases can exceed
+Full HD, and browser/WebView CSS and compositor allocations are not proven to
+respect the backing-buffer cap. The original 384×640 character cells, imperfect
+foot locking, provisional ladder contacts and still-key transition pops remain.
+The retained `promoteBallLit()` ordering rebuilds tiles from the preview before
+switching the sheet; changing it may alter approved ball appearance and requires
+separate visual review. No Android SDK `apksigner` or physical device was
+available. **Remote artifact verification:** pending.
+
 ## 2026-11-20 — Energy-character walk and ladder revision (review only)
 
 **Request:** fix the weaponless character's deformed walk legs and ladder arms,

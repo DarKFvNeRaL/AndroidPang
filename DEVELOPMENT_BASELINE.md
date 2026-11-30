@@ -38,10 +38,13 @@ sources and all original/backup APKs and ZIPs remain preserved separately.
 - The user likes the overall result but expects more refinement. Turning,
   walk foot locking, ladder grips and transitions remain approximate; original
   character cells are 384×640. Lighting and parallax are inferred 2D effects.
-- No physical Android installation or performance test has been made. On this
-  sandbox's 24-ball, 1920×1025 SwiftShader sample, Normal measured ~6.1 FPS and
-  Low ~55 FPS; this is not a handset measurement or a 30 FPS guarantee. Record
-  new measurements and visual feedback rather than assuming these issues fixed.
+- No physical Android installation or performance test has been made. The
+  accepted baseline measured ~6.1 FPS Normal and ~55 FPS Low in an earlier
+  24-ball, 1920×1025 sandbox SwiftShader sample. A later, separately named
+  performance-test build improves some software runs but does not establish
+  stable 59–60 FPS; see the current measurements and limitations in README and
+  HANDOVER. Record real-device performance and visual feedback before claiming
+  either target is met.
 - The baseline APK's v2 test certificate matches the prior v4 APK. The private
   test key is temporary and is **not** stored in this repository; preserve it
   securely outside Git if in-place updates are needed. An installed build with

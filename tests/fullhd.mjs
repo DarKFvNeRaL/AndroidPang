@@ -174,7 +174,7 @@ try {
       const sum = deltas.reduce((a, b) => a + b);
       deltas.sort((a, b) => a - b);
       return {
-        renderer: `animated model (${heroPaintRect?.source || 'loading'})`,
+        renderer: `${typeof energyMeta === 'undefined' ? 'animated model' : 'energy character'} (${heroPaintRect?.source || 'loading'})`,
         fps: paints*1000 / sum, refreshHz:deltas.length*1000/sum,
         p95: deltas[Math.floor(deltas.length*.95)],
         worstMs: deltas[deltas.length-1],

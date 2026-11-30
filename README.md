@@ -22,19 +22,34 @@ visual cadence uses a 30-unit stride, so feet are **not** exactly locked, and
 still-key turns can pop. The original source cells are 384×640, not full-HD
 character artwork.
 
-Normal graphics uses an estimated normal/occlusion map, estimated single-sprite
-flow interpolation, stage/blue lighting, soft painted shadows and 2D parallax.
-These are approximations derived from 2D images, not 3D geometry or physically
-accurate global illumination. Low graphics or unavailable WebGL uses the same
-color art without dynamic character lighting. No physical Android performance
-or installation test has been made. In this sandbox's 24-ball SwiftShader
-software test at a 1920×1025 playfield, Normal measured ~6.1 FPS and Low ~55
-FPS; **30 FPS in Normal is not established** and needs real-device testing.
+The current source and separately named **performance-test** build retain this
+baseline's normal/occlusion maps, single-sprite flow, stage/blue lighting,
+shadows and 2D parallax. These are approximations from 2D images, not 3D meshes
+or physically accurate illumination. GPU-backed devices use the WebGL shader;
+recognized software renderers use a full-source-resolution worker where
+available, falling back to WebGL if the worker is blocked. The asynchronous
+worker can briefly show the correct unlit pose, or a recently lit frame of the
+same pose, while a new result is pending. Low graphics or unavailable WebGL
+uses the original color art without dynamic character lighting.
+
+The game and structure-shadow backing buffers follow native pixel density up to
+1920×1080 landscape or 1080×1920 portrait, with the same aspect ratio and no
+forced upscaling. Source sprite atlases can be larger; browser/WebView CSS and
+compositor allocations are not under this cap and have not been audited.
+The scheduler targets 60 FPS, including high-refresh displays; **stable 59–60 FPS
+is not established**. With a 1920×1025 playfield and 24 balls in this sandbox's
+headless SwiftShader, the signed APK's extracted assets measured 54.13 FPS in
+Normal and 59.61 FPS in Low over 300 sampled frames after an actual briefing
+and countdown. An in-process SwiftShader run stalled severely; physical Android
+installation, GPU performance and memory have not been tested. See the latest
+[HANDOVER.md](HANDOVER.md) entry for methodology and limitations.
 
 ### Current and previous separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
+| `PopAttack-energy-1080p-performance-test.apk` (current test) | 46,250,500 B | `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8` |
+| `PopAttack-energy-1080p-performance-test-browser.zip` (current test) | 46,759,635 B | `61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273` |
 | `PopAttack-energy-character-WIP.apk` (accepted baseline) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
 | `PopAttack-energy-character-WIP-browser.zip` (accepted baseline) | 46,753,843 B | `ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26` |
 | `Energy-character-motion-WIP-v2.zip` (separate study) | 12,403,474 B | `487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca` |
@@ -44,8 +59,8 @@ FPS; **30 FPS in Normal is not established** and needs real-device testing.
 | `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
 The browser ZIP contains one offline `PopAttack.html`; extract it and open it
-in a browser. The new APK has a verified v2 test signature, and its certificate
-matches the previous v4 APK (SHA-256 fingerprint
+in a browser. The performance-test APK has a verified v2 test signature, and its
+certificate matches the accepted energy and previous v4 APKs (SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
 The private test key is temporary and is not stored in Git; it must be backed
 up securely outside the repository to preserve in-place updates. The original
@@ -68,18 +83,18 @@ The checked-in WebP atlases are sufficient to run and package the baseline;
 these commands use Python's standard library and write only under `build/`:
 
 ```bash
-python3 tools/standalone.py --output-dir build/energy-browser
+python3 tools/standalone.py --output-dir build/energy-performance-browser
 python3 tools/package.py
-python3 tools/preview_game.py --host 0.0.0.0 --port 3011
+python3 tools/preview_game.py --host 0.0.0.0 --port 3012
 ```
 
-Open `build/energy-browser/PopAttack.html` directly, or visit the HTTP server.
-The exporter refuses the repository root to protect the original ZIP.
-`tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
+Open `build/energy-performance-browser/PopAttack.html` directly, or visit the
+HTTP server. The exporter refuses the repository root to protect the original
+ZIP. `tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
 named copy with `tools/sign_apkv2.py` and verify it. Never commit signing keys
-or overwrite a preserved artifact. It embeds the energy textures in the APK
-HTML because restricted `file://` WebViews otherwise reject their WebGL upload;
-no network or relaxed native file permissions are needed.
+or overwrite a preserved artifact. Energy textures and crate icons are embedded
+in the APK HTML so worker/WebGL uploads and crate snapshots work with restricted
+`file://` origins; no network or relaxed native file permissions are required.
 
 To regenerate the current runtime atlases, run
 `python3 tools/build_energy_assets.py` (Pillow, NumPy and OpenCV required),
@@ -89,11 +104,10 @@ its default build preserves the accepted idle and shooting sheets, whereas
 `--all` overwrites them. The earlier rifle art and its independent viewer are
 still available in `research/animation-study/` and `web/marcos-player.js`.
 
-Known pre-existing issues: the 144 Hz frame scheduler can draw 72 FPS despite
-its 60 FPS target; the conservative ladder reachability probe reports some
-unresolved routes in stages 5, 8 and 10, and a reported two-column ladder latch
-issue has not been confirmed fixed. See [HANDOVER.md](HANDOVER.md) for current
-checks and historical context.
+The old 144 Hz / 72 FPS scheduling error is fixed in the current source. The
+conservative ladder reachability probe still reports unresolved routes in stages
+5, 8 and 10, and a reported two-column ladder latch issue has not been confirmed
+fixed. See [HANDOVER.md](HANDOVER.md) for current checks and historical context.
 
 A ten-stage, Super Pang–style harbor arcade game. The original `Pop-Panic.apk`
 is retained as the Android shell input. A differently signed installation must
@@ -206,10 +220,9 @@ not steal each other's roles. Options can reverse the controls and save graphics
 audio, picture and framerate preferences. Low graphics disables background
 motion, world shadows and dynamic character lighting; gameplay remains the
 same. Show framerate is on by default and displays rendered FPS. Both graphics
-modes target 60 FPS, but measured performance is not guaranteed (see above),
-with the high-refresh caveat above. Canvas resolution follows
-the viewport and device pixel ratio. Android stays immersive; browsers request
-fullscreen on Start where supported.
+modes target 60 FPS, but measured performance is not guaranteed (see above).
+The game canvas follows viewport and device pixel ratio up to the Full HD cap.
+Android stays immersive; browsers request fullscreen on Start where supported.
 
 The lives meter always has five slots (three filled at the start). Active readouts stack at the top center: **Invencible**, **Time manipulation**, **Jammed**, then **Slowed**. A bomb cascade takes over the stack, showing **PopATTACK** only on actual split waves. Other notices return if still active after the final flash. Notices have brighter glow without opaque panels. The wordmark appears with the pop frames and disappears between waves; tiny-only pickups do not flash. Reduced motion keeps the glow static.
 
@@ -240,11 +253,16 @@ HTTP URL, extracted APK `assets/index.html` or standalone HTML; it requires
 `playwright-core` and a Chromium executable. `tests/fullhd.mjs` exercises wider
 gameplay and a conservative stage-reachability probe. The probe prints
 unresolved routes as warnings; set `STRICT_STAGE_REACHABILITY=1` to fail on
-them. For comparable desktop paint measurements, run `tests/frame-pacing.mjs`
+them. `tests/native-display.mjs`, `frame-scheduler.mjs`, `crate-cache.mjs`,
+`energy-worker-scheduling.mjs`, `energy-lighting-parity.mjs` and
+`parallax-layer.mjs` cover the cap, scheduling, cached art and lighting paths.
+For comparable desktop paint measurements, run `tests/frame-pacing.mjs`
 against extracted APK assets or a standalone HTML with the same browser,
-machine and launch flags; set `BENCH_LOW=1` for Low. The test waits for image
-warmup before sampling, so it does not measure startup. Desktop software
-numbers are not a physical-phone performance measurement.
+machine and launch flags; set `BENCH_LOW=1` for Low. By default it waits for
+image warmup before sampling. Set `BENCH_REAL_START=1` to use the actual world
+briefing and countdown, and `BENCH_DETAIL=1` for cache and stall information.
+Local-file tests run offline; desktop software numbers are not a physical-phone
+performance measurement.
 
 ### Android launch troubleshooting
 
