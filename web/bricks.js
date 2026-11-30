@@ -37,9 +37,8 @@ const rungPitch=10,rungFirst=10;
 const rungsFor=h=>{const out=[];for(let H=rungFirst;H<h-4;H+=rungPitch)out.push(H);return out;};
 function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
 // Extend only ladder decks, keeping the climb lines at the old beam ends.
-// Collision width, unchanged: landings and ball bounces still measure the full
-// beam. The ladder-side trim below is a paint-only cut, so the lower decks of a
-// stack stop at the shaft edge without moving anything the player stands on.
+// Landings and ball bounces retain their original extents; shot collision on a
+// lower deck uses the same shaft-side trim as its visible timber.
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
 // Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
 const temporaryRule1=true;
@@ -97,8 +96,8 @@ function buildBricks(){
 function planStairs(){
  // Reflow from the map coordinates on resize, not from a previous correction.
  for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=clamp(p.center+p.slot*Math.min(.14/p.columns,39/W),20/W,1-20/W);}
- // Align stacked motifs to one physical shaft. Every intercepted deck is a
- // stop; only the top draws rails and casts their shadow. Rolls survive resize.
+ // Align stacked motifs to one continuous shaft. Only the top has a latch,
+ // draws rails and casts their shadow. Rolls survive resize.
  const columns=new Map();for(const p of bricks)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
  for(const decks of columns.values()){
    decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=top.railSides??rollRails();
@@ -127,6 +126,9 @@ function planStairs(){
 
 }
 function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
+// A stack shares one continuous ladder: only its highest deck has a hatch.
+const shaftKey=p=>p.center??p.u;
+function shaftTop(deck){return stairDecks.find(p=>p.railTop&&shaftKey(p)===shaftKey(deck))||deck;}
 // How far across the shaft he may shuffle. The ladder art is drawn 36px wide
 // (18px either side of the rail), so 11 keeps his whole body on the rungs.
 const climbReach=()=>11;
@@ -151,11 +153,15 @@ function useStairs(down=false){
    for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
  }
- if(best){if(down&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
-   if(down)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
-   // `off` is the position across the shaft, in view px. Arriving from a deck
-   // starts a transfer pose; arriving from the ground does not.
-   player.climb={...best,off:0,moving:0};
+ if(best){
+   const landing=best.deck,top=shaftTop(landing),atHatch=down&&landing===top;
+   best.deck=top;
+   if(atHatch&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
+   if(atHatch)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
+   // A lower deck joins the open shaft directly, with no hatch or transfer.
+   // Preserve the player's lateral position within the rung's reachable span.
+   const off=player.deck&&!atHatch?clamp(player.x-edgeOf(top,best.side),-climbReach(top),climbReach(top)):0;
+   player.climb={...best,off,moving:0};
    player.falling=false;player.deck=null;player.dy=0;}
 }
 // Both directions share the same hand-over-lip path. The last rung is
@@ -166,6 +172,17 @@ function moveTransfer(c,dt){
  player.x=railX+(a.deckX-railX)*e;
  player.feet=c.deck.y-brickHalf+a.rise*(1-e);player.face=-c.side;player.moving=true;
  if(a.t>=1){if(a.down){delete c.transfer;}else{player.deck=c.deck;player.climb=null;}}
+}
+// Reaching inward at the level of an intermediate deck steps onto it without
+// opening a nonexistent latch. Elsewhere, pushing off a rung still drops.
+function leaveRung(c,side){
+ const railX=edgeOf(c.deck,c.side),reach=climbReach(c.deck);
+ const landing=side===-c.side?stairDecks.find(p=>p!==c.deck&&p.y>c.deck.y&&
+   shaftKey(p)===shaftKey(c.deck)&&p.railSides.includes(c.side)&&
+   Math.abs(player.feet-(p.y-brickHalf))<=5):null;
+ player.climb=null;player.x=railX+side*(reach+2);player.dy=0;
+ if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
+ else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
 function moveOnStairs(dt){
  const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
@@ -188,11 +205,7 @@ function moveOnStairs(dt){
        // Hold the limit, then let go. Inside the shaft he shuffles; keep
        // pushing past the painted rail and he steps off the rung and drops
        // from wherever he is, instead of hitting an invisible wall.
-       if(want===was&&side*was>0&&Math.abs(was)>=reach-1e-6){
-         const railX=edgeOf(c.deck,c.side);
-         player.climb=null;player.deck=null;player.falling=true;player.dy=0;
-         player.dropStart=player.feet+1e-3;player.x=railX+side*(reach+2);return;
-       }
+       if(want===was&&side*was>0&&Math.abs(was)>=reach-1e-6){leaveRung(c,side);return;}
        c.off=want;
      }
      player.x=edgeOf(c.deck,c.side)+c.off;
@@ -210,11 +223,7 @@ function moveOnStairs(dt){
    // steps off the ladder and falls from that height.
    if(shuffle){
      const was=player.climb.off||0,want=clamp(was+shuffle*46*dt,-reach,reach);
-     if(want===was&&shuffle*was>0&&Math.abs(was)>=reach-1e-6){
-       const railX=edgeOf(deck,rail);
-       player.climb=null;player.deck=null;player.falling=true;player.dy=0;
-       player.dropStart=player.feet+1e-3;player.x=railX+shuffle*(reach+2);return;
-     }
+     if(want===was&&shuffle*was>0&&Math.abs(was)>=reach-1e-6){leaveRung(player.climb,shuffle);return;}
      player.climb.off=want;
    }
    player.x=edgeOf(deck,rail)+(player.climb.off||0);
@@ -228,9 +237,6 @@ function moveOnStairs(dt){
    if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
      player.climb.transfer={down:false,t:0,deckX:player.x-rail*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
      moveTransfer(player.climb,Math.max(0,remaining));return;}
-   if(vertical>0){const next=player.feet+vertical*speed*dt;
-     const stop=stairDecks.find(p=>p.u===deck.u&&p.y>deck.y&&player.feet<=p.y-brickHalf&&next>=p.y-brickHalf);
-     if(stop){player.feet=stop.y-brickHalf;player.x=edgeOf(stop,rail)-rail*Math.min(8,coreWidth(stop)/4)+(player.climb.off||0);player.deck=stop;player.climb=null;return;}}
    const wasFeet=player.feet;
    player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
    const moved=Math.abs(player.feet-wasFeet)>.01;player.moving=moved;
@@ -462,9 +468,8 @@ function warmBrickFaces(){
  warmBrickPaint();
 }
 function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);}
-// A lower deck of a laddered stack is trimmed on its rail side so the beam
-// stops at the shaft edge instead of running through it. Paint only: the
-// collision width is untouched, so what he lands on does not change.
+// A lower deck of a laddered stack is trimmed at its rail side. Shots use this
+// same solid span; player landings and ball physics retain the original width.
 // prism() stretches the sampled span across the width it is given, so a trim
 // has to hand it both a narrower width AND the matching source fraction --
 // passing fractions alone just squashes the beam. This mirrors what the hatch
@@ -522,10 +527,11 @@ function arrowContact(s){
                                                             p.x+snackRadius+1,p.y+snackRadius));
  });
  bricks.forEach((p,i)=>{
-   const half=brickWidth(p)/2+(p.large?4.2:1),top=p.y-brickHalf;
-   // The small visible cap projects up to eight units past the shaft's tip.
-   // Retain the old reinforced-deck clearance in the direction of travel.
-   check('brick',i,beamBoxDistance(path,p.u*W-half,top,p.u*W+half,top+5.95,p.large?8:0),p.large);
+   const width=brickWidth(p),trim=p.large?deckTrim(p):null,edge=p.u*W-width/2;
+   const left=edge+(trim?.dx||0),right=left+(trim?.width??width),margin=p.large?4.2:1,top=p.y-brickHalf;
+   // Only an intermediate deck has a trimmed opening. The untrimmed top
+   // latch and every other solid or breakable target retain their collision.
+   check('brick',i,beamBoxDistance(path,left-margin,top,right+margin,top+5.95,p.large?8:0),p.large);
  });
  return best;
 }

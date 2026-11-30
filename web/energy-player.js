@@ -68,7 +68,8 @@ function desiredHeroPose(){
  if(player.climb)return heroLadderDirection;
  const playing=mode==='playing'||mode==='paused'&&pausedFrom==='playing';
  if(playing && heroShotAge<.42)return shotPose(heroShotDirection);
- if(heroIntensity>.05)return player.face<0?'walk-left':'walk-right';
+ const horizontal=Number(held.right.size>0)-Number(held.left.size>0)+analog.x;
+ if(horizontal&&heroIntensity>.05)return player.face<0?'walk-left':'walk-right';
  return 'idle';
 }
 function poseName(pose){
@@ -101,6 +102,9 @@ function heroRoute(from,to){
  return [from,to];
 }
 function requestHeroPose(next){
+ // Releasing horizontal movement faces the idle drawing on the very next
+ // paint. desiredHeroPose gives an active shot or ladder priority over this.
+ if(next==='idle'){heroPose='idle';heroTransition=null;return;}
  if(heroTransition && next===heroTransition.to)return;
  if(heroTransition && next===heroTransition.from){
    const old=heroTransition;
@@ -139,7 +143,7 @@ function advanceHeroMotion(dt,oldX,oldFeet,wasClimbing,wasFalling){
  const onFoot=!climbing&&!wasClimbing&&!falling&&!wasFalling;
  const distance=Math.abs(player.x-oldX);heroMoving=onFoot&&distance>1e-7;
  if(heroMoving)heroWalkDistance=heroMod(heroWalkDistance+distance,heroWalkStride);
- heroIntensity=heroApproach(heroIntensity,heroMoving?1:0,dt/.18);
+ heroIntensity=heroMoving?heroApproach(heroIntensity,1,dt/.18):0;
  if(climbing||wasClimbing){
    heroClimbDistance=ground-player.feet;
    if(player.feet>oldFeet+1e-6)heroLadderDirection='descend';

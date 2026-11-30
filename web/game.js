@@ -196,9 +196,10 @@ function updatePickup(dt){
    // duplicates nor ordinary pickups: they charge the gold clock, nothing else.
    const goldFormed=greenOnGold||blueOnGreen;
    const full=p.kind==='life'&&lives===maxLives;
+   let bombNow=false;
    if(duplicate&&!goldFormed)points(500);   // a gold refill pays nothing
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
-   else if(p.kind==='bomb'){bombIn=balls.some(b=>b.k>0)?1:0;}
+   else if(p.kind==='bomb'){bombNow=balls.some(b=>b.k>0);}
    else if(p.kind==='clock')clockLeft=clockSeconds;
    else if(p.kind==='green'){greenCycle++;greenLeft=greenSeconds;gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
@@ -207,6 +208,7 @@ function updatePickup(dt){
    // A gold refill/formation still sounds like a pickup -- it is the one duplicate
    // case with something to celebrate -- but it shows no label.
    pickups.splice(i,1);if(!duplicate||goldFormed)sfx(({shield:'reload',green:'reload',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
+   if(bombNow)bombWave(0);
    if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
  }
 }
@@ -345,13 +347,18 @@ function moveBall(b,dt){
 }
 function finish(reason){finalMessage=reason;setMode('over');}
 // Work backwards over the original balls: children join the *next* wave.
+// The initial wave is invoked directly on pickup; later waves keep the same
+// one-second interval and compensate for any fractional timer overshoot.
+function bombWave(overshoot){
+ let award=0;for(let i=balls.length-1;i>=0;i--)if(balls[i].k>0)award+=pop(i,true);
+ bombFlash=popDuration;points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+overshoot:0;
+}
 function advanceBomb(dt){
  bombFlash=Math.max(0,bombFlash-dt);
  if(!bombIn)return;
  if(!balls.some(b=>b.k>0)){bombIn=0;return;}
  bombIn-=dt;if(bombIn>1e-9)return;
- let award=0;for(let i=balls.length-1;i>=0;i--)if(balls[i].k>0)award+=pop(i,true);
- bombFlash=popDuration;points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+bombIn:0;
+ bombWave(bombIn);
 }
 // Compact short-lived sprites in place; keep their ordering for blending.
 function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[i]))list[w++]=list[i];list.length=w;}
