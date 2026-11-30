@@ -13,6 +13,9 @@ try {
     viewport: { width: 1920, height: 1080 },
     deviceScaleFactor: 1,
   });
+  // Standalone HTML embeds the full art library; cold file:// reloads can be
+  // slow on software-rendered or contended sandbox runners.
+  p.setDefaultNavigationTimeout(120000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(
@@ -92,7 +95,8 @@ try {
     unpress('fire','test');pressed('fire','test');if(shots.length)throw Error('press during retract');
     advance(90);if(shots.length||reels.length)throw Error('held/queued shot');
     unpress('fire','test');pressed('fire','test');if(shots.length!==1)throw Error('fresh press failed');
-    const target=newBall(shots[0].x,ground-30,1,0,0);balls=[target];advance(1);
+    // Place the target on the visible muzzle, not in the now-clear floor gap.
+    const target=newBall(shots[0].x,shots[0].originY-4,1,0,0);balls=[target];advance(1);
     fire();if(shots.length||!reels.length)throw Error('hit must lock until retract finishes');
     unpress('fire','test');advance(18);
     bricks=[];const ball=newBall(60,ground-sizes[3],3,1,0);balls=[ball];step(1/120);
@@ -303,7 +307,8 @@ try {
     const victim={u:deck.u,y:deck.y-60,large:false,columns:1};bricks=[deck,victim];
     player.x=deck.u*W;player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;
     if(bricks[arrowContact(shot).i]!==victim)throw Error('cannot fire at glass above deck');shots=[];
-    const sideBrick={u:edgeOf(deck,1)/W,y:deck.y-20,large:false,columns:1};
+    // Keep the test brick above a deck-standing hero's visible muzzle.
+    const sideBrick={u:edgeOf(deck,1)/W,y:deck.y-80,large:false,columns:1};
     bricks=[deck,sideBrick];planStairs();const range=brickWidth(sideBrick)/2+1;for(const delta of [-range+.01,0,range-.01]){
       const x=sideBrick.u*W+delta;if(bricks[arrowContact({x,tip:sideBrick.y,base:ground}).i]!== (Math.abs(x-deck.u*W)<=brickWidth(deck)/2+4.2?deck:sideBrick))throw Error('stair hatch passed arrow');
       if(bricks[arrowContact({x,tip:sideBrick.y,base:deck.y-brickHalf-1}).i]!==sideBrick)throw Error('stair brick edge clipped');
@@ -341,24 +346,39 @@ try {
       for(const from of stands)for(const to of stairDecks)for(const side of to.railSides){
         const [lo,hi]=limits(from);player.x=clamp(edgeOf(to,side),lo,hi);player.deck=from;player.climb=null;player.feet=from?from.y-brickHalf:ground;
         held.climb.add('probe');useStairs();for(let n=0;player.climb&&n<1200;n++){
-          moveOnStairs(1/120);if(player.climb?.block){fire();const shot=shots.pop();if(!shot){issues.push({width,stage:stage+1,issue:'blocked rung: no shot'});player.climb=null;break;}
-            shot.tip=0;const hit=arrowContact(shot);
-            if(!hit||hit.kind!=='brick'||bricks[hit.i].large){issues.push({width,stage:stage+1,issue:'blocked rung: shot did not hit glass'});player.climb=null;break;}hitBrick(hit.i);}
+          moveOnStairs(1/120);if(player.climb?.block){
+            const barrier=player.climb.block;
+            const probe=()=>{fire();const shot=shots.pop();if(!shot)return null;shot.tip=0;return arrowContact(shot);};
+            const glass=hit=>hit?.kind==='brick'&&!bricks[hit.i].large;
+            let hit=probe();
+            if(!glass(hit)){
+              // A visible-only beam can begin above a low glass barrier. Try
+              // the real down control until the muzzle is below the barrier,
+              // then fire upward; never invent an invisible floor extension.
+              held.climb.delete('probe');held.descend.add('probe-retreat');
+              for(let k=0;k<120&&player.climb&&
+                  (player.climb.transfer||energyBeamBottom(player.feet-1)<barrier.y-brickHalf+6.1);k++)moveOnStairs(1/120);
+              held.descend.delete('probe-retreat');held.climb.add('probe');hit=probe();
+            }
+            if(!glass(hit)){issues.push({width,stage:stage+1,issue:'blocked rung: no glass shot after retreat'});player.climb=null;break;}
+            hitBrick(hit.i);if(!player.climb)useStairs();
+          }
         }held.climb.clear();
         if(player.deck&&!stands.includes(player.deck))stands.push(player.deck);
       }
       while(bricks.some(b=>!b.large)){
         let found=false;
-        outer:for(const deck of stands){const [lo,hi]=limits(deck);player.deck=deck;player.feet=deck?deck.y-brickHalf:ground;
-          for(let x=lo;x<=hi;x+=1)for(const face of [-1,1]){
-            const hit=arrowContact({x:x,tip:0,base:player.feet-1});
+        outer:for(const deck of stands){const [lo,hi]=limits(deck);player.deck=deck;player.climb=null;player.feet=deck?deck.y-brickHalf:ground;
+          for(let x=lo;x<=hi;x+=1)for(const dir of [0,-1,1]){
+            player.x=x;const origin=heroShotOrigin(dir,false);
+            const hit=arrowContact({x:origin.x,originY:origin.y,tip:0,dir});
             if(!hit||bricks[hit.i].large)continue;
-            // Confirm the predicted opening with a real launch and its first impact.
-            player.x=x;player.face=face;fire();const shot=shots.pop();let actual;
-            do{actual=arrowContact(shot);shot.tip-=arrowSpeed/120;}while(!actual&&shot.tip>=-45);
-            // The projected harpoon head can meet a beam before a glass edge
-            // even when the full-length static ray predicts the glass. Reject
-            // that candidate lane and try another rather than assuming a hit.
+            // Confirm the predicted opening with a real launch and its first
+            // impact. Up-diagonal stick sectors are available on foot/decks.
+            analog.x=dir;analog.y=dir?-1:0;fire();const shot=shots.pop();analog.x=analog.y=0;
+            if(!shot)continue;let actual;
+            do{actual=arrowContact(shot);shot.tip-=arrowSpeed/120*(dir?beamDiagonalUnit:1);}while(!actual&&shot.tip>=-45);
+            // The visible head can meet a reinforced deck before the glass.
             if(actual?.kind!=='brick'||bricks[actual.i].large)continue;
             hitBrick(actual.i);found=true;break outer;
           }
@@ -650,13 +670,13 @@ try {
       if(shots.length!==1)throw Error('one press must fire exactly one arrow');
       const first=shots[0];player.x=W*.7;tap();tap();
       if(shots.length!==2||first.x===shots[1].x||first.age<=shots[1].age)throw Error('independent second shot / capacity');
-      balls.push(newBall(first.x,ground-30,0,0,0));step(1/120);tap();
+      balls.push(newBall(first.x,first.originY-3,0,0,0));step(1/120);tap();
       if(shots.length!==1||reels.length!==1)throw Error('retracting rope must occupy its slot');
       const second=shots[0];if(first.gold||!second.gold||reels[0].gold)throw Error('wrong twin cable finish');for(let n=0;n<18;n++)step(1/120);
       player.x=W*.5;tap();
       if(shots.length!==2||shots[0]!==second||reels.length)throw Error('reuse one free slot before other arrow disappears');
 
-      balls=shots.map(s=>newBall(s.x,ground-30,0,0,0));step(1/120);
+      balls=shots.map(s=>newBall(s.x,s.originY-3,0,0,0));step(1/120);
       if(mode!=='clear')throw Error('missing celebration');
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
       window.dispatchEvent(new PointerEvent('pointerdown'));advanceCheer(2,clearDeadline-3000);togglePause();advanceCheer(2.999,clearDeadline-1);

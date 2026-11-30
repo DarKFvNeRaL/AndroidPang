@@ -193,6 +193,22 @@ try{
   });
   assert.equal(ladder.on,true);assert.equal(ladder.dir,0);assert.equal(ladder.source,'climb');
   assert.equal(ladder.origin,ladder.expected);assert.equal(ladder.duringTransfer,0);
+  const blockedLadder=await page.evaluate(()=>{
+    prepareDirectional();stage=2;loadStage();setMode('playing');
+    const deck=stairDecks[0],side=deck.railSides[0],rail=edgeOf(deck,side);
+    const obstacle={u:(rail+2*side)/W,y:ground-70,large:false,columns:1};
+    bricks=[deck,obstacle];player.x=rail;player.feet=ground-42;player.deck=null;
+    player.climb={deck,side,off:0};held.climb.add('block');moveOnStairs(1/120);
+    const blocked=player.climb?.block===obstacle;shots=[];reels=[];fire();
+    const upper=shots.pop();upper.tip=0;const first=arrowContact(upper);
+    held.climb.clear();held.descend.add('retreat');
+    for(let i=0;i<80&&player.climb&&energyBeamBottom(player.feet-1)<obstacle.y-brickHalf+6.1;i++)moveOnStairs(1/120);
+    held.descend.clear();shots=[];reels=[];fire();const lower=shots.pop();lower.tip=0;const second=arrowContact(lower);
+    return {blocked,firstIsObstacle:first?.kind==='brick'&&bricks[first.i]===obstacle,
+      secondIsObstacle:second?.kind==='brick'&&bricks[second.i]===obstacle,onLadder:!!player.climb};
+  });
+  assert.deepEqual(blockedLadder,{blocked:true,firstIsObstacle:false,secondIsObstacle:true,onLadder:true},
+    'retreat below glass that is initially below the visible ladder muzzle');
 
   const twin=await page.evaluate(()=>{
     prepareDirectional();setTwinArrows(true);analog.x=-1;analog.y=-1;fire();
