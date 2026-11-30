@@ -3081,3 +3081,9 @@ nothing to animate. It is gated behind `MARCOS_3D` in `sculpt-play.js`
 **Still unbuilt:** the shoot-up rotation. `Marcos complete animation.png` has a
 24-frame side→¾-back→back→arms-up-firing rotation in band 3; it has never been
 cut into an atlas and the game has no shoot-up art at all.
+
+## Weaponless energy-character motion study — unfinished
+
+- The user's new six-panel sheet is preserved at `art/energy-character/reference/energy-actions-and-walk.png`. The new work is separate from the rifle-character game and must not overwrite it. User requires eight polished states, open-palm attacks with separate effects, exact back-facing ladder contacts, consistent design and smooth transitions, without trading quality for speed.
+- `art/energy-character/source/` holds generated candidate pose drawings. `research/energy-animation/build_study.py` creates an explicitly **WIP** eight-state cutout study in `art/energy-character/animation-pack/`, with a self-contained *offline viewer plus external local sheets*, metadata and detailed limitations. The attacks are mostly held poses, their proportions differ from idle, the diagonal arm is too steep, the walking and climbing meshes need cleanup, hands do not have proven visible rung grips, and there are no state-transition frames. It is not production-ready and should not be represented as complete.
+- `test_study.py` checks sheet structure, mirrors/reverse, palm and sampled contact arithmetic; `test_viewer.mjs` checks offline controls and desktop/mobile layouts in Chromium. These tests do not establish visual quality, 60 fps stability or Android performance. The current image-generation turn hit its limit. Follow the prioritized work in `research/energy-animation/README.md` rather than simply promoting the draft.
