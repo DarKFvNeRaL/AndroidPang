@@ -503,22 +503,29 @@ function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll)
  ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=face<0?'#2b83bb':'#88d7f1';ctx.fill(f.shape);
  ctx.strokeStyle=light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
  if(light<.26){ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.moveTo(0,-2.2);ctx.lineTo(0,2.2);ctx.stroke();}ctx.restore();}}
-// A tether extends up from the floor. Resolve its lowest obstruction first so
-// it cannot destroy a bird or bubble through an indestructible platform.
-function arrowContact(s){let best=null,bottom=-Infinity;
- const base=s.base??ground;
- function check(kind,i,top,y){if(top<=base&&y>=s.tip&&Math.min(y,base)>bottom){best={kind,i};bottom=Math.min(y,base);}}
- balls.forEach((b,i)=>{const r=b.r+2,dx=s.x-b.x;if(Math.abs(dx)<r){const h=Math.sqrt(r*r-dx*dx);check('ball',i,b.y-h,b.y+h);}});
- gulls.forEach((g,i)=>{const dx=(s.x-g.x)/12;if(Math.abs(dx)<1){const h=4.5*Math.sqrt(1-dx*dx);check('gull',i,g.y-h,g.y+h);}});
- snacks.forEach((p,i)=>{if(p.y<ground-snackRadius&&Math.abs(s.x-p.x)<=snackRadius+1)check('snack',i,p.y-snackRadius,p.y+snackRadius);});
- const inLane=p=>Math.abs(s.x-p.u*W)<=brickWidth(p)/2+(p.large?4.2:1);
+// Resolve the first obstruction measured from the visible muzzle, not from
+// the floor. This works for all three finite paths and prevents shooting
+// through a nearer reinforced deck, ball, gull, snack or glass brick.
+function arrowContact(s){
+ const path=energyPath(s);let best=null;
+ function check(kind,i,distance,reinforced=false){
+   if(distance===null)return;
+   if(best && (distance>best.distance+1e-9 ||
+      Math.abs(distance-best.distance)<=1e-9&&!reinforced))return;
+   const point=beamPoint(path,distance);
+   best={kind,i,distance,stop:point.y,stopX:point.x};
+ }
+ balls.forEach((b,i)=>check('ball',i,beamEllipseDistance(path,b.x,b.y,b.r+2,b.r+2)));
+ gulls.forEach((g,i)=>check('gull',i,beamEllipseDistance(path,g.x,g.y,12,4.5)));
+ snacks.forEach((p,i)=>{
+   if(p.y<ground-snackRadius)check('snack',i,beamBoxDistance(path,p.x-snackRadius-1,p.y-snackRadius,
+                                                            p.x+snackRadius+1,p.y+snackRadius));
+ });
  bricks.forEach((p,i)=>{
-   if(!inLane(p))return;
-   // The head projects eight units above its shaft. Stop at the underside
-   // rather than letting a substep (or a muzzle close to a beam) pierce it.
-   if(p.large&&base>=p.y-brickHalf&&s.tip-8<=p.y-brickHalf+5.95){
-     const y=Math.min(base,p.y-brickHalf+5.95);if(y>=bottom){bottom=y;best={kind:'brick',i,stop:y};}return;
-   }
-   check('brick',i,p.y-brickHalf,p.y-brickHalf+5.95);
- });return best;
+   const half=brickWidth(p)/2+(p.large?4.2:1),top=p.y-brickHalf;
+   // The small visible cap projects up to eight units past the shaft's tip.
+   // Retain the old reinforced-deck clearance in the direction of travel.
+   check('brick',i,beamBoxDistance(path,p.u*W-half,top,p.u*W+half,top+5.95,p.large?8:0),p.large);
+ });
+ return best;
 }

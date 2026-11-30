@@ -1,10 +1,8 @@
-/* Blue energy replaces the old rope visually; shot slots and collisions still
-   use the original game data. The glows are bounded Canvas2D passes rather
-   than a full-screen HDR postprocess, for a mobile-friendly first pass. */
+/* Energy visuals follow the same finite ray used for collision. Glows are
+   bounded Canvas2D passes rather than a full-screen HDR postprocess. */
 'use strict';
-function energyBeamBottom(base){return base-(590-111)*heroUnit;}
 function paintEnergyColumn(x,top,bottom,alpha,age,gold){
- top=Math.max(-12,top);if(bottom<=top)return;
+ if(bottom<=top)return;
  ctx.save();ctx.globalAlpha=alpha;ctx.lineCap='round';ctx.globalCompositeOperation='lighter';
  for(const [width,color] of [[12,'rgba(31,117,255,.11)'],[7,'rgba(32,193,255,.24)'],
                               [3.4,'rgba(68,228,255,.68)'],[1.25,'rgba(242,255,255,.98)']]){
@@ -22,23 +20,28 @@ function paintEnergyColumn(x,top,bottom,alpha,age,gold){
  cap.addColorStop(0,'rgba(255,255,255,.9)');cap.addColorStop(.3,'rgba(125,241,255,.55)');cap.addColorStop(1,'rgba(29,139,255,0)');
  ctx.fillStyle=cap;ctx.fillRect(x-8,top-8,16,16);ctx.restore();
 }
-function drawEnergyShot(s){paintEnergyColumn(s.x,s.tip,energyBeamBottom(s.base),1,s.age,s.gold);}
+function paintEnergyPath(path,length,alpha,age,gold){
+ if(length<=0)return;
+ ctx.save();ctx.translate(path.x,path.y);ctx.rotate(Math.atan2(path.dx,-path.dy));
+ paintEnergyColumn(0,-length,0,alpha,age,gold);ctx.restore();
+}
+function drawEnergyShot(s){const path=energyPath(s);paintEnergyPath(path,path.length,1,s.age,s.gold);}
 function drawEnergyReel(r){
- const f=Math.min(1,r.age/reelTime),bottom=energyBeamBottom(r.base);
- paintEnergyColumn(r.x,r.top+(r.base-r.top)*f*f,bottom,1-f,r.age,r.gold);
+ const f=Math.min(1,r.age/reelTime),path=energyPath(r);
+ paintEnergyPath(path,path.length*(1-f*f),1-f,r.age,r.gold);
 }
 function drawEnergyMuzzle(){
  for(const s of shots){
    if(s.age>=.12)continue;
-   const bottom=energyBeamBottom(s.base);
-   // A ladder pose keeps its hands on the rungs; a short spark joins the
-   // nearest hand to the unchanged vertical collision line for this shot.
-   const hand=heroPaintRect?.palm && Math.abs(player.x-s.x)<16 ? heroPaintRect.palm : {x:s.x,y:bottom};
+   const origin=energyPath(s);
+   // During the brief raise transition, or on a ladder, a short spark links
+   // the visible hand to the fixed launch point without delaying the shot.
+   const hand=heroPaintRect?.palm && Math.abs(player.x-s.x)<16 ? heroPaintRect.palm : origin;
    const fade=1-s.age/.12,r=8+3*fade;
    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade;
-   if(Math.hypot(hand.x-s.x,hand.y-bottom)>1){
+   if(Math.hypot(hand.x-origin.x,hand.y-origin.y)>1){
      ctx.strokeStyle='rgba(91,216,255,.6)';ctx.lineWidth=2;ctx.beginPath();
-     ctx.moveTo(hand.x,hand.y);ctx.lineTo(s.x,bottom);ctx.stroke();
+     ctx.moveTo(hand.x,hand.y);ctx.lineTo(origin.x,origin.y);ctx.stroke();
    }
    const g=ctx.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,r);
    g.addColorStop(0,'rgba(245,255,255,.95)');g.addColorStop(.25,'rgba(117,237,255,.8)');
@@ -50,27 +53,28 @@ function drawEnergySurfaceLight(){
  if(lowGraphics||!shots.length)return;
  ctx.save();ctx.globalCompositeOperation='screen';
  for(const s of shots){
-   const top=Math.max(0,s.tip),bottom=Math.min(H,energyBeamBottom(s.base));if(bottom<=top)continue;
-   // Air/scene glow along the beam; a separate, stronger pass is clipped to
-   // nearby spheres and bricks, so their surfaces visibly receive blue light.
-   let gradient=ctx.createLinearGradient(s.x-22,0,s.x+22,0);
+   const path=energyPath(s);if(!path.length)continue;
+   // The atmospheric strip rotates with the actual beam.
+   ctx.save();ctx.translate(path.x,path.y);ctx.rotate(Math.atan2(path.dx,-path.dy));
+   let gradient=ctx.createLinearGradient(-22,0,22,0);
    gradient.addColorStop(0,'rgba(27,137,255,0)');gradient.addColorStop(.5,'rgba(43,176,255,.13)');gradient.addColorStop(1,'rgba(27,137,255,0)');
-   ctx.fillStyle=gradient;ctx.fillRect(s.x-22,top,44,bottom-top);
+   ctx.fillStyle=gradient;ctx.fillRect(-22,-path.length,44,path.length);ctx.restore();
    for(const b of balls){
-     if(Math.abs(b.x-s.x)>b.r+14||b.y+b.r<top||b.y-b.r>bottom)continue;
+     const near=beamNearest(path,b.x,b.y);
+     if((near.x-b.x)**2+(near.y-b.y)**2>(b.r+14)**2)continue;
      ctx.save();ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.clip();
-     gradient=ctx.createRadialGradient(s.x,Math.max(top,Math.min(bottom,b.y)),0,
-                                      s.x,Math.max(top,Math.min(bottom,b.y)),b.r+18);
+     gradient=ctx.createRadialGradient(near.x,near.y,0,near.x,near.y,b.r+18);
      gradient.addColorStop(0,'rgba(130,230,255,.54)');gradient.addColorStop(1,'rgba(36,141,255,0)');
      ctx.fillStyle=gradient;ctx.fillRect(b.x-b.r,b.y-b.r,2*b.r,2*b.r);ctx.restore();
    }
    for(const b of bricks){
-     const center=b.u*W,w=brickWidth(b),y=b.y-brickHalf;
-     if(Math.abs(center-s.x)>w/2+18||y>bottom||y+6<top)continue;
-     ctx.save();ctx.beginPath();ctx.rect(center-w/2,y,w,6);ctx.clip();
-     gradient=ctx.createLinearGradient(s.x-22,0,s.x+22,0);
+     const center=b.u*W,w=brickWidth(b),y=b.y-brickHalf,left=center-w/2;
+     if(beamBoxDistance(path,left-18,y-18,left+w+18,y+24)===null)continue;
+     const near=beamNearest(path,center,y+3),px=-path.dy,py=path.dx;
+     ctx.save();ctx.beginPath();ctx.rect(left,y,w,6);ctx.clip();
+     gradient=ctx.createLinearGradient(near.x-px*22,near.y-py*22,near.x+px*22,near.y+py*22);
      gradient.addColorStop(0,'rgba(33,150,255,0)');gradient.addColorStop(.5,'rgba(138,235,255,.47)');gradient.addColorStop(1,'rgba(33,150,255,0)');
-     ctx.fillStyle=gradient;ctx.fillRect(center-w/2,y,w,6);ctx.restore();
+     ctx.fillStyle=gradient;ctx.fillRect(left,y,w,6);ctx.restore();
    }
  }
  ctx.restore();

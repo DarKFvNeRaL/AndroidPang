@@ -74,9 +74,9 @@ const headChips=Array.from({length:6},(_,n)=>{
  metal.addColorStop(0,head?'#835328':'#384851');metal.addColorStop(.46,head?'#f6bd60':'#9aafb9');metal.addColorStop(.65,'#fff8cc');metal.addColorStop(1,head?'#bc8741':'#536675');
  g.beginPath();g.moveTo(-1.7,-3);g.lineTo(tip,head?-6.8:-4);g.lineTo(2.2,2);g.lineTo(.4,head?4:5.8);g.lineTo(-1.8,2.6);g.closePath();g.fillStyle=metal;g.fill();g.strokeStyle='#544640';g.lineWidth=.32;g.stroke();g.beginPath();g.moveTo(tip,-4);g.lineTo(.4,2.8);g.strokeStyle='#fff8d5';g.stroke();return c;
 });
-function breakArrow(s,stop){
+function breakArrow(s,stop,stopX=s.x){
  if(arrowBreaks.length>=4)arrowBreaks.shift();
- arrowBreaks.push({x:s.x,y:stop,t:0,twist:Math.random()*.8+.6,gold:s.gold});sfx('metal');
+ arrowBreaks.push({x:stopX,y:stop,t:0,twist:Math.random()*.8+.6,gold:s.gold});sfx('metal');
 }
 function advanceArrowBreaks(dt){for(const f of arrowBreaks)f.t+=dt;if(arrowBreaks.length)retain(arrowBreaks,f=>f.t<breakSpan);}
 function drawArrowBreaks(){for(const f of arrowBreaks){const t=f.t,p=t/breakSpan;

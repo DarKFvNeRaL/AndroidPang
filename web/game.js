@@ -293,15 +293,25 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.a
 // switch. Read DPR twice a second, without forcing layout when it is unchanged.
 let nextDensityCheck=0;
 function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
+function aimShotDirection(){
+ // Reuse the same combined axes as movement and ladder control. A diagonal
+ // must be deliberately held upward; neutral, horizontal and down fire up.
+ // A latched ladder always keeps the existing back-facing vertical shot.
+ if(player.climb)return 0;
+ const x=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);
+ const y=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
+ return y<0?Math.sign(x):0;
+}
 function fire(){
- // A shot retains its slot until its own rope finishes retracting.
+ // A shot retains its slot until its own beam finishes retracting.
  if(mode!=='playing'||resumeHold>0||player.climb?.transfer)return;
  if(shotLock>0){sfx('error');return;}
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
- shots.push({gold,base:player.feet-1,x:player.x,tip:player.feet-heroHeight+4,age:0});
- player.heroShotAt=tick; // Visual recoil only; the harpoon has already launched.
- if(typeof heroReactShot==='function')heroReactShot();
+ const dir=aimShotDirection(),origin=heroShotOrigin(dir,!!player.climb);
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,dir,age:0});
+ player.heroShotAt=tick; // Visual recoil only; the beam has already launched.
+ if(typeof heroReactShot==='function')heroReactShot(dir);
  sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
@@ -377,11 +387,13 @@ function step(dt){
  if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed);for(const b of balls){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();}
  for (const r of reels) r.age+=dt;
  if(reels.length)retain(reels,r=>r.age<reelTime);
- for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;s.tip-=arrowSpeed*dt;
-  const hit=arrowContact(s);
-  if(hit||s.tip<-45){
-   reels.push({gold:s.gold,base:s.base,x:s.x,top:hit?.stop??Math.max(s.tip,0),age:0});shots.splice(j,1);
-   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit){if(bricks[hit.i].large)breakArrow(s,hit.stop);else hitBrick(hit.i,s.x);}
+ for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;
+  s.tip-=arrowSpeed*dt*(s.dir?beamDiagonalUnit:1);
+  const path=energyPath(s),hit=arrowContact(s);
+  if(hit||path.endY<-45||path.endX<-45||path.endX>W+45){
+   const distance=hit?hit.distance:beamVisibleDistance(path),stop=beamPoint(path,distance);
+   reels.push({gold:s.gold,base:s.base,x:s.x,originY:s.originY,tip:stop.y,dir:s.dir,age:0});shots.splice(j,1);
+   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit){if(bricks[hit.i].large)breakArrow(s,stop.y,stop.x);else hitBrick(hit.i,stop.x);}
   }
  }
  collectSnacks();
