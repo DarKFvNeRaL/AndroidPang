@@ -10,6 +10,7 @@ WEB = ROOT / 'web'
 STUDY = ROOT / 'art/energy-character/animation-pack'
 SOURCES = {'idle': 'Idle', 'walk': 'Walk_Right', 'climb': 'Climb_Ladder',
            'descend': 'Descend_Ladder', 'shoot': 'Shoot_Up'}
+TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid'}
 
 
 def metadata():
@@ -28,7 +29,7 @@ class EnergyAssetsTest(unittest.TestCase):
     def test_compact_atlases_keep_the_reviewed_frame_pixels(self):
         meta = metadata()
         self.assertEqual(meta['cell'], [384, 640])
-        self.assertEqual(set(meta['states']), set(SOURCES))
+        self.assertEqual(set(meta['states']), set(SOURCES) | TRANSITIONS)
         for name, source in SOURCES.items():
             state = meta['states'][name]
             x0, y0, w, h = state['crop']
@@ -65,8 +66,12 @@ class EnergyAssetsTest(unittest.TestCase):
                     self.assertGreater(flow.getextrema()[0][1], 129, name)
                 if not state['loop']:
                     _, _, w, h = state['crop']
-                    last = flow.crop((3*w, 5*h, 4*w, 6*h))
+                    n = state['frameCount']-1
+                    last = flow.crop(((n%4)*w, (n//4)*h, (n%4+1)*w, (n//4+1)*h))
                     self.assertEqual(last.getextrema(), ((128, 128), (128, 128), (255, 255)), name)
+            if name in TRANSITIONS:
+                self.assertEqual(state['frameCount'], 1, name)
+                self.assertTrue((WEB / state['file']).is_file(), name)
 
 
 if __name__ == '__main__':
