@@ -1,0 +1,59 @@
+"""Runtime energy-character atlas integrity; not a visual-quality test."""
+from pathlib import Path
+import json
+import unittest
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / 'web'
+STUDY = ROOT / 'art/energy-character/animation-pack'
+SOURCES = {'idle': 'Idle', 'walk': 'Walk_Right', 'climb': 'Climb_Ladder',
+           'descend': 'Descend_Ladder', 'shoot': 'Shoot_Up'}
+
+
+def metadata():
+    script = (WEB / 'energy-motion-data.js').read_text(encoding='utf-8')
+    return json.loads(script.split('const energyMeta = ', 1)[1].strip().removesuffix(';'))
+
+
+def visible(img):
+    # Lossless WebP may rewrite RGB beneath transparent pixels.
+    background = Image.new('RGBA', img.size, (0, 0, 0, 255))
+    background.alpha_composite(img)
+    return img.getchannel('A').tobytes(), background.convert('RGB').tobytes()
+
+
+class EnergyAssetsTest(unittest.TestCase):
+    def test_compact_atlases_keep_the_reviewed_frame_pixels(self):
+        meta = metadata()
+        self.assertEqual(meta['cell'], [384, 640])
+        self.assertEqual(set(meta['states']), set(SOURCES))
+        for name, source in SOURCES.items():
+            state = meta['states'][name]
+            x0, y0, w, h = state['crop']
+            original = Image.open(STUDY / f'sheets/WIP_{source}.webp').convert('RGBA')
+            compact = Image.open(WEB / state['file']).convert('RGBA')
+            self.assertEqual(compact.size, (4*w, 6*h), name)
+            for i in range(24):
+                a = original.crop(((i % 4)*384+x0, (i // 4)*640+y0,
+                                   (i % 4)*384+x0+w, (i // 4)*640+y0+h))
+                b = compact.crop(((i % 4)*w, (i // 4)*h, (i % 4+1)*w, (i // 4+1)*h))
+                self.assertEqual(visible(a), visible(b), (name, i))
+
+    def test_material_maps_have_aligned_nonflat_normals_and_occlusion(self):
+        for name, state in metadata()['states'].items():
+            with Image.open(WEB / state['file']) as albedo, Image.open(WEB / state['material']) as material:
+                self.assertEqual(material.mode, 'RGB', name)
+                self.assertEqual(material.size, albedo.size, name)
+                limits = material.getextrema()
+            self.assertLess(limits[0][0], 115, name)
+            self.assertGreater(limits[0][1], 140, name)
+            self.assertLess(limits[1][0], 115, name)
+            self.assertGreater(limits[1][1], 140, name)
+            self.assertLess(limits[2][0], 245, name)
+            self.assertEqual(limits[2][1], 255, name)
+
+
+if __name__ == '__main__':
+    unittest.main()
