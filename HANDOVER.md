@@ -33,8 +33,9 @@ retreating/shuffling or firing from beside a reinforced beam.
 The APK is v2 test-signed with the accepted energy/performance certificate,
 SHA-256 fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
 The key stays outside Git. An installation signed with a different key must be
-uninstalled first, which clears its app data and high score. Remote verification
-is pending; do not deliver these files until their GitHub bytes are compared.
+uninstalled first, which clears its app data and high score. Both files were
+downloaded with `gh api` from commit `ec80eeeecf8793496d5fd985f67171fc2c742b76`
+and matched their local bytes and SHA-256 hashes.
 
 **Checks:** the project v2 verifier and independent `apksigtool` prototype both
 verified the APK. APK/ZIP CRC, six stored-entry alignments and ZIP-to-HTML byte
