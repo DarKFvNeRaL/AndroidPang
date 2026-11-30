@@ -105,7 +105,21 @@ function drawShieldBreak(x,p){
  ctx.globalAlpha=.8*(1-p);ctx.strokeStyle='#66caff';ctx.lineWidth=1.6*(1-p);ctx.beginPath();ctx.arc(0,0,14+24*p,0,2*Math.PI);ctx.stroke();ctx.restore();
 }
 // Cache the bevels and inlaid original item art, not just a flat icon square.
-const crates=new Map();
+// Immutable snapshots avoid replaying a complex Canvas2D display list whenever
+// a pickup moves. Keep the original tile as a synchronous fallback until the
+// snapshot is ready, or permanently when the browser cannot create one.
+const crates=new Map(),crateSnapshots=new Map();
+function cacheCrate(kind,tile){
+ crates.set(kind,tile);
+ if(typeof createImageBitmap==='function'){
+   const pending=Promise.resolve().then(()=>createImageBitmap(tile)).then(bitmap=>{
+     if(crates.get(kind)===tile)crates.set(kind,bitmap);else bitmap.close();
+     return true;
+   }).catch(()=>false).finally(()=>crateSnapshots.delete(kind));
+   crateSnapshots.set(kind,pending);
+ }
+ return tile;
+}
 function crateTile(kind){
  const icon=kind==='bomb'?$('bomb-icon'):kind==='clock'?$('clock-icon'):kind==='green'?greenIcon:kind==='shield'?auraIcon:kind==='speed'?bootsIcon:upgradeIcon;
  let c=crates.get(kind);if(!c&&(kind==='life'||icon.naturalWidth)){
@@ -115,7 +129,7 @@ function crateTile(kind){
    panel('M4 12L8 9 92 13 88 16Z','#fff2be',ink,'#a97441');panel('M88 16L92 13 92 88 88 91Z','#8f9ba2','#34485d','#233042');
    panel('M4 12L88 16 88 91 4 87Z',ink,'#958978','#422f36');
    g.save();g.transform(1.26,.061,0,1.23,5,12);g.fillStyle='#203347';g.fillRect(2,2,61,57);if(kind==='life'){g.save();g.translate(7,6);g.scale(2,2);g.fillStyle='#ff526d';g.fill(new Path2D(document.querySelector('#i-heart path').getAttribute('d')));g.restore();}else g.drawImage(icon,3,3,59,55);
-   for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();crates.set(kind,c);
+   for(const x of [0,61])for(const y of [1,55]){g.fillStyle='#382e35';g.fillRect(x,y+1,4,4);g.fillStyle='#fff2bd';g.fillRect(x,y,3,2);}g.restore();cacheCrate(kind,c);
  }
  return c;
 }

@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from web_assets import embed_energy_textures, referenced_files
+from web_assets import embed_canvas_sources, referenced_files
 
 BACKUPS = {
     'PopAttack-test.apk': '266acd96b86671a938922a3b8f8ce06f19bf22963044722f4b63b84fa9db991c',
@@ -88,13 +88,29 @@ class BuildSafetyTest(unittest.TestCase):
             (web / 'index.html').write_text('<img data-src="assets/hero-energy-idle.webp">')
             (web / 'style.css').write_text('')
             (web / 'assets/hero-energy-idle.webp').write_bytes(b'opaque local bytes')
-            index, embedded = embed_energy_textures(web)
+            index, embedded = embed_canvas_sources(web)
             self.assertEqual(embedded, {'assets/hero-energy-idle.webp'})
             self.assertIn(b'data:image/webp;base64,' + base64.b64encode(b'opaque local bytes'), index)
             self.assertNotIn(b'data-src="assets/hero-energy-idle.webp"', index)
             (web / 'index.html').write_text('<img data-src="assets/hero-energy-idle.webp">' * 2)
             with self.assertRaises(ValueError):
-                embed_energy_textures(web)
+                embed_canvas_sources(web)
+
+    def test_crate_snapshot_sources_are_embedded_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            web = Path(tmp)
+            (web / 'assets').mkdir()
+            (web / 'index.html').write_text('<img src="assets/fuse-bomb.svg">')
+            (web / 'style.css').write_text('')
+            (web / 'assets/fuse-bomb.svg').write_bytes(b'<svg/>')
+            index, embedded = embed_canvas_sources(web)
+            self.assertEqual(embedded, {'assets/fuse-bomb.svg'})
+            self.assertIn(b'data:image/svg+xml;base64,' + base64.b64encode(b'<svg/>'), index)
+            self.assertNotIn(b'src="assets/fuse-bomb.svg"', index)
+            # Refuse to omit the independent file if another consumer needs it.
+            (web / 'style.css').write_text('a{background:url(assets/fuse-bomb.svg)}')
+            with self.assertRaises(ValueError):
+                embed_canvas_sources(web)
 
     def test_preserved_rifle_motion_assets_match_the_reviewed_study(self):
         run = subprocess.run([sys.executable, str(ROOT / 'tools/install_motion_assets.py'),

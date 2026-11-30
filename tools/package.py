@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
 
-from web_assets import embed_energy_textures, referenced_files
+from web_assets import embed_canvas_sources, referenced_files
 from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT, embedded_script
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +26,7 @@ def add(archive, name, data, compression):
 if __name__ == '__main__':
     OUT.parent.mkdir(exist_ok=True)
     assets = referenced_files(WEB)
-    embedded_index, embedded_textures = embed_energy_textures(WEB, assets)
+    embedded_index, embedded_sources = embed_canvas_sources(WEB, assets)
     with ZipFile(ROOT / 'Pop-Panic.apk') as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
@@ -40,7 +40,7 @@ if __name__ == '__main__':
         for relative in assets:
             # File-origin fetch differs across Android WebViews. Embed the model
             # losslessly in the descriptor instead of storing a duplicate archive.
-            if relative == MODEL_ARCHIVE or relative in embedded_textures:
+            if relative == MODEL_ARCHIVE or relative in embedded_sources:
                 continue
             path = WEB / relative
             data = (embedded_index if relative == 'index.html' else

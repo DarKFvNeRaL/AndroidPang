@@ -48,25 +48,38 @@ def referenced_files(web: Path) -> list[str]:
     return sorted(parser.paths)
 
 
-def embed_energy_textures(web: Path, references: list[str] | None = None) -> tuple[bytes, set[str]]:
-    """Inline WebGL sprite sources for a restricted Android file:// WebView.
+# The crate renderer snapshots these exact icons into immutable pickup tiles.
+# Embedding preserves origin-clean canvases under a restricted file:// origin.
+CRATE_ICON_SOURCES = frozenset({
+    'assets/fuse-bomb.svg', 'assets/harbor-clock.svg', 'assets/twin-harpoons.svg',
+    'assets/speed-boots.webp', 'assets/aura.webp', 'assets/green-aura.webp',
+})
 
-    A Canvas2D draw from a separate file:// image can taint the canvas and
-    WebGL then rejects texImage2D. Data URLs are origin-clean without changing
-    the native wrapper's file/network permissions. Omit the separate copies in
-    the APK, but retain source files for HTTP preview and the standalone tool.
+
+def embed_canvas_sources(web: Path, references: list[str] | None = None) -> tuple[bytes, set[str]]:
+    """Inline sprite maps and crate icons for a restricted file:// WebView.
+
+    A Canvas2D draw from a separate file:// image can taint the canvas, so
+    WebGL uploads and createImageBitmap snapshots can be rejected. Data URLs
+    are origin-clean without changing native file or network permissions. Omit
+    their separate APK copies but retain the source files for HTTP/standalone.
     """
     web = web.resolve()
     references = references if references is not None else referenced_files(web)
     textures = {p for p in references if p.startswith('assets/hero-energy-') and p.endswith('.webp')}
+    icons = CRATE_ICON_SOURCES.intersection(references)
     html = (web / 'index.html').read_text(encoding='utf-8')
-    for path in sorted(textures):
+    css = (web / 'style.css').read_text(encoding='utf-8')
+    for path in sorted(textures | icons):
         full = (web / path).resolve()
         if not full.is_relative_to(web) or not full.is_file():
-            raise ValueError(f'Missing or unsafe energy texture: {path}')
-        old = f'data-src="{path}"'
-        if html.count(old) != 1:
-            raise ValueError(f'Expected one lazy energy texture reference: {path}')
+            raise ValueError(f'Missing or unsafe canvas source: {path}')
+        attr = 'data-src' if path in textures else 'src'
+        old = f'{attr}="{path}"'
+        # All uses must be replaced before omitting the independent APK asset.
+        if html.count(path) != 1 or html.count(old) != 1 or path in css:
+            raise ValueError(f'Expected one HTML canvas source reference: {path}')
+        mime = 'image/svg+xml' if full.suffix == '.svg' else 'image/webp'
         encoded = base64.b64encode(full.read_bytes()).decode('ascii')
-        html = html.replace(old, f'data-src="data:image/webp;base64,{encoded}"', 1)
-    return html.encode('utf-8'), textures
+        html = html.replace(old, f'{attr}="data:{mime};base64,{encoded}"', 1)
+    return html.encode('utf-8'), textures | icons

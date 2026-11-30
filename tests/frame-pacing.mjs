@@ -8,6 +8,7 @@ const samples = Number(process.env.BENCH_FRAMES || 600);
 const warmup = Number(process.env.BENCH_WARMUP || 90);
 const low = process.env.BENCH_LOW === '1';
 const warmScene = process.env.BENCH_SCENE_WARM === '1';
+const detail = process.env.BENCH_DETAIL === '1';
 if (!Number.isInteger(samples) || samples < 1 || !Number.isInteger(warmup) || warmup < 1)
   throw Error('BENCH_FRAMES and BENCH_WARMUP must be positive integers');
 const browser = await chromium.launch({
@@ -28,7 +29,7 @@ try {
   // slower. Older builds have no energy-specific warmup function.
   await page.evaluate(async () => { if (typeof warmEnergyAssets === 'function') await warmEnergyAssets(); });
   await page.click('#primary');
-  console.log(await page.evaluate(async ({samples, warmup, low, warmScene}) => {
+  console.dir(await page.evaluate(async ({samples, warmup, low, warmScene, detail}) => {
     stage = 9; beginStage();
     if (warmScene) {
       // Model the material work normally spread across the countdown. The
@@ -36,11 +37,15 @@ try {
       requestBallLit();
       if (!lowGraphics && ballLit.src) await ballLit.decode();
       for (let i = 0; i < 100; i++) warmMaterials();
+      if (typeof crateSnapshots !== 'undefined') await Promise.all(crateSnapshots.values());
     }
+    const startup=detail?{mode,countTime,crates:[...crates].map(([kind,tile])=>[kind,
+      typeof ImageBitmap==='function'&&tile instanceof ImageBitmap?'bitmap':'canvas']),
+      pending:crateSnapshots.size,ball:ballArt.id}:undefined;
     advanceCountdown(3); shield = true; invul = 120;
     player.x = W * .80; time = 100; pupWait = 100;
     balls = Array.from({length: 24}, (_, i) => newBall(50 + (i * 53) % (W * .39), 75 + i * 5, i % 4, 0, i % 5));
-    const paint = draw, gaps = [], cost = [], lightingCounts = {}; let last = 0, frame = 0, workerStart = null;
+    const paint = draw, gaps = [], cost = [], lightingCounts = {}, slow = []; let last = 0, frame = 0, workerStart = null;
     await new Promise(done => {
       draw = () => {
         held.left.clear(); held.right.clear();
@@ -51,6 +56,9 @@ try {
           gaps.push(t - last); cost.push(performance.now() - t);
           const key=heroPaintRect?.lighting || 'loading';lightingCounts[key]=(lightingCounts[key]||0)+1;
           if(frame===warmup&&typeof EnergyLighting!=='undefined')workerStart=EnergyLighting.info().software;
+          if(detail&&t-last>60&&slow.length<12)slow.push({frame,gap:+(t-last).toFixed(1),
+            pickups:pickups.map(p=>p.kind),rubble:rubble.length,shots:shots.length,
+            balls:balls.length,pose:heroPaintRect?.source});
         }
         last = t;
         if (++frame === warmup + samples) { draw = paint; releaseAll(); done(); }
@@ -67,11 +75,11 @@ try {
     const workerUpdateFps=workerStart&&workerEnd?+((workerEnd.accepted-workerStart.accepted)*1000/ms).toFixed(2):null;
     return {renderer: `${typeof energyMeta === 'undefined' ? 'animated model' : 'energy character'} (${heroPaintRect?.source || 'loading'})`,
             graphics: low ? 'low' : 'normal', lighting: heroPaintRect?.lighting, backend:info?.backend||null,
-            lightingCounts, workerUpdateFps, sceneWarmup: warmScene,
+            lightingCounts, workerUpdateFps, sceneWarmup: warmScene, ...(detail?{startup,slow}:{}),
             resolution: [canvas.width, canvas.height], fps: +(1000 * gaps.length / ms).toFixed(2),
             p95Interval: q(gaps, .95), p99Interval: q(gaps, .99),
             over25ms: gaps.filter(n => n > 25).length, drawCpuP95: q(cost, .95)};
-  }, {samples, warmup, low, warmScene}));
+  }, {samples, warmup, low, warmScene, detail}), {depth: null});
 } finally {
   await browser.close();
 }

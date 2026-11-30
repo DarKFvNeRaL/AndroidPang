@@ -18,7 +18,7 @@ WEB = ROOT / 'web'
 APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'build/PopAttack-unsigned.apk'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT
-from web_assets import embed_energy_textures
+from web_assets import CRATE_ICON_SOURCES, embed_canvas_sources
 
 
 class References(HTMLParser):
@@ -53,11 +53,11 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_package_matches_referenced_sources(self):
-        embedded_index, textures = embed_energy_textures(WEB)
+        embedded_index, sources = embed_canvas_sources(WEB)
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             actual = {name.removeprefix('assets/') for name in names if name.startswith('assets/')}
-            self.assertEqual(actual, web_references() - textures)
+            self.assertEqual(actual, web_references() - sources)
             for path in sorted(actual):
                 with self.subTest(path=path):
                     expected = embedded_index if path == 'index.html' else (WEB / path).read_bytes()
@@ -83,8 +83,8 @@ class PackagedAssetsTest(unittest.TestCase):
             names = set(apk.namelist())
             self.assertTrue(required <= names)
             index = apk.read('assets/index.html')
-            for path in textures:
-                self.assertNotIn('assets/' + path, names, 'texture should not be duplicated')
+            for path in textures | CRATE_ICON_SOURCES:
+                self.assertNotIn('assets/' + path, names, 'embedded image should not be duplicated')
                 self.assertIn(base64.b64encode((WEB / path).read_bytes()), index)
             self.assertNotIn('assets/marcos-player.js', names)
             self.assertNotIn('assets/' + MODEL_SCRIPT, names)
