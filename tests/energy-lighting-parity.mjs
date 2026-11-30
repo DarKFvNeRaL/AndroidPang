@@ -72,7 +72,7 @@ try{
    assert.ok(result.alphaMean<.12,`${name}: mean alpha error ${result.alphaMean}/255`);
    if(result.info){
      assert.ok(result.info.cacheBytes<=48*1024*1024,'frame-cache bound');
-     assert.ok(result.info.sourceBytes<=48*1024*1024,'atlas-cache bound');
+     assert.ok(result.info.sourceBytes<=56*1024*1024,'atlas-cache bound');
    }
    console.log(`${name} frame ${frame}, flow ${fraction}, light ${energy}: RGB MAE ${result.mae.toFixed(3)}/255, alpha MAE ${result.alphaMean.toFixed(3)}/255`);
  }

@@ -5,7 +5,7 @@
 'use strict';
 function energySoftwareWorker(){
  'use strict';
- const width=384,height=640,frameBudget=48*1024*1024,sourceBudget=48*1024*1024;
+ const width=384,height=640,frameBudget=48*1024*1024,sourceBudget=56*1024*1024;
  const scratch=new OffscreenCanvas(1,1),g=scratch.getContext('2d',{willReadFrequently:true});
  if(!g)throw Error('Worker Canvas2D unavailable');
  const result=g.createImageData(width,height),pixels=result.data;
@@ -139,7 +139,7 @@ function energySoftwareWorker(){
        // Snapshot immutable pixels instead of feeding a changing canvas back
        // through a second rendering context on every game frame.
        createImageBitmap(image).then(bitmap=>{
-         self.postMessage({type:'frame',name:m.name,id:m.id,bitmap,stats:stats()},[bitmap]);
+         self.postMessage({type:'frame',name:m.name,frame:m.frame,key:m.key,id:m.id,bitmap,stats:stats()},[bitmap]);
        }).catch(e=>self.postMessage({type:'error',message:String(e&&e.stack||e)}));
      }
    }catch(e){self.postMessage({type:'error',message:String(e&&e.stack||e)});}

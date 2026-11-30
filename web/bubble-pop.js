@@ -6,11 +6,14 @@ const popArt=document.getElementById('pop-art');
 // backing store and the first pop that touched it stalled for ~100 ms.
 // Spend at most one small upload per intro frame, not on a split during play.
 function warmMaterials(){warmBallArt();
- // Only prepare work that could coincide with a split in this stage. Use the
- // existing unlocked bus, never play a silent cue or allocate a second mixer.
+ // Use the existing unlocked bus, never play a silent cue or allocate a
+ // second mixer. Ball loot is planned, but a brick or gull can still drop any
+ // kind, so prime all seven crate tiles one per countdown frame after the
+ // planned ones instead of building an unplanned crate on its first drop.
  if(mode==='countdown'){
    if(mixer&&busLevel('fx')&&!sampleCache.has('balloon')){sampleBuffer(mixer.ac,'balloon');return;}
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
+   for(const kind of lootKinds)if(!crates.has(kind)&&crateTile(kind))return;
  }
  // The tinted strip is already decoded, so every palette tile can be built in
  // this one pass.

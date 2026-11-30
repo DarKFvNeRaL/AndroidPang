@@ -41,7 +41,7 @@ function warmEnergyAssets(){
  const queue=['idle','walk','shoot','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'],warmJobs=[];
  async function worker(){while(queue.length){
    const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
-   if(!bootLow&&loaded.every(Boolean)&&['idle','walk','shoot'].includes(name))
+   if(!bootLow&&loaded.every(Boolean)&&['idle','walk','shoot','turn-front','attack-mid'].includes(name))
      warmJobs.push(EnergyLighting.prefetch(name,energyImages(name)).catch(()=>false));
  }}
  // Prefetch is asynchronous and never blocks gameplay. Tests can await the
