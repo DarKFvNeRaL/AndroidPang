@@ -309,7 +309,10 @@ function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=
 let structureShade=null;
 function drawStructureShadows(){if(!bricks.length)return;
  if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
-   const k=Math.min(3,4096/W),tile=surface(Math.ceil(W*k),Math.ceil(36*k)),g=tile.getContext('2d');g.scale(k,k);
+   // Never bake a larger-than-Full-HD backing surface. This cache is a wide,
+   // horizontal strip even when the playfield itself is in portrait.
+   const k=Math.min(3,maxRenderLong/W,maxRenderShort/36),
+         tile=surface(Math.min(maxRenderLong,Math.ceil(W*k)),Math.min(maxRenderShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
    for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
      if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);

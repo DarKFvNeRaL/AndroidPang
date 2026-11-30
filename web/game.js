@@ -72,17 +72,20 @@ function touchLayout(){
  $('move-side').textContent=reverseControls?'right':'left';$('fire-side').textContent=reverseControls?'left':'right';
 }
 touchLayout();$('option-reverse').onchange=()=>{clearAnalog();reverseControls=$('option-reverse').checked;save('pop-panic-reverse',reverseControls?'on':'off');touchLayout();};
-let nextRender=0,lastPaint=-1e9;
+const frameInterval=1000/60;
+let nextRender=null,previousRefresh=null;
 function renderDue(now){
- const frameInterval=1000/60,tolerance=4;
- // rAF timestamps land a fraction of a millisecond either side of vsync. Demanding
- // a full interval's separation means one early timestamp skips a draw, and the
- // display then holds the previous image for two refreshes -- an apparent drop to
- // 30 FPS. Tolerate sub-millisecond jitter, and never skip a slot when the last
- // painted frame is already an interval old. This still caps to 60 on 120/144 Hz.
- if(now+tolerance<nextRender&&now-lastPaint<frameInterval-tolerance)return false;
- if(!nextRender||now-nextRender>frameInterval)nextRender=now;
- nextRender+=frameInterval;lastPaint=now;return true;
+ // A real 59.94/60 Hz display should paint every refresh: small clock drift
+ // must not accumulate until one frame is skipped. On faster displays keep a
+ // fractional deadline instead; comparing only with the last paint can turn
+ // 144 Hz into 72 FPS. A 144 Hz panel necessarily alternates two- and
+ // three-refresh gaps when presenting at an average of 60 FPS.
+ const refresh=previousRefresh===null?Infinity:now-previousRefresh;
+ previousRefresh=now;
+ if(Math.abs(refresh-frameInterval)<.3){nextRender=now+frameInterval;return true;}
+ if(nextRender!==null&&now+.5<nextRender)return false;
+ if(nextRender===null||now-nextRender>frameInterval)nextRender=now;
+ nextRender+=frameInterval;return true;
 }
 const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
 let showFPS=saved('pop-panic-fps','on')==='on',fpsSince=null,fpsFrames=0;
@@ -98,7 +101,7 @@ function graphicsUI(){
  document.body.classList.toggle('low-graphics',lowGraphics);$('option-low').checked=lowGraphics;
  const tide=document.querySelector('.tide');
  if(lowGraphics)tide.removeAttribute('src');else tide.src=tide.dataset.src;
- nextRender=0;
+ nextRender=previousRefresh=null;
 }
 graphicsUI();
 $('option-sound').onchange=()=>$('sound').click();
@@ -264,9 +267,21 @@ window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis
 bindAnalog($('cabinet'));
 function autoPause(){if(canPause())setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
-function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;// CSS layout stays in world units; the drawing buffer follows the active
- // display's physical pixel density, including non-integer Android DPRs.
- dpr=window.devicePixelRatio||1;const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+// Full HD is an upper bound, not an instruction to upscale small screens.
+// Apply the same scale on both axes, swapping the limits in portrait, so wide
+// or tall viewports retain their layout and never stretch the game world.
+const maxRenderLong=1920,maxRenderShort=1080;
+function renderBufferSize(width,height,density){
+ const landscape=width>=height,limitW=landscape?maxRenderLong:maxRenderShort,
+       limitH=landscape?maxRenderShort:maxRenderLong;
+ const scale=Math.min(density,limitW/width,limitH/height);
+ return [Math.max(1,Math.min(limitW,Math.round(width*scale))),
+         Math.max(1,Math.min(limitH,Math.round(height*scale)))];
+}
+function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;
+ // CSS layout and gameplay remain in world units. Follow native DPR until the
+ // physical backing buffer reaches the orientation-aware Full HD bounds.
+ dpr=window.devicePixelRatio||1;const [w,h]=renderBufferSize(r.width,r.height,dpr);
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  if(W===oldW)return;
  if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
