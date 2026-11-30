@@ -58,4 +58,18 @@ instance.onerror({message:'worker blocked',preventDefault(){}});
 assert.deepEqual(failures,['worker blocked']);assert.equal(instance.terminated,true);
 assert.equal(second.closed,1);assert.equal(third.closed,1);
 assert.equal(renderer.render('idle',0,0,images,sunB,sky,point,0),null,'failure falls back instead of returning a disposed bitmap');
-console.log('PASS: coalescing, pose isolation, stale-light guard, bounded bitmaps and failure cleanup');
+
+// A stage transition may request the same pose in a different sky before the
+// previous bitmap is 100 ms old. Do not flash the old stage's colors.
+now=1000;const stageRenderer=context.make(()=>{});instance.emit({type:'ready'});
+const stageRequest=currentSky=>stageRenderer.render('idle',0,0,images,sunB,currentSky,point,0);
+assert.equal(stageRequest(sky),null);await register('idle');
+message=instance.take('render');const oldStage=bitmap('old stage');frame(message,oldStage);
+assert.equal(stageRequest(sky),oldStage);
+const nextSky=[.8,.9,1];now++;
+assert.equal(stageRequest(nextSky),null,'a fresh old-stage bitmap must not bridge a different sky');
+message=instance.take('render');const newStage=bitmap('new stage');frame(message,newStage);
+assert.equal(stageRequest(nextSky),newStage);
+instance.onerror({message:'done',preventDefault(){}});
+assert.equal(oldStage.closed,1);assert.equal(newStage.closed,1);
+console.log('PASS: coalescing, pose isolation, stage/lighting guards, bounded bitmaps and failure cleanup');

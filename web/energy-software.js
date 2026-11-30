@@ -78,7 +78,10 @@ function makeEnergySoftwareRenderer(onFailure){
        // reused without an unlit flash when the route revisits it. Retire old
        // bitmaps after two further results so recorded canvas draws can finish.
        const old=bitmaps.get(m.name);if(old)retired.push(old.bitmap);
-       bitmaps.set(m.name,{bitmap:m.bitmap,frame:m.frame,key:m.key,time:performance.now()});
+       // Sky color changes with the stage. A fresh result from the previous
+       // stage must not briefly replace the new stage's lighting.
+       const skyKey=m.key.split('/').slice(6,9).join('/');
+       bitmaps.set(m.name,{bitmap:m.bitmap,frame:m.frame,key:m.key,skyKey,time:performance.now()});
        while(retired.length>2)retired.shift().close();
        currentName=m.name;accepted++;
      }else m.bitmap.close();
@@ -93,9 +96,9 @@ function makeEnergySoftwareRenderer(onFailure){
    if(key!==lastKey){lastKey=key;latest={id:++requested,name,frame,fraction,images,sun,sky,point,energy,key};}
    dispatch();const hit=bitmaps.get(name);
    // A cached pose can be reused exactly, or briefly while an updated result
-   // is in flight. Matching the source frame alone is not enough: sunlight,
-   // blue light and flow may have changed since that result was rendered.
-   return hit&&(hit.key===key||performance.now()-hit.time<100)?hit.bitmap:null;
+   // is in flight, but never bridge different stage skies. Matching the source
+   // frame alone is not enough: sunlight, blue light and flow may have changed.
+   return hit&&(hit.key===key||(hit.skyKey===sky.join('/')&&performance.now()-hit.time<100))?hit.bitmap:null;
  }
  async function prefetch(name,images){
    // Prime the common walk and firing frames during the world/countdown. Cache
