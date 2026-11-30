@@ -27,7 +27,9 @@ dialog{padding:0;width:min(440px,calc(100% - 30px));background:#1c1d31;border:1p
  .cabinet:fullscreen .controls,.cabinet.maximized .controls{bottom:0;min-height:0;height:min(8vh,66px);padding-block:2px}
  .cabinet:fullscreen .location,.cabinet.maximized .location{bottom:9%}
 }
-.harbor-view{position:absolute;inset-block:0;min-width:100%}.harbor-view img{display:block;width:100%;height:100%}#game{z-index:1}.scan{display:none}
+.harbor-view{position:absolute;inset-block:0;min-width:100%;transform:translateX(var(--harbor-shift,0%)) scaleX(1.02)}.harbor-view img{display:block;width:100%;height:100%}#game{z-index:1}.scan{display:none}
+.harbor-view .tide{transform:translateX(var(--tide-shift,0%)) scaleX(1.02)}
+.low-graphics .harbor-view{transform:none}
 .harbor-view .tide{position:absolute;left:0;top:54.074074%;width:100%;height:30.185185%}
 .sea-flag{position:absolute;left:14.28%;top:21.4%;width:1.875%;height:3.333%;overflow:visible}
 .sea-flag .cloth{transform-origin:1px 3px;animation:wind 1.8s ease-in-out infinite alternate}

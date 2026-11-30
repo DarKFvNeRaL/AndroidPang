@@ -389,6 +389,15 @@ function touchesHero(b){
        y=clamp(b.y,player.feet-heroHeight+heroHitHeadInset,player.feet-heroHitFootInset);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
 }
+// A small, overscanned harbor shift separates the scenery from the gameplay
+// canvas; the tide moves more slowly. This is layered 2D parallax, not 3D.
+let parallaxLast=null;
+function updateEnergyParallax(){
+ const x=lowGraphics||!player||mode==='ready'?0:Math.round((.5-player.x/W)*1200)/1000;
+ if(x===parallaxLast)return;parallaxLast=x;
+ const scene=$('scenery');scene.style.setProperty('--harbor-shift',x+'%');
+ scene.style.setProperty('--tide-shift',(-x*.32)+'%');
+}
 let clearAura=0;
 function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
 function clearStage(){
@@ -396,13 +405,14 @@ function clearStage(){
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
- drawHarborLife();
+ updateEnergyParallax();drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();}
  if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
- drawBricks();drawRubble();for(const r of reels)drawReel(r);
- for(const s of shots)drawHarpoon(s);drawArrowBreaks();
+ drawBricks();drawRubble();for(const r of reels)drawEnergyReel(r);
+ for(const s of shots)drawEnergyShot(s);drawEnergyImpact();
  const warning=auraWarning(greenLeft);for(const b of balls)drawBall(b,warning);drawGulls();drawSnacks();drawSnackBreaks();drawDog();
+ drawEnergySurfaceLight();
  for(const f of pops)drawBubblePop(f);
  for(const p of pickups){
    ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
@@ -412,7 +422,7 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
  const aura=fading?clearAura:heroAura();
  if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
  if(!aura&&breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
- drawPlayer();
+ drawPlayer();drawEnergyMuzzle();
  if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
  drawStatus();drawLostHeart();
  ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;

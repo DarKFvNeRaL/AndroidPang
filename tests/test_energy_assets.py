@@ -46,7 +46,12 @@ class EnergyAssetsTest(unittest.TestCase):
         for name, state in metadata()['states'].items():
             with Image.open(WEB / state['file']) as albedo, Image.open(WEB / state['material']) as material:
                 self.assertEqual(material.mode, 'RGB', name)
-                self.assertEqual(material.size, albedo.size, name)
+                w, h = state['crop'][2:]
+                mw, mh = state['mapCell']
+                self.assertEqual((mw, mh), ((w+1)//2, (h+1)//2), name)
+                columns, rows = (4, 6) if state['frameCount'] > 1 else (1, 1)
+                self.assertEqual(albedo.size, (columns*w, rows*h), name)
+                self.assertEqual(material.size, (columns*mw, rows*mh), name)
                 limits = material.getextrema()
             self.assertLess(limits[0][0], 115, name)
             self.assertGreater(limits[0][1], 140, name)
@@ -57,15 +62,17 @@ class EnergyAssetsTest(unittest.TestCase):
 
     def test_motion_maps_match_the_frame_grid(self):
         for name, state in metadata()['states'].items():
-            with Image.open(WEB / state['file']) as color, Image.open(WEB / state['flow']) as flow:
+            with Image.open(WEB / state['flow']) as flow:
                 self.assertEqual(flow.mode, 'RGB', name)
-                self.assertEqual(flow.size, color.size, name)
+                mw, mh = state['mapCell']
+                columns, rows = (4, 6) if state['frameCount'] > 1 else (1, 1)
+                self.assertEqual(flow.size, (columns*mw, rows*mh), name)
                 self.assertEqual(flow.getextrema()[2], (255, 255), name)
                 if name in ('walk', 'climb', 'descend'):
                     self.assertLess(flow.getextrema()[0][0], 127, name)
                     self.assertGreater(flow.getextrema()[0][1], 129, name)
                 if not state['loop']:
-                    _, _, w, h = state['crop']
+                    w, h = state['mapCell']
                     n = state['frameCount']-1
                     last = flow.crop(((n%4)*w, (n//4)*h, (n%4+1)*w, (n//4+1)*h))
                     self.assertEqual(last.getextrema(), ((128, 128), (128, 128), (255, 255)), name)
