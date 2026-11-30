@@ -36,16 +36,20 @@ function drawEnergyMuzzle(){
    const origin=energyPath(s);
    // During the brief raise transition, or on a ladder, a short spark links
    // the visible hand to the fixed launch point without delaying the shot.
-   const hand=heroPaintRect?.palm && Math.abs(player.x-s.x)<16 ? heroPaintRect.palm : origin;
-   const fade=1-s.age/.12,r=8+3*fade;
+   const close=Math.abs(player.x-s.x)<16;
+   const hands=close&&heroPaintRect?.hands?.length===2?heroPaintRect.hands:
+     [close&&heroPaintRect?.palm?heroPaintRect.palm:origin];
+   const fade=1-s.age/.12,r=hands.length===2?4+2*fade:8+3*fade;
    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade;
-   if(Math.hypot(hand.x-origin.x,hand.y-origin.y)>1){
-     ctx.strokeStyle='rgba(91,216,255,.6)';ctx.lineWidth=2;ctx.beginPath();
-     ctx.moveTo(hand.x,hand.y);ctx.lineTo(origin.x,origin.y);ctx.stroke();
+   for(const hand of hands){
+     if(Math.hypot(hand.x-origin.x,hand.y-origin.y)>1){
+       ctx.strokeStyle='rgba(91,216,255,.45)';ctx.lineWidth=hands.length===2?1:2;ctx.beginPath();
+       ctx.moveTo(hand.x,hand.y);ctx.lineTo(origin.x,origin.y);ctx.stroke();
+     }
+     const g=ctx.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,r);
+     g.addColorStop(0,'rgba(245,255,255,.95)');g.addColorStop(.25,'rgba(117,237,255,.8)');
+     g.addColorStop(1,'rgba(30,135,255,0)');ctx.fillStyle=g;ctx.fillRect(hand.x-r,hand.y-r,r*2,r*2);
    }
-   const g=ctx.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,r);
-   g.addColorStop(0,'rgba(245,255,255,.95)');g.addColorStop(.25,'rgba(117,237,255,.8)');
-   g.addColorStop(1,'rgba(30,135,255,0)');ctx.fillStyle=g;ctx.fillRect(hand.x-r,hand.y-r,r*2,r*2);
    ctx.restore();
  }
 }

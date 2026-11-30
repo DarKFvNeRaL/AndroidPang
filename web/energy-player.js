@@ -195,6 +195,7 @@ const heroShadowContext=heroShadowCanvas.getContext('2d');let heroShadowKey='';
 function drawPlayerShadow(){
  const h=Math.max(0,ground-player.feet),f=shadowFraction(h);
  drawGroundShade(player.x,h,10+9*f,2.7+2*f,.42*(1-f)**2);
+ if(mode==='playing'||mode==='paused'&&pausedFrom==='playing')requestHeroPose(desiredHeroPose());
  const visual=heroVisual(),name=poseName(visual.pose),sample=heroSample(name);
  const image=energyImages(name)[0];if(!energyReady(image))return;
  const key=name+':'+sample.frame;
@@ -269,10 +270,13 @@ function drawPlayer(){
  const hand=palm||ladderPalm;
  const glowPalm=hand?{x:player.x+((hand[0]-192)*heroUnit+shiftX)*(mirror?-1:1)*visual.width,
                        y:player.feet+(hand[1]-heroFloor)*heroUnit}:null;
+ const hands=energyMeta.states[name].frameData[sample.frame]?.hands?.map(p=>({
+   x:player.x+((p[0]-192)*heroUnit+shiftX)*(mirror?-1:1)*visual.width,
+   y:player.feet+(p[1]-heroFloor)*heroUnit}));
  heroPaintRect={x:player.x,feet:player.feet,left:player.x-heroPaintWidth/2,top:player.feet-heroFloor*heroUnit,
    width:heroPaintWidth,height:heroPaintHeight,direction:player.face,moving:heroMoving,source:name,
    frame:sample.frame,fraction:sample.fraction,mirrored:mirror,turnWidth:visual.width,transition:visual.transition,
    walkDistance:heroWalkDistance,climbDistance:heroClimbDistance,climbing,falling,clearing,hit,
    shotAge:heroShotAge,shotDirection:heroShotDirection,hitAge:heroHitAge,landingAge:heroLandingAge,lighting:surface?'normal-map':'canvas-fallback',
-   lightStrength:light.strength,palm:glowPalm,boots};
+   lightStrength:light.strength,palm:glowPalm,hands,boots};
 }
