@@ -1,4 +1,5 @@
 """Find the local files required by the editable offline web game."""
+import base64
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -45,3 +46,27 @@ def referenced_files(web: Path) -> list[str]:
         if not full.is_relative_to(web) or not full.is_file():
             raise ValueError(f'Missing or unsafe web resource: {path}')
     return sorted(parser.paths)
+
+
+def embed_energy_textures(web: Path, references: list[str] | None = None) -> tuple[bytes, set[str]]:
+    """Inline WebGL sprite sources for a restricted Android file:// WebView.
+
+    A Canvas2D draw from a separate file:// image can taint the canvas and
+    WebGL then rejects texImage2D. Data URLs are origin-clean without changing
+    the native wrapper's file/network permissions. Omit the separate copies in
+    the APK, but retain source files for HTTP preview and the standalone tool.
+    """
+    web = web.resolve()
+    references = references if references is not None else referenced_files(web)
+    textures = {p for p in references if p.startswith('assets/hero-energy-') and p.endswith('.webp')}
+    html = (web / 'index.html').read_text(encoding='utf-8')
+    for path in sorted(textures):
+        full = (web / path).resolve()
+        if not full.is_relative_to(web) or not full.is_file():
+            raise ValueError(f'Missing or unsafe energy texture: {path}')
+        old = f'data-src="{path}"'
+        if html.count(old) != 1:
+            raise ValueError(f'Expected one lazy energy texture reference: {path}')
+        encoded = base64.b64encode(full.read_bytes()).decode('ascii')
+        html = html.replace(old, f'data-src="data:image/webp;base64,{encoded}"', 1)
+    return html.encode('utf-8'), textures

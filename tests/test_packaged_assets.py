@@ -3,6 +3,7 @@
 Run after tools/package.py. Set APK_UNDER_TEST to test a signed APK instead.
 The preserved root APKs are deliberately not the default test subject.
 """
+import base64
 from html.parser import HTMLParser
 import json
 import os
@@ -17,6 +18,7 @@ WEB = ROOT / 'web'
 APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'build/PopAttack-unsigned.apk'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT
+from web_assets import embed_energy_textures
 
 
 class References(HTMLParser):
@@ -51,13 +53,15 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_package_matches_referenced_sources(self):
+        embedded_index, textures = embed_energy_textures(WEB)
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             actual = {name.removeprefix('assets/') for name in names if name.startswith('assets/')}
-            self.assertEqual(actual, web_references())
+            self.assertEqual(actual, web_references() - textures)
             for path in sorted(actual):
                 with self.subTest(path=path):
-                    self.assertEqual(apk.read('assets/' + path), (WEB / path).read_bytes())
+                    expected = embedded_index if path == 'index.html' else (WEB / path).read_bytes()
+                    self.assertEqual(apk.read('assets/' + path), expected)
             self.assertIsNone(apk.testzip())
 
     def test_character_voice_lines_are_not_in_the_sample_bank(self):
@@ -73,11 +77,15 @@ class PackagedAssetsTest(unittest.TestCase):
         required = {'assets/energy-player.js', 'assets/energy-lighting.js',
                     'assets/energy-effects.js', 'assets/energy-motion-data.js',
                     'assets/assets/title-marcos-wave.webp', 'assets/assets/title-marcos-still.webp'}
-        required.update('assets/assets/hero-energy-' + state + suffix + '.webp'
-                        for state in states for suffix in ('', '-material', '-flow'))
+        textures = {'assets/hero-energy-' + state + suffix + '.webp'
+                    for state in states for suffix in ('', '-material', '-flow')}
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
+            index = apk.read('assets/index.html')
+            for path in textures:
+                self.assertNotIn('assets/' + path, names, 'texture should not be duplicated')
+                self.assertIn(base64.b64encode((WEB / path).read_bytes()), index)
             self.assertNotIn('assets/marcos-player.js', names)
             self.assertNotIn('assets/' + MODEL_SCRIPT, names)
             self.assertFalse(any(name.endswith('.glb.gz') for name in names))
