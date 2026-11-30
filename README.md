@@ -4,12 +4,15 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**Current build: an unfinished energy-character integration prototype.** The
-user authorized trying the weaponless motion study in the game; that is not
-approval of the walk, ladder contacts or transitions as finished. The earlier
-rifle-character game and motion-review files remain preserved.
+**Current development baseline: the energy-character build.** The user loves
+this version and explicitly chose it as the starting point for future
+POP ATTACK development, while acknowledging that improvements are still
+needed. Its APK/ZIP filenames retain `WIP` to preserve the original artifacts;
+they are the accepted baseline, not a separate throwaway test. See
+[DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) for the pinned source and
+build hashes. Earlier rifle-character games and review files remain preserved.
 
-The prototype uses the approved idle and upward-shot artwork, distance-driven
+The baseline uses the approved idle and upward-shot artwork, distance-driven
 side walking, rear-facing climb/descent, provisional turn and half-raise keys,
 and separate blue energy effects. Shots remain immediate, including while
 moving or on a ladder. Controls, collisions, speeds, projectiles and pickups
@@ -32,8 +35,8 @@ FPS; **30 FPS in Normal is not established** and needs real-device testing.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-character-WIP.apk` (prototype) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
-| `PopAttack-energy-character-WIP-browser.zip` (prototype) | 46,753,843 B | `ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26` |
+| `PopAttack-energy-character-WIP.apk` (accepted baseline) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
+| `PopAttack-energy-character-WIP-browser.zip` (accepted baseline) | 46,753,843 B | `ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26` |
 | `Energy-character-motion-WIP-v2.zip` (separate study) | 12,403,474 B | `487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca` |
 | `PopAttack-motion-browser.zip` (previous rifle version) | 41,631,978 B | `04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9` |
 | `PopAttack-motion.html` (previous rifle version) | 55,683,051 B | `44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6` |
@@ -44,10 +47,12 @@ The browser ZIP contains one offline `PopAttack.html`; extract it and open it
 in a browser. The new APK has a verified v2 test signature, and its certificate
 matches the previous v4 APK (SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
-The original 8K/4K key is unavailable, and the arena-player APK used a
-different certificate. Android will require a differently signed installation
-to be uninstalled first, **clearing its saved data and high score**. No
-physical Android installation or performance test has been made.
+The private test key is temporary and is not stored in Git; it must be backed
+up securely outside the repository to preserve in-place updates. The original
+8K/4K key is unavailable, and the arena-player APK used a different certificate.
+Android will require a differently signed installation to be uninstalled first,
+**clearing its saved data and high score**. No physical Android installation or
+performance test has been made.
 
 ### Preserved backups
 
@@ -59,7 +64,7 @@ never overwrite or delete them.
 
 ### Build and run
 
-The checked-in WebP atlases are sufficient to run and package the prototype;
+The checked-in WebP atlases are sufficient to run and package the baseline;
 these commands use Python's standard library and write only under `build/`:
 
 ```bash
