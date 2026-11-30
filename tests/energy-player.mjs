@@ -76,7 +76,9 @@ try{
     // The beam light must actually alter a neighboring surface, not just set a flag.
     const spill=await page.evaluate(()=>{
       const previous={shots,balls,bricks};
-      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
+      // Other APK images may taint the game canvas under strict file://;
+      // resizing resets its origin before this isolated procedural-light test.
+      canvas.width=canvas.width;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.fillStyle='#404040';ctx.fillRect(0,0,canvas.width,canvas.height);
       shots=[{x:100,tip:25,base:300,age:.3,gold:false}];balls=[{x:108,y:120,r:15}];bricks=[];
       drawEnergySurfaceLight();
