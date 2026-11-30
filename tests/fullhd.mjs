@@ -44,9 +44,9 @@ try {
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||$('fps-digits').textContent!=='50')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [30,60,90,120]){
-      nextRender=0;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
+      nextRender=previousRefresh=null;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;
       if(frames!==Math.min(hz,60)*2)throw Error('60 FPS scheduler at '+hz+' Hz: '+frames);
-    }nextRender=0;
+    }nextRender=previousRefresh=null;
     const random=Math.random;
     try{for(const [idx,c] of normalBallColors.entries()){
       Math.random=()=>(idx+.5)/normalBallColors.length;loadStage();if(balls[0].c!==c)throw Error('starter color');
@@ -279,10 +279,9 @@ try {
     const tally=score;scatterGull(0);if(score!==tally+150||!gullAtlas.naturalWidth||gulls.length||!feathers.length)throw Error('gull defeat');draw();stage=0;loadStage();
   });
   await p.evaluate(()=>{
-    // Preserve the current scheduler behavior. At 144 Hz its tolerance allows
-    // 72 FPS rather than the intended 60; this known issue is documented, not
-    // silently changed in a behavior-preserving cleanup.
-    for(const [hz,expected] of [[60,120],[100,120],[120,120],[144,144]]){nextRender=0;lastPaint=-1e9;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-expected)>1)throw Error('normal cadence at '+hz+': '+frames);}
+    // Both graphics modes use the 60 FPS deadline, including 144 Hz panels.
+    for(const hz of [60,100,120,144]){nextRender=previousRefresh=null;let frames=0;for(let i=0;i<2*hz;i++)if(renderDue(1000+i*1000/hz))frames++;if(Math.abs(frames-120)>1)throw Error('normal cadence at '+hz+': '+frames);}
+    nextRender=previousRefresh=null;
     // Stage 4 has one climbable, unstacked deck; stage 2 has no ladders.
     stage=3;loadStage();setMode('playing');const deck=stairDecks[0];if(!deck)throw Error('missing authored ladder');balls=[];gulls=[];snacks=[];
     for(const side of deck.railSides){player.feet=ground;player.deck=null;player.x=edgeOf(deck,side);window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));if(shots.length||!player.climb)throw Error('Up must climb, not fire');moveOnStairs(.2);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));const stopped=player.feet;moveOnStairs(.2);if(player.feet!==stopped||!player.climb)throw Error('stair release');window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}));for(let i=0;i<320;i++)moveOnStairs(1/120);window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp'}));if(player.deck!==deck||player.feet!==deck.y-brickHalf)throw Error('inaccessible landing');}
