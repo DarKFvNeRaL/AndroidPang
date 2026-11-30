@@ -11,6 +11,16 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,
   args:JSON.parse(process.env.CHROME_ARGS||'["--no-sandbox","--disable-gpu"]')});
 try{
  const p=await browser.newPage({viewport:{width:860,height:400},deviceScaleFactor:3,isMobile:true});
+ await p.addInitScript(()=>{
+   window.gameBufferAllocations=[];
+   for(const axis of ['width','height']){
+     const descriptor=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,axis);
+     Object.defineProperty(HTMLCanvasElement.prototype,axis,{...descriptor,set(value){
+       descriptor.set.call(this,value);
+       if(this.id==='game')window.gameBufferAllocations.push([this.width,this.height]);
+     }});
+   }
+ });
  await p.goto(entry,{waitUntil:'load',timeout:180000});
  await p.evaluate(()=>{beginStage();advanceCountdown(3);togglePause();});
  const cdp=await p.context().newCDPSession(p);
@@ -51,5 +61,9 @@ try{
    renderBufferSize(720,1280,1),renderBufferSize(640,360,1.5)
  ]);
  assert.deepEqual(sizes,[[1920,1080],[1080,1920],[1920,384],[384,1920],[720,1280],[960,540]]);
- console.log('PASS: native up to Full HD, portrait/landscape/ultrawide caps and layout');
+ const allocations=await p.evaluate(()=>window.gameBufferAllocations);
+ assert.ok(allocations.length>2,'observed real backing-store allocations');
+ for(const [w,h] of allocations)
+   assert.ok(Math.max(w,h)<=1920&&Math.min(w,h)<=1080,`transient allocation ${w}x${h} exceeded Full HD`);
+ console.log('PASS: native up to Full HD, portrait/landscape/ultrawide caps, resize allocations and layout');
 }finally{await browser.close();}

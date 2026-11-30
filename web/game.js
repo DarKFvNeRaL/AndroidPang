@@ -282,6 +282,9 @@ function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)r
  // CSS layout and gameplay remain in world units. Follow native DPR until the
  // physical backing buffer reaches the orientation-aware Full HD bounds.
  dpr=window.devicePixelRatio||1;const [w,h]=renderBufferSize(r.width,r.height,dpr);
+ // When rotating, shrink first: growing width while the old portrait height
+ // is still allocated could briefly create a 1920x1920 backing surface.
+ if(canvas.width>w)canvas.width=w;if(canvas.height>h)canvas.height=h;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  if(W===oldW)return;
  if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
