@@ -26,6 +26,7 @@ try {
   }, low);
   const input = process.argv[2] || 'PopAttack.html';
   const entry = /^(https?:|file:)/.test(input) ? input : pathToFileURL(resolve(input)).href;
+  if(entry.startsWith('file:'))await page.context().setOffline(true);
   await page.goto(entry, {timeout: 180000});
   // The default isolates sustained play from startup. REAL_COUNTDOWN exercises
   // an actual three-second countdown without waiting for asset warmup first.
