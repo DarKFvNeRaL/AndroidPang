@@ -12,19 +12,26 @@ they are the accepted baseline, not a separate throwaway test. See
 [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) for the pinned source and
 build hashes. Earlier rifle-character games and review files remain preserved.
 
-The latest directional-beam test builds on the accepted energy character. Its
-new walk uses a longer 37.8-unit distance-driven stride at the same movement
-speed. Upward shots use both raised hands; up-left and up-right shots use the
-corresponding raised hand. A shot launches immediately and remains at its
-launch location. Its finite collision path starts at the visible muzzle, so a
-ball that clears the beam can pass beneath it. On ladders, shots remain
-vertical; ladder movement and transfers are unchanged. Twin-shot slots,
-pickups, the title hero and other established mechanics remain; Kika is still
-disabled in play. The accepted idle/shoot sheets and metadata remain separate
-and unchanged. Ladder grips, foot locking and transitions still need artistic
-review, and the original character cells are 384×640 rather than full-HD art.
+The latest motion-revisions test builds on the directional-beam version. The
+24-frame walk is reference-informed and distance-driven (40.95-unit cycle at
+the unchanged 123.2-unit/s base speed). Releasing left/right immediately faces
+idle unless the player is shooting or climbing. Straight-up shots use both
+hands, while the diagonal poses use the corresponding hand; new raise keys and
+closer final straight-up hands preserve immediate, fixed-position firing.
 
-The current source and separately named **directional-beam test** build retain
+A continuous ladder passes intermediate decks; stop at deck height and hold
+toward the deck to step off, or keep climbing to the top latch. Beams pass
+through a clear lower shaft but still hit solid deck, glass and other targets;
+ladder shots remain vertical. A bomb splits eligible balls and flashes
+PopATTACK on collection, then repeats once per second. Speed boots retain their
+mechanics but add animated amber boot flames and a red-aura pickup icon; the
+Time manipulation text is red. Twin-shot slots, title hero and other
+established mechanics remain; Kika is disabled. Accepted idle/shoot sheets,
+metadata and earlier builds remain separate and unchanged. The walk, new raise
+keys, ladder grips and boot anchors still need artistic/device review; the
+character cells are 384×640 rather than full-HD art.
+
+The current source and separately named **motion-revisions test** build retain
 the baseline's normal/occlusion maps, single-sprite flow, stage/blue lighting,
 shadows and 2D parallax. These are approximations from 2D images, not 3D meshes
 or physically accurate illumination. GPU-backed devices use the WebGL shader;
@@ -39,21 +46,21 @@ The game and structure-shadow backing buffers follow native pixel density up to
 forced upscaling. Source sprite atlases can be larger; browser/WebView CSS and
 compositor allocations are not under this cap and have not been audited.
 The scheduler targets 60 FPS, including high-refresh displays; **stable 59–60 FPS
-is not established**. In one headless SwiftShader stress run at 1920×1025, the
-new signed APK's extracted assets measured 29.36 FPS in Normal and 58.64 FPS in
-Low over 300 frames after a real briefing/countdown, with diagonal shots; the
-Normal run included a bomb cascade from 24 to 90 balls and long stalls. Separate
-vertical-shot runs on both the previous and new APKs also stalled heavily.
-These varying software-renderer results are not a phone benchmark. Physical
-Android installation, GPU performance and memory have not been tested. See
-[HANDOVER.md](HANDOVER.md) for the measurements and limitations.
+is not established**. A short headless SwiftShader stress sample of the new APK
+at 1920×1025, with speed flames and diagonal shots active, measured 58.07 FPS
+Normal and 56.69 FPS Low over 120 frames. Earlier directional-build samples
+varied widely and sometimes stalled for seconds. These software-renderer runs
+are not phone benchmarks. Physical Android installation, GPU performance and
+memory have not been tested. See [HANDOVER.md](HANDOVER.md) for limitations.
 
 ### Current and previous separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-directional-beams-test.apk` (current test) | 49,420,221 B | `bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba` |
-| `PopAttack-energy-directional-beams-test-browser.zip` (current test) | 49,928,782 B | `fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e` |
+| `PopAttack-energy-motion-revisions-test.apk` (current test) | 49,838,823 B | `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513` |
+| `PopAttack-energy-motion-revisions-test-browser.zip` (current test) | 50,348,607 B | `937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1` |
+| `PopAttack-energy-directional-beams-test.apk` (previous test) | 49,420,221 B | `bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba` |
+| `PopAttack-energy-directional-beams-test-browser.zip` (previous test) | 49,928,782 B | `fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e` |
 | `PopAttack-energy-1080p-performance-test.apk` (previous test) | 46,250,500 B | `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8` |
 | `PopAttack-energy-1080p-performance-test-browser.zip` (previous test) | 46,759,635 B | `61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273` |
 | `PopAttack-energy-character-WIP.apk` (accepted baseline) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
@@ -65,8 +72,8 @@ Android installation, GPU performance and memory have not been tested. See
 | `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
 The browser ZIP contains one offline `PopAttack.html`; extract it and open it
-in a browser. The directional-beam test APK has a verified v2 test signature,
-and its certificate matches the performance-test, accepted energy and previous
+in a browser. The motion-revisions APK has a verified v2 test signature,
+and its certificate matches the directional, performance, accepted energy and previous
 v4 APKs (SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
 The private test key is temporary and is not stored in Git; it must be backed
@@ -90,12 +97,12 @@ The checked-in WebP atlases are sufficient to run and package the baseline;
 these commands use Python's standard library and write only under `build/`:
 
 ```bash
-python3 tools/standalone.py --output-dir build/directional-browser
+python3 tools/standalone.py --output-dir build/energy-revisions-browser
 python3 tools/package.py
 python3 tools/preview_game.py --host 0.0.0.0 --port 3012
 ```
 
-Open `build/directional-browser/PopAttack.html` directly, or visit the
+Open `build/energy-revisions-browser/PopAttack.html` directly, or visit the
 HTTP server. The exporter refuses the repository root to protect the original
 ZIP. `tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
 named copy with `tools/sign_apkv2.py` and verify it. Never commit signing keys
@@ -103,17 +110,19 @@ or overwrite a preserved artifact. Energy textures and crate icons are embedded
 in the APK HTML so worker/WebGL uploads and crate snapshots work with restricted
 `file://` origins; no network or relaxed native file permissions are required.
 
-To regenerate the current runtime atlases, run
-`python3 tools/build_energy_assets.py` (Pillow, NumPy and OpenCV required),
-or use `--check` to compare without writing. See
+To regenerate the separate gait/hand/aura revisions, run
+`python3 tools/build_energy_revision.py`, then `python3 tools/build_energy_assets.py`
+(Pillow, NumPy and OpenCV required). The latter accepts `--check` to compare
+runtime files without writing. Signing also requires Python's `cryptography`
+package and a private key stored outside the repository. See
 `research/energy-animation/README.md` before rebuilding the underlying study:
 its default build preserves the accepted idle and shooting sheets, whereas
 `--all` overwrites them. The earlier rifle art and its independent viewer are
 still available in `research/animation-study/` and `web/marcos-player.js`.
 
 The old 144 Hz / 72 FPS scheduling error is fixed in the current source. The
-limited glass-reachability probe still warns about some routes in stages 5, 6,
-8, 9 and 10 at narrow widths; it is not proof that they are unreachable. One
+limited glass-reachability probe still warns about some routes in stages 6, 8,
+9 and 10 at narrow widths; it is not proof that they are unreachable. One
 stacked-landing case was separately cleared by firing from beside the beam on
 the ground. Only balls count toward stage clear. See [HANDOVER.md](HANDOVER.md)
 for current checks and historical context.
@@ -142,17 +151,18 @@ and slow the hero for two seconds; each bird has a single contact per target and
 shared ten-second protection windows apply. Shooting one awards 150 points and
 may drop a box. Gulls can also release fruit (75 points) or poop (a two-second
 firing jam when collected, or 1,000 points when shot). Bombs split all non-tiny
-balls one generation per second; tiny balls survive. At timeout, overtime uses
+balls immediately, then one generation per second; tiny balls survive. At timeout, overtime uses
 quarter base movement speed, a single arrow and no new non-life boosts.
 
 Stage brickwork uses authored layouts. Stages 1–2 have no ladders; later stages
 add climbable and stacked towers. A climbable tower rolls a left rail (45%),
 right rail (45%) or both (10%). Its top deck carries the ladder ends, and lower
-decks share the shaft. Hold up/down to climb or descend, release to stop, and
-shuffle sideways or walk off to fall. A transfer moves the player between the
-rungs and the deck; firing is disabled during that transfer. Glass can obstruct ladders and
-arrows; short glass bricks award 50 points and may drop a box, while reinforced
-beams are indestructible. Only balls count toward stage clear.
+decks share a continuous shaft. Hold up/down to climb or descend; release to
+stop. At a lower deck's height, hold inward to step onto it without a hatch;
+shuffling off elsewhere falls. A top-latch transfer moves the player between
+rungs and the top deck and temporarily disables firing. Glass can obstruct
+ladders and arrows; short glass bricks award 50 points and may drop a box,
+while reinforced beams are indestructible. Only balls count toward stage clear.
 
 Green alone grants invincibility but does not pop balls on contact. Combining
 green and blue produces a gold aura: touching balls pop once per lineage during

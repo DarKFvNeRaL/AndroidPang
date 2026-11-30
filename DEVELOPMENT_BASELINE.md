@@ -27,16 +27,18 @@ idle/shoot sheets and metadata, study sources and generators are in
 `tools/build_energy_assets.py`. The previous rifle-character versions, their
 sources and all original/backup APKs and ZIPs remain preserved separately.
 
-## Current directional-beam revision
+## Current motion and ladder revision
 
-The current `web/` source adds the user-approved up-left/up/up-right energy
-shots, visible-only beam collisions and a longer, slower walking cycle while
-preserving the pinned snapshot above. The new work is in separately named test
-artifacts: `PopAttack-energy-directional-beams-test.apk` (SHA-256
-`bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba`) and
-`PopAttack-energy-directional-beams-test-browser.zip` (SHA-256
-`fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e`).
-The original accepted animation sheets and prior builds remain untouched. See
+The current `web/` source builds on the directional-beam test with continuous
+stacked shafts and optional sideways lower-deck exits, immediate idle facing and
+bomb waves, animated speed-boot flames, revised raise keys and a reference-led
+24-frame walk. The same stick + Fire aiming, vertical ladder shots and movement
+speeds remain. New artifacts are `PopAttack-energy-motion-revisions-test.apk`
+(SHA-256 `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513`)
+and `PopAttack-energy-motion-revisions-test-browser.zip` (SHA-256
+`937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1`).
+The separate prior `PopAttack-energy-directional-beams-test.apk` and browser
+ZIP, the accepted animation sheets and all older builds remain untouched. See
 the latest README/HANDOVER for controls, verification and remaining risks.
 
 ## Continuing development

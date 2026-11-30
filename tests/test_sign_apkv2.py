@@ -24,7 +24,8 @@ class V2SignerTest(unittest.TestCase):
                      'PopAttack-arena-player.apk', 'PopAttack-2d-character-v4.apk',
                      'PopAttack-energy-character-WIP.apk',
                      'PopAttack-energy-1080p-performance-test.apk',
-                     'PopAttack-energy-directional-beams-test.apk'):
+                     'PopAttack-energy-directional-beams-test.apk',
+                     'PopAttack-energy-motion-revisions-test.apk'):
             with self.subTest(name=name), self.assertRaisesRegex(SystemExit, 'protected backup'):
                 # Guard is checked before reading or signing the input.
                 sign_apkv2.sign('missing-input', root / name, 'key', 'cert')

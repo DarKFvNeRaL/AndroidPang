@@ -47,6 +47,8 @@ BACKUPS = {
     'PopAttack-energy-1080p-performance-test-browser.zip': '61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273',
     'PopAttack-energy-directional-beams-test.apk': 'bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba',
     'PopAttack-energy-directional-beams-test-browser.zip': 'fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e',
+    'PopAttack-energy-motion-revisions-test.apk': 'ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513',
+    'PopAttack-energy-motion-revisions-test-browser.zip': '937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1',
 }
 
 
@@ -122,7 +124,7 @@ class BuildSafetyTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/directional-browser'))
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-revisions-browser'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')

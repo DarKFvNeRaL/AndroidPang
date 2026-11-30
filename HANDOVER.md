@@ -1,5 +1,89 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Continuous shafts, immediate feedback and motion revisions
+
+**Request and decisions:** the user approved the six-part plan: climb past
+intermediate decks but allow a deliberate sideways exit, return to idle on
+horizontal release without cancelling a shot or climb, start the first bomb
+wave with PopATTACK on pickup, add amber boot fire and a red speed pickup icon
+and Time manipulation readout, refine the three shooting directions using
+`image-117.png`, and use the supplied walking sheets as references for the
+existing 2D character rather than replace it with the 3D renders. Stick + Fire
+and vertical ladder shots remain unchanged. All ten supplied reference files
+are preserved under `art/energy-character/reference/ladder-shoot-walk/`.
+
+**Changes:** the shaft uses its top deck for climbing in both directions; only
+that deck runs the existing latch transfer. Stop within 5 world units of a lower
+deck's surface and hold inward to step onto it; from there, up/down re-enters
+without a latch. Pushing outward or off the ladder away from a deck still falls.
+Beam collision uses the same trimmed lower-deck solid span as the drawing,
+with the existing 4.2-unit reinforced clearance; the top latch, other solid
+parts, glass, balls, gulls and airborne snacks still obstruct shots. Player and
+ball landing extents were not otherwise changed. The first eligible bomb wave
+now runs on collection, with the blink and sound; later waves are one second
+apart, and tiny-only pickups produce no phantom wave. Immediate idle facing
+has shot and ladder priority.
+
+Speed boots retain their existing activation, movement and loss rules. Two
+cached 12-frame amber flames follow estimated boot landmarks, with a faint
+front light and contact reflection on ground/deck. The speed box uses the new
+red aura while the clock effect is unchanged apart from red readout styling.
+These are local 2D additive/screen effects, not physical lighting. Two new
+reference-led raise keys support mirrored diagonal and two-hand straight shots;
+the existing beam still launches immediately. Final straight-up frames 22/23
+have progressively closer hands and are each held approximately 40 ms; the
+accepted shooting and idle art is untouched. New `revision-motion` sheets and
+runtime atlases are separately named. The 24-frame walk uses a 40.95-unit
+cycle instead of 37.8 with the same 123.2 base and 154 boosted movement speeds;
+planted-foot landmarks cancel root travel, with adjusted swing lift, rotation
+and arm sway. The supplied model sheet's 25 fps/0.96 s playback is a pose and
+contact reference, not a matching in-game cadence: at unchanged arcade speed
+this distance-driven cycle takes about 0.33 s. Raster motion and boot landmarks
+remain approximations, not perfect foot locking or hand-authored in-betweens.
+
+**Artifacts:**
+
+- `PopAttack-energy-motion-revisions-test.apk` — 49,838,823 bytes; SHA-256
+  `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513`.
+- `PopAttack-energy-motion-revisions-test-browser.zip` — 50,348,607 bytes;
+  SHA-256 `937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1`.
+  Its single offline `PopAttack.html` is 67,197,027 bytes, SHA-256
+  `188c3da7adfd2a39cbf56d55568f58a232ea81ec72a9945b755b56a42fa84955`.
+
+The APK is v2 test-signed with the prior energy/directional certificate,
+SHA-256 fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
+The key stays outside Git. A differently signed installation must be removed
+first, clearing app data/high score. Project verification and the independent
+`apksigtool` prototype passed; APK and ZIP CRC, stored-entry alignment and ZIP
+HTML byte equality passed. The signing environment needed Python's separately
+installed `cryptography` dependency (`PYTHONPATH=/tmp/popattack-apksig` here).
+
+**Checks:** 19 build-safety, packaged-asset, energy-asset and signer Python
+tests, ten animation-study tests and `build_energy_assets.py --check` passed.
+`tests/energy-revisions.mjs` and `tests/directional-energy.mjs` passed in Normal
+and Low against the extracted signed APK; they cover both shaft sides and both
+lower decks, ascent/descent, inward exits and re-entry, outward falls, top
+latch, straight/diagonal collision with solid/glass/balls, bomb timing and
+pause, immediate idle, all three shot directions, sampled final frames, unchanged
+speeds and animated boot pixels. Source integration also passed Normal, Low and
+no-WebGL; the APK crate bitmap/blocked/unavailable checks passed. The standalone
+Full-HD/no-WebGL suite passed (30 measured stress frames), with 31 conservative
+route warnings in stages 6, 8, 9 and 10; the probe does not prove unreachable
+objects. Previous build hashes were verified unchanged.
+
+**Short performance sample:** headless Chromium SwiftShader, extracted signed
+APK, 1920×1025, 24-ball seeded real start/countdown, diagonal fire and speed
+boots active, 30 warmup and 120 measured paints: Normal 58.07 FPS (p95 21.3 ms,
+99 normal-map and 21 fallback paints), Low 56.69 FPS (p95 17.7 ms). This short
+sample does not establish a stable target or predict a phone. Earlier sandbox
+runs varied widely and had multi-second stalls. No physical Android install,
+performance, memory or visual review was possible; test both sides of actual
+stacked decks, the gait/boot flames and all shooting poses on the target device.
+Fixed-launch shots may visibly detach while the player moves; asynchronous
+lighting may briefly show unlit or stale same-pose frames. CSS/compositor memory
+is not proven capped. Prior APKs, ZIPs, references and the recovery archive
+remain preserved.
+
 ## 2026-11-20 — Directional energy beams, visible gap and longer walk
 
 **Request and decision:** let balls pass through the actual gap under the beam,
