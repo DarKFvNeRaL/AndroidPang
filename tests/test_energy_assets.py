@@ -54,6 +54,20 @@ class EnergyAssetsTest(unittest.TestCase):
             self.assertLess(limits[2][0], 245, name)
             self.assertEqual(limits[2][1], 255, name)
 
+    def test_motion_maps_match_the_frame_grid(self):
+        for name, state in metadata()['states'].items():
+            with Image.open(WEB / state['file']) as color, Image.open(WEB / state['flow']) as flow:
+                self.assertEqual(flow.mode, 'RGB', name)
+                self.assertEqual(flow.size, color.size, name)
+                self.assertEqual(flow.getextrema()[2], (255, 255), name)
+                if name in ('walk', 'climb', 'descend'):
+                    self.assertLess(flow.getextrema()[0][0], 127, name)
+                    self.assertGreater(flow.getextrema()[0][1], 129, name)
+                if not state['loop']:
+                    _, _, w, h = state['crop']
+                    last = flow.crop((3*w, 5*h, 4*w, 6*h))
+                    self.assertEqual(last.getextrema(), ((128, 128), (128, 128), (255, 255)), name)
+
 
 if __name__ == '__main__':
     unittest.main()
