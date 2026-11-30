@@ -356,9 +356,18 @@ try {
               // the real down control until the muzzle is below the barrier,
               // then fire upward; never invent an invisible floor extension.
               held.climb.delete('probe');held.descend.add('probe-retreat');
-              for(let k=0;k<120&&player.climb&&
-                  (player.climb.transfer||energyBeamBottom(player.feet-1)<barrier.y-brickHalf+6.1);k++)moveOnStairs(1/120);
-              held.descend.delete('probe-retreat');held.climb.add('probe');hit=probe();
+              for(let k=0;k<120&&
+                  (player.climb?.transfer||energyBeamBottom(player.feet-1)<barrier.y-brickHalf+6.1);k++)moveOnStairs(1/120);
+              held.descend.delete('probe-retreat');
+              // A transfer can re-center him on the rung. Shuffle toward the
+              // actual glass until the visible vertical beam reaches its edge.
+              if(player.climb){
+                const side=barrier.u*W<player.x?'left':'right',half=brickWidth(barrier)/2+1;
+                held[side].add('probe-shuffle');
+                for(let k=0;k<35&&player.climb&&Math.abs(player.x-barrier.u*W)>half-.1;k++)moveOnStairs(1/120);
+                held[side].delete('probe-shuffle');
+              }
+              held.climb.add('probe');hit=probe();
             }
             if(!glass(hit)){issues.push({width,stage:stage+1,issue:'blocked rung: no glass shot after retreat'});player.climb=null;break;}
             hitBrick(hit.i);if(!player.climb)useStairs();
