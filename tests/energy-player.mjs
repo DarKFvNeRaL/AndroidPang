@@ -33,7 +33,11 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(entry,{waitUntil:'load',timeout:180000});
-  await page.evaluate(()=>energyWarmup);
+  const title=await page.evaluate(()=>({warmup:energyWarmup,lighting:EnergyLighting.info().attempted,
+    textures:[...document.querySelectorAll('[id^="energy-"]')].filter(im=>im.hasAttribute('src')).length}));
+  assert.deepEqual(title,{warmup:null,lighting:false,textures:0},'the untouched title does not decode gameplay textures');
+  await page.evaluate(()=>{activity();return energyWarmup;});
+  assert.equal(await page.evaluate(()=>mode),'world','starting the game begins the asset warmup');
   assert.deepEqual(await page.evaluate(()=>energyLoadFailures),[],`${scenario}: image decoding`);
   await page.evaluate(()=>{
     beginStage();advanceCountdown(3);balls=[newBall(30,60,3,0,1)];ballStartHold=100;

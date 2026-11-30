@@ -37,7 +37,7 @@ let knockoutTime=0,countTime=0,countEnd=3;
 const worldDuration=6;
 let worldTime=0;
 function advanceWorld(dt){if(mode!=='world'||document.hidden)return;worldTime+=dt;if(worldTime>=worldDuration)beginStage();}
-function beginStage(){try{entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
+function beginStage(){try{warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;

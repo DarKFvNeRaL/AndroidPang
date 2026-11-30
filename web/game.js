@@ -236,7 +236,7 @@ function activity(){
  else return;
  // A fresh run or continue also renews the roll for the starting stage.
  kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
- if(continuing)beginStage();else{worldTime=0;last=performance.now();setMode('world');sfx('bark');}
+ if(continuing)beginStage();else{warmEnergyAssets();worldTime=0;last=performance.now();setMode('world');sfx('bark');}
 }
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
 function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}

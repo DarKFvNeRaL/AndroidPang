@@ -30,15 +30,18 @@ function loadEnergyImage(image){
 function requestEnergy(name,materials=true){
  const images=energyImages(name);return Promise.all((materials?images:images.slice(0,1)).map(loadEnergyImage));
 }
-// Decode at most two state groups concurrently during the title/countdown.
-// Low graphics initially needs only the color atlases; switching back requests
-// maps lazily. On older WebViews the original 2D pixels remain the fallback.
-const energyWarmup=Promise.resolve().then(async()=>{
+// Leave the untouched title light; start decoding at most two state groups
+// concurrently when a game begins, during the briefing/countdown. Low graphics
+// initially needs only color; switching back requests maps lazily. Missing or
+// unsupported WebGL still has the original 2D pixels as a fallback.
+let energyWarmup=null;
+function warmEnergyAssets(){
+ if(energyWarmup)return energyWarmup;
  let bootLow=false;try{bootLow=location.hash==='#recovery'||localStorage.getItem('pop-panic-low')==='on';}catch{}
  const queue=['idle','walk','shoot','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'];
  async function worker(){while(queue.length)await requestEnergy(queue.shift(),!bootLow);}
- await Promise.all([worker(),worker()]);
-});
+ energyWarmup=Promise.all([worker(),worker()]);return energyWarmup;
+}
 
 function resetHeroMotionIfNeeded(){
  if(heroLastActor===player)return;
