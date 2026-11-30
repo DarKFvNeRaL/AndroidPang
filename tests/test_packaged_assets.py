@@ -75,6 +75,7 @@ class PackagedAssetsTest(unittest.TestCase):
         states = ('idle', 'walk', 'climb', 'descend', 'shoot', 'turn-front',
                   'turn-back', 'attack-mid', 'ladder-mid')
         required = {'assets/energy-player.js', 'assets/energy-lighting.js',
+                    'assets/energy-software-worker.js', 'assets/energy-software.js',
                     'assets/energy-effects.js', 'assets/energy-motion-data.js',
                     'assets/assets/title-marcos-wave.webp', 'assets/assets/title-marcos-still.webp'}
         textures = {'assets/hero-energy-' + state + suffix + '.webp'

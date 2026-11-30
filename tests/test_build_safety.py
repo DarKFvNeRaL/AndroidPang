@@ -120,7 +120,7 @@ class BuildSafetyTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-browser'))
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-performance-browser'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
@@ -134,7 +134,9 @@ class BuildSafetyTest(unittest.TestCase):
             names += ('title-marcos-wave.webp', 'title-marcos-still.webp')
             for name in names:
                 self.assertIn(base64.b64encode((ROOT / 'web/assets' / name).read_bytes()), html)
-            self.assertIn(b'Normal-mapped, single-sprite renderer', html)
+            for marker in (b'Normal-mapped, single-sprite renderer', b'function energySoftwareWorker()',
+                           b'function makeEnergySoftwareRenderer(', b'const maxRenderLong=1920,maxRenderShort=1080'):
+                self.assertIn(marker, html, 'standalone must contain the current performance paths')
             self.assertNotIn(base64.b64encode((ROOT / 'web/assets/hero-motion-climb.webp').read_bytes()), html)
 
 

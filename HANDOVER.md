@@ -90,7 +90,9 @@ foot locking, provisional ladder contacts and still-key transition pops remain.
 The retained `promoteBallLit()` ordering rebuilds tiles from the preview before
 switching the sheet; changing it may alter approved ball appearance and requires
 separate visual review. No Android SDK `apksigner` or physical device was
-available. **Remote artifact verification:** pending.
+available. Both artifacts were downloaded via `gh api` from commit
+`73ee7faeaa6f136495762aaaecced7027e3435ee` and matched their local bytes and
+SHA-256 hashes.
 
 ## 2026-11-20 — Energy-character walk and ladder revision (review only)
 
