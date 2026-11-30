@@ -8,8 +8,17 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 STUDY = ROOT / 'art/energy-character/animation-pack'
-SOURCES = {'idle': 'Idle', 'walk': 'Walk_Right', 'climb': 'Climb_Ladder',
-           'descend': 'Descend_Ladder', 'shoot': 'Shoot_Up'}
+DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
+SOURCES = {
+    'idle': STUDY / 'sheets/WIP_Idle.webp',
+    'walk': STUDY / 'sheets/WIP_Walk_Right.webp',
+    'climb': STUDY / 'sheets/WIP_Climb_Ladder.webp',
+    'descend': STUDY / 'sheets/WIP_Descend_Ladder.webp',
+    'shoot': STUDY / 'sheets/WIP_Shoot_Up.webp',
+    'shoot-diagonal': STUDY / 'sheets/WIP_Shoot_Up_Right.webp',
+    'walk-refined': DIRECTIONAL / 'walk-refined.webp',
+    'shoot-both': DIRECTIONAL / 'shoot-up-both.webp',
+}
 TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid'}
 
 
@@ -33,7 +42,7 @@ class EnergyAssetsTest(unittest.TestCase):
         for name, source in SOURCES.items():
             state = meta['states'][name]
             x0, y0, w, h = state['crop']
-            original = Image.open(STUDY / f'sheets/WIP_{source}.webp').convert('RGBA')
+            original = Image.open(source).convert('RGBA')
             compact = Image.open(WEB / state['file']).convert('RGBA')
             self.assertEqual(compact.size, (4*w, 6*h), name)
             for i in range(24):
@@ -41,6 +50,33 @@ class EnergyAssetsTest(unittest.TestCase):
                                    (i % 4)*384+x0+w, (i // 4)*640+y0+h))
                 b = compact.crop(((i % 4)*w, (i // 4)*h, (i % 4+1)*w, (i // 4+1)*h))
                 self.assertEqual(visible(a), visible(b), (name, i))
+
+    def test_longer_walk_contacts_and_double_hand_landmarks(self):
+        meta = metadata()['states']
+        walk = meta['walk-refined']
+        self.assertAlmostEqual(walk['rootMotionPerCycle'][0], 345.6)
+        self.assertGreater(walk['rootMotionPerCycle'][0], meta['walk']['rootMotionPerCycle'][0] * 2)
+        frame0 = walk['frameData'][0]['contacts']
+        self.assertGreater(abs(frame0['footA']['point'][0] - frame0['footB']['point'][0]), 170)
+        # Consecutive sampled planted landmarks cancel the authored root motion.
+        # This is a contact proxy, not a claim of perfect subframe foot locking.
+        for side in ('footA', 'footB'):
+            for a, b in zip(walk['frameData'], walk['frameData'][1:]):
+                first, second = a['contacts'][side], b['contacts'][side]
+                if first['planted'] and second['planted']:
+                    drift = second['point'][0] - first['point'][0] + 345.6 / 24
+                    self.assertLess(abs(drift), .03, (side, drift))
+                    self.assertAlmostEqual(first['point'][1], 589.64, places=2)
+        both = meta['shoot-both']
+        with Image.open(DIRECTIONAL / 'shoot-up-both.webp') as sheet:
+            alpha = sheet.getchannel('A')
+            for i, frame in enumerate(both['frameData']):
+                x, y = frame['palm']
+                # Midpoint lies between two separately visible gloves.
+                for dx in (-24.3, 24.3):
+                    px, py = round(x + dx) + (i % 4) * 384, round(y) + (i // 4) * 640
+                    area = alpha.crop((px-3, py-3, px+4, py+4))
+                    self.assertGreater(area.getextrema()[1], 128, (i, dx))
 
     def test_each_crop_has_a_transparent_border_for_worker_flow_sampling(self):
         # The software shader clamps within a compact crop. The generator's
@@ -84,7 +120,7 @@ class EnergyAssetsTest(unittest.TestCase):
                 columns, rows = (4, 6) if state['frameCount'] > 1 else (1, 1)
                 self.assertEqual(flow.size, (columns*mw, rows*mh), name)
                 self.assertEqual(flow.getextrema()[2], (255, 255), name)
-                if name in ('walk', 'climb', 'descend'):
+                if name in ('walk', 'walk-refined', 'climb', 'descend'):
                     self.assertLess(flow.getextrema()[0][0], 127, name)
                     self.assertGreater(flow.getextrema()[0][1], 129, name)
                 if not state['loop']:

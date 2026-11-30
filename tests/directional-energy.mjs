@@ -1,0 +1,231 @@
+// Real browser coverage for the three beam paths, controls, gap and poses.
+// Pass an HTTP URL, standalone HTML, or an extracted APK assets/index.html.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+
+const input=process.argv[2]||'http://127.0.0.1:3013/';
+const entry=/^(https?:|file:)/.test(input)?input:pathToFileURL(resolve(input)).href;
+const args=JSON.parse(process.env.CHROME_ARGS||JSON.stringify([
+ '--no-sandbox','--no-zygote','--in-process-gpu','--use-gl=angle',
+ '--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files'
+]));
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args});
+const scenarios=(process.env.ENERGY_CONTEXTS||'normal,low').split(',');
+try{
+ for(const scenario of scenarios){
+  const context=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
+  if(entry.startsWith('file:'))await context.setOffline(true);
+  await context.addInitScript(low=>{
+    localStorage.setItem('pop-panic-low',low?'on':'off');
+    window.requestAnimationFrame=()=>0;
+  },scenario==='low');
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(entry,{waitUntil:'load',timeout:180000});
+  await page.evaluate(async()=>{activity();await energyWarmup;beginStage();advanceCountdown(3);});
+  assert.deepEqual(await page.evaluate(()=>energyLoadFailures),[],`${scenario}: image decoding`);
+  await page.evaluate(()=>{
+    window.prepareDirectional=()=>{
+      releaseAll();stage=0;loadStage();setMode('playing');
+      player.x=W/2;player.feet=ground;player.climb=null;player.deck=null;
+      balls=[newBall(35,60,3,0,1)];ballStartHold=100;invul=100;
+      bricks=[];gulls=[];snacks=[];shots=[];reels=[];pickups=[];
+      shield=false;greenLeft=0;shotLock=0;resumeHold=0;setTwinArrows(false);
+    };
+    prepareDirectional();
+  });
+
+  // The chosen touch sector is sampled only on Fire; moving the stick later
+  // cannot bend an already-launched beam or steal the fire finger.
+  const touch=await page.evaluate(()=>{
+    const area=$('cabinet'),box=area.getBoundingClientRect(),cy=box.top+box.height*.6;
+    const moveX=box.left+box.width*.25,fireX=box.left+box.width*.75;
+    const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,
+      pointerId:id,clientX:x,clientY:y,button:0}));
+    send('pointerdown',1,moveX,cy);send('pointermove',1,moveX+35,cy-35);
+    send('pointerdown',2,fireX,cy);const first={dir:shots[0].dir,owner:analog.owner,fire:firePointers.size};
+    send('pointermove',1,moveX-35,cy-35);const changed={dir:shots[0].dir,axis:analog.x};
+    const start={...energyPath(shots[0])};for(let i=0;i<12;i++)step(1/120);
+    const after=energyPath(shots[0]);send('pointerup',2,fireX,cy);send('pointerup',1,moveX-35,cy-35);
+    return {first,changed,start,after,empty:firePointers.size,owner:analog.owner};
+  });
+  assert.deepEqual(touch.first,{dir:1,owner:1,fire:1});
+  assert.deepEqual(touch.changed,{dir:1,axis:-1});
+  assert.ok(Math.abs(touch.after.length-32.14)<1e-5,'same 321.4-unit/s travel at 45 degrees');
+  assert.ok(Math.abs((touch.after.endX-touch.start.x)+(touch.after.endY-touch.start.y))<1e-5);
+  assert.equal(touch.empty,0);assert.equal(touch.owner,null);
+
+  // Exercise trusted Chromium multi-touch and pointer capture in both layouts.
+  const cdp=await context.newCDPSession(page);
+  const sendTouch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  for(const reversed of [false,true]){
+    await page.evaluate(reversed=>{prepareDirectional();reverseControls=reversed;touchLayout();},reversed);
+    const stick={id:11,x:reversed?700:140,y:320},fireFinger={id:12,x:reversed?140:700,y:320};
+    const moved={...stick,x:stick.x+(reversed?-40:40),y:stick.y-40};
+    await sendTouch('touchStart',[stick]);await sendTouch('touchMove',[moved]);
+    await sendTouch('touchStart',[moved,fireFinger]);
+    const observed=await page.evaluate(()=>({x:analog.x,y:analog.y,dir:shots[0]?.dir,fire:firePointers.size}));
+    assert.deepEqual(observed,{x:reversed?-1:1,y:-1,dir:reversed?-1:1,fire:1},'trusted diagonal touch, including reversed layout');
+    await sendTouch('touchEnd',[]);
+    assert.deepEqual(await page.evaluate(()=>[analog.owner,firePointers.size]),[null,0]);
+  }
+  await page.evaluate(()=>{reverseControls=false;touchLayout();});
+
+  const sectors=await page.evaluate(()=>{
+    const values=[];
+    for(const [x,y] of [[-1,-1],[1,-1],[0,-1],[-1,0],[1,0],[0,0],[-1,1],[1,1]]){
+      prepareDirectional();analog.x=x;analog.y=y;fire();values.push(shots[0].dir);
+    }
+    return values;
+  });
+  assert.deepEqual(sectors,[-1,1,0,0,0,0,0,0],'only up-diagonal sectors select angled fire');
+  const keys=await page.evaluate(()=>{
+    const key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
+    prepareDirectional();key('keydown','ArrowUp');key('keydown','ArrowLeft');key('keydown','Space');
+    const left=shots[0].dir;key('keyup','Space');key('keyup','ArrowLeft');key('keyup','ArrowUp');
+    prepareDirectional();key('keydown','KeyE');key('keydown','KeyD');key('keydown','Space');
+    const right=shots[0].dir;key('keyup','Space');key('keyup','KeyD');key('keyup','KeyE');
+    return [left,right,held.left.size,held.climb.size,held.fire.size];
+  });
+  assert.deepEqual(keys,[-1,1,0,0,0],'keyboard equivalent and release');
+
+  const poses=await page.evaluate(()=>{
+    const results=[];
+    for(const dir of [-1,0,1]){
+      prepareDirectional();analog.x=dir;analog.y=dir?-1:0;fire();
+      const initial={...shots[0]};draw();const first={...heroPaintRect};
+      releaseAll();for(let i=0;i<12;i++)step(1/120);draw();
+      results.push({dir,initial,first,after:{...heroPaintRect},shot:{...shots[0]}});
+    }
+    return results;
+  });
+  for(const item of poses){
+    assert.equal(item.initial.age,0,'beam launches immediately');
+    assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
+    assert.equal(item.first.source,'attack-mid','short raise transition remains');
+    assert.equal(item.first.mirrored,item.dir<0);
+    assert.equal(item.after.source,item.dir?'shoot-diagonal':'shoot-both');
+    assert.equal(item.after.mirrored,item.dir<0);
+    assert.equal(item.after.shotDirection,item.dir);
+    assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.01,'active palm aligned at launch');
+    assert.ok(Math.abs(item.after.palm.y-item.shot.originY)<.4,'palm recoil stays near muzzle');
+  }
+  const gait=await page.evaluate(()=>{
+    prepareDirectional();const start=player.x;held.right.add('walk');for(let i=0;i<60;i++)step(1/120);draw();
+    return {distance:player.x-start,stride:heroWalkStride,rect:{...heroPaintRect},
+      authored:energyMeta.states['walk-refined'].rootMotionPerCycle[0]*heroUnit};
+  });
+  assert.ok(Math.abs(gait.distance-61.6)<1e-5,'walking speed is unchanged');
+  assert.ok(Math.abs(gait.stride-37.8)<1e-5&&gait.stride===gait.authored,'slower distance-driven stride');
+  assert.equal(gait.rect.source,'walk-refined');
+
+  // Test each finite ray against round targets, its lower cap, its advancing tip,
+  // and obstructions deliberately presented in the wrong array order.
+  const geometry=await page.evaluate(()=>{
+    prepareDirectional();const out=[];
+    for(const dir of [-1,0,1]){
+      const s={x:W/2,originY:ground-53,base:ground-1,tip:ground-53-180,dir,age:0};
+      const path=energyPath(s),at=(d)=>beamPoint(path,d),normal={x:-path.dy,y:path.dx};
+      const on=at(70),beyond=at(path.length+12),lower={x:s.x,y:s.originY+8};
+      balls=[{x:on.x,y:on.y,r:5}];bricks=[];gulls=[];snacks=[];const hit=arrowContact(s);
+      balls=[{x:on.x+normal.x*7.1,y:on.y+normal.y*7.1,r:5}];const off=arrowContact(s);
+      balls=[{x:beyond.x,y:beyond.y,r:5}];const beyondHit=arrowContact(s);
+      balls=[{x:lower.x,y:lower.y,r:5}];const under=arrowContact(s);
+      balls=[{x:s.x,y:s.originY+6.9,r:5}];const cap=arrowContact(s);
+      const near=at(60),far=at(120);
+      const tile={u:near.x/W,y:near.y,large:false,columns:1};
+      const deck={u:far.x/W,y:far.y,large:true,columns:1};
+      balls=[{x:at(155).x,y:at(155).y,r:5}];bricks=[deck,tile];
+      const ordered=arrowContact(s);
+      balls=[{x:at(15).x,y:at(15).y,r:5}];const ballFirst=arrowContact(s);
+      balls=[];bricks=[];gulls=[{x:near.x,y:near.y}];const gull=arrowContact(s);
+      gulls=[];snacks=[{x:near.x,y:near.y,kind:0}];const snack=arrowContact(s);
+      out.push({dir,path,hit,off,beyondHit,under,cap,ordered,ballFirst,gull,snack});
+    }
+    // The painted tip glow can meet a reinforced beam up to 8 units ahead.
+    const s={x:W/2,originY:300,tip:300-39,dir:0},deck={u:.5,y:250,large:true};
+    balls=[];gulls=[];snacks=[];bricks=[deck];const head=arrowContact(s);
+    return {out,head};
+  });
+  for(const item of geometry.out){
+    assert.equal(item.hit?.kind,'ball',`${item.dir}: ball on beam`);
+    assert.equal(item.off,null,`${item.dir}: outside beam width`);
+    assert.equal(item.beyondHit,null,`${item.dir}: beyond advancing tip`);
+    assert.equal(item.under,null,`${item.dir}: clear space below lower cap`);
+    assert.equal(item.cap?.kind,'ball',`${item.dir}: ball touching lower cap`);
+    assert.equal(item.ordered?.kind,'brick');assert.equal(item.ordered.i,1,'nearest brick wins');
+    assert.equal(item.ballFirst?.kind,'ball');
+    assert.equal(item.gull?.kind,'gull');assert.equal(item.snack?.kind,'snack');
+  }
+  assert.equal(geometry.head?.kind,'brick','reinforced head clearance');
+
+  const gap=await page.evaluate(()=>{
+    prepareDirectional();fire();const s=shots[0];s.tip=s.originY-150;
+    const startX=s.x;player.x=Math.min(W-15,startX+120);ballStartHold=0;
+    const moving=newBall(startX-6,ground-sizes[0],0,1,0,0,1,400);
+    balls=[moving,newBall(30,60,3,0,1)];const before=score;
+    let crossed=false,minimumClearance=Infinity;
+    for(let i=0;i<12;i++){
+      step(1/120);crossed ||= moving.x>startX;
+      minimumClearance=Math.min(minimumClearance,moving.y-moving.r-s.originY);
+    }
+    const passed={crossed,alive:balls.includes(moving),score:score-before,minimumClearance,shots:shots.length};
+    // The gap does not disable the normal player hitbox.
+    shots=[];reels=[];balls=[newBall(player.x,ground-sizes[0],0,0,0),newBall(30,60,3,0,1)];
+    invul=0;shield=false;greenLeft=0;ballStartHold=100;const oldLives=lives;step(1/120);
+    return {passed,oldLives,lives};
+  });
+  assert.equal(gap.passed.crossed,true);assert.equal(gap.passed.alive,true);
+  assert.equal(gap.passed.score,0);assert.ok(gap.passed.minimumClearance>2);
+  assert.equal(gap.lives,gap.oldLives-1,'body contact still costs a life');
+
+  const ladder=await page.evaluate(()=>{
+    prepareDirectional();stage=2;loadStage();setMode('playing');balls=[newBall(30,60,3,0,1)];ballStartHold=100;invul=100;
+    const deck=stairDecks[0];player.x=edgeOf(deck,deck.railSides[0]);useStairs();
+    held.climb.add('hold');for(let i=0;i<35;i++)step(1/120);held.climb.clear();draw();
+    analog.x=-1;analog.y=-1;shots=[];reels=[];fire();draw();
+    const result={on:!!player.climb,dir:shots[0]?.dir,source:heroPaintRect.source,origin:shots[0]?.originY,
+      expected:energyBeamBottom(player.feet-1)};
+    shots=[];reels=[];player.climb.transfer={t:0};fire();result.duringTransfer=shots.length;
+    player.climb.transfer=null;return result;
+  });
+  assert.equal(ladder.on,true);assert.equal(ladder.dir,0);assert.equal(ladder.source,'climb');
+  assert.equal(ladder.origin,ladder.expected);assert.equal(ladder.duringTransfer,0);
+
+  const twin=await page.evaluate(()=>{
+    prepareDirectional();setTwinArrows(true);analog.x=-1;analog.y=-1;fire();
+    analog.x=1;fire();const first=shots.map(s=>({dir:s.dir,gold:s.gold}));
+    const path=energyPath(shots[0]),near=beamPoint(path,0);
+    balls=[{x:near.x,y:near.y,r:5,k:0,c:0},newBall(30,60,3,0,1)];
+    // Hit only the first beam's origin; leave the second in flight.
+    shots[1].x+=80;ballStartHold=100;step(1/120);
+    const middle={shots:shots.length,reels:reels.length,dir:reels[0]?.dir};
+    fire();const locked=shots.length;for(let i=0;i<18;i++)step(1/120);fire();
+    return {first,middle,locked,after:shots.length};
+  });
+  assert.deepEqual(twin.first,[{dir:-1,gold:false},{dir:1,gold:true}]);
+  assert.deepEqual(twin.middle,{shots:1,reels:1,dir:-1});
+  assert.equal(twin.locked,1,'retracting slot cannot be reused');
+  assert.equal(twin.after,2,'each independent slot frees after retracting');
+
+  // Sample actual painted pixels, not only the calculated path.
+  const paint=await page.evaluate(()=>{
+    const old=lowGraphics;lowGraphics=true;canvas.width=canvas.width;ctx.setTransform(1,0,0,1,0,0);
+    const samples=[];
+    for(const dir of [-1,0,1]){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawEnergyShot({x:200,originY:200,tip:100,dir,age:.2,gold:false});
+      const on=ctx.getImageData(200+dir*30,170,1,1).data[3];
+      const off=ctx.getImageData(200+(dir?-dir:1)*30,170,1,1).data[3];
+      const gap=ctx.getImageData(200,210,1,1).data[3];samples.push({dir,on,off,gap});
+    }
+    lowGraphics=old;return samples;
+  });
+  for(const p of paint){assert.ok(p.on>100,`${p.dir}: painted beam`);assert.equal(p.off,0);assert.equal(p.gap,0);}
+  assert.deepEqual(errors,[]);
+  console.log(`PASS ${scenario}: touch/keyboard aiming, latched rays, poses, gait, lower gap, collisions, ladder, twin slots and painted paths`);
+  await context.close();
+ }
+}finally{await browser.close();}

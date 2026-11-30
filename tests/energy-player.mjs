@@ -1,4 +1,4 @@
-// Energy-character integration and unchanged gameplay. Pass an HTTP URL,
+// Energy-character integration and gameplay. Pass an HTTP URL,
 // standalone HTML, or an extracted APK assets/index.html. Chromium/Playwright
 // exercise browser behavior; this is not a physical Android performance test.
 import assert from 'node:assert/strict';
@@ -89,9 +89,9 @@ try{
         g.clearRect(0,0,384,640);g.drawImage(img,0,0);return g.getImageData(0,0,384,640).data;
       }
       const a=await grab('idle',0,0,[-.9,.4,.9],0),b=await grab('idle',0,0,[.9,.4,.9],0),
-            blue=await grab('idle',0,0,[.9,.4,.9],1),p=await grab('walk',5,0,[.9,.4,.9],0),
-            q=await grab('walk',5,.5,[.9,.4,.9],0),end=await grab('walk',5,1,[.9,.4,.9],0),
-            next=await grab('walk',6,0,[.9,.4,.9],0);
+            blue=await grab('idle',0,0,[.9,.4,.9],1),p=await grab('walk-refined',5,0,[.9,.4,.9],0),
+            q=await grab('walk-refined',5,.5,[.9,.4,.9],0),end=await grab('walk-refined',5,1,[.9,.4,.9],0),
+            next=await grab('walk-refined',6,0,[.9,.4,.9],0);
       let count=0,sun=0,light=0,flow=0,priorError=0,endError=0;
       for(let i=0;i<a.length;i+=4){
         if(a[i+3]>128){count++;sun+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);light+=blue[i+2]-b[i+2];}
@@ -134,17 +134,18 @@ try{
   });
   close(right.x-start.x,123.2*40/120,'right movement');
   close(right.rect.walkDistance,mod(right.x-start.x,right.stride),'gait follows distance');
-  assert.equal(right.rect.source,'walk');assert.equal(right.rect.mirrored,false);
+  assert.equal(right.rect.source,'walk-refined');assert.equal(right.rect.mirrored,false);
   const shot=await page.evaluate(()=>{
     shots=[];reels=[];fire();draw();const first={shot:{...shots[0]},rect:{...heroPaintRect},feet:player.feet,x:player.x};
     for(let i=0;i<12;i++)step(1/120);draw();held.right.clear();
     return {first,after:{...heroPaintRect},x:player.x};
   });
   assert.equal(shot.first.shot.age,0,'firing has no animation delay');
-  close(shot.first.shot.x,shot.first.x,'unchanged shot origin');
-  close(shot.first.shot.tip,shot.first.feet-57.2+4,'unchanged shot height');
+  close(shot.first.shot.x,shot.first.x,'centered launch');
+  close(shot.first.shot.tip,shot.first.shot.originY,'beam starts at the visible palm');
+  assert.equal(shot.first.shot.dir,0,'horizontal movement alone fires up');
   assert.equal(shot.first.rect.source,'attack-mid');assert.ok(shot.first.rect.palm);
-  assert.equal(shot.after.source,'shoot');close(shot.after.palm.x,shot.x,'raised palm aligned to current player');
+  assert.equal(shot.after.source,'shoot-both');close(shot.after.palm.x,shot.x,'raised palms aligned to current player');
   assert.ok(shot.x>shot.first.x+10,'shooting does not stop movement');
   const pause=await page.evaluate(()=>{
     const before={age:heroShotAge,distance:heroWalkDistance};setMode('paused');
@@ -155,7 +156,7 @@ try{
     resumeGame();for(let i=0;i<120;i++)step(1/120);shots=[];reels=[];heroShotAge=Infinity;
     held.left.add('test');for(let i=0;i<36;i++)step(1/120);held.left.clear();draw();return {...heroPaintRect};
   });
-  assert.equal(left.source,'walk');assert.equal(left.mirrored,true);
+  assert.equal(left.source,'walk-refined');assert.equal(left.mirrored,true);
   const parallax=await page.evaluate(()=>{
     player.x=15;draw();const left=$('scenery').style.getPropertyValue('--harbor-shift');
     player.x=W-15;draw();return [left,$('scenery').style.getPropertyValue('--harbor-shift')];
