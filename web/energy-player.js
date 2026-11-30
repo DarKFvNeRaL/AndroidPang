@@ -234,7 +234,7 @@ function drawPlayer(){
    light.sun,light.sky,light.point,light.strength):null;
  // Capture the complete sprite transform only while the boots are active, so
  // the flames follow actual pose, mirroring, falls, hits and landing squash.
- const beforeBootTransform=speedBoots&&!clearing?ctx.getTransform():null;
+ const beforeBootTransform=speedBoots&&!clearing&&typeof ctx.getTransform==='function'?ctx.getTransform():null;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(player.x,player.feet);
  if(falling&&!clearing)ctx.rotate((player.face<0?-1:1)*(.11+.025*Math.sin(heroFallTime*10)));
  if(hit&&!clearing){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
