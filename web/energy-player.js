@@ -38,9 +38,15 @@ let energyWarmup=null;
 function warmEnergyAssets(){
  if(energyWarmup)return energyWarmup;
  let bootLow=false;try{bootLow=location.hash==='#recovery'||localStorage.getItem('pop-panic-low')==='on';}catch{}
- const queue=['idle','walk','shoot','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'];
- async function worker(){while(queue.length)await requestEnergy(queue.shift(),!bootLow);}
- energyWarmup=Promise.all([worker(),worker()]);return energyWarmup;
+ const queue=['idle','walk','shoot','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'],warmJobs=[];
+ async function worker(){while(queue.length){
+   const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
+   if(!bootLow&&loaded.every(Boolean)&&['idle','walk','shoot'].includes(name))
+     warmJobs.push(EnergyLighting.prefetch(name,energyImages(name)).catch(()=>false));
+ }}
+ // Prefetch is asynchronous and never blocks gameplay. Tests can await the
+ // same promise to measure steady state separately from first-use decoding.
+ energyWarmup=Promise.all([worker(),worker()]).then(()=>Promise.all(warmJobs));return energyWarmup;
 }
 
 function resetHeroMotionIfNeeded(){

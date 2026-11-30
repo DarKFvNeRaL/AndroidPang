@@ -15,21 +15,30 @@ const args=JSON.parse(process.env.CHROME_ARGS || JSON.stringify([
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args});
 const close=(a,b,msg,tol=1e-6)=>assert.ok(Math.abs(a-b)<tol,`${msg}: ${a} != ${b}`);
 const mod=(x,n)=>((x%n)+n)%n;
-const scenarios=(process.env.ENERGY_CONTEXTS || 'normal,low,no-webgl').split(',');
+const scenarios=(process.env.ENERGY_CONTEXTS || 'normal,low,no-webgl,worker-blocked,worker-failure').split(',');
 try{
  for(const scenario of scenarios){
-  const low=scenario==='low',noWebGL=scenario==='no-webgl';
+  const low=scenario==='low',noWebGL=scenario==='no-webgl',blocked=scenario==='worker-blocked',failure=scenario==='worker-failure';
   const context=await browser.newContext({viewport:{width:844,height:390}});
   if(entry.startsWith('file:'))await context.setOffline(true);
-  await context.addInitScript(({low,noWebGL})=>{
+  await context.addInitScript(({low,noWebGL,blocked,failure})=>{
     localStorage.setItem('pop-panic-low',low?'on':'off');
     window.requestAnimationFrame=()=>0;
+    if(blocked)window.Worker=undefined;
+    if(failure){
+      // Simulate a software renderer whose browser exposes Worker but rejects
+      // its Blob at startup; the normal WebGL shader must take over.
+      const original=WebGLRenderingContext.prototype.getParameter;
+      WebGLRenderingContext.prototype.getParameter=function(p){return p===0x9246||p===0x1f01?'SwiftShader test':original.call(this,p);};
+      window.Worker=class {constructor(){setTimeout(()=>this.onerror?.({message:'blocked worker',preventDefault(){}}),0);}
+        postMessage(){} terminate(){} };
+    }
     if(noWebGL){const original=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){
         return /^(webgl|experimental-webgl|webgl2)$/.test(type)?null:original.call(this,type,...args);
       };
     }
-  },{low,noWebGL});
+  },{low,noWebGL,blocked,failure});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(entry,{waitUntil:'load',timeout:180000});
@@ -47,22 +56,42 @@ try{
   assert.equal(await page.evaluate(()=>mode),'playing');
   assert.equal(await page.evaluate(()=>lowGraphics),low);
   assert.equal(await page.evaluate(()=>heroPaintRect.source),'idle');
+  // A software-worker result is asynchronous; gameplay can show the same raw
+  // pose briefly until its first lit bitmap arrives. Test the completed path.
+  const first=await page.evaluate(()=>EnergyLighting.info());
+  if(first.backend==='software-worker'){
+    const target=first.software.requested;
+    await page.waitForFunction(id=>EnergyLighting.info().software?.completed>=id,target,{polling:20,timeout:20000});
+    await page.evaluate(()=>draw());
+  }
   const lighting=await page.evaluate(()=>({rect:{...heroPaintRect},info:EnergyLighting.info()}));
   assert.equal(lighting.rect.lighting,low||noWebGL?'canvas-fallback':'normal-map',lighting.info.error);
+  if(blocked||failure)assert.equal(lighting.info.backend,'webgl',JSON.stringify(lighting.info));
+  if(failure)assert.match(lighting.info.softwareError,/blocked worker/);
   if(!low&&!noWebGL){
     assert.equal(lighting.info.available,true,lighting.info.error);
     // Vary only the sun, blue emitter, and subframe fraction. Read the actual
     // WebGL result rather than merely checking that the shader compiled.
-    const pixels=await page.evaluate(()=>{
+    const pixels=await page.evaluate(async()=>{
       const c=document.createElement('canvas');c.width=384;c.height=640;const g=c.getContext('2d');
-      function grab(name,frame,fraction,sun,blue){
-        const img=EnergyLighting.render(name,frame,fraction,energyImages(name),sun,[1,.95,.9],[.55,.19],blue);
+      async function grab(name,frame,fraction,sun,blue){
+        const args=[name,frame,fraction,energyImages(name),sun,[1,.95,.9],[.55,.19],blue];
+        let img=EnergyLighting.render(...args),info=EnergyLighting.info();
+        if(info.backend==='software-worker'){
+          const target=info.software.requested,deadline=performance.now()+20000;
+          while(EnergyLighting.info().software?.completed<target){
+            if(performance.now()>deadline)throw Error('lighting worker timed out');
+            await new Promise(resolve=>setTimeout(resolve,10));
+          }
+          img=EnergyLighting.render(...args);
+        }
+        if(!img)throw Error('no lit sprite');
         g.clearRect(0,0,384,640);g.drawImage(img,0,0);return g.getImageData(0,0,384,640).data;
       }
-      const a=grab('idle',0,0,[-.9,.4,.9],0),b=grab('idle',0,0,[.9,.4,.9],0),
-            blue=grab('idle',0,0,[.9,.4,.9],1),p=grab('walk',5,0,[.9,.4,.9],0),
-            q=grab('walk',5,.5,[.9,.4,.9],0),end=grab('walk',5,1,[.9,.4,.9],0),
-            next=grab('walk',6,0,[.9,.4,.9],0);
+      const a=await grab('idle',0,0,[-.9,.4,.9],0),b=await grab('idle',0,0,[.9,.4,.9],0),
+            blue=await grab('idle',0,0,[.9,.4,.9],1),p=await grab('walk',5,0,[.9,.4,.9],0),
+            q=await grab('walk',5,.5,[.9,.4,.9],0),end=await grab('walk',5,1,[.9,.4,.9],0),
+            next=await grab('walk',6,0,[.9,.4,.9],0);
       let count=0,sun=0,light=0,flow=0,priorError=0,endError=0;
       for(let i=0;i<a.length;i+=4){
         if(a[i+3]>128){count++;sun+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);light+=blue[i+2]-b[i+2];}

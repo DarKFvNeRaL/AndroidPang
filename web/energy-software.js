@@ -1,0 +1,98 @@
+/* Keep a full-resolution lit sprite moving on software WebGL renderers without
+   blocking the game thread on a WebGL-to-Canvas2D readback. The worker produces
+   immutable ImageBitmaps; at most one render is in flight and only the newest
+   requested pose waits behind it. Gameplay never waits for a lighting result. */
+'use strict';
+function makeEnergySoftwareRenderer(onFailure){
+ const url=URL.createObjectURL(new Blob(['('+energySoftwareWorker.toString()+')();'],{type:'text/javascript'}));
+ let worker;
+ try{worker=new Worker(url);}catch(e){URL.revokeObjectURL(url);throw e;}
+ let running=true,ready=false,busy=false,latest=null,lastKey='',lastSent=0,requested=0,completed=0,produced=0;
+ let current=null,previous=null,currentName='',sourceGeneration=0,warmId=0,workerStats={};
+ const records=new Map(),warmWaiters=new Map();
+ const handshake=setTimeout(()=>fail('lighting worker did not start'),8000);
+ function fail(reason){
+   if(!running)return;running=false;clearTimeout(handshake);URL.revokeObjectURL(url);worker.terminate();
+   current?.close();previous?.close();current=previous=null;
+   for(const record of records.values())record.resolve(false);records.clear();
+   for(const resolve of warmWaiters.values())resolve(false);warmWaiters.clear();
+   onFailure(String(reason));
+ }
+ function send(message,transfer){
+   if(!running)return false;
+   try{worker.postMessage(message,transfer||[]);return true;}
+   catch(e){fail(e?.message||e);return false;}
+ }
+ function ensure(name,images){
+   if(!running)return Promise.resolve(false);
+   const old=records.get(name);if(old)return old.promise;
+   let resolve;const record={generation:++sourceGeneration,status:'loading',
+     promise:new Promise(r=>{resolve=r;}),resolve:value=>resolve(value)};
+   records.set(name,record);
+   (async()=>{
+     const bitmaps=[];
+     try{
+       // Keep at most one state's three temporary ImageBitmaps here, and close
+       // them if a restricted origin or a worker failure interrupts transfer.
+       for(const image of images)bitmaps.push(await createImageBitmap(image));
+       if(!running||records.get(name)!==record){for(const image of bitmaps)image.close();record.resolve(false);return;}
+       record.status='registering';
+       const state=energyMeta.states[name];
+       if(!send({type:'register',name,generation:record.generation,
+                 state:{crop:state.crop,mapCell:state.mapCell},images:bitmaps},bitmaps))
+         for(const image of bitmaps)image.close();
+     }catch(e){for(const image of bitmaps)image.close();fail(e?.message||e);}
+   })();
+   return record.promise;
+ }
+ function dispatch(){
+   if(!running||!ready||busy||!latest||latest.id===lastSent)return;
+   const record=records.get(latest.name);
+   if(!record||record.status!=='ready'){ensure(latest.name,latest.images);return;}
+   busy=true;lastSent=latest.id;
+   const {id,name,frame,fraction,sun,sky,point,energy}=latest;
+   send({type:'render',id,name,frame,fraction,sun,sky,point,energy});
+ }
+ worker.onmessage=({data:m})=>{
+   if(!running){m.bitmap?.close();return;}
+   if(m.type==='ready'){
+     ready=true;clearTimeout(handshake);URL.revokeObjectURL(url);dispatch();
+   }else if(m.type==='registered'){
+     const record=records.get(m.name);
+     if(record&&record.generation===m.generation){record.status='ready';record.resolve(true);dispatch();}
+   }else if(m.type==='evicted'){
+     const record=records.get(m.name);
+     if(record&&record.generation===m.generation){records.delete(m.name);if(latest?.name===m.name)ensure(m.name,latest.images);}
+   }else if(m.type==='warmed'){
+     workerStats=m.stats;const resolve=warmWaiters.get(m.id);if(resolve){warmWaiters.delete(m.id);resolve(m.ok);}
+   }else if(m.type==='missing'){
+     busy=false;lastSent=0;records.delete(m.name);
+     if(latest?.name===m.name)ensure(m.name,latest.images);dispatch();
+   }else if(m.type==='frame'){
+     completed=Math.max(completed,m.id);produced++;workerStats=m.stats;busy=false;
+     // Never paint a stale view from another pose after a rapid direction or
+     // attack change. Within one pose the most recent finished frame is used.
+     if(latest?.name===m.name){previous?.close();previous=current;current=m.bitmap;currentName=m.name;}
+     else m.bitmap.close();
+     dispatch();
+   }else if(m.type==='error')fail(m.message||'lighting worker failed');
+ };
+ worker.onerror=event=>{event.preventDefault();fail(event.message||'lighting worker failed');};
+ worker.onmessageerror=()=>fail('lighting worker message could not be decoded');
+ function render(name,frame,fraction,images,sun,sky,point,energy){
+   if(!running)return null;
+   const key=[name,frame,fraction,...sun,...sky,...point,energy].join('/');
+   if(key!==lastKey){lastKey=key;latest={id:++requested,name,frame,fraction,images,sun,sky,point,energy};}
+   dispatch();return currentName===name?current:null;
+ }
+ async function prefetch(name,images){
+   // Prime the common walk and firing frames during the world/countdown. Cache
+   // limits still apply; uncommon poses are prepared lazily when first used.
+   const count=name==='walk'?24:name==='shoot'?19:name==='idle'?3:0;
+   if(!count||!await ensure(name,images)||!running)return false;
+   const id=++warmId,done=new Promise(resolve=>warmWaiters.set(id,resolve));
+   if(!send({type:'warm',id,name,frames:Array.from({length:count},(_,i)=>i)}))return false;
+   return done;
+ }
+ return {render,prefetch,info:()=>({ready,busy,requested,completed,produced,currentName,...workerStats})};
+}

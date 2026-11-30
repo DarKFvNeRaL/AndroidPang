@@ -3,31 +3,30 @@
    this is a lightweight 2.5D approximation, not recovered 3D geometry. */
 'use strict';
 const EnergyLighting = (() => {
- const width = 384, height = 640;
- const output = document.createElement('canvas'); output.width = width; output.height = height;
- const surfaces = Array.from({length:3}, () => {
-   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-   return {canvas, ctx:canvas.getContext('2d')};
+ const width=384,height=640;
+ const output=document.createElement('canvas');output.width=width;output.height=height;
+ const surfaces=Array.from({length:3},()=>{
+   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+   return {canvas,ctx:canvas.getContext('2d')};
  });
- let gl = null, program = null, locations = null, textures = [], lastKey = '', error = '';
- let attempted = false, draws = 0;
+ let gl=null,program=null,locations=null,textures=[],lastKey='',lastFlowKey='',lastRender='';
+ let attempted=false,draws=0,error='',renderer='',software=null,softwareError='',softwareDisabled=false;
  output.addEventListener('webglcontextlost',event=>{
-   event.preventDefault();program=null;lastKey='';error='WebGL context lost';
+   event.preventDefault();program=null;lastKey=lastFlowKey=lastRender='';
+   error=software?'WebGL context lost; software lighting remains active':'WebGL context lost';
  });
  output.addEventListener('webglcontextrestored',()=>{
-   gl=null;program=null;locations=null;textures=[];lastKey='';error='';attempted=false;
+   program=null;locations=null;textures=[];lastKey=lastFlowKey=lastRender='';error='';
+   if(!software){gl=null;attempted=false;}
  });
- function shader(type, source) {
+ function shader(type,source){
    const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
-   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s) || 'shader compilation failed');
+   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s)||'shader compilation failed');
    return s;
  }
- function init() {
-   if(attempted)return !!program;attempted=true;
-   try {
-     gl=output.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,
-       premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
-     if(!gl)throw Error('WebGL unavailable');
+ function initProgram(){
+   if(!gl||gl.isContextLost()){error='WebGL context unavailable';return false;}
+   try{
      const vertex=shader(gl.VERTEX_SHADER, `
        attribute vec2 a_position;
        varying vec2 v_uv;
@@ -36,19 +35,21 @@ const EnergyLighting = (() => {
        precision mediump float;
        varying vec2 v_uv;
        uniform sampler2D u_color, u_material, u_flow;
-       uniform vec3 u_sun, u_sky;
+       uniform vec3 u_sun, u_half, u_sky;
        uniform vec2 u_energyPoint;
        uniform float u_energy, u_fraction;
        void main(){
-         vec2 motion=(texture2D(u_flow,v_uv).rg*255.0-128.0)*.25;
-         vec2 uv=v_uv+vec2(motion.x/384.0,-motion.y/640.0)*u_fraction;
+         vec2 uv=v_uv;
+         if(u_fraction>0.0){
+           vec2 motion=(texture2D(u_flow,v_uv).rg*255.0-128.0)*.25;
+           uv+=vec2(motion.x/384.0,-motion.y/640.0)*u_fraction;
+         }
          vec4 albedo=texture2D(u_color,uv);
          if(albedo.a<.004){gl_FragColor=vec4(0.0);return;}
          vec3 matInfo=texture2D(u_material,uv).rgb;
          vec2 xy=(matInfo.rg*255.0-127.5)/127.5;
          vec3 normal=normalize(vec3(xy,sqrt(max(.04,1.0-dot(xy,xy)))));
-         vec3 sun=normalize(u_sun);
-         float diffuse=max(dot(normal,sun),0.0);
+         float diffuse=max(dot(normal,u_sun),0.0);
          float ao=mix(1.0,matInfo.b,.65);
          vec3 rgb=albedo.rgb*(.73*ao + .27*diffuse*u_sky);
          // Golden buckles and trims are shinier than cloth; dark warm hair
@@ -60,29 +61,32 @@ const EnergyLighting = (() => {
          float range=max(max(albedo.r,albedo.g),albedo.b)-min(min(albedo.r,albedo.g),albedo.b);
          float silver=(1.0-smoothstep(.035,.14,range))*smoothstep(.35,.65,albedo.r)*.55;
          float metal=max(gold,silver);
-         float spec=pow(max(dot(normal,normalize(sun+vec3(0.0,0.0,1.0))),0.0),22.0);
+         float spec=pow(max(dot(normal,u_half),0.0),22.0);
          rgb+=u_sky*spec*(.035+.20*metal+.08*hair);
-         // Blue point light follows the active beam. It illuminates both the
-         // face and clothes; it is deliberately subtle over the painted art.
-         vec2 p=vec2(v_uv.x,1.0-v_uv.y);
-         vec2 delta=(u_energyPoint-p)*vec2(1.25,1.0);
-         float falloff=exp(-length(delta)*4.3);
-         vec3 ray=normalize(vec3(delta.x,-delta.y,.38));
-         float glow=u_energy*falloff*(.30+.36*max(dot(normal,ray),0.0));
-         rgb+=vec3(.11,.48,.95)*glow*(.5+.5*albedo.rgb);
-         rgb+=vec3(.26,.68,1.0)*u_energy*falloff*spec*(.06+.13*metal);
+         // No per-pixel point-light math is needed when no beam is active.
+         if(u_energy!=0.0){
+           vec2 p=vec2(v_uv.x,1.0-v_uv.y);
+           vec2 delta=(u_energyPoint-p)*vec2(1.25,1.0);
+           float falloff=exp(-length(delta)*4.3);
+           vec3 ray=normalize(vec3(delta.x,-delta.y,.38));
+           float glow=u_energy*falloff*(.30+.36*max(dot(normal,ray),0.0));
+           rgb+=vec3(.11,.48,.95)*glow*(.5+.5*albedo.rgb);
+           rgb+=vec3(.26,.68,1.0)*u_energy*falloff*spec*(.06+.13*metal);
+         }
          gl_FragColor=vec4(clamp(rgb,0.0,1.0),albedo.a);
        }`);
      program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
-     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program) || 'shader link failed');
+     gl.deleteShader(vertex);gl.deleteShader(fragment);
+     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'shader link failed');
      gl.useProgram(program);
      const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
      const position=gl.getAttribLocation(program,'a_position');gl.enableVertexAttribArray(position);
      gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
-     locations={sun:gl.getUniformLocation(program,'u_sun'),sky:gl.getUniformLocation(program,'u_sky'),
-       energyPoint:gl.getUniformLocation(program,'u_energyPoint'),energy:gl.getUniformLocation(program,'u_energy'),
-       fraction:gl.getUniformLocation(program,'u_fraction')};
+     locations={sun:gl.getUniformLocation(program,'u_sun'),half:gl.getUniformLocation(program,'u_half'),
+       sky:gl.getUniformLocation(program,'u_sky'),energyPoint:gl.getUniformLocation(program,'u_energyPoint'),
+       energy:gl.getUniformLocation(program,'u_energy'),fraction:gl.getUniformLocation(program,'u_fraction')};
+     textures=[];
      for(let i=0;i<3;i++){
        const texture=gl.createTexture();textures.push(texture);gl.activeTexture(gl.TEXTURE0+i);
        gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -90,39 +94,74 @@ const EnergyLighting = (() => {
        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+       // Allocate each texture once; frame changes update its existing storage.
+       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
        gl.uniform1i(gl.getUniformLocation(program,['u_color','u_material','u_flow'][i]),i);
      }
      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-     return true;
-   } catch(e) { error=String(e?.message || e);program=null;return false; }
+     lastKey=lastFlowKey=lastRender='';error='';return true;
+   }catch(e){error=String(e?.message||e);program=null;return false;}
  }
- function upload(state, frame, images) {
-   const [x,y,w,h]=state.crop;
-   for(let i=0;i<3;i++){
-     const {ctx,canvas}=surfaces[i];ctx.clearRect(0,0,width,height);
-     if(i){ctx.fillStyle='rgb(128,128,255)';ctx.fillRect(0,0,width,height);}
-     const [cw,ch]=i?state.mapCell:[w,h],sx=(frame%4)*cw,sy=Math.floor(frame/4)*ch;
-     ctx.drawImage(images[i],sx,sy,cw,ch,x,y,w,h);
-     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
-     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
-   }
+ function init(){
+   if(attempted)return !!program||!!software;attempted=true;
+   try{
+     gl=output.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,
+       premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
+     if(!gl)throw Error('WebGL unavailable');
+     const debug=gl.getExtension('WEBGL_debug_renderer_info');
+     renderer=String(gl.getParameter(debug?debug.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'');
+     // GPU-backed devices keep the WebGL shader. Software WebGL can stall for
+     // hundreds of milliseconds when its changing canvas is copied into the
+     // game canvas; an equivalent full-resolution worker avoids that transfer.
+     if(!softwareDisabled&&/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(renderer)&&
+        typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function'){
+       try{
+         software=makeEnergySoftwareRenderer(reason=>{
+           software=null;softwareDisabled=true;softwareError=reason;
+           // If a browser forbids Blob workers or bitmap transfer, retain the
+           // original WebGL path; a failed WebGL path still has the 2D fallback.
+           initProgram();
+         });
+         return true;
+       }catch(e){softwareDisabled=true;softwareError=String(e?.message||e);}
+     }
+     return initProgram();
+   }catch(e){error=String(e?.message||e);program=null;return false;}
  }
- function render(name, frame, fraction, images, sun, sky, energyPoint, energy) {
-   if(!init() || !images.every(im=>im && im.complete && im.naturalWidth))return null;
-   try {
-     const key=name+':'+frame;
-     if(key!==lastKey){upload(energyMeta.states[name],frame,images);lastKey=key;}
+ function upload(state,frame,images,i){
+   const [x,y,w,h]=state.crop,{ctx,canvas}=surfaces[i];ctx.clearRect(0,0,width,height);
+   if(i){ctx.fillStyle='rgb(128,128,255)';ctx.fillRect(0,0,width,height);}
+   const [cw,ch]=i?state.mapCell:[w,h],sx=(frame%4)*cw,sy=Math.floor(frame/4)*ch;
+   ctx.drawImage(images[i],sx,sy,cw,ch,x,y,w,h);
+   gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+ }
+ function render(name,frame,fraction,images,sun,sky,energyPoint,energy){
+   if(!init()||!images.every(im=>im&&im.complete&&im.naturalWidth))return null;
+   fraction=Math.max(0,Math.min(1,fraction));
+   if(software)return software.render(name,frame,fraction,images,sun,sky,energyPoint,energy);
+   try{
+     const key=name+':'+frame,signature=[key,fraction,...sun,...sky,...energyPoint,energy].join('/');
+     if(signature===lastRender)return output;
+     if(key!==lastKey){upload(energyMeta.states[name],frame,images,0);upload(energyMeta.states[name],frame,images,1);lastKey=key;}
+     if(fraction>0&&key!==lastFlowKey){upload(energyMeta.states[name],frame,images,2);lastFlowKey=key;}
+     const inv=1/Math.hypot(...sun),sx=sun[0]*inv,sy=sun[1]*inv,sz=sun[2]*inv,
+           half=1/Math.hypot(sx,sy,sz+1);
      gl.viewport(0,0,width,height);gl.useProgram(program);
-     gl.uniform3fv(locations.sun,sun);gl.uniform3fv(locations.sky,sky);
-     gl.uniform2fv(locations.energyPoint,energyPoint);gl.uniform1f(locations.energy,energy);
-     gl.uniform1f(locations.fraction,Math.max(0,Math.min(1,fraction)));
-     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);draws++;
-     return output;
-   } catch(e) {
+     gl.uniform3f(locations.sun,sx,sy,sz);gl.uniform3f(locations.half,sx*half,sy*half,(sz+1)*half);
+     gl.uniform3fv(locations.sky,sky);gl.uniform2fv(locations.energyPoint,energyPoint);
+     gl.uniform1f(locations.energy,energy);gl.uniform1f(locations.fraction,fraction);
+     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);draws++;lastRender=signature;return output;
+   }catch(e){
      // file:// WebGL uploads can be forbidden by a browser's origin policy;
      // the game retains an unlit Canvas2D fallback instead of crashing.
-     error=String(e?.message || e);program=null;return null;
+     error=String(e?.message||e);program=null;return null;
    }
  }
- return {render,info:()=>({available:!!program,attempted,error,draws})};
+ function prefetch(name,images){
+   if(!init()||!software||!images.every(im=>im&&im.complete&&im.naturalWidth))return Promise.resolve(false);
+   return software.prefetch(name,images);
+ }
+ return {render,prefetch,info:()=>({available:!!program||!!software,attempted,error,draws,renderer,
+   backend:software?'software-worker':program?'webgl':'unavailable',softwareError,software:software?.info()||null})};
 })();

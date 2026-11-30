@@ -42,6 +42,22 @@ class EnergyAssetsTest(unittest.TestCase):
                 b = compact.crop(((i % 4)*w, (i // 4)*h, (i % 4+1)*w, (i // 4+1)*h))
                 self.assertEqual(visible(a), visible(b), (name, i))
 
+    def test_each_crop_has_a_transparent_border_for_worker_flow_sampling(self):
+        # The software shader clamps within a compact crop. The generator's
+        # transparent margin makes those samples equivalent to the full cell.
+        for name, state in metadata()['states'].items():
+            _, _, w, h = state['crop']
+            with Image.open(WEB / state['file']) as atlas:
+                for frame in range(state['frameCount']):
+                    alpha = atlas.crop(((frame % 4)*w, (frame // 4)*h,
+                                        (frame % 4+1)*w, (frame // 4+1)*h)).getchannel('A')
+                    box = alpha.getbbox()
+                    if box:
+                        self.assertGreaterEqual(box[0], 1, (name, frame))
+                        self.assertGreaterEqual(box[1], 1, (name, frame))
+                        self.assertLessEqual(box[2], w-1, (name, frame))
+                        self.assertLessEqual(box[3], h-1, (name, frame))
+
     def test_material_maps_have_aligned_nonflat_normals_and_occlusion(self):
         for name, state in metadata()['states'].items():
             with Image.open(WEB / state['file']) as albedo, Image.open(WEB / state['material']) as material:
