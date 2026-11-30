@@ -55,8 +55,10 @@ SHA-256 fingerprint `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f8
 The key stays outside Git. A differently signed installation must be removed
 first, clearing app data/high score. Project verification and the independent
 `apksigtool` prototype passed; APK and ZIP CRC, stored-entry alignment and ZIP
-HTML byte equality passed. The signing environment needed Python's separately
-installed `cryptography` dependency (`PYTHONPATH=/tmp/popattack-apksig` here).
+HTML byte equality passed. Both artifacts were downloaded with `gh api` from
+commit `8ea0ed7d2e60c2ece72f47aa7022ee2dc310b728` and matched local bytes and
+SHA-256. The signing environment needed Python's separately installed
+`cryptography` dependency (`PYTHONPATH=/tmp/popattack-apksig` here).
 
 **Checks:** 19 build-safety, packaged-asset, energy-asset and signer Python
 tests, ten animation-study tests and `build_energy_assets.py --check` passed.
