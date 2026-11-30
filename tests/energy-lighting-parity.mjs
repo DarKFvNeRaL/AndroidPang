@@ -33,18 +33,21 @@ try{
  const cases=[
    ['idle',0,0,0],['walk',5,.5,0],['walk',5,.5,1],['walk',5,1,0],
    ['climb',12,.8,0],['descend',13,.3,1],['shoot',5,0,1],
-   ['turn-front',0,0,0],['turn-back',0,0,1],['attack-mid',0,0,1],['ladder-mid',0,0,0]
+   ['turn-front',0,0,0],['turn-back',0,0,1],['attack-mid',0,0,1],['ladder-mid',0,0,0],
+   // Identical pose and frame under two different stage skies and suns.
+   ['walk',5,.5,0,[-.9,.28,.9],[1,.85,.72],[.42,.19]],
+   ['walk',5,.5,1,[.9,1.1,.9],[.8,.9,1],[.62,.19]]
  ];
- for(const [name,frame,fraction,energy] of cases){
-   const args={name,frame,fraction,energy};
-   const baseline=await gpu.page.evaluate(({name,frame,fraction,energy})=>{
+ async function compare([name,frame,fraction,energy,sun=[-.4,.5,.9],sky=[.9,.95,1],point=[.55,.19]]){
+   const args={name,frame,fraction,energy,sun,sky,point};
+   const baseline=await gpu.page.evaluate(({name,frame,fraction,energy,sun,sky,point})=>{
      const c=document.createElement('canvas');c.width=384;c.height=640;const g=c.getContext('2d');
-     const img=EnergyLighting.render(name,frame,fraction,energyImages(name),[-.4,.5,.9],[.9,.95,1],[.55,.19],energy);
+     const img=EnergyLighting.render(name,frame,fraction,energyImages(name),sun,sky,point,energy);
      if(!img)throw Error('reference shader unavailable: '+EnergyLighting.info().error);
      g.drawImage(img,0,0);return c.toDataURL('image/png');
    },args);
-   const result=await cpu.page.evaluate(async ({name,frame,fraction,energy,baseline})=>{
-     const params=[name,frame,fraction,energyImages(name),[-.4,.5,.9],[.9,.95,1],[.55,.19],energy];
+   const result=await cpu.page.evaluate(async ({name,frame,fraction,energy,sun,sky,point,baseline})=>{
+     const params=[name,frame,fraction,energyImages(name),sun,sky,point,energy];
      let img=EnergyLighting.render(...params),info=EnergyLighting.info();
      if(info.backend==='software-worker'){
        const target=info.software.requested,deadline=performance.now()+30000;
@@ -75,6 +78,29 @@ try{
      assert.ok(result.info.sourceBytes<=56*1024*1024,'atlas-cache bound');
    }
    console.log(`${name} frame ${frame}, flow ${fraction}, light ${energy}: RGB MAE ${result.mae.toFixed(3)}/255, alpha MAE ${result.alphaMean.toFixed(3)}/255`);
+ }
+ for(const item of cases)await compare(item);
+ if(targetBackend==='software-worker'){
+   // Visit enough ladder and shooting frames to force both LRUs to evict, then
+   // revisit an earlier lit walk frame. This tests real transfers and reloads,
+   // not just the controller's fake-worker scheduling checks.
+   const stats=await cpu.page.evaluate(async()=>{
+     for(const name of ['climb','descend','walk','shoot'])for(let frame=0;frame<24;frame++){
+       const params=[name,frame,.5,energyImages(name),[-.4,.5,.9],[.9,.95,1],[.55,.19],1];
+       EnergyLighting.render(...params);const target=EnergyLighting.info().software.requested;
+       const deadline=performance.now()+30000;
+       while(EnergyLighting.info().software?.completed<target){
+         if(EnergyLighting.info().backend!=='software-worker'||performance.now()>deadline)throw Error('cache stress worker timed out');
+         await new Promise(resolve=>setTimeout(resolve,5));
+       }
+     }
+     return EnergyLighting.info().software;
+   });
+   assert.ok(stats.sourceEvictions>0,'atlas cache was actually evicted');
+   assert.ok(stats.frameEvictions>0,'frame cache was actually evicted');
+   assert.ok(stats.cacheBytes<=48*1024*1024&&stats.sourceBytes<=56*1024*1024,'LRUs remain bounded');
+   console.log(`Cache stress: ${stats.sourceEvictions} atlas and ${stats.frameEvictions} frame evictions`);
+   await compare(['walk',5,.5,1]);
  }
  assert.deepEqual(gpu.errors,[]);assert.deepEqual(cpu.errors,[]);
  await gpu.context.close();await cpu.context.close();

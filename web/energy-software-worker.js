@@ -9,7 +9,7 @@ function energySoftwareWorker(){
  const scratch=new OffscreenCanvas(1,1),g=scratch.getContext('2d',{willReadFrequently:true});
  if(!g)throw Error('Worker Canvas2D unavailable');
  const result=g.createImageData(width,height),pixels=result.data;
- const sources=new Map(),frames=new Map();let sourceBytes=0,frameBytes=0,misses=0;
+ const sources=new Map(),frames=new Map();let sourceBytes=0,frameBytes=0,misses=0,sourceEvictions=0,frameEvictions=0;
  const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
  function source(name){
    const hit=sources.get(name);if(hit){sources.delete(name);sources.set(name,hit);}return hit;
@@ -25,7 +25,7 @@ function energySoftwareWorker(){
    const size=images.reduce((n,image)=>n+image.width*image.height*4,0);
    while(sourceBytes+size>sourceBudget&&sources.size){
      const oldest=sources.keys().next().value,prior=sources.get(oldest);
-     disposeSource(oldest);self.postMessage({type:'evicted',name:oldest,generation:prior.generation});
+     disposeSource(oldest);sourceEvictions++;self.postMessage({type:'evicted',name:oldest,generation:prior.generation});
    }
    sources.set(name,{state,images,size,generation});sourceBytes+=size;
    self.postMessage({type:'registered',name,generation});
@@ -54,12 +54,12 @@ function energySoftwareWorker(){
    }
    const size=count*9;
    while(frameBytes+size>frameBudget&&frames.size){
-     const oldest=frames.keys().next().value;frameBytes-=frames.get(oldest).size;frames.delete(oldest);
+     const oldest=frames.keys().next().value;frameBytes-=frames.get(oldest).size;frames.delete(oldest);frameEvictions++;
    }
    const data={color,material,flow,x,y,w,h,size};frames.set(key,data);frameBytes+=size;misses++;return data;
  }
- function stats(){return {cacheBytes:frameBytes,cacheEntries:frames.size,cacheMisses:misses,
-                          sourceBytes,sourceEntries:sources.size};}
+ function stats(){return {cacheBytes:frameBytes,cacheEntries:frames.size,cacheMisses:misses,frameEvictions,
+                          sourceBytes,sourceEntries:sources.size,sourceEvictions};}
  function shade({name,frame,fraction,sun,sky,point,energy}){
    const tile=prepare(name,frame);if(!tile)return null;
    const {color,material:mat,flow,x:cropX,y:cropY,w,h}=tile;pixels.fill(0);
