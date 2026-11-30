@@ -176,7 +176,7 @@ def affine(source, src_pivot, dst_pivot, root, scale, angle=0, brightness=1):
     return out
 
 
-def remap_body(source, root, scale, xmove=0, ymove=0, phase=None):
+def remap_body(source, root, scale, xmove=0, ymove=0, phase=None, arm_sway=1):
     """Very small upper-body/arm movements via an invertible spatial warp."""
     yy,xx=np.mgrid[:CELL_H,:CELL_W].astype(np.float32)
     sy=(yy-GROUND)/scale+root[1]-ymove
@@ -188,7 +188,7 @@ def remap_body(source, root, scale, xmove=0, ymove=0, phase=None):
         fore=np.exp(-((sx-325)/100)**4)*v
         far=np.exp(-((sx-493)/55)**4)*v
         pouch=np.exp(-((sx-268)/70)**4)*np.exp(-((sy-760)/100)**4)
-        sx = sx - (t*(15*fore-10*far+5*pouch)).astype(np.float32)
+        sx = sx - (t*(arm_sway*(15*fore-10*far)+5*pouch)).astype(np.float32)
     return cv2.remap(source,sx.astype(np.float32),sy.astype(np.float32),
                      cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT)
 
@@ -269,12 +269,12 @@ def side_inputs():
     return upper,back,front,shoe
 
 
-def side_frame(phase, inp, stride=95):
+def side_frame(phase, inp, stride=95, stepper=step, lift=35, arm_sway=1):
     upper,back,front,shoe=inp; root=(390,1362); scale=.36
     bones=[((365,805),(267,1020),(175,1160)),((420,805),(459,1020),(502,1165))]
     grids=[(np.linspace(100,410,11),[785,825,870,920,970,1020,1070,1120,1160,1205]),
            (np.linspace(350,585,10),[785,825,870,920,970,1020,1070,1120,1160,1210])]
-    steps=(step(phase,stride,35),step(phase+.5,stride,35))
+    steps=(stepper(phase,stride,lift),stepper(phase+.5,stride,lift))
     hipy=808+5*math.sin(4*math.pi*phase)
     targets=[]
     for hipx,(x,lift,theta,planted) in zip((390,420),steps):
@@ -296,7 +296,7 @@ def side_frame(phase, inp, stride=95):
         contacts.append({'point':screen(sole,root,scale).round(2).tolist(),'planted':bool(planted)})
     for leg in legs: result=over(result,leg)
     for i in sorted(range(2),key=lambda k: targets[k][3]): result=over(result,boots[i])
-    result=over(result,remap_body(upper,root,scale,ymove=hipy-805,phase=phase))
+    result=over(result,remap_body(upper,root,scale,ymove=hipy-805,phase=phase,arm_sway=arm_sway))
     return to_image(clean_small_specks(result)),contacts
 
 

@@ -7,7 +7,7 @@ const heroUnit=heroPaintHeight/heroCellHeight, heroPaintWidth=heroCellWidth*hero
 // The longer step is driven by actual distance. Its authored contact motion
 // determines cadence, slowing the cycle while keeping the arcade speed intact.
 // Landmarks help planting, but raster interpolation is not a full foot lock.
-const heroWalkStride=energyMeta.states['walk-refined'].rootMotionPerCycle[0]*heroUnit, heroClimbStride=20;
+const heroWalkStride=energyMeta.states['walk-revision'].rootMotionPerCycle[0]*heroUnit, heroClimbStride=20;
 const heroMod=(n,d)=>((n%d)+d)%d;
 const heroApproach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
 const heroEase=t=>t*t*(3-2*t);
@@ -38,10 +38,10 @@ let energyWarmup=null;
 function warmEnergyAssets(){
  if(energyWarmup)return energyWarmup;
  let bootLow=false;try{bootLow=location.hash==='#recovery'||localStorage.getItem('pop-panic-low')==='on';}catch{}
- const queue=['idle','walk-refined','shoot-both','shoot-diagonal','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'],warmJobs=[];
+ const queue=['idle','walk-revision','shoot-up-revision','shoot-diagonal','raise-both','raise-diagonal','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'],warmJobs=[];
  async function worker(){while(queue.length){
    const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
-   if(!bootLow&&loaded.every(Boolean)&&['idle','walk-refined','shoot-both','shoot-diagonal','turn-front','attack-mid'].includes(name))
+   if(!bootLow&&loaded.every(Boolean)&&['idle','walk-revision','shoot-up-revision','shoot-diagonal','raise-both','raise-diagonal','turn-front','attack-mid'].includes(name))
      warmJobs.push(EnergyLighting.prefetch(name,energyImages(name)).catch(()=>false));
  }}
  // Prefetch is asynchronous and never blocks gameplay. Tests can await the
@@ -58,7 +58,7 @@ function resetHeroMotionIfNeeded(){
 function shotPose(direction){return direction<0?'shoot-left':direction>0?'shoot-right':'shoot-up';}
 function heroShotOrigin(direction,climbing){
  if(climbing)return {x:player.x,y:energyBeamBottom(player.feet-1)};
- const name=direction?'shoot-diagonal':'shoot-both';
+ const name=direction?'shoot-diagonal':'shoot-up-revision';
  const palm=energyMeta.states[name].frameData[0].palm;
  // The finished drawing is shifted to center its active palm (or the midpoint
  // between the two palms) on this fixed launch x.
@@ -73,15 +73,16 @@ function desiredHeroPose(){
  return 'idle';
 }
 function poseName(pose){
- if(pose.startsWith('walk-'))return 'walk-refined';
+ if(pose.startsWith('walk-'))return 'walk-revision';
  if(pose.startsWith('front-'))return 'turn-front';
  if(pose.startsWith('back-'))return 'turn-back';
  if(pose==='shoot-left'||pose==='shoot-right')return 'shoot-diagonal';
- if(pose==='shoot-up')return 'shoot-both';
+ if(pose==='shoot-up')return 'shoot-up-revision';
  if(pose==='attack-mid-left')return 'attack-mid';
+ if(pose==='raise-diagonal-left')return 'raise-diagonal';
  return pose;
 }
-function poseMirrored(pose){return pose.endsWith('-left')&&/^(walk|front|back|shoot|attack-mid)-/.test(pose);}
+function poseMirrored(pose){return pose.endsWith('-left')&&/^(walk|front|back|shoot|attack-mid|raise-diagonal)-/.test(pose);}
 function heroRoute(from,to){
  const rear=p=>p==='climb'||p==='descend',walk=p=>p.startsWith('walk-'),shot=p=>p.startsWith('shoot-');
  const dir=p=>p.endsWith('-left')?'left':p.endsWith('-right')?'right':player.face<0?'left':'right';
@@ -127,13 +128,13 @@ function advanceHeroEffects(dt){
 }
 function heroReactShot(direction=0){
  resetHeroMotionIfNeeded();heroShotAge=0;heroShotDirection=direction;
- // The beam has already launched. Briefly show the half-raise and connect it
- // with a spark, then settle into the matching single- or double-palm pose.
- // A ladder keeps its back-facing grip instead of turning toward the camera.
+ // The beam is already travelling. Reference-based raise keys follow it
+ // immediately, mirrored for left/right; a ladder keeps its back-facing grip.
  if(!player.climb){
-   const mid=direction<0?'attack-mid-left':'attack-mid',target=shotPose(direction);
+   const mid=direction<0?'attack-mid-left':direction>0?'attack-mid':'raise-both',target=shotPose(direction);
+   const raise=direction<0?'raise-diagonal-left':'raise-diagonal';
    heroPose=mid;
-   heroTransition={from:mid,to:target,elapsed:0,duration:.10,route:[mid,target]};
+   heroTransition={from:mid,to:target,elapsed:0,duration:.135,route:direction?[mid,raise,target]:[mid,target]};
  }
 }
 function heroReactHit(){resetHeroMotionIfNeeded();heroHitAge=0;}
@@ -164,10 +165,10 @@ function heroVisual(){
 function heroSample(name){
  let f=0;
  if(name==='idle')f=heroMod(heroClock*24,24);
- else if(name==='walk-refined')f=heroMod(heroWalkDistance/heroWalkStride*24,24);
+ else if(name==='walk-revision')f=heroMod(heroWalkDistance/heroWalkStride*24,24);
  else if(name==='climb')f=heroMod(heroClimbDistance/heroClimbStride*24,24);
  else if(name==='descend')f=heroMod(-heroClimbDistance/heroClimbStride*24,24);
- else if(name==='shoot-both'||name==='shoot-diagonal')f=Math.min(23,Math.max(0,heroShotAge*48));
+ else if(name==='shoot-up-revision'||name==='shoot-diagonal')f=Math.min(23,Math.max(0,heroShotAge*24/.42));
  return {frame:Math.floor(f),fraction:f-Math.floor(f)};
 }
 function drawRawEnergy(g,name,frame){
@@ -204,7 +205,7 @@ function drawPlayerShadow(){
  }
  const sign=poseMirrored(visual.pose)?-1:1,slope=groundSlope(player.x);
  const palm=energyMeta.states[name].frameData[sample.frame]?.palm;
- const shiftX=(name==='shoot-both'||name==='shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
+ const shiftX=(name==='shoot-up-revision'||name==='shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
  ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,.13,0,0);
  ctx.scale(sign*visual.width,1);ctx.globalAlpha=.13*(1-f)**2;
  // Three small offsets soften the silhouette without a full-screen blur pass.
@@ -224,9 +225,12 @@ function drawPlayer(){
  const hit=heroHitAge<.42,falling=!!player.falling,climbing=!!player.climb;
  // Estimated flow helps the larger gait/reach changes. Tiny idle/recoil
  // changes are kept on their original frames to avoid warping their details.
- const interpolation=name==='idle'||name==='shoot-both'||name==='shoot-diagonal'?0:sample.fraction;
+ const interpolation=name==='idle'||name==='shoot-up-revision'||name==='shoot-diagonal'?0:sample.fraction;
  const surface=!lowGraphics?EnergyLighting.render(name,sample.frame,interpolation,images,
    light.sun,light.sky,light.point,light.strength):null;
+ // Capture the complete sprite transform only while the boots are active, so
+ // the flames follow actual pose, mirroring, falls, hits and landing squash.
+ const beforeBootTransform=speedBoots&&!clearing?ctx.getTransform():null;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(player.x,player.feet);
  if(falling&&!clearing)ctx.rotate((player.face<0?-1:1)*(.11+.025*Math.sin(heroFallTime*10)));
  if(hit&&!clearing){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
@@ -237,12 +241,24 @@ function drawPlayer(){
  // Align the active palm, or midpoint between both palms, with the launch x.
  // The half-raised key keeps its own hand position; a spark joins the two.
  const palm=energyMeta.states[name].frameData[sample.frame]?.palm;
- const shiftX=(name==='shoot-both'||name==='shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
+ const shiftX=(name==='shoot-up-revision'||name==='shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
  if(surface)ctx.drawImage(surface,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
  else{
    const [x,y,w,h]=energyMeta.states[name].crop;
    ctx.drawImage(images[0],sample.frame%4*w,Math.floor(sample.frame/4)*h,w,h,
      (x-192)*heroUnit+shiftX,(y-590)*heroUnit,w*heroUnit,h*heroUnit);
+ }
+ let boots=null;
+ if(beforeBootTransform){
+   const state=energyMeta.states[name],data=state.frameData[sample.frame],now=ctx.getTransform();
+   const after=state.frameData[(sample.frame+1)%state.frameCount],fraction=surface?interpolation:0;
+   const b=beforeBootTransform,det=b.a*b.d-b.b*b.c;
+   if(data?.boots&&det){boots=data.boots.map((pt,i)=>{
+     const next=after?.boots?.[i]||pt,x=(pt[0]+(next[0]-pt[0])*fraction-192)*heroUnit+shiftX,
+       y=(pt[1]+(next[1]-pt[1])*fraction-heroFloor)*heroUnit;
+     const px=now.a*x+now.c*y+now.e-b.e,py=now.b*x+now.d*y+now.f-b.f;
+     return {x:(b.d*px-b.c*py)/det,y:(b.a*py-b.b*px)/det};
+   });}
  }
  ctx.restore();
  const ladderPalm=climbing&&energyMeta.states[name].frameData[sample.frame]?.contacts?.rightHand?.point;
@@ -254,5 +270,5 @@ function drawPlayer(){
    frame:sample.frame,fraction:sample.fraction,mirrored:mirror,turnWidth:visual.width,transition:visual.transition,
    walkDistance:heroWalkDistance,climbDistance:heroClimbDistance,climbing,falling,clearing,hit,
    shotAge:heroShotAge,shotDirection:heroShotDirection,hitAge:heroHitAge,landingAge:heroLandingAge,lighting:surface?'normal-map':'canvas-fallback',
-   lightStrength:light.strength,palm:glowPalm};
+   lightStrength:light.strength,palm:glowPalm,boots};
 }

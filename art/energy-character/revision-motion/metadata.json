@@ -1,0 +1,648 @@
+{
+  "version": 1,
+  "cell": {
+    "width": 384,
+    "height": 640
+  },
+  "anchor": {
+    "x": 192,
+    "y": 590
+  },
+  "notes": [
+    "Separate revisions: accepted animation-pack and earlier directional-motion remain untouched.",
+    "Gait references the supplied 24-frame model sheets but retains the painted 2D character.",
+    "Plant landmarks and hand spacing are art estimates, not anatomical tracking."
+  ],
+  "animations": {
+    "Walk_24_Revision": {
+      "frameCount": 24,
+      "fps": 24,
+      "columns": 4,
+      "file": "walk-24.webp",
+      "loop": true,
+      "rootMotionPerCycle": [
+        374.4,
+        0
+      ],
+      "frameData": [
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                317.64,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                130.44,
+                589.64
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                302.04,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                134.12,
+                585.54
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                286.44,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                144.31,
+                581.72
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                270.84,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                159.69,
+                578.44
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                255.24,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                178.97,
+                575.92
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                239.64,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                200.86,
+                574.34
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                224.04,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                224.04,
+                573.8
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                208.44,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                247.22,
+                574.34
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                192.84,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                269.11,
+                575.92
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                177.24,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                288.39,
+                578.44
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                161.64,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                303.77,
+                581.72
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                146.04,
+                589.64
+              ],
+              "planted": true
+            },
+            "footB": {
+              "point": [
+                313.96,
+                585.54
+              ],
+              "planted": false
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                130.44,
+                589.64
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                317.64,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                134.12,
+                585.54
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                302.04,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                144.31,
+                581.72
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                286.44,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                159.69,
+                578.44
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                270.84,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                178.97,
+                575.92
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                255.24,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                200.86,
+                574.34
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                239.64,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                224.04,
+                573.8
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                224.04,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                247.22,
+                574.34
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                208.44,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                269.11,
+                575.92
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                192.84,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                288.39,
+                578.44
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                177.24,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                303.77,
+                581.72
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                161.64,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        },
+        {
+          "contacts": {
+            "footA": {
+              "point": [
+                313.96,
+                585.54
+              ],
+              "planted": false
+            },
+            "footB": {
+              "point": [
+                146.04,
+                589.64
+              ],
+              "planted": true
+            }
+          }
+        }
+      ]
+    },
+    "Shoot_Up_Revision": {
+      "frameCount": 24,
+      "fps": 24,
+      "columns": 4,
+      "file": "shoot-up-hands-closer.webp",
+      "loop": false,
+      "rootMotionPerCycle": [
+        0,
+        0
+      ],
+      "effectDirection": [
+        0,
+        -1
+      ],
+      "frameData": [
+        {
+          "palm": [
+            202.2,
+            107.0
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            203.41,
+            110.22
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            203.45,
+            110.32
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.62,
+            108.11
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            201.74,
+            105.77
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            201.42,
+            104.93
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            201.73,
+            105.75
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.27,
+            107.2
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.61,
+            108.1
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.57,
+            107.99
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.29,
+            107.23
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.02,
+            106.53
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            201.96,
+            106.35
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.07,
+            106.67
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.25,
+            107.12
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.34,
+            107.36
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.31,
+            107.29
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.21,
+            107.04
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.14,
+            106.83
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.12,
+            106.8
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.17,
+            106.91
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.22,
+            107.06
+          ],
+          "handSeparation": 48.6
+        },
+        {
+          "palm": [
+            202.24,
+            107.12
+          ],
+          "handSeparation": 42.77
+        },
+        {
+          "palm": [
+            202.23,
+            107.08
+          ],
+          "handSeparation": 36.94
+        }
+      ]
+    }
+  }
+}

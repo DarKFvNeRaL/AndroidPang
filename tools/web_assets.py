@@ -52,7 +52,7 @@ def referenced_files(web: Path) -> list[str]:
 # Embedding preserves origin-clean canvases under a restricted file:// origin.
 CRATE_ICON_SOURCES = frozenset({
     'assets/fuse-bomb.svg', 'assets/harbor-clock.svg', 'assets/twin-harpoons.svg',
-    'assets/speed-boots.webp', 'assets/aura.webp', 'assets/green-aura.webp',
+    'assets/speed-aura-red.webp', 'assets/aura.webp', 'assets/green-aura.webp',
 })
 
 

@@ -87,6 +87,49 @@ function drawShieldLayer(actor,front,aura,opacity){
  }
  ctx.restore();
 }
+// A tiny cached animation avoids a per-frame blur or full-screen light pass.
+// Each boot uses the same twelve flame drawings at a different phase.
+let speedFireAtlas=null;
+function speedFireTiles(){
+ if(speedFireAtlas)return speedFireAtlas;
+ const cellW=72,cellH=96;speedFireAtlas=surface(cellW*12,cellH);
+ const g=speedFireAtlas.getContext('2d');g.scale(2,2);
+ for(let i=0;i<12;i++){
+   const phase=i*Math.PI*2/12,sway=2.4*Math.sin(phase),height=2.5*Math.sin(phase*2+.7);
+   g.save();g.translate(i*36,0);
+   const glow=g.createRadialGradient(18,32,1,18,32,17);
+   glow.addColorStop(0,'rgba(255,187,58,.38)');glow.addColorStop(.45,'rgba(255,104,12,.17)');glow.addColorStop(1,'rgba(255,76,0,0)');
+   g.fillStyle=glow;g.fillRect(0,12,36,36);
+   g.fillStyle='rgba(255,104,12,.82)';g.beginPath();g.moveTo(11,40);
+   g.bezierCurveTo(7,34,11,28,10,23);g.bezierCurveTo(10,18,14+sway,14,15+sway,7+height);
+   g.bezierCurveTo(19+sway,16,18,20,20,24);g.bezierCurveTo(23,20,24-sway,16,25-sway,13-height);
+   g.bezierCurveTo(25,23,30,28,25,40);g.closePath();g.fill();
+   g.fillStyle='rgba(255,207,74,.9)';g.beginPath();g.moveTo(14,40);
+   g.bezierCurveTo(12,34,15,29,16+sway*.5,23+height*.5);
+   g.bezierCurveTo(18,29,21,28,22,22-height*.4);
+   g.bezierCurveTo(22,30,26,34,22,40);g.closePath();g.fill();
+   g.fillStyle='rgba(255,248,185,.85)';g.beginPath();g.ellipse(18.5,37,2.6,3.2,0,0,Math.PI*2);g.fill();
+   g.restore();
+ }
+ return speedFireAtlas;
+}
+function drawSpeedBootFire(){
+ const boots=heroPaintRect?.boots;if(!speedBoots||!boots?.length)return;
+ ctx.save();ctx.globalCompositeOperation='screen';
+ // A faint contact reflection belongs to the actual ground/deck surface; it
+ // disappears in midair or on the ladder rather than floating below the actor.
+ if(!player.climb&&!player.falling){for(const boot of boots){
+   ctx.globalAlpha=.28*Math.exp(-Math.abs(player.feet-boot.y)*.25);
+   ctx.drawImage(goldGlow,boot.x-12,player.feet-1.2,24,4);
+ }}
+ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.76;
+ const atlas=speedFireTiles();
+ boots.forEach((boot,i)=>{
+   const frame=(Math.floor(tick*16)+i*5)%12;
+   ctx.drawImage(atlas,frame*72,0,72,96,boot.x-9,boot.y-20,18,24);
+ });
+ ctx.restore();
+}
 let breakY=0;
 function drawShieldBreak(x,p){
  if(!auraIcon.naturalWidth)return;
@@ -121,7 +164,7 @@ function cacheCrate(kind,tile){
  return tile;
 }
 function crateTile(kind){
- const icon=kind==='bomb'?$('bomb-icon'):kind==='clock'?$('clock-icon'):kind==='green'?greenIcon:kind==='shield'?auraIcon:kind==='speed'?bootsIcon:upgradeIcon;
+ const icon=kind==='bomb'?$('bomb-icon'):kind==='clock'?$('clock-icon'):kind==='green'?greenIcon:kind==='shield'?auraIcon:kind==='speed'?speedAuraIcon:upgradeIcon;
  let c=crates.get(kind);if(!c&&(kind==='life'||icon.naturalWidth)){
    c=surface(192,192);const g=c.getContext('2d');g.scale(2,2);g.imageSmoothingQuality='high';
    const ink='#d3b784';
