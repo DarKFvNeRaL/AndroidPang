@@ -151,9 +151,9 @@ try{
       const initial={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored,shot:shots[0]?.dir,age:shots[0]?.age};
       releaseAll();for(let i=0;i<6;i++)step(1/120);draw();const mid={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
       for(let i=0;i<6;i++)step(1/120);draw();const raised={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
-      for(let i=0;i<36;i++)step(1/120);draw();const frame22=heroPaintRect.frame,source22=heroPaintRect.source;
-      step(1/120);draw();const frame23=heroPaintRect.frame,source23=heroPaintRect.source;
-      for(let i=0;i<3;i++)step(1/120);draw();const after=heroPaintRect.source;
+      for(let i=0;i<30;i++)step(1/120);draw();const frame22=heroPaintRect.frame,source22=heroPaintRect.source;
+      for(let i=0;i<5;i++)step(1/120);draw();const frame23=heroPaintRect.frame,source23=heroPaintRect.source;
+      for(let i=0;i<5;i++)step(1/120);draw();const after=heroPaintRect.source;
       directions.push({dir,initial,mid,raised,frame22,source22,frame23,source23,after});
     }
     const stops=[];

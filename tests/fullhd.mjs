@@ -209,7 +209,7 @@ try {
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();
     if(Math.abs(player.x-163.2)>.001)throw Error('expected 123.2 unboosted');
     dropPlan=new Map([[1,'speed']]);balls=[newBall(player.x,ground-12,1,0,0)];pop(0);draw();
-    if(!bootsIcon.naturalWidth||pickups.length!==1||pickups[0].kind!=='speed')throw Error('missing speed drop');
+    if(!speedAuraIcon.naturalWidth||pickups.length!==1||pickups[0].kind!=='speed')throw Error('missing speed drop');
     balls=[newBall(30,80,0,0,0)]; // Keep the pickup/speed check independent of damage from the split.
     step(1/120);if(!speedBoots||pickups.length)throw Error('boots not collected');
     held.right.add('speed-test');for(let i=0;i<120;i++)step(1/120);releaseAll();

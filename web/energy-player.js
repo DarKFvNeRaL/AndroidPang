@@ -168,7 +168,10 @@ function heroSample(name){
  else if(name==='walk-revision')f=heroMod(heroWalkDistance/heroWalkStride*24,24);
  else if(name==='climb')f=heroMod(heroClimbDistance/heroClimbStride*24,24);
  else if(name==='descend')f=heroMod(-heroClimbDistance/heroClimbStride*24,24);
- else if(name==='shoot-up-revision'||name==='shoot-diagonal')f=Math.min(23,Math.max(0,heroShotAge*24/.42));
+ else if(name==='shoot-up-revision'||name==='shoot-diagonal'){
+   // Hold the two final poses long enough to be visible even at 30 Hz.
+   f=heroShotAge>=.38?23:heroShotAge>=.34?22:Math.max(0,heroShotAge*22/.34);
+ }
  return {frame:Math.floor(f),fraction:f-Math.floor(f)};
 }
 function drawRawEnergy(g,name,frame){
