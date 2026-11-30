@@ -269,12 +269,12 @@ def side_inputs():
     return upper,back,front,shoe
 
 
-def side_frame(phase, inp):
+def side_frame(phase, inp, stride=95):
     upper,back,front,shoe=inp; root=(390,1362); scale=.36
     bones=[((365,805),(267,1020),(175,1160)),((420,805),(459,1020),(502,1165))]
     grids=[(np.linspace(100,410,11),[785,825,870,920,970,1020,1070,1120,1160,1205]),
            (np.linspace(350,585,10),[785,825,870,920,970,1020,1070,1120,1160,1210])]
-    steps=(step(phase,95,35),step(phase+.5,95,35))
+    steps=(step(phase,stride,35),step(phase+.5,stride,35))
     hipy=808+5*math.sin(4*math.pi*phase)
     targets=[]
     for hipx,(x,lift,theta,planted) in zip((390,420),steps):
