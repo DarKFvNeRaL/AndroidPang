@@ -210,6 +210,35 @@ try{
   assert.deepEqual(blockedLadder,{blocked:true,firstIsObstacle:false,secondIsObstacle:true,onLadder:true},
     'retreat below glass that is initially below the visible ladder muzzle');
 
+  // At a narrow stage-five stacked landing, retreating alone can still point
+  // into an indestructible deck. Verify an actual alternative: stand beside
+  // that deck on the ground and clear the glass course using real shots.
+  const groundLane=await page.evaluate(()=>{
+    const savedWidth=W,random=Math.random;
+    try{
+      W=175;Math.random=()=>.999;stage=4;loadStage();setMode('playing');
+      balls=[newBall(30,50,3,0,1)];ballStartHold=1000;invul=1000;gulls=[];snacks=[];
+      const deck=bricks.find(b=>b.large&&b.y===101);
+      const target=bricks.find(b=>!b.large&&Math.abs(b.y-100.3)<.001&&b.u*W>W/2);
+      if(!deck||!target)throw Error('missing stacked-landing test fixture');
+      player.x=target.u*W-brickWidth(target)/2;player.feet=160.9;player.deck=null;
+      player.climb={deck,side:1,off:0};fire();const ladderShot=shots.pop();ladderShot.tip=0;
+      const first=arrowContact(ladderShot),blockedByDeck=first?.kind==='brick'&&bricks[first.i]===deck;
+      player.climb=null;player.falling=false;player.deck=null;player.feet=ground;
+      player.x=deck.u*W+brickWidth(deck)/2+4.3;
+      let attempts=0,unchanged=false;
+      while(bricks.includes(target)&&attempts++<20){
+        const count=bricks.length;shots=[];reels=[];fire();
+        for(let i=0;i<500&&(shots.length||reels.length);i++)step(1/120);
+        if(bricks.length===count){unchanged=true;break;}
+      }
+      return {blockedByDeck,removed:!bricks.includes(target),attempts,unchanged};
+    }finally{W=savedWidth;Math.random=random;}
+  });
+  assert.equal(groundLane.blockedByDeck,true,'stacked landing can obstruct the ladder shot');
+  assert.equal(groundLane.removed,true,'a real ground-side firing lane clears that glass');
+  assert.equal(groundLane.unchanged,false,'each ground shot reaches a breakable course');
+
   const twin=await page.evaluate(()=>{
     prepareDirectional();setTwinArrows(true);analog.x=-1;analog.y=-1;fire();
     analog.x=1;fire();const first=shots.map(s=>({dir:s.dir,gold:s.gold}));
