@@ -47,8 +47,15 @@ const greenGlow=surface(96,24);
 // glow under a golden aura read as a colour clash.
 const goldGlow=surface(96,24);
 {const g=goldGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#ffc23d';g.fillRect(0,0,96,24);}
-const auraGlow={1:groundGlow,2:greenGlow,3:goldGlow};
-function heroAura(){return greenLeft>0?(shield?3:2):shield?1:0;}
+// Time manipulation wraps the hero in a fruit-orange aura with its own pool.
+const orangeAuraIcon=document.getElementById('clock-icon');
+const orangeGlow=surface(96,24);
+{const g=orangeGlow.getContext('2d');g.drawImage(groundGlow,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#ffa43d';g.fillRect(0,0,96,24);}
+const auraGlow={1:groundGlow,2:orangeGlow,3:greenGlow,4:goldGlow};
+// Aura dominance order: blue < orange < green < yellow. A running clock
+// shows orange over a bare shield; green invincibility outranks both, and
+// shield+green still fuses to gold lightning.
+function heroAura(){return greenLeft>0?(shield?4:3):clockLeft>0?2:shield?1:0;}
 const goldIcon=document.getElementById('gold-icon');
 // Draw the aura as two overlapping halves whose heights breathe out of phase.
 // One image per side keeps it to two drawImage calls a pass and makes the
@@ -63,7 +70,7 @@ function auraHalves(icon,sx,sy,sw,sh,dx,dy,dw,dh,alpha,t){
  ctx.drawImage(icon,sx+hw,sy,hw,sh,dx+dw/2-ov+wxb,dy+dh*(1-g2),dw/2+ov,dh*g2);
 }
 function drawShieldLayer(actor,front,aura,opacity){
- const icon=aura===3?goldIcon:aura===2?greenIcon:auraIcon;
+ const icon=aura===4?goldIcon:aura===3?greenIcon:aura===2?orangeAuraIcon:auraIcon;
  if(!icon.naturalWidth)return;
  const hl=(54+1.2*Math.sin(tick*7))*1.075;
  const w=47+1.4*Math.sin(tick*9);
@@ -73,7 +80,7 @@ function drawShieldLayer(actor,front,aura,opacity){
    ctx.globalAlpha=.60*opacity;
    ctx.drawImage(auraGlow[aura]||groundGlow,-21,-4,42,8);
  }
- if(aura===3){
+ if(aura===4){
    // Each frame has a rising gold flame and branched plasma.
    const i=Math.floor(tick*16)%16,cw=icon.naturalWidth/4,ch=icon.naturalHeight/8;
    auraHalves(icon,i%4*cw,((i>>2)+(front?4:0))*ch,cw,ch,-w*.70,-hl*1.16,w*1.4,hl*1.18,

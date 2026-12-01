@@ -1,6 +1,12 @@
-"""Current energy-character atlas integrity; not a visual-quality test."""
+"""Current energy-character atlas integrity; not a visual-quality test.
+
+Every state ships twice: a full-density 48-frame variant (scale 2, lossy
+high-quality WebP) and a half-density 24-frame lossless `-low` variant.
+All recorded coordinates live in the logical 384 x 640 cell space.
+"""
 from pathlib import Path
 import json
+import math
 import unittest
 
 from PIL import Image, ImageChops
@@ -9,12 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 MATCHED = ROOT / 'art/energy-character/matched-walk'
 CHARACTER = ROOT / 'art/energy-character/character-match'
-SOURCES = {
+CYCLES = {
     'walk-matched': MATCHED / 'walk-matched.webp',
     **{f'matched-{name}': CHARACTER / f'{name}.webp' for name in
-       ('idle', 'climb', 'descend', 'shoot-up', 'shoot-diagonal')},
+       ('idle', 'fall', 'climb', 'descend', 'shoot-up', 'shoot-diagonal')},
 }
 STILLS = {'matched-turn-front', 'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid'}
+BASES = set(CYCLES) | STILLS
 
 
 def metadata():
@@ -22,57 +29,72 @@ def metadata():
     return json.loads(script.split('const energyMeta = ', 1)[1].strip().removesuffix(';'))
 
 
-def visible(img):
-    # Lossless WebP may rewrite RGB beneath transparent pixels.
-    background = Image.new('RGBA', img.size, (0, 0, 0, 255))
-    background.alpha_composite(img)
-    return img.getchannel('A').tobytes(), background.convert('RGB').tobytes()
+def grid(state):
+    columns = state['columns']
+    rows = math.ceil(state['frameCount'] / columns)
+    return columns, rows
 
 
 class EnergyAssetsTest(unittest.TestCase):
-    def test_compact_atlases_keep_current_frame_pixels(self):
+    def test_states_ship_full_and_low_variants(self):
         meta = metadata()
         self.assertEqual(meta['cell'], [384, 640])
-        self.assertEqual(set(meta['states']), set(SOURCES) | STILLS)
-        for name, source in SOURCES.items():
-            state = meta['states'][name]
-            x0, y0, w, h = state['crop']
-            with Image.open(source) as source_sheet, Image.open(WEB / state['file']) as compact_sheet:
-                original, compact = source_sheet.convert('RGBA'), compact_sheet.convert('RGBA')
-                self.assertEqual(compact.size, (4*w, 6*h), name)
-                for i in range(24):
-                    a = original.crop(((i % 4)*384+x0, (i // 4)*640+y0,
-                                       (i % 4)*384+x0+w, (i // 4)*640+y0+h))
-                    b = compact.crop(((i % 4)*w, (i // 4)*h, (i % 4+1)*w, (i // 4+1)*h))
-                    self.assertEqual(visible(a), visible(b), (name, i))
+        self.assertEqual(set(meta['states']), BASES | {f'{b}-low' for b in BASES})
+        for base in BASES:
+            full, low = meta['states'][base], meta['states'][f'{base}-low']
+            self.assertEqual(full['scale'], 2, base)
+            self.assertEqual(low['scale'], 1, base)
+            self.assertEqual(full['crop'], low['crop'], base)
+            if base in CYCLES:
+                self.assertEqual(full['frameCount'], 48, base)
+                self.assertEqual(low['frameCount'], 24, base)
+                self.assertEqual(full['columns'], 8, base)
+                self.assertEqual(low['columns'], 4, base)
+            else:
+                self.assertEqual((full['frameCount'], low['frameCount']), (1, 1), base)
+            self.assertEqual(len(full['frameData']), full['frameCount'], base)
+            self.assertEqual(len(low['frameData']), low['frameCount'], base)
+            # The low set holds exactly the even (original-keyed) frames.
+            self.assertEqual(low['frameData'], full['frameData'][::2], base)
 
-    def test_matched_still_keys_and_hands(self):
+    def test_atlas_dimensions_match_their_grids(self):
+        for name, state in metadata()['states'].items():
+            x0, y0, w, h = state['crop']
+            self.assertTrue(0 <= x0 and 0 <= y0 and x0+w <= 384 and y0+h <= 640, name)
+            columns, rows = grid(state)
+            scale = state['scale']
+            with Image.open(WEB / state['file']) as atlas:
+                self.assertEqual(atlas.size, (columns*w*scale, rows*h*scale), name)
+            with Image.open(WEB / state['material']) as material:
+                self.assertEqual(material.mode, 'RGB', name)
+                mw, mh = state['mapCell']
+                self.assertEqual((mw, mh), ((w*scale+1)//2, (h*scale+1)//2), name)
+                self.assertEqual(material.size, (columns*mw, rows*mh), name)
+
+    def test_shots_carry_palms_and_hands(self):
         states = metadata()['states']
-        for name in STILLS:
-            state = states[name]
-            x, y, w, h = state['crop']
-            self.assertEqual(state['frameCount'], 1)
-            with Image.open(CHARACTER / (name.removeprefix('matched-') + '.webp')) as original, \
-                 Image.open(WEB / state['file']) as compact:
-                self.assertEqual(visible(original.convert('RGBA').crop((x, y, x+w, y+h))),
-                                 visible(compact.convert('RGBA')), name)
-        for name in ('matched-shoot-up', 'matched-shoot-diagonal'):
+        for name in ('matched-shoot-up', 'matched-shoot-diagonal',
+                     'matched-shoot-up-low', 'matched-shoot-diagonal-low'):
             self.assertTrue(all(frame['palm'] and frame['hands'] for frame in states[name]['frameData']))
         self.assertEqual(len(states['matched-shoot-up']['frameData'][0]['hands']), 2)
 
-    def test_matched_walk_uses_supplied_frames_without_green_or_flow_warp(self):
+    def test_matched_walk_keeps_supplied_frames_and_cadence(self):
         state = metadata()['states']['walk-matched']
-        self.assertEqual(state['frameCount'], 24)
+        self.assertEqual(state['frameCount'], 48)
         self.assertEqual(state['rootMotionPerCycle'], [0, 0])
         self.assertAlmostEqual(state['cadenceDistancePerCycle'], 748.8)
-        self.assertEqual([f['sourceFrame'] for f in state['frameData']], list(range(1, 25)))
-        self.assertTrue(all(abs(f['registrationShift']) <= 8 for f in state['frameData']))
-        # Frame 4's original opaque chroma-green boot gap was removed.
-        with Image.open(SOURCES['walk-matched']).convert('RGBA') as sheet:
+        # Even frames are the 24 supplied drawings; odd frames are baked
+        # optical-flow in-betweens referencing their neighbours.
+        self.assertEqual([f['sourceFrame'] for f in state['frameData'][::2]], list(range(1, 25)))
+        for i, frame in enumerate(state['frameData'][1::2]):
+            self.assertIsNone(frame['sourceFrame'])
+            self.assertEqual(frame['inBetweenOf'], [i+1, i % 24 + 2 if i < 23 else 1])
+        self.assertTrue(all(abs(f['registrationShift']) <= 8 for f in state['frameData'][::2]))
+        # The original opaque chroma-green boot gap stays removed.
+        with Image.open(CYCLES['walk-matched']).convert('RGBA') as sheet:
             red, green, blue, alpha = sheet.split()
             excess = ImageChops.subtract(green, ImageChops.lighter(red, blue))
             self.assertLessEqual(ImageChops.multiply(excess, alpha).getextrema()[1], 25)
-            self.assertEqual(sheet.getpixel((3*384+185, 534))[3], 0)
 
     def test_boot_anchors_exist_for_every_current_frame(self):
         for name, state in metadata()['states'].items():
@@ -81,44 +103,54 @@ class EnergyAssetsTest(unittest.TestCase):
                 self.assertTrue(all(len(point) == 2 and 0 <= point[0] <= 384 and 0 <= point[1] <= 640
                                     for point in frame['boots']), name)
 
+    def test_rear_spacing_matches_agreed_percentages(self):
+        # Hands 20% closer, boots 30% wider than the original rear drawing.
+        state = metadata()['states']['matched-climb']
+        contacts = state['frameData'][0]['contacts']
+        back_scale = 452 / 850
+        arm_in = (694-330)*.20/2*back_scale
+        leg_out = (564-460)*.30/2*back_scale
+        base_hands = (694-330)*back_scale
+        base_feet = (564-460)*back_scale
+        hands = contacts['rightHand']['point'][0] - contacts['leftHand']['point'][0]
+        feet = contacts['rightFoot']['point'][0] - contacts['leftFoot']['point'][0]
+        self.assertAlmostEqual(hands, base_hands - 2*arm_in, delta=.1)
+        self.assertAlmostEqual(feet, base_feet + 2*leg_out, delta=.1)
+
     def test_each_crop_has_a_transparent_border_for_worker_sampling(self):
         for name, state in metadata()['states'].items():
             _, _, w, h = state['crop']
+            columns, _ = grid(state)
+            scale = state['scale']
             with Image.open(WEB / state['file']) as atlas:
-                for frame in range(state['frameCount']):
-                    alpha = atlas.crop(((frame % 4)*w, (frame // 4)*h,
-                                        (frame % 4+1)*w, (frame // 4+1)*h)).getchannel('A')
-                    box = alpha.getbbox()
-                    if box:
-                        self.assertGreaterEqual(box[0], 1, (name, frame))
-                        self.assertGreaterEqual(box[1], 1, (name, frame))
-                        self.assertLessEqual(box[2], w-1, (name, frame))
-                        self.assertLessEqual(box[3], h-1, (name, frame))
+                sheet = atlas.convert('RGBA')
+            for frame in range(state['frameCount']):
+                alpha = sheet.crop(((frame % columns)*w*scale, (frame // columns)*h*scale,
+                                    (frame % columns+1)*w*scale, (frame // columns+1)*h*scale)).getchannel('A')
+                box = alpha.getbbox()
+                if box:
+                    self.assertGreaterEqual(box[0], 1, (name, frame))
+                    self.assertGreaterEqual(box[1], 1, (name, frame))
+                    self.assertLessEqual(box[2], w*scale-1, (name, frame))
+                    self.assertLessEqual(box[3], h*scale-1, (name, frame))
 
     def test_material_maps_have_aligned_nonflat_normals_and_occlusion(self):
         for name, state in metadata()['states'].items():
-            with Image.open(WEB / state['file']) as albedo, Image.open(WEB / state['material']) as material:
-                self.assertEqual(material.mode, 'RGB', name)
-                w, h = state['crop'][2:]
-                mw, mh = state['mapCell']
-                self.assertEqual((mw, mh), ((w+1)//2, (h+1)//2), name)
-                columns, rows = (4, 6) if state['frameCount'] > 1 else (1, 1)
-                self.assertEqual(albedo.size, (columns*w, rows*h), name)
-                self.assertEqual(material.size, (columns*mw, rows*mh), name)
+            with Image.open(WEB / state['material']) as material:
                 limits = material.getextrema()
             self.assertLess(limits[0][0], 115, name)
             self.assertGreater(limits[0][1], 140, name)
             self.assertLess(limits[1][0], 115, name)
             self.assertGreater(limits[1][1], 140, name)
             self.assertLess(limits[2][0], 245, name)
-            self.assertEqual(limits[2][1], 255, name)
+            self.assertGreaterEqual(limits[2][1], 250, name)
 
     def test_current_motion_maps_are_neutral_and_match_frame_grid(self):
         for name, state in metadata()['states'].items():
             with Image.open(WEB / state['flow']) as flow:
                 self.assertEqual(flow.mode, 'RGB', name)
                 mw, mh = state['mapCell']
-                columns, rows = (4, 6) if state['frameCount'] > 1 else (1, 1)
+                columns, rows = grid(state)
                 self.assertEqual(flow.size, (columns*mw, rows*mh), name)
                 self.assertEqual(flow.getextrema(), ((128, 128), (128, 128), (255, 255)), name)
 

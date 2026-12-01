@@ -35,12 +35,13 @@ function energySoftwareWorker(){
    if(hit){frames.delete(key);frames.set(key,hit);return hit;}
    const entry=source(name);if(!entry)return null;
    const {state,images}=entry,[x,y,w,h]=state.crop,count=w*h;
+   const columns=state.columns||4,scale=state.scale||1;
    scratch.width=w;scratch.height=h;
    let color,material,flow;
    for(let i=0;i<3;i++){
      g.clearRect(0,0,w,h);
      if(i){g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,w,h);}
-     const [cw,ch]=i?state.mapCell:[w,h],sx=(frame%4)*cw,sy=Math.floor(frame/4)*ch;
+     const [cw,ch]=i?state.mapCell:[w*scale,h*scale],sx=(frame%columns)*cw,sy=Math.floor(frame/columns)*ch;
      g.drawImage(images[i],sx,sy,cw,ch,0,0,w,h);
      const rgba=g.getImageData(0,0,w,h).data;
      if(i===0)color=rgba;
@@ -60,8 +61,9 @@ function energySoftwareWorker(){
  }
  function stats(){return {cacheBytes:frameBytes,cacheEntries:frames.size,cacheMisses:misses,frameEvictions,
                           sourceBytes,sourceEntries:sources.size,sourceEvictions};}
- function shade({name,frame,fraction,sun,sky,point,energy}){
+ function shade({name,frame,fraction,sun,sky,point,energy,tint}){
    const tile=prepare(name,frame);if(!tile)return null;
+   const [glowTint,glintTint]=tint||[[.95,.22,.10],[1.0,.52,.30]];
    const {color,material:mat,flow,x:cropX,y:cropY,w,h}=tile;pixels.fill(0);
    const sn=1/Math.hypot(...sun),sx=sun[0]*sn,sy=sun[1]*sn,sz=sun[2]*sn;
    const hn=1/Math.hypot(sx,sy,sz+1),hx=sx*hn,hy=sy*hn,hz=(sz+1)*hn;
@@ -98,18 +100,20 @@ function energySoftwareWorker(){
            range=Math.max(r,green,b)-Math.min(r,green,b),
            silver=(1-smooth(.035,.14,range))*smooth(.35,.65,r)*.55,
            metal=Math.max(gold,silver),sd=Math.max(nx*hx+ny*hy+nz*hz,0),
-           s2=sd*sd,s4=s2*s2,s8=s4*s4,s16=s8*s8,spec=s16*s4*s2;
-     let red=r*(.73*ao+.27*diffuse*sky[0])+sky[0]*spec*(.035+.20*metal+.08*hair),
-         gr=green*(.73*ao+.27*diffuse*sky[1])+sky[1]*spec*(.035+.20*metal+.08*hair),
-         blue=b*(.73*ao+.27*diffuse*sky[2])+sky[2]*spec*(.035+.20*metal+.08*hair);
+           s2=sd*sd,s4=s2*s2,s8=s4*s4,s16=s8*s8,spec=s16*s4*s2,
+           shine=.035+.22*metal+.08*hair,
+           rim=Math.pow(1-nz,2.4)*Math.max(nx*sx+ny*sy,0)*.14;
+     let red=r*(.73*ao+.27*diffuse*sky[0])+sky[0]*(spec*shine+rim),
+         gr=green*(.73*ao+.27*diffuse*sky[1])+sky[1]*(spec*shine+rim),
+         blue=b*(.73*ao+.27*diffuse*sky[2])+sky[2]*(spec*shine+rim);
      if(energy){
        const dx=(point[0]-(x+cropX+.5)/width)*1.25,dy=point[1]-(y+cropY+.5)/height,
              falloff=Math.exp(-Math.sqrt(dx*dx+dy*dy)*4.3),rayNorm=1/Math.sqrt(dx*dx+dy*dy+.38*.38),
              ray=Math.max((nx*dx-ny*dy+nz*.38)*rayNorm,0),glow=energy*falloff*(.30+.36*ray),
              glint=energy*falloff*spec*(.06+.13*metal);
-       red+=.11*glow*(.5+.5*r)+.26*glint;
-       gr+=.48*glow*(.5+.5*green)+.68*glint;
-       blue+=.95*glow*(.5+.5*b)+glint;
+       red+=glowTint[0]*glow*(.5+.5*r)+glintTint[0]*glint;
+       gr+=glowTint[1]*glow*(.5+.5*green)+glintTint[1]*glint;
+       blue+=glowTint[2]*glow*(.5+.5*b)+glintTint[2]*glint;
      }
      pixels[o]=Math.max(0,Math.min(1,red))*255;pixels[o+1]=Math.max(0,Math.min(1,gr))*255;
      pixels[o+2]=Math.max(0,Math.min(1,blue))*255;pixels[o+3]=alpha*255;

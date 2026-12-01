@@ -75,7 +75,10 @@ try{
     const pixels=await page.evaluate(async()=>{
       const c=document.createElement('canvas');c.width=384;c.height=640;const g=c.getContext('2d');
       async function grab(name,frame,fraction,sun,blue){
-        const args=[name,frame,fraction,energyImages(name),sun,[1,.95,.9],[.55,.19],blue];
+        // The renderer serves whichever density variant matches its backend;
+        // ask through the same key the game uses, once its images decoded.
+        await requestEnergy(name,true);
+        const args=[energyStateKey(name),frame,fraction,energyImages(name),sun,[1,.95,.9],[.55,.19],blue];
         let img=EnergyLighting.render(...args),info=EnergyLighting.info();
         if(info.backend==='software-worker'){
           const target=info.software.requested,deadline=performance.now()+20000;
@@ -86,7 +89,7 @@ try{
           img=EnergyLighting.render(...args);
         }
         if(!img)throw Error('no lit sprite');
-        g.clearRect(0,0,384,640);g.drawImage(img,0,0);return g.getImageData(0,0,384,640).data;
+        g.clearRect(0,0,384,640);g.drawImage(img,0,0,384,640);return g.getImageData(0,0,384,640).data;
       }
       const a=await grab('matched-idle',0,0,[-.9,.4,.9],0),b=await grab('matched-idle',0,0,[.9,.4,.9],0),
             blue=await grab('matched-idle',0,0,[.9,.4,.9],1),p=await grab('matched-climb',5,0,[.9,.4,.9],0),

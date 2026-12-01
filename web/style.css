@@ -205,6 +205,15 @@ body:not([data-mode="ready"]) #cabinet .field{bottom:var(--thumb-height);height:
 #cabinet .circuit-bank #score{min-width:6.6ch}#cabinet .circuit-bank #stage{--lamp:#a6f172}#cabinet .circuit-bank #timer{--lamp:#ffc453;min-width:3.4ch}#cabinet .circuit-bank #timer.urgent{--lamp:#ff5446}#cabinet .circuit-bank #continues{--lamp:#ffc453}
 #cabinet .circuit-bank #stage small,#cabinet .circuit-bank .seconds{margin-left:2px;font:700 .57em/1 Mono,monospace;color:#c7c2af;letter-spacing:0}
 #cabinet .circuit-bank #lives{gap:3px}#cabinet .circuit-bank #lives svg{flex:none}
+/* Carried-boost sockets: three lamps in the same metal instrument window.
+   Unlit sockets show a faint silhouette; an earned boost lights its lamp. */
+#cabinet .circuit-bank #gear-chips{height:calc(var(--digit) + 5px);border:1px solid #262924;border-radius:2px;background:linear-gradient(168deg,#211e1a 0%,#100f0e 55%,#171615);box-shadow:0 1px #cccbc094,inset 1px 2px 3px #000;display:flex;align-items:center;justify-content:center;gap:4px;padding:1px 5px}
+#gear-chips i{display:flex;width:calc(var(--digit) - 3px);height:calc(var(--digit) - 3px);opacity:.14;filter:grayscale(1) brightness(1.6)}
+#gear-chips i svg{width:100%;height:100%}
+#gear-chips i.on{opacity:1;filter:none}
+#chip-shield.on{filter:drop-shadow(0 0 3px #45a8ff88)}
+#chip-twin.on{filter:drop-shadow(0 0 3px #ff5a2a66)}
+#chip-boots.on{filter:drop-shadow(0 0 3px #ff804266)}
 #cabinet .hud-actions{align-self:center}
 #cabinet .hud-actions .icon-btn{border-radius:4px;background:linear-gradient(#555954,#272a28);color:#fff1d5;border:1px solid #323532;box-shadow:inset 0 1px #aaa99f,inset 0 -2px #1b1e1c,0 1px 2px #16251d88}
 #cabinet .hud-actions .icon-btn:active{background:#303330;box-shadow:inset 0 2px 3px #111}

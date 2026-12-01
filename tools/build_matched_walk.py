@@ -3,7 +3,12 @@
 The supplied transparent atlas is left-facing. This makes an independent
 right-facing runtime sheet by uniformly scaling/mirroring whole drawings, not
 warping or rebuilding their legs. The supplied walking source remains intact.
-Requires Pillow, NumPy and opencv-python-headless.
+
+Cells render at double density (768 x 1280) while every recorded coordinate
+stays in the logical 384 x 640 space. Between each pair of supplied drawings
+one optical-flow in-between is baked, yielding a 48-frame cycle. In-betweens
+are estimated morphs, not hand-drawn frames. Requires Pillow, NumPy and
+opencv-python-headless.
 """
 from __future__ import annotations
 
@@ -19,10 +24,12 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'art/energy-character/reference/matched-walk/walk_24_frames_transparent_atlas.png'
 OUTPUT = ROOT / 'art/energy-character/matched-walk'
-CELL_W, CELL_H, FLOOR, CENTER = 384, 640, 590, 192
+# Logical cell space; RES doubles only the rendered pixel density.
+CELL_W, CELL_H, FLOOR, CENTER, RES = 384, 640, 590, 192, 2
+OUT_W, OUT_H = CELL_W * RES, CELL_H * RES
 SCALE, SOURCE_CENTER = 1.70, 110
 # Twice the previous 374.4 source-cell units: the same player speed advances
-# the 24-frame animation at half the former rate. The art itself is in-place;
+# the walk animation at half the former rate. The art itself is in-place;
 # this is cadence distance, not a claim of perfect world-space foot locking.
 CADENCE_DISTANCE = 748.8
 
@@ -110,6 +117,34 @@ def registration_shifts(boots):
     return np.clip(np.linalg.solve(matrix, target), -8, 8)
 
 
+def flow_between(a, b):
+    """Dense motion between two premultiplied cells, at half working size."""
+    small = lambda img: cv2.resize(
+        cv2.cvtColor(img[:, :, :3].astype(np.uint8), cv2.COLOR_RGB2GRAY),
+        (OUT_W//2, OUT_H//2), interpolation=cv2.INTER_AREA)
+    flow = cv2.calcOpticalFlowFarneback(small(a), small(b), None,
+                                        pyr_scale=.5, levels=4, winsize=21,
+                                        iterations=3, poly_n=7, poly_sigma=1.5, flags=0)
+    return cv2.resize(flow, (OUT_W, OUT_H), interpolation=cv2.INTER_LINEAR) * 2
+
+
+def midpoint(a, b):
+    """Symmetric optical-flow morph halfway between two premultiplied cells.
+
+    This is a baked estimate; limbs with large rotation can soften slightly,
+    which is why the supplied 24 originals remain on the even frames.
+    """
+    grid = np.dstack(np.meshgrid(np.arange(OUT_W, dtype=np.float32),
+                                 np.arange(OUT_H, dtype=np.float32)))
+    to_a = grid + .5*flow_between(b, a)   # positions in a for midpoint pixels
+    to_b = grid + .5*flow_between(a, b)   # positions in b for midpoint pixels
+    half_a = cv2.remap(a, to_a[:, :, 0], to_a[:, :, 1], cv2.INTER_LINEAR,
+                       borderMode=cv2.BORDER_CONSTANT)
+    half_b = cv2.remap(b, to_b[:, :, 0], to_b[:, :, 1], cv2.INTER_LINEAR,
+                       borderMode=cv2.BORDER_CONSTANT)
+    return (half_a.astype(np.float32) + half_b.astype(np.float32)) * .5
+
+
 def build():
     source = Image.open(SOURCE).convert('RGBA')
     prepared, landmarks = [], []
@@ -126,37 +161,55 @@ def build():
                   for x, y in boot_centers(rgba, bottom)]
         prepared.append((rgba, bottom)); landmarks.append(points)
     shifts = registration_shifts(landmarks)
-    sheet = Image.new('RGBA', (CELL_W*4, CELL_H*6))
-    frames = []
+    # First fit all 24 supplied drawings into double-density cells.
+    keys, key_data = [], []
     for i, ((rgba, bottom), points, shift) in enumerate(zip(prepared, landmarks, shifts)):
         # Premultiply before sampling to avoid black/green fringes. Only a
         # whole-pose uniform scale, mirror and translation are applied.
         pixels = rgba.astype(np.float32)
         pixels[:, :, :3] *= pixels[:, :, 3:4] / 255
-        matrix = np.float32([[-SCALE, 0, CENTER + SCALE*SOURCE_CENTER + shift],
-                             [0, SCALE, FLOOR - SCALE*(bottom+1)]])
-        transformed = cv2.warpAffine(pixels, matrix, (CELL_W, CELL_H),
-                                     flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-        a = transformed[:, :, 3:4]
-        rgb = np.where(a > 0, transformed[:, :, :3]*255/np.maximum(a, 1), 0)
-        result = Image.fromarray(np.concatenate((rgb.clip(0, 255), a), axis=2).astype('uint8'), 'RGBA')
-        sheet.alpha_composite(result, ((i % 4)*CELL_W, (i // 4)*CELL_H))
+        out_scale = SCALE * RES
+        matrix = np.float32([[-out_scale, 0, (CENTER + shift)*RES + out_scale*SOURCE_CENTER],
+                             [0, out_scale, FLOOR*RES - out_scale*(bottom+1)]])
+        transformed = cv2.warpAffine(pixels, matrix, (OUT_W, OUT_H),
+                                     flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT)
+        keys.append(np.clip(transformed, 0, 255))
         points = [[round(x+shift, 2), round(y, 2)] for x, y in points]
-        frames.append({'sourceFrame': i+1, 'boots': points, 'sourceFloor': bottom,
-                       'registrationShift': round(float(shift), 2)})
+        key_data.append({'sourceFrame': i+1, 'boots': points, 'sourceFloor': bottom,
+                         'registrationShift': round(float(shift), 2)})
+    # Then bake one estimated in-between after each original: 48 frames total.
+    cells, frames = [], []
+    for i in range(24):
+        j = (i+1) % 24
+        cells.append(keys[i])
+        frames.append(key_data[i])
+        cells.append(midpoint(keys[i], keys[j]))
+        a, b = key_data[i]['boots'], key_data[j]['boots']
+        frames.append({'sourceFrame': None, 'inBetweenOf': [i+1, j+1],
+                       'boots': [[round((p[0]+q[0])/2, 2), round((p[1]+q[1])/2, 2)]
+                                 for p, q in zip(a, b)]})
+    sheet = Image.new('RGBA', (OUT_W*4, OUT_H*12))
+    for i, cell in enumerate(cells):
+        a = cell[:, :, 3:4]
+        rgb = np.where(a > 0, cell[:, :, :3]*255/np.maximum(a, 1), 0)
+        image = Image.fromarray(np.concatenate((rgb.clip(0, 255), a.clip(0, 255)),
+                                               axis=2).astype('uint8'), 'RGBA')
+        sheet.alpha_composite(image, ((i % 4)*OUT_W, (i // 4)*OUT_H))
     buffer = io.BytesIO(); sheet.save(buffer, 'WEBP', lossless=True, method=4)
     meta = {
-        'version': 1, 'cell': {'width': CELL_W, 'height': CELL_H},
-        'anchor': {'x': CENTER, 'y': FLOOR},
+        'version': 2, 'cell': {'width': CELL_W, 'height': CELL_H},
+        'anchor': {'x': CENTER, 'y': FLOOR}, 'resolution': RES,
         'notes': [
             '24 user-supplied 2D drawings, uniformly fitted and mirrored; no mesh deformation.',
+            'Cells render at double density; coordinates stay in logical 384x640 units.',
+            'Odd frames are baked symmetric optical-flow in-betweens, not hand-drawn frames.',
             'Small smooth whole-body shifts reduce estimated planted-foot drift.',
             'Source 4x versions are upscaled; native transparent atlas is preserved in reference/matched-walk.',
             'Cadence distance is a playback setting, not tracked skeletal root motion.',
             'Foot and flame landmarks are estimates; perfect planting is not claimed.',
         ],
         'animations': {'Walk_Matched': {
-            'file': 'walk-matched.webp', 'frameCount': 24, 'fps': 24, 'columns': 4,
+            'file': 'walk-matched.webp', 'frameCount': 48, 'fps': 24, 'columns': 4,
             'loop': True, 'rootMotionPerCycle': [0, 0],
             'cadenceDistancePerCycle': CADENCE_DISTANCE, 'frameData': frames,
         }},

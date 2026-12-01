@@ -1,13 +1,18 @@
-"""Prepare current v1 character atlases and approximate 2.5D material maps.
+"""Prepare current character atlases and approximate 2.5D material maps.
 
 The supplied walk and provisional matched-pose sheets are independent source
-inputs. Runtime cells retain exact visible pixels; companion normal/occlusion
-maps are inferred approximations. Flow is neutral so poses remain discrete.
+inputs, now rendered at double density with 48 baked frames per cycle. Every
+recorded coordinate stays in the logical 384 x 640 cell space; each state is
+emitted twice: a full-density 48-frame variant for Normal graphics and a
+half-density 24-frame `-low` variant for Low graphics and the software
+lighting fallback. Companion normal/occlusion maps are inferred
+approximations. Flow is neutral so poses remain discrete.
 Requires Pillow, NumPy and opencv-python-headless.
 """
 import argparse
 import io
 import json
+import math
 from pathlib import Path
 
 import cv2
@@ -18,38 +23,51 @@ ROOT = Path(__file__).resolve().parents[1]
 MATCHED = ROOT / 'art/energy-character/matched-walk'
 CHARACTER_MATCH = ROOT / 'art/energy-character/character-match'
 WEB = ROOT / 'web'
+CELL_W, CELL_H = 384, 640  # logical cell space shared by all coordinates
 CHARACTER_STATES = {f'matched-{name}': name for name in
-                    ('idle', 'shoot-up', 'shoot-diagonal', 'climb', 'descend',
+                    ('idle', 'fall', 'shoot-up', 'shoot-diagonal', 'climb', 'descend',
                      'ladder-mid', 'turn-front', 'turn-back', 'raise-both')}
 
 
-def webp(image):
+def webp(image, quality=None):
+    """Lossless by default; the large full-density variants use high-quality
+    lossy WebP (mean error well under 1%) so the embedded APK page and the
+    phone's RAM stay within budget. The `-low` safety variants stay lossless."""
     out = io.BytesIO()
-    image.save(out, 'WEBP', lossless=True, method=4)
+    if quality is None:
+        image.save(out, 'WEBP', lossless=True, method=4)
+    else:
+        image.save(out, 'WEBP', quality=quality, method=4, exact=True, alpha_quality=100)
     return out.getvalue()
 
 
 def material_map(frame):
-    """Estimate shallow normals and contact occlusion from one visible cell."""
+    """Estimate shallow normals and baked occlusion from one visible cell.
+
+    Stronger relief than the first pass, plus a crevice term: darker painted
+    recesses receive extra baked ambient occlusion. Gradients never claim to
+    recover the true painted geometry.
+    """
     rgba = np.asarray(frame.convert('RGBA'))
     rgb = rgba[:, :, :3].astype(np.float32) / 255.0
     alpha = rgba[:, :, 3].astype(np.float32) / 255.0
     mask = (alpha > 0.08).astype(np.uint8)
     distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
-    # Round the outer silhouette and use soft tonal changes as very shallow
-    # folds. Gradients never claim to recover the true painted geometry.
-    edge = np.minimum(distance / 10.0, 1.0)
+    # Round the outer silhouette and use soft tonal changes as shallow folds.
+    edge = np.minimum(distance / 12.0, 1.0)
     luminance = rgb @ np.array([.2126, .7152, .0722], np.float32)
-    tone = cv2.GaussianBlur(luminance * alpha, (0, 0), 1.25)
-    height = cv2.GaussianBlur(2.4 * edge + .8 * tone, (0, 0), .8)
+    tone = cv2.GaussianBlur(luminance * alpha, (0, 0), 1.6)
+    height = cv2.GaussianBlur(3.0 * edge + 1.3 * tone, (0, 0), 1.0)
     dx = cv2.Sobel(height, cv2.CV_32F, 1, 0, ksize=3) / 8.0
     dy = cv2.Sobel(height, cv2.CV_32F, 0, 1, ksize=3) / 8.0
-    nx, ny = -2.5 * dx, 2.5 * dy  # image y points down, tangent y up
+    nx, ny = -3.4 * dx, 3.4 * dy  # image y points down, tangent y up
     magnitude = np.sqrt(nx*nx + ny*ny + 1.0)
     nx, ny = nx / magnitude, ny / magnitude
-    # The painted artwork already has some creases/shadows; this adds only a
-    # modest, static edge-occlusion term, not screen-space AO on the world.
-    ao = .82 + .18 * np.minimum(distance / 5.0, 1.0)
+    # Baked AO: a silhouette-contact term plus a painted-crevice term. The
+    # artwork already shades its folds; this only deepens genuine recesses.
+    wide = cv2.GaussianBlur(luminance * alpha, (0, 0), 6.0)
+    cavity = np.clip((wide - luminance) * 2.2, 0, 1) * (alpha > .5)
+    ao = (.72 + .28 * np.minimum(distance / 7.0, 1.0)) * (1 - .30 * cavity)
     packed = np.empty((*mask.shape, 3), dtype=np.uint8)
     packed[:, :, 0] = np.rint((nx * .5 + .5) * 255).clip(0, 255)
     packed[:, :, 1] = np.rint((ny * .5 + .5) * 255).clip(0, 255)
@@ -59,7 +77,10 @@ def material_map(frame):
 
 
 def boot_points(frame, data):
-    """Approximate boot soles for the local speed effect, not collision data."""
+    """Approximate boot soles for the local speed effect, not collision data.
+
+    `frame` must be a logical-resolution (384 x 640) cell.
+    """
     if 'boots' in data:
         return data['boots']
     contacts = data.get('contacts', {})
@@ -80,60 +101,103 @@ def boot_points(frame, data):
     return result
 
 
+def pack_variant(key, frames, mats, columns, scale):
+    """Pack already-cropped frames and their material maps into atlases."""
+    w, h = frames[0].size
+    mw, mh = mats[0].size
+    rows = math.ceil(len(frames) / columns)
+    color = Image.new('RGBA', (columns*w, rows*h))
+    packed = Image.new('RGB', (columns*mw, rows*mh), (128, 128, 255))
+    motion = Image.new('RGB', (columns*mw, rows*mh), (128, 128, 255))
+    for i, (frame, mat) in enumerate(zip(frames, mats)):
+        color.paste(frame, ((i % columns)*w, (i // columns)*h))
+        packed.paste(mat, ((i % columns)*mw, (i // columns)*mh))
+        # Neutral flow preserves the baked frames as discrete drawings.
+    return color, packed, motion
+
+
 def assets():
     matched = json.loads((MATCHED / 'metadata.json').read_text(encoding='utf-8'))
     character = json.loads((CHARACTER_MATCH / 'metadata.json').read_text(encoding='utf-8'))
-    result = {'cell': [384, 640], 'pivot': [192, 590], 'columns': 4,
-              'fps': 24, 'states': {}}
-    sources = [('walk-matched', MATCHED, matched['animations']['Walk_Matched'])]
-    sources += [(key, CHARACTER_MATCH, character['animations'][name])
+    result = {'cell': [CELL_W, CELL_H], 'pivot': [192, 590], 'fps': 24, 'states': {}}
+    sources = [('walk-matched', MATCHED, matched['animations']['Walk_Matched'],
+                matched.get('resolution', 1))]
+    sources += [(key, CHARACTER_MATCH, character['animations'][name],
+                 character.get('resolution', 1))
                 for key, name in CHARACTER_STATES.items()]
-    for key, root, src in sources:
+    for key, root, src, res in sources:
         with Image.open(root / src['file']) as image:
             sheet = image.convert('RGBA')
+        count = src['frameCount']
+        src_columns = src.get('columns', 4)
+        pw, ph = CELL_W*res, CELL_H*res
         frames = []
-        for i in range(src['frameCount']):
-            x, y = (i % 4) * 384, (i // 4) * 640
-            frames.append(sheet.crop((x, y, x + 384, y + 640)))
+        for i in range(count):
+            x, y = (i % src_columns) * pw, (i // src_columns) * ph
+            frames.append(sheet.crop((x, y, x + pw, y + ph)))
         boxes = [frame.getchannel('A').getbbox() for frame in frames]
-        x0 = max(0, min(b[0] for b in boxes) - 2)
-        y0 = max(0, min(b[1] for b in boxes) - 2)
-        x1 = min(384, max(b[2] for b in boxes) + 2)
-        y1 = min(640, max(b[3] for b in boxes) + 2)
+        # Record the shared crop in logical units so both variants and all
+        # runtime landmark math stay in one coordinate space.
+        x0 = max(0, min(b[0] for b in boxes)//res - 2)
+        y0 = max(0, min(b[1] for b in boxes)//res - 2)
+        x1 = min(CELL_W, -(-max(b[2] for b in boxes)//res) + 2)
+        y1 = min(CELL_H, -(-max(b[3] for b in boxes)//res) + 2)
         w, h = x1 - x0, y1 - y0
-        mw, mh = (w+1)//2, (h+1)//2
-        columns = 4 if len(frames) > 1 else 1
-        rows = (len(frames)+3)//4 if len(frames) > 1 else 1
-        color = Image.new('RGBA', (columns*w, rows*h))
-        packed = Image.new('RGB', (columns*mw, rows*mh), (128, 128, 255))
-        motion = Image.new('RGB', (columns*mw, rows*mh), (128, 128, 255))
-        crops = [frame.crop((x0, y0, x1, y1)) for frame in frames]
-        for i, crop in enumerate(crops):
-            xy = ((i % 4)*w, (i // 4)*h)
-            map_xy = ((i % 4)*mw, (i // 4)*mh)
-            color.paste(crop, xy)
-            packed.paste(material_map(crop).resize((mw, mh), Image.Resampling.BOX), map_xy)
-            # Neutral flow preserves the supplied walk and matched-pose art.
-        color_name = f'hero-energy-{key}.webp'
-        normal_name = f'hero-energy-{key}-material.webp'
-        flow_name = f'hero-energy-{key}-flow.webp'
-        yield WEB / 'assets' / color_name, webp(color)
-        yield WEB / 'assets' / normal_name, webp(packed)
-        yield WEB / 'assets' / flow_name, webp(motion)
-        result['states'][key] = {
-            'file': 'assets/' + color_name,
-            'material': 'assets/' + normal_name,
-            'flow': 'assets/' + flow_name,
-            'crop': [x0, y0, w, h],
-            'mapCell': [mw, mh],
-            'frameCount': src['frameCount'],
-            'loop': src['loop'],
-            'rootMotionPerCycle': src['rootMotionPerCycle'],
-            'frameData': [{**data, 'boots': boot_points(frame, data)}
-                          for frame, data in zip(frames, src['frameData'])],
-        }
-        if 'cadenceDistancePerCycle' in src:
-            result['states'][key]['cadenceDistancePerCycle'] = src['cadenceDistancePerCycle']
+        crops = [frame.crop((x0*res, y0*res, x1*res, y1*res)) for frame in frames]
+        def half(crop):
+            # Lanczos ringing can smear 1-2 units of alpha to the crop border;
+            # clamp that noise so the low cells keep a clean transparent rim.
+            image = np.asarray(crop.resize((w, h), Image.Resampling.LANCZOS)).copy()
+            image[:, :, 3][image[:, :, 3] <= 2] = 0
+            # The outermost row/column belongs to the crop padding; the wider
+            # Lanczos kernel can leave slightly stronger ghosts right at it.
+            for band in (image[0, :, 3], image[-1, :, 3], image[:, 0, 3], image[:, -1, 3]):
+                band[band <= 12] = 0
+            image[image[:, :, 3] == 0] = 0
+            return Image.fromarray(image, 'RGBA')
+        logical = [half(crop) for crop in crops] if res > 1 else crops
+        # Low variant: half density, and only the even (original-keyed) frames
+        # of a 48-frame cycle. Stills and legacy 24-frame sources pass through.
+        low_index = list(range(0, count, 2)) if count >= 48 else list(range(count))
+        # Material maps stay at half the art density of their variant: enough
+        # for soft shading without doubling the decoded-texture footprint.
+        variants = [
+            (key, crops,
+             [material_map(c).resize(((w*res+1)//2, (h*res+1)//2), Image.Resampling.BOX)
+              for c in crops],
+             8 if count > 1 else 1, res, list(range(count))),
+            (f'{key}-low', [logical[i] for i in low_index],
+             [material_map(logical[i]).resize(((w+1)//2, (h+1)//2), Image.Resampling.BOX)
+              for i in low_index],
+             4 if len(low_index) > 1 else 1, 1, low_index),
+        ]
+        frame_data = [{**data, 'boots': boot_points(logical[i], data)}
+                      for i, data in enumerate(src['frameData'])]
+        for name, cells, mats, columns, scale, indexes in variants:
+            color, packed, motion = pack_variant(name, cells, mats, columns, scale)
+            color_name = f'hero-energy-{name}.webp'
+            normal_name = f'hero-energy-{name}-material.webp'
+            flow_name = f'hero-energy-{name}-flow.webp'
+            lossy = scale > 1
+            yield WEB / 'assets' / color_name, webp(color, 93 if lossy else None)
+            yield WEB / 'assets' / normal_name, webp(packed, 88 if lossy else None)
+            yield WEB / 'assets' / flow_name, webp(motion)
+            entry = {
+                'file': 'assets/' + color_name,
+                'material': 'assets/' + normal_name,
+                'flow': 'assets/' + flow_name,
+                'crop': [x0, y0, w, h],
+                'mapCell': list(mats[0].size),
+                'frameCount': len(cells),
+                'columns': columns,
+                'scale': scale,
+                'loop': src['loop'],
+                'rootMotionPerCycle': src['rootMotionPerCycle'],
+                'frameData': [frame_data[i] for i in indexes],
+            }
+            if 'cadenceDistancePerCycle' in src:
+                entry['cadenceDistancePerCycle'] = src['cadenceDistancePerCycle']
+            result['states'][name] = entry
     payload = json.dumps(result, separators=(',', ':'), ensure_ascii=False)
     script = ('/* Generated by tools/build_energy_assets.py; do not hand-edit. */\n'
               "'use strict';\nconst energyMeta = " + payload + ';\n')

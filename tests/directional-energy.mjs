@@ -52,7 +52,10 @@ try{
     return {first,changed,start,after,empty:firePointers.size,owner:analog.owner};
   });
   assert.deepEqual(touch.first,{dir:1,owner:1,fire:1});
-  assert.deepEqual(touch.changed,{dir:1,axis:-1});
+  // The 360-degree stick keeps the exact deflection direction: a 45-degree
+  // drag reports +-sqrt(1/2) per axis instead of a snapped sector.
+  assert.equal(touch.changed.dir,1);
+  assert.ok(Math.abs(touch.changed.axis+Math.SQRT1_2)<1e-12,`diagonal axis ${touch.changed.axis}`);
   assert.ok(Math.abs(touch.after.length-32.14)<1e-5,'same 321.4-unit/s travel at 45 degrees');
   assert.ok(Math.abs((touch.after.endX-touch.start.x)+(touch.after.endY-touch.start.y))<1e-5);
   assert.equal(touch.empty,0);assert.equal(touch.owner,null);
@@ -67,7 +70,9 @@ try{
     await sendTouch('touchStart',[stick]);await sendTouch('touchMove',[moved]);
     await sendTouch('touchStart',[moved,fireFinger]);
     const observed=await page.evaluate(()=>({x:analog.x,y:analog.y,dir:shots[0]?.dir,fire:firePointers.size}));
-    assert.deepEqual(observed,{x:reversed?-1:1,y:-1,dir:reversed?-1:1,fire:1},'trusted diagonal touch, including reversed layout');
+    assert.ok(Math.abs(observed.x-(reversed?-Math.SQRT1_2:Math.SQRT1_2))<1e-12&&Math.abs(observed.y+Math.SQRT1_2)<1e-12,
+      `trusted diagonal touch axes, including reversed layout: ${JSON.stringify(observed)}`);
+    assert.deepEqual([observed.dir,observed.fire],[reversed?-1:1,1],'trusted diagonal touch fire');
     await sendTouch('touchEnd',[]);
     assert.deepEqual(await page.evaluate(()=>[analog.owner,firePointers.size]),[null,0]);
   }

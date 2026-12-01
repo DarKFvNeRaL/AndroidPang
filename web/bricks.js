@@ -212,7 +212,10 @@ function leaveRung(c,side){
 }
 function moveOnStairs(dt,controlDt=dt){
  const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1):0;
- if(vertical&&!player.climb)useStairs(vertical>0,true);
+ // The 360-degree stick reports fractional axes; grabbing a ladder stays a
+ // deliberate act, so require a clear vertical push before attaching while
+ // letting the fractional value scale the climb speed once latched.
+ if(Math.abs(vertical)>=.35&&!player.climb)useStairs(vertical>0,true);
  if(player.climb?.transfer){if(controlDt)moveTransfer(player.climb,controlDt);else player.moving=false;return;}
  // A held rung is a stable support. Do not resnap its offset or consume
  // sideways/up/down controls during a shot, but keep the falling path below
@@ -223,7 +226,8 @@ function moveOnStairs(dt,controlDt=dt){
      // That is the stop-anywhere behaviour -- the climb is a position, not a
      // committed animation. The only ways off are the ground, a deck, or a
      // sideways shuffle to the edge of the shaft.
-     const side=held.left.size>0? -1 : held.right.size>0? 1 : Math.sign(analog.x);
+     // A clear sideways push shuffles; a slight diagonal lean does not.
+     const side=held.left.size>0? -1 : held.right.size>0? 1 : Math.abs(analog.x)>=.25?Math.sign(analog.x):0;
      const c=player.climb;
      // The offset lives on the climb state because every branch below re-snaps
      // x to the rail; a bare x nudge would be overwritten each frame.
@@ -247,7 +251,7 @@ function moveOnStairs(dt,controlDt=dt){
    const {deck,side:rail}=player.climb;const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
    // A held left/right shifts across the rung even mid-climb, so he can line a
    // foot up with a rung instead of being locked to the rail centre.
-   const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
+   const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.abs(analog.x)>=.25?Math.sign(analog.x):0;
    // Same painted-rail span while moving: he stays on the rails he climbs.
    const b=easeOntoRails(player.climb,controlDt);
    // Same rule while moving: a shuffle that keeps pressing past the visible

@@ -39,15 +39,22 @@ try{
    ['walk-matched',5,0,1,[.9,1.1,.9],[.8,.9,1],[.62,.19]]
  ];
  async function compare([name,frame,fraction,energy,sun=[-.4,.5,.9],sky=[.9,.95,1],point=[.55,.19]]){
+   // The worker shades the half-density art; feed the WebGL reference the
+   // same `-low` pixels (its nearest-neighbour density stretch keeps them
+   // exact) so both backends light identical input.
    const args={name,frame,fraction,energy,sun,sky,point};
-   const baseline=await gpu.page.evaluate(({name,frame,fraction,energy,sun,sky,point})=>{
+   const baseline=await gpu.page.evaluate(async({name,frame,fraction,energy,sun,sky,point})=>{
+     const key=name+'-low',images=energyImagesByKey(key);
+     await Promise.all(images.map(loadEnergyImage));
      const c=document.createElement('canvas');c.width=384;c.height=640;const g=c.getContext('2d');
-     const img=EnergyLighting.render(name,frame,fraction,energyImages(name),sun,sky,point,energy);
+     const img=EnergyLighting.render(key,frame,fraction,images,sun,sky,point,energy);
      if(!img)throw Error('reference shader unavailable: '+EnergyLighting.info().error);
-     g.drawImage(img,0,0);return c.toDataURL('image/png');
+     g.imageSmoothingEnabled=false;g.drawImage(img,0,0,384,640);return c.toDataURL('image/png');
    },args);
    const result=await cpu.page.evaluate(async ({name,frame,fraction,energy,sun,sky,point,baseline})=>{
-     const params=[name,frame,fraction,energyImages(name),sun,sky,point,energy];
+     const key=name+'-low',images=energyImagesByKey(key);
+     await Promise.all(images.map(loadEnergyImage));
+     const params=[key,frame,fraction,images,sun,sky,point,energy];
      let img=EnergyLighting.render(...params),info=EnergyLighting.info();
      if(info.backend==='software-worker'){
        const target=info.software.requested,deadline=performance.now()+30000;
@@ -59,7 +66,7 @@ try{
      }
      if(!img)throw Error('renderer produced no matching pose');
      const c=document.createElement('canvas');c.width=384;c.height=640;const g=c.getContext('2d',{willReadFrequently:true});
-     g.drawImage(img,0,0);const a=g.getImageData(0,0,384,640).data;
+     g.imageSmoothingEnabled=false;g.drawImage(img,0,0,384,640);const a=g.getImageData(0,0,384,640).data;
      const ref=new Image();ref.src=baseline;await ref.decode();g.clearRect(0,0,384,640);g.drawImage(ref,0,0);
      const b=g.getImageData(0,0,384,640).data;let visible=0,n=0,error=0,alpha=0,max=0;
      for(let i=0;i<a.length;i+=4){
@@ -86,7 +93,8 @@ try{
    // not just the controller's fake-worker scheduling checks.
    const stats=await cpu.page.evaluate(async()=>{
      for(const name of ['matched-climb','matched-descend','walk-matched','matched-shoot-up','matched-shoot-diagonal'])for(let frame=0;frame<24;frame++){
-       const params=[name,frame,name==='walk-matched'?0:.5,energyImages(name),[-.4,.5,.9],[.9,.95,1],[.55,.19],1];
+       const key=name+'-low';await Promise.all(energyImagesByKey(key).map(loadEnergyImage));
+       const params=[key,frame,name==='walk-matched'?0:.5,energyImagesByKey(key),[-.4,.5,.9],[.9,.95,1],[.55,.19],1];
        EnergyLighting.render(...params);const target=EnergyLighting.info().software.requested;
        const deadline=performance.now()+30000;
        while(EnergyLighting.info().software?.completed<target){

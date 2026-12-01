@@ -3,7 +3,9 @@
    this is a lightweight 2.5D approximation, not recovered 3D geometry. */
 'use strict';
 const EnergyLighting = (() => {
- const width=384,height=640;
+ // The WebGL path lights the full-density variant (scale 2). The software
+ // worker lights the half-density `-low` variant at its own resolution.
+ const width=768,height=1280;
  const output=document.createElement('canvas');output.width=width;output.height=height;
  const surfaces=Array.from({length:3},()=>{
    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -37,6 +39,7 @@ const EnergyLighting = (() => {
        uniform sampler2D u_color, u_material, u_flow;
        uniform vec3 u_sun, u_half, u_sky;
        uniform vec2 u_energyPoint;
+       uniform vec3 u_energyGlow, u_energyGlint;
        uniform float u_energy, u_fraction;
        void main(){
          vec2 uv=v_uv;
@@ -62,7 +65,11 @@ const EnergyLighting = (() => {
          float silver=(1.0-smoothstep(.035,.14,range))*smoothstep(.35,.65,albedo.r)*.55;
          float metal=max(gold,silver);
          float spec=pow(max(dot(normal,u_half),0.0),22.0);
-         rgb+=u_sky*spec*(.035+.20*metal+.08*hair);
+         rgb+=u_sky*spec*(.035+.22*metal+.08*hair);
+         // A soft rim keyed off the sun side lifts the silhouette from the
+         // background, approximating back-scatter around the painted edge.
+         float rim=pow(1.0-normal.z,2.4)*max(dot(normal.xy,u_sun.xy),0.0);
+         rgb+=u_sky*rim*.14;
          // No per-pixel point-light math is needed when no beam is active.
          if(u_energy!=0.0){
            vec2 p=vec2(v_uv.x,1.0-v_uv.y);
@@ -70,8 +77,8 @@ const EnergyLighting = (() => {
            float falloff=exp(-length(delta)*4.3);
            vec3 ray=normalize(vec3(delta.x,-delta.y,.38));
            float glow=u_energy*falloff*(.30+.36*max(dot(normal,ray),0.0));
-           rgb+=vec3(.11,.48,.95)*glow*(.5+.5*albedo.rgb);
-           rgb+=vec3(.26,.68,1.0)*u_energy*falloff*spec*(.06+.13*metal);
+           rgb+=u_energyGlow*glow*(.5+.5*albedo.rgb);
+           rgb+=u_energyGlint*u_energy*falloff*spec*(.06+.13*metal);
          }
          gl_FragColor=vec4(clamp(rgb,0.0,1.0),albedo.a);
        }`);
@@ -85,6 +92,7 @@ const EnergyLighting = (() => {
      gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
      locations={sun:gl.getUniformLocation(program,'u_sun'),half:gl.getUniformLocation(program,'u_half'),
        sky:gl.getUniformLocation(program,'u_sky'),energyPoint:gl.getUniformLocation(program,'u_energyPoint'),
+       energyGlow:gl.getUniformLocation(program,'u_energyGlow'),energyGlint:gl.getUniformLocation(program,'u_energyGlint'),
        energy:gl.getUniformLocation(program,'u_energy'),fraction:gl.getUniformLocation(program,'u_fraction')};
      textures=[];
      for(let i=0;i<3;i++){
@@ -129,27 +137,42 @@ const EnergyLighting = (() => {
    }catch(e){error=String(e?.message||e);program=null;return false;}
  }
  function upload(state,frame,images,i){
+   const scale=state.scale||1,columns=state.columns||4,density=width/384;
    const [x,y,w,h]=state.crop,{ctx,canvas}=surfaces[i];ctx.clearRect(0,0,width,height);
    if(i){ctx.fillStyle='rgb(128,128,255)';ctx.fillRect(0,0,width,height);}
-   const [cw,ch]=i?state.mapCell:[w,h],sx=(frame%4)*cw,sy=Math.floor(frame/4)*ch;
-   ctx.drawImage(images[i],sx,sy,cw,ch,x,y,w,h);
+   // Normalize whichever variant arrives to the canvas density, so the
+   // shader can also light the half-density art right after a backend
+   // failover while the full set is still decoding. The nearest-neighbour
+   // stretch keeps every source pixel exact for the software-parity tests.
+   ctx.imageSmoothingEnabled=scale===density;
+   const [cw,ch]=i?state.mapCell:[w*scale,h*scale],sx=(frame%columns)*cw,sy=Math.floor(frame/columns)*ch;
+   ctx.drawImage(images[i],sx,sy,cw,ch,x*density,y*density,w*density,h*density);
    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
  }
- function render(name,frame,fraction,images,sun,sky,energyPoint,energy){
+ const defaultTint=[[.95,.22,.10],[1.0,.52,.30]];
+ function render(name,frame,fraction,images,sun,sky,energyPoint,energy,tint){
    if(!init()||!images.every(im=>im&&im.complete&&im.naturalWidth))return null;
    fraction=Math.max(0,Math.min(1,fraction));
-   if(software)return software.render(name,frame,fraction,images,sun,sky,energyPoint,energy);
+   const state=energyMeta.states[name];if(!state)return null;
+   if(software){
+     // The worker shades the half-density variant only; a full-density key
+     // here means the caller has not switched variants yet this frame.
+     if((state.scale||1)>1)return null;
+     return software.render(name,frame,fraction,images,sun,sky,energyPoint,energy,tint||defaultTint);
+   }
+   const [glow,glint]=tint||defaultTint;
    try{
-     const key=name+':'+frame,signature=[key,fraction,...sun,...sky,...energyPoint,energy].join('/');
+     const key=name+':'+frame,signature=[key,fraction,...sun,...sky,...energyPoint,energy,...glow,...glint].join('/');
      if(signature===lastRender)return output;
-     if(key!==lastKey){upload(energyMeta.states[name],frame,images,0);upload(energyMeta.states[name],frame,images,1);lastKey=key;}
-     if(fraction>0&&key!==lastFlowKey){upload(energyMeta.states[name],frame,images,2);lastFlowKey=key;}
+     if(key!==lastKey){upload(state,frame,images,0);upload(state,frame,images,1);lastKey=key;}
+     if(fraction>0&&key!==lastFlowKey){upload(state,frame,images,2);lastFlowKey=key;}
      const inv=1/Math.hypot(...sun),sx=sun[0]*inv,sy=sun[1]*inv,sz=sun[2]*inv,
            half=1/Math.hypot(sx,sy,sz+1);
      gl.viewport(0,0,width,height);gl.useProgram(program);
      gl.uniform3f(locations.sun,sx,sy,sz);gl.uniform3f(locations.half,sx*half,sy*half,(sz+1)*half);
      gl.uniform3fv(locations.sky,sky);gl.uniform2fv(locations.energyPoint,energyPoint);
+     gl.uniform3fv(locations.energyGlow,glow);gl.uniform3fv(locations.energyGlint,glint);
      gl.uniform1f(locations.energy,energy);gl.uniform1f(locations.fraction,fraction);
      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);draws++;lastRender=signature;return output;
    }catch(e){
@@ -160,8 +183,14 @@ const EnergyLighting = (() => {
  }
  function prefetch(name,images){
    if(!init()||!software||!images.every(im=>im&&im.complete&&im.naturalWidth))return Promise.resolve(false);
+   if((energyMeta.states[name]?.scale||1)>1)return Promise.resolve(false);
    return software.prefetch(name,images);
  }
- return {render,prefetch,info:()=>({available:!!program||!!software,attempted,error,draws,renderer,
+ // Deciding the backend early lets callers pick the matching art variant
+ // before any decode or warmup begins.
+ function probe(){return init();}
+ function softwareActive(){return !!software;}
+ return {render,prefetch,probe,softwareActive,
+   info:()=>({available:!!program||!!software,attempted,error,draws,renderer,
    backend:software?'software-worker':program?'webgl':'unavailable',softwareError,software:software?.info()||null})};
 })();

@@ -5,7 +5,10 @@ rewritten. The new single-pose drawings are keyed, fitted to the same pivot,
 and turned into modest cutout/recoil motion. Rear limbs are deformed from one
 consistent drawing rather than swapping an asymmetrical pouch between sides.
 These are approximations, not hand-animated in-betweens or tracked grips.
-Requires Pillow, NumPy, and opencv-python-headless.
+
+All recorded coordinates stay in the logical 384 x 640 cell space; the cells
+themselves render at double density (768 x 1280) with 48 baked frames per
+cycle. Requires Pillow, NumPy, and opencv-python-headless.
 """
 from __future__ import annotations
 
@@ -24,11 +27,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'art/energy-character/character-match'
 SRC = OUT / 'source'
 
-W, H, N = 384, 640, 24
+# Logical cell and frame count. RES doubles only the rendered pixel density.
+W, H, N, RES = 384, 640, 48, rig.RES
 CENTER, FLOOR = 192, 590
 FRONT_ROOT, FRONT_SCALE = (400, 1243), 452 / 1021
 BACK_ROOT, BACK_SCALE = (512, 940), 452 / 850
-YY, XX = np.mgrid[:H, :W].astype(np.float32)
+OUT_W, OUT_H = W * RES, H * RES
+YY, XX = np.mgrid[:OUT_H, :OUT_W].astype(np.float32)
 
 
 def keyed(name, collar=False):
@@ -68,18 +73,18 @@ def screen(point, root, scale):
 
 def position(source, root, scale, dy=0, weight=None, dx=0):
     """Move an extremity while keeping its shoulder/hip attached to the body."""
-    ty = (YY-FLOOR)/scale + root[1]
+    ty = (YY/RES-FLOOR)/scale + root[1]
     sy = ty.copy()
     if weight is not None:
         # Invert y' = y + dy*weight(y), then apply the same source-space
         # weight to x. At the hand or boot it is 1; at the joint it is 0.
         for _ in range(9):
             sy = ty - dy*weight(sy)
-    sx = (XX-CENTER)/scale + root[0]
+    sx = (XX/RES-CENTER)/scale + root[0]
     if weight is not None and dx:
         sx = sx - dx*weight(sy)
     return cv2.remap(source, sx.astype('float32'), sy.astype('float32'),
-                     cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+                     cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT)
 
 
 def paint(source, root=FRONT_ROOT, scale=FRONT_SCALE):
@@ -152,11 +157,11 @@ def rear_frame(parts, phase, descend=False):
     left_leg_dy, right_leg_dy = -48-47*wave, -48+47*wave
     arm_weight = lambda y: np.clip((405-y)/160, 0, 1)
     leg_weight = lambda y: np.clip((y-590)/190, 0, 1)
-    # Narrow the hand spacing 15% and widen the boot spacing 20%, relative to
+    # Narrow the hand spacing 20% and widen the boot spacing 30%, relative to
     # the original rear drawing's bilateral landmarks. The weights taper the
     # deformation back to zero at the shoulder and hip; the torso is untouched.
-    arm_in = (694-330)*.15/2
-    leg_out = (564-460)*.20/2
+    arm_in = (694-330)*.20/2
+    leg_out = (564-460)*.30/2
     result = compose(
         position(left_leg, BACK_ROOT, BACK_SCALE, left_leg_dy, leg_weight, -leg_out),
         position(right_leg, BACK_ROOT, BACK_SCALE, right_leg_dy, leg_weight, leg_out),
@@ -174,11 +179,57 @@ def rear_frame(parts, phase, descend=False):
                                   'boots': [contacts['leftFoot']['point'], contacts['rightFoot']['point']]}
 
 
+def fall_parts(idle):
+    """Cut the front drawing into torso/head, two arms and two legs."""
+    body = rig.mask(idle, polys=[[(180,40),(620,40),(620,560),(545,580),
+                                  (540,870),(260,870),(255,580),(180,560)]])
+    # Free the sleeve/glove bands so the static torso never pins a copy of
+    # the arms over their moving counterparts; the vest edge stays intact.
+    body[560:920, :295] = 0
+    body[560:920, 505:] = 0
+    left_arm = rig.mask(idle, polys=[[(140,545),(305,560),(305,640),(280,760),
+                                      (290,920),(155,920),(145,700)]])
+    right_arm = rig.mask(idle, polys=[[(800-x,y) for x,y in
+                                       [(140,545),(305,560),(305,640),(280,760),
+                                        (290,920),(155,920),(145,700)]]])
+    left_leg = rig.mask(idle, polys=[[(255,850),(400,855),(395,1250),(195,1250),(225,1030)]])
+    right_leg = rig.mask(idle, polys=[[(545,850),(400,855),(405,1250),(605,1250),(575,1030)]])
+    return body, left_arm, right_arm, left_leg, right_leg
+
+
+def fall_frame(parts, phase):
+    """Mid-air flail: the arms swing back and circle while the legs scissor.
+
+    This is the same raster cutout approach as the rear climb, from the front
+    key drawing: translations with tapered weights, not true joint rotation.
+    """
+    body, left_arm, right_arm, left_leg, right_leg = parts
+    theta = 2*math.pi*phase
+    arm_weight = lambda y: np.clip((y-545)/330, 0, 1)
+    leg_weight = lambda y: np.clip((y-850)/330, 0, 1)
+    # Opposite circular phases per arm read as backwards wheeling; the legs
+    # alternate forward/backward with a clear lift, like treading air.
+    la_dx, la_dy = -40 - 22*math.cos(theta), -74 + 42*math.sin(theta)
+    ra_dx, ra_dy = 40 + 22*math.cos(theta + math.pi), -74 - 42*math.sin(theta)
+    ll_dx, ll_dy = -12 + 10*math.sin(theta), -18 - 40*math.sin(theta)
+    rl_dx, rl_dy = 12 - 10*math.sin(theta), -18 + 40*math.sin(theta)
+    result = compose(
+        position(left_leg, FRONT_ROOT, FRONT_SCALE, ll_dy, leg_weight, ll_dx),
+        position(right_leg, FRONT_ROOT, FRONT_SCALE, rl_dy, leg_weight, rl_dx),
+        position(left_arm, FRONT_ROOT, FRONT_SCALE, la_dy, arm_weight, la_dx),
+        position(right_arm, FRONT_ROOT, FRONT_SCALE, ra_dy, arm_weight, ra_dx),
+        position(body, FRONT_ROOT, FRONT_SCALE),
+    )
+    boots = [screen((285+ll_dx, 1215+ll_dy), FRONT_ROOT, FRONT_SCALE),
+             screen((515+rl_dx, 1215+rl_dy), FRONT_ROOT, FRONT_SCALE)]
+    return rig.to_image(result), {'boots': boots}
+
+
 def sheet(frames):
     rows = (len(frames)+3)//4
-    image = Image.new('RGBA', (W*4, H*rows))
+    image = Image.new('RGBA', (OUT_W*4, OUT_H*rows))
     for i, frame in enumerate(frames):
-        image.alpha_composite(frame, ((i%4)*W, (i//4)*H))
+        image.alpha_composite(frame, ((i%4)*OUT_W, (i//4)*OUT_H))
     buf = io.BytesIO(); image.save(buf, 'WEBP', lossless=True, method=4)
     return buf.getvalue()
 
@@ -202,6 +253,10 @@ def build():
     idle = keyed('idle-front-key.png')
     idle_frames = [rig.full_pose_frame(idle, i/N, FRONT_ROOT, FRONT_SCALE, 'idle')[0] for i in range(N)]
     add('idle', idle_frames, [{} for _ in range(N)], True)
+
+    fall = fall_parts(idle)
+    fall_samples = [fall_frame(fall, i/N) for i in range(N)]
+    add('fall', [a for a,_ in fall_samples], [b for _,b in fall_samples], True)
 
     # Both attacks share the new idle's painted head, clothes, foot placement,
     # and color. Approximate palms anchor the existing fixed beam and sparks.
@@ -239,9 +294,13 @@ def build():
         data = {'palm': screen(palm,root,scale) if palm else None,
                 'hands': [screen(p,root,scale) for p in hands] if hands else None}
         add(name, [image], [data], False)
-    meta = {'version': 1, 'cell': {'width':W,'height':H}, 'anchor': {'x':CENTER,'y':FLOOR},
+    meta = {'version': 2, 'cell': {'width':W,'height':H}, 'anchor': {'x':CENTER,'y':FLOOR},
+            'resolution': RES,
             'notes': ['Independent generated pose approximations; accepted walk remains unchanged.',
+                      'Coordinates are logical 384x640 units; cells render at double density with 48 baked frames per cycle.',
                       'Climbing and descent use a raster cutout rig with approximate, not tracked, rung contacts.',
+                      'Rear spacing: hands 20% closer and boots 30% wider than the original drawing, tapered at shoulder/hip.',
+                      'The fall flail is a front-key cutout deformation, not hand-drawn in-betweens.',
                       'Still-key transitions and inferred palms/boots require playtest and artistic review.'],
             'animations': animations}
     outputs[OUT/'metadata.json'] = (json.dumps(meta,indent=2)+'\n').encode()

@@ -12,24 +12,33 @@ import threading
 
 ROOT = Path(__file__).resolve().parent.parent
 APK_NAME = 'PopAttackV1.apk'
-TEST_NAME = 'PopAttack-beam-ladder-refine-test.apk'
+PREVIOUS_NAME = 'PopAttack-beam-ladder-refine-test.apk'
+TEST_NAME = 'PopAttack-beam-overhaul-test.apk'
 # Preserve the old preview download URLs without retaining a second v1 file.
+# Each named test build keeps serving its own immutable bytes; the generic
+# test-apk alias always points at the current test build.
 ALIASES = {
     APK_NAME: APK_NAME,
     'PopAttack-energy-gull-ladder-match-test.apk': APK_NAME,
     'apk': APK_NAME,
     'download': APK_NAME,
+    PREVIOUS_NAME: PREVIOUS_NAME,
     TEST_NAME: TEST_NAME,
     'test-apk': TEST_NAME,
 }
 APK = ROOT / APK_NAME
+PREVIOUS_APK = ROOT / PREVIOUS_NAME
 TEST_APK = ROOT / TEST_NAME
 _metadata_lock = threading.Lock()
 _metadata_cache = {}
 
 
 def artifact_path(name):
-    return APK if name == APK_NAME else TEST_APK
+    if name == APK_NAME:
+        return APK
+    if name == PREVIOUS_NAME:
+        return PREVIOUS_APK
+    return TEST_APK
 
 
 def metadata(name):
@@ -64,6 +73,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _send_index(self):
         rows = []
         for title, name in (('Current test build', TEST_NAME),
+                            ('Previous test build', PREVIOUS_NAME),
                             ('Version 1', APK_NAME)):
             try:
                 size, digest = metadata(name)

@@ -40,7 +40,8 @@ function makeEnergySoftwareRenderer(onFailure){
        record.status='registering';
        const state=energyMeta.states[name];
        if(!send({type:'register',name,generation:record.generation,
-                 state:{crop:state.crop,mapCell:state.mapCell},images:bitmaps},bitmaps))
+                 state:{crop:state.crop,mapCell:state.mapCell,columns:state.columns||4,
+                        scale:state.scale||1},images:bitmaps},bitmaps))
          for(const image of bitmaps)image.close();
      }catch(e){for(const image of bitmaps)image.close();fail(e?.message||e);}
    })();
@@ -51,8 +52,8 @@ function makeEnergySoftwareRenderer(onFailure){
    const record=records.get(latest.name);
    if(!record||record.status!=='ready'){ensure(latest.name,latest.images);return;}
    busy=true;lastSent=latest.id;
-   const {id,name,frame,fraction,sun,sky,point,energy,key}=latest;
-   send({type:'render',id,name,frame,fraction,sun,sky,point,energy,key});
+   const {id,name,frame,fraction,sun,sky,point,energy,tint,key}=latest;
+   send({type:'render',id,name,frame,fraction,sun,sky,point,energy,tint,key});
  }
  worker.onmessage=({data:m})=>{
    if(!running){m.bitmap?.close();return;}
@@ -90,10 +91,10 @@ function makeEnergySoftwareRenderer(onFailure){
  };
  worker.onerror=event=>{event.preventDefault();fail(event.message||'lighting worker failed');};
  worker.onmessageerror=()=>fail('lighting worker message could not be decoded');
- function render(name,frame,fraction,images,sun,sky,point,energy){
+ function render(name,frame,fraction,images,sun,sky,point,energy,tint=[[.95,.22,.10],[1.0,.52,.30]]){
    if(!running)return null;
-   const key=[name,frame,fraction,...sun,...sky,...point,energy].join('/');
-   if(key!==lastKey){lastKey=key;latest={id:++requested,name,frame,fraction,images,sun,sky,point,energy,key};}
+   const key=[name,frame,fraction,...sun,...sky,...point,energy,...tint[0],...tint[1]].join('/');
+   if(key!==lastKey){lastKey=key;latest={id:++requested,name,frame,fraction,images,sun,sky,point,energy,tint,key};}
    dispatch();const hit=bitmaps.get(name);
    // A cached pose can be reused exactly, or briefly while an updated result
    // is in flight, but never bridge different stage skies. Matching the source
@@ -103,8 +104,10 @@ function makeEnergySoftwareRenderer(onFailure){
  async function prefetch(name,images){
    // Prime the common walk and firing frames during the world/countdown. Cache
    // limits still apply; uncommon poses are prepared lazily when first used.
-   const count=name==='walk-matched'?24:name.startsWith('matched-shoot-')?19:
-               name==='matched-idle'?3:name==='matched-turn-front'||name==='matched-raise-both'?1:0;
+   // The worker always receives the half-density `-low` variant keys.
+   const base=name.replace(/-low$/,''),frames=energyMeta.states[name]?.frameCount||0;
+   const count=base==='walk-matched'?frames:base.startsWith('matched-shoot-')?Math.ceil(frames*.8):
+               base==='matched-idle'?3:base==='matched-turn-front'||base==='matched-raise-both'?1:0;
    if(!count||!await ensure(name,images)||!running)return false;
    const id=++warmId,done=new Promise(resolve=>warmWaiters.set(id,resolve));
    if(!send({type:'warm',id,name,frames:Array.from({length:count},(_,i)=>i)}))return false;

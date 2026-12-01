@@ -1,6 +1,84 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Beam/ladder/timing refinements test build (latest)
+## 2026-11-20 — Beam overhaul test build (latest)
+
+**Request and scope:** the user approved a ten-item overhaul: (1) Ferrari-red
+main beam and dark pine-green second (twin-pickup) beam; (2) a red+green
+double-beam crate icon replacing the twin-arrows face, with every
+user-visible "arrow" string now saying "beam"; (3) the three persistent
+boosts — blue shield, twin beams, speed boots — shown as GEAR chips inside
+the top-left metal HUD frame next to TIME (timed boosts keep center-screen
+readouts); (4) smoother animation with **48 baked in-between frames** per
+cycle and a stronger 3D feel (rim light, beam-tinted spill, boot-span cast
+shadow with per-boot contact occlusion instead of a blob, quay reflection);
+(5) a dedicated fall cycle (arms wheeling back, legs treading) when leaving a
+deck or ladder; (6) the analog stick becomes **full 360° proportional**
+(movement/climb speed scale with deflection) while firing keeps the three
+fixed directions; (7) the rear pose regenerated with **hands 20% closer and
+boots 30% wider** than the original drawing (totals, not compounded),
+joint-tapered, torso untouched, grips/foot contacts regenerated; (8) a
+breathing idle; (9) all states upscaled **2×** (768×1280 cells, user accepted
+vs true 2K), including the previously protected 24-frame walk (user
+approved); (10) a fruit-orange recolor of the blue aura on the character
+while time manipulation is active, with aura dominance blue < orange <
+green < gold. Fixed-origin beams, walking/climbing speeds and v1 remain
+unchanged.
+
+**Deliverables (new, distinct names; v1 and beam-ladder-refine pairs
+byte-untouched):**
+
+- `PopAttack-beam-overhaul-test.apk`: 88,526,499 bytes, SHA-256
+  `c76fb6e6b3773552436386e4baf7f085fae0bed37d299c1df497c8fd14b60d1d`, v2
+  signed with the same certificate as v1 (verified against the same cert),
+  so it updates a v1 installation in place.
+- `PopAttack-beam-overhaul-test-browser.zip`: 89,036,186 bytes, SHA-256
+  `d7fbfa5cceb0adec5a286bb89c726f26757326c4da20eb84514ac484e851c3de`, one
+  offline `PopAttack.html`.
+
+**Asset pipeline:** every state now ships two variants sharing the logical
+384×640 coordinate space: the full-density 48-frame atlas (scale 2, 8
+columns; 24 source drawings plus 24 baked optical-flow in-betweens) and a
+half-density lossless 24-frame `-low` atlas (scale 1, 4 columns) used by Low
+graphics and the software-lighting worker. High-density color atlases are
+lossy WebP q93 (materials q88) after a side-by-side visual check found them
+indistinguishable from lossless; flow maps and all `-low` atlases stay
+lossless. The set totals ~51 MB (lossless-everything was 115 MB).
+`tools/build_character_match.py` gained the fall rig (idle-front body with
+separately rotating arms/legs) and the 20%/30% rear respacing;
+`tools/build_matched_walk.py` and `tools/build_energy_assets.py` were
+rewritten for the two-variant output; `web/energy-motion-data.js` carries
+per-state `frameCount/columns/scale` plus boots, palms, hands and contacts
+per frame.
+
+**Runtime:** `web/energy-player.js` selects variants via `energyStateKey`
+(`-low` under Low graphics or an active software worker), expresses every
+cycle as a phase of the active frame count, adds the `fall` pose routing,
+3-second breathing idle, boot-span shadow pool with contact AO, the quay
+reflection and beam-tinted light parameters (`heroBeamTints`), and can paint
+the other density variant for a frame while a backend failover re-decodes
+the preferred one. `web/energy-lighting.js` renders at 768×1280 with rim
+light and `u_energyGlow`/`u_energyGlint` tint uniforms, normalizes either
+density to the canvas (nearest-neighbour stretch keeps parity exact), and
+exposes `probe()`/`softwareActive()` so warmup decodes the right variant.
+The software worker carries the same tint and rim/shine math. `web/analog.js`
+implements the 360° stick (8 px dead zone, 34 px ramp); aim snapping, ladder
+attachment (|y| ≥ .35) and rung shuffles (|x| ≥ .25) threshold locally.
+Aura internals renumbered to blue 1 / orange 2 / green 3 / gold 4.
+
+**Validation:** all Python unittest suites pass (including the rewritten
+`tests/test_energy_assets.py` covering both variants and the 20%/30% rear
+spacing). All Node browser suites pass against the rebuilt standalone HTML
+in Normal and Low — `energy-player.mjs` (all five scenarios, including
+worker-failure, which now exercises the cross-variant fallback),
+`energy-lighting-parity.mjs` (GL vs worker on identical `-low` pixels, RGB
+MAE < 1.1/255), `matched-walk-shot-lock.mjs` (variant-aware frame mapping),
+`fullhd.mjs`, `directional-energy.mjs`, `two-thumb.mjs` (360° fractional
+axes), and the rest; `energy-player.mjs` Normal+Low also passed against the
+extracted signed APK. The port-8090 download server now lists the overhaul
+build alongside the previous test build and v1. Physical Android devices
+remain untested; SwiftShader performance does not represent a phone.
+
+## 2026-11-20 — Beam/ladder/timing refinements test build
 
 **Request and scope:** after v1 review, the user approved: halving the
 successful-shot movement lock to **0.21 s**; eliminating the sideways snap on

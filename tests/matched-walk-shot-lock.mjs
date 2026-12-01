@@ -70,25 +70,29 @@ try{
   near(gait[0].cycle,.6647727272727273,'base gait is about two-thirds of a second');
 
   const frames=await page.evaluate(()=>{
+    // The gait is a phase of the active variant's frame count: 48 baked
+    // frames normally, 24 in the low set.
+    const n=energyState('walk-matched').frameCount;
     const out=[],fractions=[];const render=EnergyLighting.render;
-    EnergyLighting.render=(...args)=>{if(args[0]==='walk-matched')fractions.push(args[2]);return render(...args);};
+    EnergyLighting.render=(...args)=>{if(args[0]===energyStateKey('walk-matched'))fractions.push(args[2]);return render(...args);};
     for(const side of [-1,1]){
       prepareMatched();player.face=side;held[side<0?'left':'right'].add('walk');heroIntensity=1;
-      for(let frame=0;frame<24;frame++){
+      for(let frame=0;frame<n;frame++){
         heroPose=side<0?'walk-left':'walk-right';heroTransition=null;
-        heroWalkDistance=heroWalkStride*(frame+.37)/24;draw();
+        heroWalkDistance=heroWalkStride*(frame+.37)/n;draw();
         out.push({side,expected:frame,source:heroPaintRect.source,frame:heroPaintRect.frame,
           mirrored:heroPaintRect.mirrored,width:heroPaintRect.turnWidth});
       }
     }
-    EnergyLighting.render=render;return {out,fractions};
+    EnergyLighting.render=render;return {n,out,fractions};
   });
   for(const f of frames.out){
     assert.equal(f.source,'walk-matched');assert.equal(f.frame,f.expected);
     assert.equal(f.mirrored,f.side<0);assert.equal(f.width,1);
   }
   if(low)assert.equal(frames.fractions.length,0);
-  else{assert.equal(frames.fractions.length,48);assert.ok(frames.fractions.every(f=>f===0),'no optical-flow leg warping');}
+  else{assert.equal(frames.n,48,'normal graphics plays the 48 baked frames');
+    assert.equal(frames.fractions.length,96);assert.ok(frames.fractions.every(f=>f===0),'no optical-flow leg warping');}
 
   const groundShots=await page.evaluate(()=>{
     const out=[];
@@ -182,7 +186,7 @@ try{
   near(retries.released.x,retries.releaseX,'released input does not restart movement');assert.equal(retries.released.source,'matched-idle');
   assert.equal(retries.blockedTransfer.shots,0);near(retries.blockedTransfer.remaining,0,'a forbidden transfer shot does not start a lock');
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${scenario}: 24 matched frames both directions, gait/boost cadence, immediate shots, lock/resume, ladders, gravity, collisions and retries`);
+  console.log(`PASS ${scenario}: every matched walk frame both directions, gait/boost cadence, immediate shots, lock/resume, ladders, gravity, collisions and retries`);
   await context.close();
  }
 }finally{await browser.close();}

@@ -18,11 +18,21 @@ const timerRow=id=>{const row=document.getElementById(id),digits=row.querySelect
  return seconds=>{const n=Math.ceil(seconds);if(n===last)return;last=n;row.hidden=!n;if(n)digits.textContent=n;};};
 const showGreen=timerRow('green-readout'),showClock=timerRow('clock-readout'),showJam=timerRow('jam-readout'),showSlow=timerRow('slow-readout');
 let readoutGold=false;
-function updateBoostReadout(){const gold=heroAura()===3;if(gold!==readoutGold){readoutGold=gold;const row=$('green-readout');row.classList.toggle('fused',gold);row.firstElementChild.textContent=gold?'Lightning aura':'Invencible';}
+// The three persistent boosts (blue shield, twin beams, speed boots) light
+// their sockets in the metal HUD frame next to TIME. Timed boosts keep their
+// centred on-screen readouts; only these carried items belong on the panel.
+const gearChips=[['chip-shield',()=>shield],['chip-twin',()=>twinArrows],['chip-boots',()=>speedBoots]]
+ .map(([id,active])=>({el:document.getElementById(id),active,shown:false}));
+function updateGearChips(){
+ for(const chip of gearChips){const on=!!chip.active();
+   if(on!==chip.shown){chip.shown=on;chip.el.classList.toggle('on',on);}}
+}
+function updateBoostReadout(){const gold=heroAura()===4;if(gold!==readoutGold){readoutGold=gold;const row=$('green-readout');row.classList.toggle('fused',gold);row.firstElementChild.textContent=gold?'Lightning aura':'Invencible';}
  const priority=bombIn>0||bombFlash>0;showGreen(priority?0:greenLeft);showClock(priority?0:clockLeft);showJam(priority?0:shotLock);showSlow(priority?0:gullSlow);
  const bomb=document.getElementById('bomb-readout'),off=bombFlash<=0;if(bomb.hidden!==off)bomb.hidden=off;
 }
 function drawStatus(){
+ updateGearChips(); // Sockets also go dark on reset screens outside play.
  if(mode!=='playing'&&mode!=='paused')return;
  updateBoostReadout();
  if(lifeGrace&&invul>0&&!heroAura()){const a=(2.15-invul)*4;

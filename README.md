@@ -22,20 +22,41 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build (shorter shot lock, fixed-origin
+The current separately named test build is the **beam overhaul** pass:
+Ferrari-red main beam with a dark pine-green twin beam (matching double-beam
+crate icon and "beam" wording), a persistent top-left GEAR chip row (blue
+shield, twin beams, speed boots) inside the HUD frame next to TIME, 48 baked
+in-between frames per cycle at 2× cell resolution (768×1280) with a
+half-density `-low` fallback set, rim-lit shader with beam-tinted spill,
+boot-span cast shadows with per-boot contact occlusion, a quay reflection, a
+dedicated flailing fall cycle, a breathing idle, a full 360° proportional
+analog stick (firing keeps its three fixed directions), a rear pose with
+hands 20% closer and boots 30% wider than the original drawing, and an orange
+time-manipulation aura ranked blue < orange < green < gold:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-beam-overhaul-test.apk` | 88,526,499 bytes | `c76fb6e6b3773552436386e4baf7f085fae0bed37d299c1df497c8fd14b60d1d` |
+| `PopAttack-beam-overhaul-test-browser.zip` | 89,036,186 bytes | `d7fbfa5cceb0adec5a286bb89c726f26757326c4da20eb84514ac484e851c3de` |
+
+The previous separately named test build (shorter shot lock, fixed-origin
 palm beams, faster idle-to-walk turn, painted-rail ladder strafing, orange
-time pickup, half-speed climb animation and adjusted rear pose) is:
+time pickup, half-speed climb animation and adjusted rear pose) remains
+byte-for-byte unchanged:
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
 | `PopAttack-beam-ladder-refine-test.apk` | 49,446,167 bytes | `f3a80956a620f614387ae9cef5d8d2b5e6d0c0607f32219322e36a1b91ca3505` |
 | `PopAttack-beam-ladder-refine-test-browser.zip` | 49,955,063 bytes | `ee20dbb2cd011944514a3cd26672abe6114be1c5b389854fe960022952c8afe9` |
 
-It is v2 signed with the same certificate as v1, so it installs as an update
-over a v1 installation (same app ID and display name).
+Both test builds are v2 signed with the same certificate as v1, so they
+install as updates over a v1 installation (same app ID and display name).
 
-The accepted **24-frame walk** uses the supplied side-view 2D artwork, cleaned,
-registered and mirrored. Its distance-driven cycle is 81.9 world units, about
+The walk uses the supplied side-view 2D artwork, cleaned, registered and
+mirrored. With user approval it is now upscaled 2× and played as **48 frames**
+per cycle (the 24 supplied drawings plus 24 baked optical-flow in-betweens);
+Low graphics and the software-lighting worker use a half-density 24-frame
+`-low` variant of every state. Its distance-driven cycle is 81.9 world units, about
 0.665 s at the 123.2-unit/s base speed; speed boots retain their 154-unit/s
 speed. Frames are not optically warped. Shots fire immediately and pause
 controlled movement for 0.21 s while gravity, collisions and the game continue.
@@ -175,7 +196,7 @@ shared ten-second protection windows apply. Shooting one awards 150 points and
 may drop a box. Gulls can also release fruit (75 points) or poop (a two-second
 firing jam when collected, or 1,000 points when shot). Bombs split all non-tiny
 balls immediately, then one generation per second; tiny balls survive. At timeout, overtime uses
-quarter base movement speed, a single arrow and no new non-life boosts.
+quarter base movement speed, a single beam and no new non-life boosts.
 
 Stage brickwork uses authored layouts. Stages 1–2 have no ladders; later stages
 add climbable and stacked towers. A climbable tower rolls a left rail (45%),
@@ -184,7 +205,7 @@ decks share a continuous shaft. Hold up/down to climb or descend; release to
 stop. At a lower deck's height, hold inward to step onto it without a hatch;
 shuffling off elsewhere falls. A top-latch transfer moves the player between
 rungs and the top deck and temporarily disables firing. Glass can obstruct
-ladders and arrows; short glass bricks award 50 points and may drop a box,
+ladders and beams; short glass bricks award 50 points and may drop a box,
 while reinforced beams are indestructible. Only balls count toward stage clear.
 
 Green alone grants invincibility but does not pop balls on contact. Combining
@@ -194,7 +215,13 @@ ordinary colors; children inherit their parent's color except for the tiniest
 tier, which is red. Extra lives are awarded at 20,000, 100,000 and 1,000,000
 points, up to five hearts. Continues retain the score and reached milestones.
 
-The shield and green/gold effects remain visible around the player.
+The shield and green/gold effects remain visible around the player, and an
+orange recolor of the shield aura surrounds the character while a clock's
+time manipulation is active. When several apply, one aura shows at a time in
+the order blue < orange < green < gold. The three persistent boosts — blue
+shield, twin beams and speed boots — also light up as GEAR chips in the
+top-left HUD frame next to TIME; timed boosts keep their center-screen
+readouts.
 Non-spoken cues play for blue shields and green auras. Ordinary duplicate active boosts award
 +500 silently; green collected during a gold aura instead refills the gold timer
 and plays its pickup cue. The Sound option mutes the effects.
@@ -249,16 +276,23 @@ regeneration may vary with image-library versions and platforms. See the
 latest handover for the tested environment and remaining pose limitations.
 
 **Animated player and hitbox.** `web/energy-player.js` routes the current 2D
-poses; `web/energy-lighting.js` applies inferred normal-map lighting and
-`web/energy-effects.js` paints the separate beam. Collision dimensions in
+poses; `web/energy-lighting.js` applies inferred normal-map lighting with a
+cool rim light and beam-tinted spill, and `web/energy-effects.js` paints the
+separate beam. Every cycle carries 48 baked frames at 2× resolution with a
+24-frame half-density `-low` variant; the idle breathes on a three-second
+cycle and leaving a deck or ladder plays a dedicated flailing fall cycle.
+The cast shadow pools under the actual boot span of the current frame with a
+small contact-occlusion ellipse per boot, and standing poses add a faint
+quay reflection. Collision dimensions in
 `web/game.js` remain `heroHeight=57.2`, half-width `11.88`, head inset `5.5`
 and foot inset `2.2`. Pickups, aura and damage feedback remain; beam origins
 now use the selected hand landmark or the existing ladder muzzle.
 
 `ball-preview.webp` is the half-size title/menu sheet; the full material atlas
 is loaded during the countdown. Tap the right half of the screen or press Space
-for one beam; a fresh press is required after that beam retracts. Twin arrows
-add a second independent slot. Each beam advances at 321.4 units/second along
+for one beam; a fresh press is required after that beam retracts. Twin beams
+add a second independent slot: the main beam is Ferrari red, the second dark
+pine green, and each beam's light spill tints the character accordingly. Each beam advances at 321.4 units/second along
 its chosen straight or diagonal path.
 
 A clock halves ball speed for **three seconds**. Green grants **four active-play
@@ -267,10 +301,12 @@ gold aura. The shield absorbs one ball hit and grants one second of protection.
 Boosts expire after five seconds on the ground and reset between stages. See the
 drop table below for roll rates and duplicate rules.
 
-Drag on the left to move with the fixed eight-way stick; an eight-pixel drag
-starts full-speed movement. A right-side press fires once. Hold up-left or
-up-right on the stick while pressing Fire for a 45° shot; otherwise it fires
-straight up. Keyboard players can hold ↑/E with ←/→ or A/D while pressing
+Drag on the left to move with the full 360° proportional stick: past an
+eight-pixel dead zone the exact drag direction is kept and movement speed
+ramps to full strength over a further 34 pixels, so walking and climbing
+scale with the push. Firing keeps the three fixed directions. A right-side
+press fires once. Hold the stick clearly up-left or up-right while pressing
+Fire for a 45° shot; otherwise it fires straight up. Keyboard players can hold ↑/E with ←/→ or A/D while pressing
 Space. The shot direction is fixed at launch and a ladder forces vertical fire.
 The two fingers do not steal each other's roles. Options can reverse the controls and save graphics,
 audio, picture and framerate preferences. Low graphics disables background
@@ -286,11 +322,11 @@ Options keeps the existing picture levels and offers three saved saturation pres
 
 ## Full HD artwork
 
-The ten stage backdrops are finished at 1920×1080 from the original harbor painting. Twin harpoons use scalable vector faces in supersampled crate tiles; the time pickup uses an orange recolor of the blue aura art (`tools/build_time_aura.py`, matching the fruit pigment `#ff9512`), and its **Time manipulation** readout uses the same orange. The slowdown mechanic and its three-second duration are unchanged. Ball glass is baked at 256px per sphere with smaller filtered copies for each split tier; the pop animation uses 198px frames. The gulls and other effects use baked art.
+The ten stage backdrops are finished at 1920×1080 from the original harbor painting. The double-beam pickup uses a red+green vector face in supersampled crate tiles; the time pickup uses an orange recolor of the blue aura art (`tools/build_time_aura.py`, matching the fruit pigment `#ff9512`), and its **Time manipulation** readout uses the same orange. The slowdown mechanic and its three-second duration are unchanged. Ball glass is baked at 256px per sphere with smaller filtered copies for each split tier; the pop animation uses 198px frames. The gulls and other effects use baked art.
 
 ## Item drop rates
 
-Each range progresses linearly from stage 1 to 10. The five common boosts are twin arrows, blue shield, speed boots, clock and bomb.
+Each range progresses linearly from stage 1 to 10. The five common boosts are twin beams, blue shield, speed boots, clock and bomb.
 
 | Source | Each common boost | Green aura | Extra life |
 |---|---:|---:|---:|

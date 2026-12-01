@@ -25,6 +25,7 @@ class DownloadServerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         server_module.APK = Path(cls.temp.name) / server_module.APK_NAME
+        server_module.PREVIOUS_APK = Path(cls.temp.name) / server_module.PREVIOUS_NAME
         server_module.TEST_APK = Path(cls.temp.name) / server_module.TEST_NAME
         server_module._metadata_cache = {}
         cls.server = socketserver.ThreadingTCPServer(('127.0.0.1', 0), QuietHandler)
@@ -42,8 +43,10 @@ class DownloadServerTest(unittest.TestCase):
 
     def setUp(self):
         self.content = b'immutable version one artifact'
+        self.previous_content = b'immutable previous test artifact'
         self.test_content = b'current separately named test artifact'
         server_module.APK.write_bytes(self.content)
+        server_module.PREVIOUS_APK.write_bytes(self.previous_content)
         server_module.TEST_APK.write_bytes(self.test_content)
 
     def get(self, path, method='GET'):
@@ -55,6 +58,7 @@ class DownloadServerTest(unittest.TestCase):
                  ('/download?x=1', self.content, server_module.APK_NAME),
                  ('/PopAttackV1.apk', self.content, server_module.APK_NAME),
                  ('/PopAttack-energy-gull-ladder-match-test.apk', self.content, server_module.APK_NAME),
+                 ('/' + server_module.PREVIOUS_NAME, self.previous_content, server_module.PREVIOUS_NAME),
                  ('/' + server_module.TEST_NAME, self.test_content, server_module.TEST_NAME),
                  ('/test-apk', self.test_content, server_module.TEST_NAME)]
         for path, content, name in cases:
@@ -102,6 +106,7 @@ class DownloadServerTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as unavailable:
             self.get('/test-apk')
         self.assertEqual(unavailable.exception.code, 503)
+        server_module.PREVIOUS_APK.unlink()
         server_module.APK.unlink()
         for path in ['/', '/apk']:
             with self.assertRaises(HTTPError) as gone:

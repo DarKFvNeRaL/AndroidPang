@@ -455,20 +455,24 @@ try {
     const base=document.querySelector('.stick-base'),firePad=document.querySelector('.fire-symbol'),baseX=base.getBoundingClientRect().x,fireX=firePad.getBoundingClientRect().x;send('pointerdown',1,210,200);
     if(Math.abs(base.offsetWidth-22)>1||Math.abs(firePad.offsetWidth-22)>1)throw Error('fixed indicator sizes');
     if(base.getBoundingClientRect().x!==baseX)throw Error('stick floated');
-    for(const [dx,dy,dir,vertical] of [[7,0,0,0],[8,0,1,0],[24,15,1,1],[96,0,1,0],[-9,0,-1,0],[0,0,0,0],[26,0,1,0]]){
+    // Full 360-degree proportional stick: beyond the 8px dead zone the exact
+    // deflection direction is kept and strength ramps to 1 over 34px, so the
+    // walking speed scales with the push instead of snapping to a sector.
+    for(const [dx,dy] of [[7,0],[8,0],[24,15],[96,0],[-9,0],[0,0],[26,0]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
       if(!stick.hidden){const r=stick.getBoundingClientRect(),strip=area.getBoundingClientRect();if(r.top<strip.top||r.bottom>strip.bottom)throw Error('stick escaped thumb strip');}
-      if(analog.x!==dir||analog.y!==vertical||Math.abs(player.x-before-dir*playerBaseSpeed*.01)>1e-7)throw Error('drag axis or walking speed: '+JSON.stringify({dx,dy,dir,vertical,analog:{...analog},before,after:player.x,speed:playerBaseSpeed,overtime,gullSlow,mode}));
+      const len=Math.hypot(dx,dy),s=len>=8?Math.min(1,(len-8)/34):0,ex=len?dx/len*s:0,ey=len?dy/len*s:0;
+      if(Math.abs(analog.x-ex)>1e-9||Math.abs(analog.y-ey)>1e-9||Math.abs(player.x-before-ex*playerBaseSpeed*.01)>1e-7)throw Error('drag axis or walking speed: '+JSON.stringify({dx,dy,ex,ey,analog:{...analog},before,after:player.x,speed:playerBaseSpeed,overtime,gullSlow,mode}));
     }
     const right=area.getBoundingClientRect().right-50;
     send('pointerdown',9,200,200);send('pointerup',9,200,200);if(shots.length)throw Error('left tap fired');
-    send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length!==1||analog.owner!==1||analog.x!==1)throw Error('right press failed or stole stick');shots=[];
+    send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length!==1||analog.owner!==1||Math.abs(analog.x-18/34)>1e-9)throw Error('right press failed or stole stick');shots=[];
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
     send('pointerdown',11,rect.right-1,75);if(firePad.getBoundingClientRect().x!==fireX)throw Error('fire floated');send('pointercancel',11,rect.right-1,75);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
     heroShotAge=Infinity; // Begin the separate ladder-input fixture unlocked.
-    player.x=edgeOf(deck,deck.railSides[0]);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
-    send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
+    player.x=edgeOf(deck,deck.railSides[0]);send('pointerdown',3,250,200);send('pointermove',3,250,150);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('full deflection did not climb at full speed');
+    send('pointercancel',3,250,150);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
     // The visual override follows the aura, including tiny prey, without
@@ -655,7 +659,10 @@ try {
     }
     loadStage();if(kikaBites!==0)throw Error('bite allowance not reset');shield=true;clearStage();if(clearAura!==1||clearAuraOpacity()!==1||shield)throw Error('clear shield snapshot');
     advanceCheer(.9);if(Math.abs(clearAuraOpacity()-.5)>.001)throw Error('shield fade midpoint');advanceCheer(1);if(clearAuraOpacity()!==0)throw Error('shield never faded');
-    loadStage();if(heroAura())throw Error('fresh round effects');shield=true;greenLeft=.25;if(heroAura()!==3)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');shield=false;greenLeft=2;if(heroAura()!==2)throw Error('lost green aura');clearStage();cheerTime=3;if(clearAura!==2)throw Error('clear aura snapshot');
+    loadStage();if(heroAura())throw Error('fresh round effects');shield=true;greenLeft=.25;if(heroAura()!==4)throw Error('missing combined aura');greenLeft=0;if(heroAura()!==1)throw Error('lost blue aura');
+    // Aura dominance order is blue < orange < green < yellow.
+    clockLeft=2;if(heroAura()!==2)throw Error('clock must show orange over blue');shield=false;greenLeft=1;if(heroAura()!==3)throw Error('green must outrank orange');shield=true;if(heroAura()!==4)throw Error('gold must outrank orange');shield=false;greenLeft=0;clockLeft=0;
+    greenLeft=2;if(heroAura()!==3)throw Error('lost green aura');clearStage();cheerTime=3;if(clearAura!==3)throw Error('clear aura snapshot');
     stage=0;loadStage();setMode('playing');
   });
   const campaign=await p.evaluate(()=>{
@@ -734,7 +741,7 @@ try {
       if(!document.fonts.check('16px QuayCircuit','0123456789'))throw Error('missing circuit digits');
       const labels=Array.from(document.querySelectorAll('.circuit-bank .stat>span'),n=>n.textContent);
       if(!fpsBadge.closest('.circuit-flight')||!$('pause').closest('.circuit-status')||$('stage').textContent!==two(stage+1))throw Error('stage or integrated pause');
-      if(labels.join()!=='FPS,SCORE,STAGE,TIME,LIVES,CONTINUES')throw Error('missing HUD label');
+      if(labels.join()!=='FPS,SCORE,STAGE,TIME,GEAR,LIVES,CONTINUES')throw Error('missing HUD label');
       for(const visible of [false,true]){
         fpsBadge.hidden=!visible;
         const fieldRect=$('cabinet').getBoundingClientRect(),left=document.querySelector('.circuit-flight').getBoundingClientRect(),right=document.querySelector('.circuit-status').getBoundingClientRect();

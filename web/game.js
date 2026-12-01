@@ -209,7 +209,7 @@ function updatePickup(dt){
    // case with something to celebrate -- but it shows no label.
    pickups.splice(i,1);if(!duplicate||goldFormed)sfx(({shield:'reload',green:'reload',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
    if(bombNow)bombWave(0);
-   if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN ARROWS'});
+   if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN BEAMS'});
  }
 }
 function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
@@ -296,12 +296,17 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.a
 let nextDensityCheck=0;
 function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
 function aimShotDirection(){
- // Reuse the same combined axes as movement and ladder control. A diagonal
- // must be deliberately held upward; neutral, horizontal and down fire up.
- // A latched ladder always keeps the existing back-facing vertical shot.
+ // The stick itself is a full 360-degree proportional control, but firing
+ // keeps the three fixed shot directions. Snap the analog deflection back
+ // into the old eight sectors for aiming only: a diagonal must be
+ // deliberately held upward (each axis at least half the other), while
+ // neutral, horizontal and down all fire straight up. A latched ladder
+ // always keeps the existing back-facing vertical shot.
  if(player.climb)return 0;
- const x=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);
- const y=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
+ const ax=Math.abs(analog.x),ay=Math.abs(analog.y);
+ const sx=ax>=ay*.5?Math.sign(analog.x):0,sy=ay>=ax*.5?Math.sign(analog.y):0;
+ const x=clamp(Number(held.right.size>0)-Number(held.left.size>0)+sx,-1,1);
+ const y=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+sy,-1,1);
  return y<0?Math.sign(x):0;
 }
 function fire(){
@@ -442,7 +447,7 @@ function updateEnergyParallax(){
 let clearAura=0;
 function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
 function clearStage(){
- clearAura=heroAura()===3?0:heroAura();
+ clearAura=heroAura()===4?0:heroAura();
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];setMode('clear');}
 function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
