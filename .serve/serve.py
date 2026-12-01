@@ -1,7 +1,8 @@
-"""Serve the current signed APK for direct download over the preview proxy.
+"""Serve the current signed APKs for direct download over the preview proxy.
 
 The private GitHub link requires a sign-in. Keep the preview's existing URLs,
-and serve the immutable version 1 artifact without modifying it.
+serve the immutable version 1 artifact without modifying it, and offer the
+current separately named test build beside it.
 """
 import hashlib
 import http.server
@@ -11,26 +12,39 @@ import threading
 
 ROOT = Path(__file__).resolve().parent.parent
 APK_NAME = 'PopAttackV1.apk'
-# Preserve the old preview download URL without retaining a second APK file.
-DOWNLOAD_NAMES = (APK_NAME, 'PopAttack-energy-gull-ladder-match-test.apk', 'apk', 'download')
+TEST_NAME = 'PopAttack-beam-ladder-refine-test.apk'
+# Preserve the old preview download URLs without retaining a second v1 file.
+ALIASES = {
+    APK_NAME: APK_NAME,
+    'PopAttack-energy-gull-ladder-match-test.apk': APK_NAME,
+    'apk': APK_NAME,
+    'download': APK_NAME,
+    TEST_NAME: TEST_NAME,
+    'test-apk': TEST_NAME,
+}
 APK = ROOT / APK_NAME
+TEST_APK = ROOT / TEST_NAME
 _metadata_lock = threading.Lock()
-_metadata_cache = None
+_metadata_cache = {}
 
 
-def metadata():
-    """Return size and digest of the current artifact, cached until it changes."""
-    global _metadata_cache
+def artifact_path(name):
+    return APK if name == APK_NAME else TEST_APK
+
+
+def metadata(name):
+    """Return size and digest of one artifact, cached until the file changes."""
     with _metadata_lock:
-        stat = APK.stat()
+        stat = artifact_path(name).stat()
         identity = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
-        if _metadata_cache is None or _metadata_cache[0] != identity:
+        cached = _metadata_cache.get(name)
+        if cached is None or cached[0] != identity:
             digest = hashlib.sha256()
-            with APK.open('rb') as fh:
+            with artifact_path(name).open('rb') as fh:
                 for chunk in iter(lambda: fh.read(1024 * 1024), b''):
                     digest.update(chunk)
-            _metadata_cache = (identity, stat.st_size, digest.hexdigest())
-        return _metadata_cache[1:]
+            _metadata_cache[name] = (identity, stat.st_size, digest.hexdigest())
+        return _metadata_cache[name][1:]
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -48,18 +62,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
 
     def _send_index(self):
-        try:
-            size, digest = metadata()
-        except OSError:
+        rows = []
+        for title, name in (('Current test build', TEST_NAME),
+                            ('Version 1', APK_NAME)):
+            try:
+                size, digest = metadata(name)
+            except OSError:
+                continue
+            rows.append(f'<h2 style="font-size:16px;margin:24px 0 0">{title}</h2>'
+                        f'<p><a style="font-size:18px;color:#5cd0ff" href="/{name}" download>'
+                        f'Download {name}</a></p>'
+                        f'<p style="opacity:.65;font-size:13px">{size:,} bytes &middot; v2 signed '
+                        f'&middot; sha256 {digest[:16]}&hellip;</p>')
+        if not rows:
             return self.send_error(503, 'Current APK is not available')
         body = ('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">'
                 '<title>PopAttack APK</title>'
                 '<body style="font:16px system-ui;background:#0d1523;color:#e8f0f8;padding:32px">'
-                '<h1 style="font-size:20px">PopAttack APK</h1>'
-                '<p><a style="font-size:18px;color:#5cd0ff" href="/' + APK_NAME + '" download>'
-                'Download ' + APK_NAME + '</a></p>'
-                f'<p style="opacity:.65;font-size:13px">{size:,} bytes &middot; v2 signed &middot; '
-                f'sha256 {digest[:16]}&hellip;</p></body>').encode()
+                '<h1 style="font-size:20px">PopAttack APK</h1>' + ''.join(rows) + '</body>').encode()
         self.send_response(200)
         self._cors()
         self.send_header('Content-Type', 'text/html; charset=utf-8')
@@ -67,9 +87,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _stream(self, body):
+    def _stream(self, name, body):
         try:
-            fh = APK.open('rb')
+            fh = artifact_path(name).open('rb')
         except OSError:
             return self.send_error(503, 'Current APK is not available')
         with fh:
@@ -80,7 +100,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(200)
             self._cors()
             self.send_header('Content-Type', 'application/vnd.android.package-archive')
-            self.send_header('Content-Disposition', 'attachment; filename="' + APK_NAME + '"')
+            self.send_header('Content-Disposition', 'attachment; filename="' + name + '"')
             self.send_header('Content-Length', str(size))
             self.send_header('Accept-Ranges', 'none')
             self.end_headers()
@@ -98,14 +118,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path in ('/', '/index.html'):
             return self._send_index()
-        # Old and generic URLs serve the same APK under its current filename.
-        if path.lstrip('/') in DOWNLOAD_NAMES:
-            return self._stream(True)
+        # Old and generic URLs serve the same v1 APK under its current
+        # filename; the test build has its own name and alias.
+        name = ALIASES.get(path.lstrip('/'))
+        if name:
+            return self._stream(name, True)
         self._not_found()
 
     def do_HEAD(self):
-        if self.path.split('?')[0].lstrip('/') in DOWNLOAD_NAMES:
-            return self._stream(False)
+        name = ALIASES.get(self.path.split('?')[0].lstrip('/'))
+        if name:
+            return self._stream(name, False)
         self._not_found()
 
     def log_message(self, fmt, *a):

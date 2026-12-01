@@ -97,7 +97,7 @@ try{
       for(let i=0;i<30;i++)step(1/120);
       analog.y=-1;const x=player.x,feet=player.feet,distance=heroWalkDistance;fire();
       const shot=shots[0],origin={x:shot.x,y:shot.originY,dir:shot.dir,age:shot.age};
-      for(let i=0;i<48;i++)step(1/120);
+      for(let i=0;i<24;i++)step(1/120);
       const during={x:player.x,feet:player.feet,distance:heroWalkDistance,age:heroShotAge,tip:shot.tip};
       step(.04);
       out.push({side,boost,x,feet,distance,origin,during,after:{x:player.x,age:heroShotAge,distance:heroWalkDistance},
@@ -107,11 +107,12 @@ try{
   });
   for(const s of groundShots){
     assert.equal(s.origin.dir,s.side);assert.equal(s.origin.age,0,'shot fires immediately');
-    near(s.during.x,s.x,'shot locks horizontal movement');near(s.during.feet,s.feet,'standing remains on floor');
-    near(s.during.distance,s.distance,'walking phase does not advance while locked');near(s.during.age,.4,'pose advances');
+    assert.ok(s.side*(s.origin.x-s.x)>8,'diagonal beam launches from the raised palm, not the body center');
+    near(s.during.x,s.x,'shot locks horizontal movement for the half-length lock');near(s.during.feet,s.feet,'standing remains on floor');
+    near(s.during.distance,s.distance,'walking phase does not advance while locked');near(s.during.age,.2,'pose advances');
     assert.ok(s.during.tip<s.origin.y,'beam and world continue during the lock');
-    near(s.after.x,s.x+s.side*(s.boost?154:123.2)*.02,'held input resumes for the remainder of the tick');
-    near(s.after.age,.44,'shot animation timing');near(s.beam.x,s.origin.x,'beam x stays at launch');near(s.beam.originY,s.origin.y,'beam y stays at launch');
+    near(s.after.x,s.x+s.side*(s.boost?154:123.2)*.03,'held input resumes once the .21s lock ends mid-tick');
+    near(s.after.age,.24,'shot animation timing');near(s.beam.x,s.origin.x,'beam x stays at launch');near(s.beam.originY,s.origin.y,'beam y stays at launch');
   }
 
   const ladder=await page.evaluate(()=>{
@@ -121,7 +122,7 @@ try{
       player.x=rail;player.feet=ground-110;player.climb={deck:top,side,off:0,moving:player.feet};
       held[vertical<0?'climb':'descend'].add('vertical');held.right.add('shuffle');
       fire();const origin={dir:shots[0].dir,x:shots[0].x};const x=player.x,feet=player.feet;
-      for(let i=0;i<48;i++)step(1/120);
+      for(let i=0;i<24;i++)step(1/120);
       const during={x:player.x,feet:player.feet,off:player.climb?.off,climbing:!!player.climb};
       step(.08);
       out.push({side,vertical,origin,x,feet,during,after:{x:player.x,feet:player.feet,off:player.climb?.off,climbing:!!player.climb}});
@@ -131,16 +132,16 @@ try{
   for(const s of ladder){
     assert.equal(s.origin.dir,0,'ladder fire remains vertical');assert.equal(s.during.climbing,true);
     near(s.during.x,s.x,'ladder shuffle is locked');near(s.during.feet,s.feet,'climbing is locked');near(s.during.off,0,'rung offset held');
-    assert.equal(s.after.climbing,true);near(s.after.x,s.x+46*.06,'shuffle resumes');
-    near(s.after.feet,s.feet+s.vertical*98*.06,'climbing resumes');
+    assert.equal(s.after.climbing,true);near(s.after.x,s.x+46*.07,'shuffle resumes');
+    near(s.after.feet,s.feet+s.vertical*98*.07,'climbing resumes');
   }
   const entryAndExit=await page.evaluate(()=>{
     let {top}=matchedStack(),rail=edgeOf(top,1);player.x=rail;fire();pressed('climb','press');
-    const immediate=!!player.climb;step(.41);const locked=!!player.climb;step(.02);
+    const immediate=!!player.climb;step(.2);const locked=!!player.climb;step(.02);
     const resumed={climbing:!!player.climb,feet:player.feet,ground};
     const stack=matchedStack();top=stack.top;rail=edgeOf(top,1);
     player.x=rail-climbReach();player.feet=stack.mid.y-brickHalf;player.climb={deck:top,side:1,off:-climbReach()};
-    held.left.add('exit');fire();step(.4);const heldRung=!!player.climb&&!player.deck;
+    held.left.add('exit');fire();step(.2);const heldRung=!!player.climb&&!player.deck;
     step(.04);const landed=player.deck===stack.mid&&!player.climb&&!player.falling;
     return {immediate,locked,resumed,heldRung,landed};
   });
@@ -165,7 +166,7 @@ try{
   const retries=await page.evaluate(()=>{
     prepareMatched();held.right.add('walk');setTwinArrows(true);fire();const x=player.x;step(.2);fire();
     const second={count:shots.length,age:heroShotAge,x:player.x};step(.1);fire();
-    const refused={count:shots.length,age:heroShotAge};step(.3);const heldX=player.x;step(.05);const resumed=player.x;
+    const refused={count:shots.length,age:heroShotAge};step(.1);const heldX=player.x;step(.05);const resumed=player.x;
     prepareMatched();held.right.add('walk');shotLock=2;const jamStart=player.x;fire();step(.1);
     const jam={shots:shots.length,moved:player.x-jamStart,remaining:heroShotRemaining()};
     prepareMatched();held.right.add('walk');const releaseX=player.x;fire();step(.15);held.right.clear();step(.4);draw();
@@ -176,7 +177,7 @@ try{
   });
   assert.equal(retries.second.count,2,'twin shot remains available');near(retries.second.age,0,'successful second shot refreshes lock');
   assert.equal(retries.refused.count,2);near(retries.refused.age,.1,'rejected shot does not refresh lock');
-  near(retries.heldX,retries.x,'refreshed lock holds');near(retries.resumed,retries.x+123.2*.03,'movement resumes after second shot');
+  near(retries.heldX,retries.x,'refreshed lock holds');near(retries.resumed,retries.x+123.2*.04,'movement resumes after second shot');
   assert.equal(retries.jam.shots,0);near(retries.jam.moved,123.2*.1,'jammed shot does not stop movement');near(retries.jam.remaining,0,'jam does not start a lock');
   near(retries.released.x,retries.releaseX,'released input does not restart movement');assert.equal(retries.released.source,'matched-idle');
   assert.equal(retries.blockedTransfer.shots,0);near(retries.blockedTransfer.remaining,0,'a forbidden transfer shot does not start a lock');

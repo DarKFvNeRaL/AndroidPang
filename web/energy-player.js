@@ -7,8 +7,10 @@ const heroUnit=heroPaintHeight/heroCellHeight, heroPaintWidth=heroCellWidth*hero
 // Cadence follows real distance, not the drawing's claimed root motion. The
 // 24 supplied poses take twice the previous distance per cycle; speed stays
 // intact. Small rigid registration shifts help, but cannot fully lock the feet.
-const heroWalkStride=energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit, heroClimbStride=20;
-const heroShotDuration=.42;
+const heroWalkStride=energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit, heroClimbStride=40;
+// Controlled movement pauses for half the original .42 seconds. Climb stride
+// is doubled only for the artwork: the actual climb speed remains unchanged.
+const heroShotDuration=.21, heroIdleWalkTurnDuration=.14;
 const heroMod=(n,d)=>((n%d)+d)%d;
 const heroApproach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
 const heroEase=t=>t*t*(3-2*t);
@@ -62,13 +64,30 @@ function heroShotRemaining(){
  resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration-heroShotAge);
 }
 function shotPose(direction){return direction<0?'shoot-left':direction>0?'shoot-right':'shoot-up';}
+// Apply the same local sprite transforms as drawPlayer, in reverse order, so
+// a diagonal muzzle starts at the painted palm even while falling or reacting
+// to a hit. This is also used for the diagnostic hand/glow landmarks.
+function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=false}={}){
+ x*=mirror?-width:width;
+ if(!clearing&&!climbing&&name!=='walk-matched'&&heroLandingAge<.32){
+   const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);x*=1+squash*.35;y*=1-squash;
+ }
+ if(clearing&&cheerTime<1.5)y-=1.8*Math.abs(Math.sin(cheerTime*7));
+ const rotate=a=>{const c=Math.cos(a),s=Math.sin(a),nx=c*x-s*y;y=s*x+c*y;x=nx;};
+ if(!clearing&&heroHitAge<.42){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
+   rotate(side*.16*strength);x+=side*2.2*strength;}
+ if(!clearing&&player.falling)rotate((player.face<0?-1:1)*(.11+.025*Math.sin(heroFallTime*10)));
+ return {x:player.x+x,y:player.feet+y};
+}
 function heroShotOrigin(direction,climbing){
  if(climbing)return {x:player.x,y:energyBeamBottom(player.feet-1)};
  const name=direction?'matched-shoot-diagonal':'matched-shoot-up';
  const palm=energyMeta.states[name].frameData[0].palm;
- // The finished drawing is shifted to center its active palm (or the midpoint
- // between the two palms) on this fixed launch x.
- return {x:player.x,y:player.feet+(palm[1]-heroFloor)*heroUnit};
+ if(!direction)return {x:player.x,y:player.feet+(palm[1]-heroFloor)*heroUnit};
+ // Do not move the character to the beam. Mirror the actual raised-palm
+ // landmark around the fixed body pivot and latch the ray there on Fire.
+ return heroWorldPoint((palm[0]-192)*heroUnit,(palm[1]-heroFloor)*heroUnit,
+   {mirror:direction<0,name});
 }
 function desiredHeroPose(){
  if(player.climb)return heroLadderDirection;
@@ -124,7 +143,8 @@ function requestHeroPose(next){
  // Directional key poses reduce the size of the view changes without
  // ghosting or crushing the silhouette. They remain provisional still keys,
  // not hand-drawn in-betweens or fully foot-locked turns.
- const duration=current.startsWith('shoot-')?.18:.21;
+ const duration=current==='idle'&&next.startsWith('walk-')?heroIdleWalkTurnDuration:
+   current.startsWith('shoot-')?.18:.21;
  heroTransition={from:current,to:next,elapsed:0,duration,route:heroRoute(current,next)};
 }
 function advanceHeroEffects(dt){
@@ -133,12 +153,14 @@ function advanceHeroEffects(dt){
 }
 function heroReactShot(direction=0){
  resetHeroMotionIfNeeded();heroShotAge=0;heroShotDirection=direction;
- // The beam is already travelling. Reference-based raise keys follow it
- // immediately, mirrored for left/right; a ladder keeps its back-facing grip.
+ // The beam has already launched. A diagonal starts in its raised-hand pose
+ // on the same paint, with the body pivot fixed. The two-handed vertical raise
+ // and back-facing ladder shot keep their existing transitions.
  if(!player.climb){
-   const mid=direction<0?'front-left':direction>0?'front-right':'raise-both',target=shotPose(direction);
-   heroPose=mid;
-   heroTransition={from:mid,to:target,elapsed:0,duration:.135,route:[mid,target]};
+   const target=shotPose(direction);
+   if(direction){heroPose=target;heroTransition=null;}
+   else{heroPose='raise-both';
+     heroTransition={from:'raise-both',to:target,elapsed:0,duration:.135,route:['raise-both',target]};}
  }
 }
 function heroReactHit(){resetHeroMotionIfNeeded();heroHitAge=0;}
@@ -174,8 +196,10 @@ function heroSample(name){
  else if(name==='matched-climb')f=heroMod(heroClimbDistance/heroClimbStride*24,24);
  else if(name==='matched-descend')f=heroMod(-heroClimbDistance/heroClimbStride*24,24);
  else if(name==='matched-shoot-up'||name==='matched-shoot-diagonal'){
-   // Hold the two final poses long enough to be visible even at 30 Hz.
-   f=heroShotAge>=.38?23:heroShotAge>=.34?22:Math.max(0,heroShotAge*22/.34);
+   // Preserve the original timing proportions in the shorter shot pose; the
+   // last two frames still receive a visible hold at a 30 Hz frame rate.
+   const phase=heroShotAge/heroShotDuration,finalStart=.34/.42,lastStart=.38/.42;
+   f=phase>=lastStart?23:phase>=finalStart?22:Math.max(0,phase*22/finalStart);
  }
  return {frame:Math.floor(f),fraction:f-Math.floor(f)};
 }
@@ -214,7 +238,7 @@ function drawPlayerShadow(){
  }
  const sign=poseMirrored(visual.pose)?-1:1,slope=groundSlope(player.x);
  const palm=energyMeta.states[name].frameData[sample.frame]?.palm;
- const shiftX=(name==='matched-shoot-up'||name==='matched-shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
+ const shiftX=name==='matched-shoot-up'&&palm?(192-palm[0])*heroUnit:0;
  ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,.13,0,0);
  ctx.scale(sign*visual.width,1);ctx.globalAlpha=.13*(1-f)**2;
  // Three small offsets soften the silhouette without a full-screen blur pass.
@@ -247,10 +271,10 @@ function drawPlayer(){
  if(clearing&&cheerTime<1.5)ctx.translate(0,-1.8*Math.abs(Math.sin(cheerTime*7)));
  if(!clearing&&!climbing&&name!=='walk-matched'&&heroLandingAge<.32){const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);ctx.scale(1+squash*.35,1-squash);}
  ctx.scale((mirror?-1:1)*visual.width,1);
- // Align the active palm, or midpoint between both palms, with the launch x.
- // The half-raised key keeps its own hand position; a spark joins the two.
+ // Only the two-handed vertical pose centers its midpoint. A diagonal keeps
+ // the same body/feet pivot as the other poses; its beam starts at the hand.
  const palm=energyMeta.states[name].frameData[sample.frame]?.palm;
- const shiftX=(name==='matched-shoot-up'||name==='matched-shoot-diagonal')&&palm?(192-palm[0])*heroUnit:0;
+ const shiftX=name==='matched-shoot-up'&&palm?(192-palm[0])*heroUnit:0;
  let boots=null;
  if(beforeBootTransform){
    const state=energyMeta.states[name],data=state.frameData[sample.frame],now=ctx.getTransform();
@@ -275,12 +299,10 @@ function drawPlayer(){
  }
  ctx.restore();
  const ladderPalm=climbing&&energyMeta.states[name].frameData[sample.frame]?.contacts?.rightHand?.point;
- const hand=palm||ladderPalm;
- const glowPalm=hand?{x:player.x+((hand[0]-192)*heroUnit+shiftX)*(mirror?-1:1)*visual.width,
-                       y:player.feet+(hand[1]-heroFloor)*heroUnit}:null;
- const hands=energyMeta.states[name].frameData[sample.frame]?.hands?.map(p=>({
-   x:player.x+((p[0]-192)*heroUnit+shiftX)*(mirror?-1:1)*visual.width,
-   y:player.feet+(p[1]-heroFloor)*heroUnit}));
+ const hand=palm||ladderPalm,pointOptions={mirror,width:visual.width,name,climbing,clearing};
+ const worldPoint=p=>heroWorldPoint((p[0]-192)*heroUnit+shiftX,(p[1]-heroFloor)*heroUnit,pointOptions);
+ const glowPalm=hand?worldPoint(hand):null;
+ const hands=energyMeta.states[name].frameData[sample.frame]?.hands?.map(worldPoint);
  heroPaintRect={x:player.x,feet:player.feet,left:player.x-heroPaintWidth/2,top:player.feet-heroFloor*heroUnit,
    width:heroPaintWidth,height:heroPaintHeight,direction:player.face,moving:heroMoving,source:name,
    frame:sample.frame,fraction:sample.fraction,mirrored:mirror,turnWidth:visual.width,transition:visual.transition,

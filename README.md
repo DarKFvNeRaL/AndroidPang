@@ -22,15 +22,35 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
+The current separately named test build (shorter shot lock, fixed-origin
+palm beams, faster idle-to-walk turn, painted-rail ladder strafing, orange
+time pickup, half-speed climb animation and adjusted rear pose) is:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-beam-ladder-refine-test.apk` | 49,446,167 bytes | `f3a80956a620f614387ae9cef5d8d2b5e6d0c0607f32219322e36a1b91ca3505` |
+| `PopAttack-beam-ladder-refine-test-browser.zip` | 49,955,063 bytes | `ee20dbb2cd011944514a3cd26672abe6114be1c5b389854fe960022952c8afe9` |
+
+It is v2 signed with the same certificate as v1, so it installs as an update
+over a v1 installation (same app ID and display name).
+
 The accepted **24-frame walk** uses the supplied side-view 2D artwork, cleaned,
 registered and mirrored. Its distance-driven cycle is 81.9 world units, about
 0.665 s at the 123.2-unit/s base speed; speed boots retain their 154-unit/s
 speed. Frames are not optically warped. Shots fire immediately and pause
-controlled movement for 0.42 s while gravity, collisions and the game continue.
-Stick + Fire aims up or diagonally; ladder fire stays vertical. The foreground
-gull limit uses the standing hero's head height, not a climbing pose. Ladder
-entry preserves x within the 36-unit frame, and intermediate-deck side exits
-and top transfers remain supported.
+controlled movement for 0.21 s while gravity, collisions and the game continue.
+Stick + Fire aims up or diagonally; ladder fire stays vertical. A diagonal
+beam launches from the mirrored raised palm with the body and feet anchored —
+the character no longer shifts sideways to center the beam — and the beam
+stays at its launch position afterwards. The idle-to-walk turn takes 0.14 s
+(1.5× faster) without changing walking speed or other transitions. The
+foreground gull limit uses the standing hero's head height, not a climbing
+pose. Ladder entry preserves x within the 36-unit frame; once attached,
+strafing is limited to the painted, leaning rail span at the current height,
+and an attachment that began in the tile's transparent margin glides onto the
+rails at shuffle speed instead of snapping. Intermediate-deck side exits and
+top transfers remain supported. Climb/descent movement speed is unchanged, but
+the rung-stride animation plays at half its former visual cadence.
 
 The front-facing idle, shots, rear climb/descent and transitions are provisional
 best-effort matches, not exact unseen views of a complete model. Foot locking,
@@ -212,6 +232,7 @@ is disabled, because they are still referenced by the game.
 | Provisional pose keys → `art/energy-character/character-match/` | `tools/build_character_match.py` | Pillow, NumPy, OpenCV |
 | Those sheets → `hero-energy-*.webp` and `energy-motion-data.js` | `tools/build_energy_assets.py` | Pillow, NumPy, OpenCV |
 | `speed-aura-red.webp` | `tools/build_speed_aura.py` | Pillow, NumPy |
+| `time-aura-orange.webp` | `tools/build_time_aura.py` | Pillow, NumPy |
 | `ball-materials.webp`, `pop-frames.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium, playwright-core, Pillow |
 | `neon-*.webp`, `circuit-metal.webp`, `quay-circuit.ttf` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy, SciPy, fontTools |
 | `gull-*.webp`, `dolphin-*.webp` | `tools/gull_atlas.py`, `gull_items.py`, `gull_shadows.py`, `dolphin_coat.py`, `dolphin_spray.py` | Pillow, NumPy, SciPy |
@@ -219,8 +240,11 @@ is disabled, because they are still referenced by the game.
 | Title wordmark and Vera/Yamcha art | `tools/attack_title.py`, `title_vera.py`, `title_yamcha.py` | Pillow, NumPy |
 | `gold-aura.webp`, `sample-bank.js` | `tools/lightning_aura.py`, `tools/build_foley.py` | Pillow, NumPy, SciPy, miniaudio |
 
-The first four generators support `--check` without writing. For the character,
-run them in the order shown; the approved walk is not to be altered. Artwork
+The first five generators support `--check` without writing. For the character,
+run them in the order shown; the approved walk is not to be altered. The rear
+climb/descent drawings place the hands 15% closer together and the boots 20%
+wider apart than the original rear study, per review; the torso is untouched.
+Artwork
 regeneration may vary with image-library versions and platforms. See the
 latest handover for the tested environment and remaining pose limitations.
 
@@ -262,7 +286,7 @@ Options keeps the existing picture levels and offers three saved saturation pres
 
 ## Full HD artwork
 
-The ten stage backdrops are finished at 1920×1080 from the original harbor painting. Twin harpoons and the smiling brass clock use scalable vector faces in supersampled crate tiles. Ball glass is baked at 256px per sphere with smaller filtered copies for each split tier; the pop animation uses 198px frames. The gulls and other effects use baked art.
+The ten stage backdrops are finished at 1920×1080 from the original harbor painting. Twin harpoons use scalable vector faces in supersampled crate tiles; the time pickup uses an orange recolor of the blue aura art (`tools/build_time_aura.py`, matching the fruit pigment `#ff9512`), and its **Time manipulation** readout uses the same orange. The slowdown mechanic and its three-second duration are unchanged. Ball glass is baked at 256px per sphere with smaller filtered copies for each split tier; the pop animation uses 198px frames. The gulls and other effects use baked art.
 
 ## Item drop rates
 

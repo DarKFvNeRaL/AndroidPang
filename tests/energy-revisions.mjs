@@ -151,9 +151,9 @@ try{
       const initial={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored,shot:shots[0]?.dir,age:shots[0]?.age};
       releaseAll();for(let i=0;i<6;i++)step(1/120);draw();const mid={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
       for(let i=0;i<6;i++)step(1/120);draw();const raised={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
-      for(let i=0;i<30;i++)step(1/120);draw();const frame22=heroPaintRect.frame,source22=heroPaintRect.source;
-      for(let i=0;i<5;i++)step(1/120);draw();const frame23=heroPaintRect.frame,source23=heroPaintRect.source;
-      for(let i=0;i<5;i++)step(1/120);draw();const after=heroPaintRect.source;
+      for(let i=0;i<9;i++)step(1/120);draw();const frame22=heroPaintRect.frame,source22=heroPaintRect.source;
+      for(let i=0;i<2;i++)step(1/120);draw();const frame23=heroPaintRect.frame,source23=heroPaintRect.source;
+      for(let i=0;i<3;i++)step(1/120);draw();const after=heroPaintRect.source;
       directions.push({dir,initial,mid,raised,frame22,source22,frame23,source23,after});
     }
     const stops=[];
@@ -168,8 +168,10 @@ try{
   });
   for(const p of poses.directions){
     assert.equal(p.initial.shot,p.dir);assert.equal(p.initial.age,0,'shot launches without waiting');
-    assert.equal(p.initial.source,p.dir?'matched-turn-front':'matched-raise-both');
-    assert.equal(p.mid.source,p.dir?'matched-turn-front':'matched-raise-both');
+    // Diagonals draw their raised-palm pose at once on the fixed pivot; the
+    // vertical shot keeps its brief two-handed raise.
+    assert.equal(p.initial.source,p.dir?'matched-shoot-diagonal':'matched-raise-both');
+    assert.equal(p.mid.source,p.dir?'matched-shoot-diagonal':'matched-raise-both');
     assert.equal(p.mid.mirrored,p.dir<0);
     assert.equal(p.raised.source,p.dir?'matched-shoot-diagonal':'matched-shoot-up');
     assert.equal(p.raised.mirrored,p.dir<0);
@@ -203,7 +205,7 @@ try{
   });
   assert.equal(boost.motion.active,true);assert.ok(Math.abs(boost.motion.distance-77)<1e-5,'boost speed unchanged');
   assert.equal(boost.motion.boots?.length,2);assert.equal(boost.idle.source,'matched-idle');assert.equal(boost.idle.boots?.length,2);
-  assert.equal(boost.icon,'speed-aura-icon');assert.equal(boost.ink,'#ff9a9a');
+  assert.equal(boost.icon,'speed-aura-icon');assert.equal(boost.ink,'#ff9512','clock readout uses the orange fruit pigment');
   assert.ok(boost.left>30&&boost.right>30&&boost.red>boost.blue*2&&boost.diff>1000,'both amber flames animate');
   assert.equal(boost.off,false,'no flames without speed boots');
   assert.deepEqual(errors,[]);

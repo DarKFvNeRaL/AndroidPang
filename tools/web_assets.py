@@ -44,7 +44,7 @@ def referenced_files(web: Path) -> list[str]:
 # The crate renderer snapshots these exact icons into immutable pickup tiles.
 # Embedding preserves origin-clean canvases under a restricted file:// origin.
 CRATE_ICON_SOURCES = frozenset({
-    'assets/fuse-bomb.svg', 'assets/harbor-clock.svg', 'assets/twin-harpoons.svg',
+    'assets/fuse-bomb.svg', 'assets/time-aura-orange.webp', 'assets/twin-harpoons.svg',
     'assets/speed-aura-red.webp', 'assets/aura.webp', 'assets/green-aura.webp',
 })
 

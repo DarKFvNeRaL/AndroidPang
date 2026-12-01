@@ -66,15 +66,18 @@ def screen(point, root, scale):
             round(FLOOR + (point[1] - root[1])*scale, 2)]
 
 
-def position(source, root, scale, dy=0, weight=None):
-    """Sample a premultiplied component, optionally moving its extremity."""
-    sx = (XX-CENTER)/scale + root[0]
+def position(source, root, scale, dy=0, weight=None, dx=0):
+    """Move an extremity while keeping its shoulder/hip attached to the body."""
     ty = (YY-FLOOR)/scale + root[1]
     sy = ty.copy()
     if weight is not None:
-        # Invert y' = y + dy*weight(y), with the shoulder/hip fixed.
+        # Invert y' = y + dy*weight(y), then apply the same source-space
+        # weight to x. At the hand or boot it is 1; at the joint it is 0.
         for _ in range(9):
             sy = ty - dy*weight(sy)
+    sx = (XX-CENTER)/scale + root[0]
+    if weight is not None and dx:
+        sx = sx - dx*weight(sy)
     return cv2.remap(source, sx.astype('float32'), sy.astype('float32'),
                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
 
@@ -149,18 +152,23 @@ def rear_frame(parts, phase, descend=False):
     left_leg_dy, right_leg_dy = -48-47*wave, -48+47*wave
     arm_weight = lambda y: np.clip((405-y)/160, 0, 1)
     leg_weight = lambda y: np.clip((y-590)/190, 0, 1)
+    # Narrow the hand spacing 15% and widen the boot spacing 20%, relative to
+    # the original rear drawing's bilateral landmarks. The weights taper the
+    # deformation back to zero at the shoulder and hip; the torso is untouched.
+    arm_in = (694-330)*.15/2
+    leg_out = (564-460)*.20/2
     result = compose(
-        position(left_leg, BACK_ROOT, BACK_SCALE, left_leg_dy, leg_weight),
-        position(right_leg, BACK_ROOT, BACK_SCALE, right_leg_dy, leg_weight),
-        position(left_arm, BACK_ROOT, BACK_SCALE, left_hand_dy, arm_weight),
-        position(right_arm, BACK_ROOT, BACK_SCALE, right_hand_dy, arm_weight),
+        position(left_leg, BACK_ROOT, BACK_SCALE, left_leg_dy, leg_weight, -leg_out),
+        position(right_leg, BACK_ROOT, BACK_SCALE, right_leg_dy, leg_weight, leg_out),
+        position(left_arm, BACK_ROOT, BACK_SCALE, left_hand_dy, arm_weight, arm_in),
+        position(right_arm, BACK_ROOT, BACK_SCALE, right_hand_dy, arm_weight, -arm_in),
         position(body, BACK_ROOT, BACK_SCALE),
     )
     contacts = {
-        'leftHand': {'point': screen((330,164+left_hand_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
-        'rightHand': {'point': screen((694,164+right_hand_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
-        'leftFoot': {'point': screen((460,934+left_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
-        'rightFoot': {'point': screen((564,934+right_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'leftHand': {'point': screen((330+arm_in,164+left_hand_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'rightHand': {'point': screen((694-arm_in,164+right_hand_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'leftFoot': {'point': screen((460-leg_out,934+left_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'rightFoot': {'point': screen((564+leg_out,934+right_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
     }
     return rig.to_image(result), {'contacts': contacts,
                                   'boots': [contacts['leftFoot']['point'], contacts['rightFoot']['point']]}

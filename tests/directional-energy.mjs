@@ -104,13 +104,19 @@ try{
   for(const item of poses){
     assert.equal(item.initial.age,0,'beam launches immediately');
     assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
-    assert.equal(item.first.source,item.dir?'matched-turn-front':'matched-raise-both','direction-specific raise starts immediately');
+    // A diagonal shows its raised-palm pose at once on the fixed body pivot;
+    // only the two-handed vertical shot keeps the brief raise transition.
+    assert.equal(item.first.source,item.dir?'matched-shoot-diagonal':'matched-raise-both','direction-specific raise starts immediately');
     assert.equal(item.first.mirrored,item.dir<0);
+    if(item.dir){
+      assert.ok(item.dir*(item.initial.x-item.first.x)>8,'beam origin sits at the mirrored raised palm, not the body center');
+      assert.ok(Math.abs(item.first.palm.x-item.shot.x)<.2,'palm and fixed beam coincide at launch');
+    }
     assert.equal(item.after.source,item.dir?'matched-shoot-diagonal':'matched-shoot-up');
     assert.equal(item.after.mirrored,item.dir<0);
     assert.equal(item.after.shotDirection,item.dir);
-    assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.01,'active palm aligned at launch');
-    assert.ok(Math.abs(item.after.palm.y-item.shot.originY)<.4,'palm recoil stays near muzzle');
+    assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.3,'active palm stays at the fixed launch point');
+    assert.ok(Math.abs(item.after.palm.y-item.shot.originY)<.6,'palm recoil stays near muzzle');
   }
   const gait=await page.evaluate(()=>{
     prepareDirectional();const start=player.x;held.right.add('walk');for(let i=0;i<60;i++)step(1/120);draw();

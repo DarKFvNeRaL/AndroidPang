@@ -129,9 +129,30 @@ function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
 // A stack shares one continuous ladder: only its highest deck has a hatch.
 const shaftKey=p=>p.center??p.u;
 function shaftTop(deck){return stairDecks.find(p=>p.railTop&&shaftKey(p)===shaftKey(deck))||deck;}
-// The ladder is painted in a 36px-wide tile. Accept and retain an attachment
-// anywhere within that visible frame, and allow the same span when shuffling.
-const climbReach=()=>18;
+// Keep the forgiving, unsnapped entry region, but do not confuse the 36-unit
+// texture tile (much of which is transparent) with the painted rails. Their
+// center, taper and projected sidewalls are also used by ladderMaterial().
+const climbReach=()=>18; // entry grace, not the shuffling range
+const ladderDepth=3.3;
+const ladderRailCenter=(side,t)=>side*(1.3+4*t);
+const ladderRailHalf=t=>5.6+2.4*t;
+const ladderFront=(side,t,s)=>ladderRailCenter(side,t)+s*ladderRailHalf(t);
+function ladderOffsets(deck,side,feet=player.feet){
+ const origin=deck.shaftY??deck.y,t=clamp((feet-origin)/Math.max(1,ground-origin),0,1);
+ // Include the projecting tread lip on the inside and the receding rail
+ // sidewall on the outside, clipped to the tile. These are the outermost
+ // painted pixels at this height; the rails lean and taper with t.
+ return {left:Math.max(-18,ladderFront(side,t,-1)-.35-ladderDepth),
+         right:Math.min(18,ladderFront(side,t,1)+1.9+ladderDepth)};
+}
+// A forgiving entry may attach up to the 18-unit tile edge, but an attached
+// character belongs on the painted rails: glide at shuffle speed instead of
+// snapping, and never let a sideways push move further off the paint.
+function easeOntoRails(c,controlDt){
+ const b=ladderOffsets(c.deck,c.side),was=c.off||0,target=clamp(was,b.left,b.right);
+ if(target!==was)c.off=was+clamp(target-was,-46*controlDt,46*controlDt);
+ return b;
+}
 // Glass crosses a shaft when its footprint overlaps the actual tapered rails
 // at that height. The top deck is the end of the shaft, not an obstruction.
 function stairGlass(c,from,to,down){
@@ -206,15 +227,16 @@ function moveOnStairs(dt,controlDt=dt){
      const c=player.climb;
      // The offset lives on the climb state because every branch below re-snaps
      // x to the rail; a bare x nudge would be overwritten each frame.
-     // The reach is the painted ladder half-width, not half the deck: half a
-     // deck (42px) put him hanging in mid-air beside the rails.
-     const reach=climbReach(c.deck);
+     // The range is the painted rail span at this height, not the padded
+     // 36-unit tile: the tile's transparent margin left him hanging in air.
+     const b=easeOntoRails(c,controlDt);
      if(side){
-       const was=c.off||0,want=clamp(was+side*46*controlDt,-reach,reach);
-       // Hold the limit, then let go. Inside the shaft he shuffles; keep
-       // pushing past the painted rail and he steps off the rung and drops
-       // from wherever he is, instead of hitting an invisible wall.
-       if(want===was&&side*was>0&&Math.abs(was)>=reach-1e-6){leaveRung(c,side);return;}
+       const was=c.off||0,
+         want=clamp(was+side*46*controlDt,Math.min(b.left,was),Math.max(b.right,was));
+       // Hold the limit, then let go. Inside the painted span he shuffles;
+       // keep pushing past the visible rail and he steps off the rung and
+       // drops from wherever he is, instead of hitting an invisible wall.
+       if(want===was&&(side<0?was<=b.left+1e-6:was>=b.right-1e-6)){leaveRung(c,side);return;}
        c.off=want;
      }
      player.x=edgeOf(c.deck,c.side)+c.off;
@@ -226,13 +248,14 @@ function moveOnStairs(dt,controlDt=dt){
    // A held left/right shifts across the rung even mid-climb, so he can line a
    // foot up with a rung instead of being locked to the rail centre.
    const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.sign(analog.x);
-   // Same reach while moving: he stays inside the shaft he is climbing.
-   const reach=climbReach(deck);
-   // Same rule while moving: a shuffle that keeps pressing past the rail
-   // steps off the ladder and falls from that height.
+   // Same painted-rail span while moving: he stays on the rails he climbs.
+   const b=easeOntoRails(player.climb,controlDt);
+   // Same rule while moving: a shuffle that keeps pressing past the visible
+   // rail steps off the ladder and falls from that height.
    if(shuffle){
-     const was=player.climb.off||0,want=clamp(was+shuffle*46*controlDt,-reach,reach);
-     if(want===was&&shuffle*was>0&&Math.abs(was)>=reach-1e-6){leaveRung(player.climb,shuffle);return;}
+     const was=player.climb.off||0,
+       want=clamp(was+shuffle*46*controlDt,Math.min(b.left,was),Math.max(b.right,was));
+     if(want===was&&(shuffle<0?was<=b.left+1e-6:was>=b.right-1e-6)){leaveRung(player.climb,shuffle);return;}
      player.climb.off=want;
    }
    player.x=edgeOf(deck,rail)+(player.climb.off||0);

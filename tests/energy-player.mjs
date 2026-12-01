@@ -123,13 +123,14 @@ try{
   // Start and stop go through the independently drawn 3/4 turn key; no two
   // translucent bodies or severe horizontal compression are used.
   const start=await page.evaluate(()=>{
-    const x=player.x;held.right.add('test');for(let i=0;i<13;i++)step(1/120);draw();
+    const x=player.x;held.right.add('test');for(let i=0;i<8;i++)step(1/120);draw();
     return {x,after:player.x,rect:{...heroPaintRect}};
   });
-  close(start.after-start.x,123.2*13/120,'actual base movement');
-  assert.equal(start.rect.source,'matched-turn-front');assert.ok(start.rect.turnWidth>=.94);
+  close(start.after-start.x,123.2*8/120,'actual base movement');
+  assert.equal(start.rect.source,'matched-turn-front','faster .14s idle-to-walk turn still passes the 3/4 key');
+  assert.ok(start.rect.turnWidth>=.94);
   const right=await page.evaluate(()=>{
-    for(let i=0;i<27;i++)step(1/120);draw();
+    for(let i=0;i<32;i++)step(1/120);draw();
     return {x:player.x,rect:{...heroPaintRect},stride:heroWalkStride};
   });
   close(right.x-start.x,123.2*40/120,'right movement');

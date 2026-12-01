@@ -49,8 +49,11 @@ try{
       const {top,mid}=matchStack(),rail=edgeOf(top,side);player.x=rail+off;
       const start=player.x;useStairs();const attached=!!player.climb,initial=player.x,saved=player.climb?.off;
       held.climb.add('up');for(let i=0;i<24;i++)moveOnStairs(1/120);held.climb.clear();
-      const moving=player.x,feet=player.feet;moveOnStairs(.1);const heldX=player.x;
-      result.push({side,off,start,attached,initial,saved,moving,heldX,feet,ground});
+      const moving=player.x,feet=player.feet;
+      const b=player.climb?ladderOffsets(player.climb.deck,player.climb.side):null;
+      moveOnStairs(.1);const heldX=player.x;
+      const bHeld=player.climb?ladderOffsets(player.climb.deck,player.climb.side):null;
+      result.push({side,off,start,attached,initial,saved,moving,heldX,feet,ground,rail,b,bHeld});
       const other=matchStack();player.x=edgeOf(other.top,side)+off;player.deck=other.mid;player.feet=other.mid.y-brickHalf;
       const lower=player.x;useStairs();result.push({side,off,lower,lowerAttached:!!player.climb,lowerAfter:player.x,lowerOff:player.climb?.off});
     }
@@ -65,7 +68,13 @@ try{
     else{
       assert.ok(e.attached,`${e.side}/${e.off}: entry covers visible ladder frame`);
       near(e.initial,e.start,'pressing Up preserves x');near(e.saved,e.off,'attachment offset');
-      near(e.moving,e.start,'climbing preserves x');near(e.heldX,e.start,'holding a rung preserves x');
+      // Strafing and holding stay on the painted rail span. An attachment
+      // that began in the tile's transparent margin glides onto the rails at
+      // the 46-unit shuffle speed instead of snapping or staying in the air.
+      const towards=(from,to,bounds,dt)=>from+Math.max(-46*dt,Math.min(46*dt,
+        Math.max(bounds.left,Math.min(bounds.right,from))-from));
+      near(e.moving,e.rail+towards(e.off,null,e.b,.2),`${e.side}/${e.off}: climbing glides onto the rails`,1.6);
+      near(e.heldX,e.rail+towards(e.moving-e.rail,null,e.bHeld,.1),`${e.side}/${e.off}: holding keeps gliding onto the rails`,1.6);
       assert.ok(e.feet<e.ground,'actually climbs');
     }
   }

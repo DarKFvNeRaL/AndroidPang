@@ -1,6 +1,67 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Rename the version 1 APK (latest)
+## 2026-11-20 — Beam/ladder/timing refinements test build (latest)
+
+**Request and scope:** after v1 review, the user approved: halving the
+successful-shot movement lock to **0.21 s**; eliminating the sideways snap on
+diagonal shots with a **fixed-origin** palm beam (the user's explicit choice:
+the beam stays where fired after the character moves); a **1.5× faster
+idle-to-walk turn (0.14 s)**; limiting ladder **strafing to the painted rails**
+rather than the padded 36-unit tile; an **orange** "Time manipulation" readout
+and clock pickup icon (recolored blue aura, fruit pigment `#ff9512`);
+**half-speed climb/descent animation** with unchanged movement; and the rear
+pose's **hands 15% closer / boots 20% wider**. Walking speed, the accepted
+24-frame walk, vertical ladder fire, slowdown mechanic/duration and v1 remain
+unchanged.
+
+**Deliverables (new, distinct names; v1 pair untouched):**
+
+- `PopAttack-beam-ladder-refine-test.apk`: 49,446,167 bytes, SHA-256
+  `f3a80956a620f614387ae9cef5d8d2b5e6d0c0607f32219322e36a1b91ca3505`, v2
+  signed with the same certificate as v1 (verified key/cert pairing), so it
+  updates a v1 installation in place.
+- `PopAttack-beam-ladder-refine-test-browser.zip`: 49,955,063 bytes, SHA-256
+  `ee20dbb2cd011944514a3cd26672abe6114be1c5b389854fe960022952c8afe9`, one
+  offline `PopAttack.html`.
+
+**Changes:** `web/energy-player.js` sets `heroShotDuration=.21` (shot frames
+keep their former proportions via phase thresholds), a `.14` idle-to-walk-only
+transition, `heroClimbStride=40` (visual only; 98-unit/s climbing unchanged),
+and a new `heroWorldPoint` that applies the sprite's draw transforms so a
+diagonal beam launches from the mirrored raised palm with the body anchored —
+the diagonal pose no longer shifts to center its palm, and it appears
+immediately on Fire (the vertical shot keeps its raise transition).
+`web/bricks.js` adds `ladderOffsets`/`easeOntoRails`: entry keeps the
+forgiving ±18 grace without snapping, but attached strafing is clamped to the
+painted, leaning rail span at the current height; out-of-span attachments
+glide onto the rails at the 46-unit shuffle speed, and pushing past the
+visible rail still steps off. Intermediate-deck exits, top transfers and glass
+bracing are preserved. `tools/build_character_match.py` now moves limb
+extremities horizontally with the same joint-tapered weights (hands 15% in,
+boots 20% out; torso untouched); climb/descend/ladder-mid art, contacts and
+runtime atlases were regenerated. `tools/build_time_aura.py` produces
+`web/assets/time-aura-orange.webp` from the blue aura; it replaces
+`harbor-clock.svg` in `index.html` and `CRATE_ICON_SOURCES`, and
+`#clock-readout` ink/glow are orange. The download server now serves the test
+APK beside v1 (`/test-apk`), keeping all previous v1 URLs.
+
+**Checks actually run:** all 33 Python tests pass (v1 parity is now correctly
+skipped: sources have legitimately evolved past v1). The five art generators
+pass `--check`. In headless Chromium, matched-walk shot-lock (new .21 timings,
+palm-origin diagonals), directional-energy, gull-ladder (rail-bound strafing),
+energy-player (all five contexts), energy-revisions (orange ink), Full-HD
+(same 31 conservative reachability warnings as v1), crate-cache,
+native-display, kika-disabled, parallax, largest-split, soundtrack,
+stage-integration, launch-retry, two-thumb, lighting parity, worker
+scheduling, frame pacing/scheduler and material-latency all pass on the
+extracted signed APK and/or the standalone browser export in Normal and Low.
+Signature verification passes against the project tool and the tracked v1
+certificate; APK and ZIP CRCs pass. Visual screenshots confirmed the beam
+starting at the palm, the anchored body, the rail-bound strafe and the orange
+crate icon. These are browser and archive checks, **not** a physical Android
+install or a device performance test. Generated poses remain approximations.
+
+## 2026-11-20 — Rename the version 1 APK
 
 At the user's explicit request, renamed the existing
 `PopAttack-energy-gull-ladder-match-test.apk` to **`PopAttackV1.apk`**. This is
