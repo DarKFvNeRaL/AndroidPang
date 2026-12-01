@@ -145,9 +145,9 @@ try{
     return {first,after:{...heroPaintRect},x:player.x};
   });
   assert.equal(shot.first.shot.age,0,'firing has no animation delay');
-  // Vertical-only shooting: walking right fires the vertical beam from the
-  // raised leading (viewer-right) palm in the unmirrored one-arm pose.
-  assert.equal(shot.first.shot.dir,0,'moving fire still launches the vertical beam');
+  // Movement-driven shooting: walking right fires the up-right diagonal
+  // from the raised leading (viewer-right) palm, unmirrored one-arm pose.
+  assert.equal(shot.first.shot.dir,1,'walking fire launches the diagonal in the walking direction');
   assert.ok(shot.first.shot.x>shot.first.x,'one-arm launch leads the body on the walking side');
   close(shot.first.shot.tip,shot.first.shot.originY,'beam starts at the visible palm');
   assert.equal(shot.first.rect.source,'matched-shoot-diagonal');assert.ok(shot.first.rect.palm);

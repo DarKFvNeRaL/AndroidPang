@@ -51,14 +51,16 @@ try{
     const after=energyPath(shots[0]);send('pointerup',2,fireX,cy);send('pointerup',1,moveX-35,cy-35);
     return {first,changed,start,after,empty:firePointers.size,owner:analog.owner};
   });
-  // Vertical-only shooting: every launched beam carries dir 0.
-  assert.deepEqual(touch.first,{dir:0,owner:1,fire:1});
+  // Movement-driven shooting: the rightward drag walks right, so the fire
+  // launches the up-right diagonal; moving the stick afterwards cannot
+  // bend the already-launched beam.
+  assert.deepEqual(touch.first,{dir:1,owner:1,fire:1});
   // The 360-degree stick keeps the exact deflection direction: a 45-degree
   // drag reports +-sqrt(1/2) per axis instead of a snapped sector.
-  assert.equal(touch.changed.dir,0);
+  assert.equal(touch.changed.dir,1);
   assert.ok(Math.abs(touch.changed.axis+Math.SQRT1_2)<1e-12,`diagonal axis ${touch.changed.axis}`);
-  assert.ok(Math.abs(touch.after.length-32.14)<1e-5,'321.4-unit/s travel');
-  assert.ok(Math.abs(touch.after.endX-touch.start.x)<1e-9,'vertical beam does not drift sideways');
+  assert.ok(Math.abs(touch.after.length-32.14)<1e-5,'same 321.4-unit/s travel at 45 degrees');
+  assert.ok(Math.abs((touch.after.endX-touch.start.x)+(touch.after.endY-touch.start.y))<1e-5,'45-degree up-right ray');
   assert.equal(touch.empty,0);assert.equal(touch.owner,null);
 
   // Exercise trusted Chromium multi-touch and pointer capture in both layouts.
@@ -73,7 +75,7 @@ try{
     const observed=await page.evaluate(()=>({x:analog.x,y:analog.y,dir:shots[0]?.dir,fire:firePointers.size}));
     assert.ok(Math.abs(observed.x-(reversed?-Math.SQRT1_2:Math.SQRT1_2))<1e-12&&Math.abs(observed.y+Math.SQRT1_2)<1e-12,
       `trusted diagonal touch axes, including reversed layout: ${JSON.stringify(observed)}`);
-    assert.deepEqual([observed.dir,observed.fire],[0,1],'trusted touch fire launches the vertical beam');
+    assert.deepEqual([observed.dir,observed.fire],[reversed?-1:1,1],'trusted touch fire follows the walking direction');
     await sendTouch('touchEnd',[]);
     assert.deepEqual(await page.evaluate(()=>[analog.owner,firePointers.size]),[null,0]);
   }
@@ -86,14 +88,17 @@ try{
     }
     return values;
   });
-  // Vertical-only shooting (user-confirmed): every deflection fires dir 0.
-  assert.deepEqual(sectors,[0,0,0,0,0,0,0,0,0],'all deflections fire the vertical beam');
+  // Movement-driven shooting: any sideways deflection past the 25% walking
+  // dead zone fires the diagonal in that direction; otherwise vertical.
+  assert.deepEqual(sectors,[-1,1,0,-1,1,0,-1,1,0],'beam direction follows horizontal movement only');
   const boundaries=await page.evaluate(()=>{
     const at=deg=>{const a=deg*Math.PI/180;prepareDirectional();
       analog.x=Math.sin(a);analog.y=-Math.cos(a);fire();return shots[0].dir;};
     return [at(19),at(21),at(69),at(71),at(-19),at(-21),at(-69),at(-71),at(170),at(-170)];
   });
-  assert.deepEqual(boundaries,[0,0,0,0,0,0,0,0,0,0],'every aim angle fires the vertical beam');
+  // sin(19 deg)=.33 already crosses the 25% walking dead zone; sin(170)=.17
+  // does not, so steep-down deflections stand still and fire vertical.
+  assert.deepEqual(boundaries,[1,1,1,1,-1,-1,-1,-1,0,0],'direction tracks the walking dead zone, not aim zones');
   const keys=await page.evaluate(()=>{
     const key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
     prepareDirectional();key('keydown','ArrowUp');key('keydown','ArrowLeft');key('keydown','Space');
@@ -102,7 +107,7 @@ try{
     const right=shots[0].dir;key('keyup','Space');key('keyup','KeyD');key('keyup','KeyE');
     return [left,right,held.left.size,held.climb.size,held.fire.size];
   });
-  assert.deepEqual(keys,[0,0,0,0,0],'keyboard aim also fires vertical only');
+  assert.deepEqual(keys,[-1,1,0,0,0],'keyboard movement picks the diagonal');
 
   const poses=await page.evaluate(()=>{
     const results=[];
@@ -122,7 +127,7 @@ try{
   const shotSource=dir=>dir?'matched-shoot-diagonal':'matched-shoot-up';
   for(const item of poses){
     assert.equal(item.initial.age,0,'beam launches immediately');
-    assert.equal(item.initial.dir,0,'the beam itself is always vertical');
+    assert.equal(item.initial.dir,item.dir,'the beam follows the walking direction');
     assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
     // Diagonal and horizontal show their raised/level-palm pose at once on
     // the fixed body pivot; only the two-handed vertical shot keeps the
@@ -278,8 +283,8 @@ try{
     fire();const locked=shots.length;for(let i=0;i<18;i++)step(1/120);fire();
     return {first,middle,locked,after:shots.length};
   });
-  assert.deepEqual(twin.first,[{dir:0,gold:false},{dir:0,gold:true}],'both twin beams are vertical');
-  assert.deepEqual(twin.middle,{shots:1,reels:1,dir:0});
+  assert.deepEqual(twin.first,[{dir:-1,gold:false},{dir:1,gold:true}]);
+  assert.deepEqual(twin.middle,{shots:1,reels:1,dir:-1});
   assert.equal(twin.locked,1,'retracting slot cannot be reused');
   assert.equal(twin.after,2,'each independent slot frees after retracting');
 

@@ -110,8 +110,8 @@ function heroShotRemaining(){
  resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration()-heroShotAge);
 }
 function shotPose(direction){
- // Vertical-only shooting: +-1 is the one-arm near-vertical raise (the
- // horizontal flat poses are no longer shipped).
+ // Movement-driven shooting: +-1 is the one-arm diagonal raise pointing
+ // along the 45-degree beam (horizontal flat poses are not shipped).
  return direction<0?'shoot-left':direction>0?'shoot-right':'shoot-up';
 }
 // Apply the same local sprite transforms as drawPlayer, in reverse order, so

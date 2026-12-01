@@ -518,10 +518,12 @@ def build():
     # Both attacks share the new idle's painted head, clothes, foot placement,
     # and color. Approximate palms anchor the existing fixed beam and sparks.
     both = raise_two_arms(keyed('shoot-up-key.png'), idle)
-    # Vertical-only shooting: the old diagonal key doubles as the one-arm
-    # moving shot with its arm swung near vertical; the horizontal cycle is
-    # no longer baked or shipped (level_right_arm retained for reference).
-    diagonal, diag_palm = raise_diagonal_arm(keyed('shoot-diagonal-key.png'))
+    # Diagonal shooting restored (user-confirmed): the one-arm moving shot
+    # uses the authored diagonal key as-is (~59 degrees above level), its
+    # arm pointing along the 45-degree beam. raise_diagonal_arm (the 86-deg
+    # vertical-only variant) and level_right_arm are retained for reference;
+    # the horizontal cycle is still not baked or shipped.
+    diagonal, diag_palm = keyed('shoot-diagonal-key.png'), (680.0, 365.0)
     for name, src, palm, hands in [
         ('shoot-up', both, (400,210), [(309,210),(491,210)]),
         ('shoot-diagonal', diagonal, diag_palm, [diag_palm]),

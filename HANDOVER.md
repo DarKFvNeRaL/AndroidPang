@@ -1,6 +1,41 @@
 # POP ATTACK — development handover
 
-## 2026-12-01 — Leading-arm correction test build (latest)
+## 2026-12-01 — Diagonal shot test build (latest)
+
+**Request (user-confirmed 4-point plan):** walking fires a 45-degree
+diagonal beam in the walking direction; standing still fires vertical;
+reuse the existing one-arm animation, re-baked back to its authored
+~59-degree diagonal angle (undoing the 86-degree vertical-only raise) so
+the arm points along the beam; timings stay .21 s one-arm / .42 s
+two-hand.
+
+**Change:** `fire()` (`web/game.js`) pushes `dir:pose` — `aimShotPose()`
+is now both the visual pose and the beam direction (0 standing/ladder,
+±1 leading-side when walking). `tools/build_character_match.py` uses the
+authored `shoot-diagonal-key.png` as-is with palm (680,365) (logical
+315.96,201.31 after bake; `raise_diagonal_arm` retained unused). Full
+character re-bake + asset bake; beam-geometry already supported ±1 rays.
+
+**Tests:** `directional-energy.mjs` (sectors `[-1,1,0,-1,1,0,-1,1,0]`,
+boundaries track the 25 % walking dead zone `[1,1,1,1,-1,-1,-1,-1,0,0]`,
+touch/CDP/keyboard/twin expectations restored to directional, 45° travel
+sum check), `energy-player.mjs` (walking right → dir 1), 
+`matched-walk-shot-lock.mjs` (ground `origin.dir===side`; ladder stays 0
+with the .42 s lock), `energy-revisions.mjs` (`initial.shot===p.dir`),
+`fullhd.mjs` (probe restored to dirs 0/±1 via `analog.x` at Fire,
+travel-scrubbed with a √2 bound — reachability warnings shrink to widths
+≤402 px, stages 6/8-10; real landscape widths clean). All affected JS
+suites + stage-integration + gull-ladder + `test_energy_assets` +
+APK-extract smoke green.
+
+**Artifacts (same v2 test key; prior pairs byte-identical):**
+
+- `PopAttack-diagshot-test.apk`: 54,214,636 bytes, SHA-256
+  `4b9b11394e3ba3b211e7432a75d80521fcd6dbc59af03613a565a7ddc344cfae`
+- `PopAttack-diagshot-test-browser.zip`: 54,680,032 bytes, SHA-256
+  `98c1010526cc19bf9986a0adabf2500a673df048953f83af017373587d71f30d`
+
+## 2026-12-01 — Leading-arm correction test build
 
 **Request:** the user reported the one-arm shot inverted: "when I walk
 left from my perspective, the character shoots with his left arm (facing

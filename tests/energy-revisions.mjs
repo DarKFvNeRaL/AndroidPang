@@ -172,7 +172,7 @@ try{
     return {directions,stops,ladder:{before,after:heroPaintRect.source,climbing:!!player.climb}};
   });
   for(const p of poses.directions){
-    assert.equal(p.initial.shot,0,'beams are vertical regardless of movement');assert.equal(p.initial.age,0,'shot launches without waiting');
+    assert.equal(p.initial.shot,p.dir,'beam direction follows movement');assert.equal(p.initial.age,0,'shot launches without waiting');
     // Diagonals draw their raised-palm pose at once on the fixed pivot; the
     // vertical shot keeps its brief two-handed raise.
     assert.equal(p.initial.source,p.dir?'matched-shoot-diagonal':'matched-raise-both');

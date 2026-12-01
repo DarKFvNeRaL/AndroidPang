@@ -379,17 +379,18 @@ try {
       while(bricks.some(b=>!b.large)){
         let found=false;
         outer:for(const deck of stands){const [lo,hi]=limits(deck);player.deck=deck;player.climb=null;player.feet=deck?deck.y-brickHalf:ground;
-          for(let x=lo;x<=hi;x+=1){
-            player.x=x;const origin=heroShotOrigin(0,false);
-            const hit=arrowContact({x:origin.x,originY:origin.y,tip:0,dir:0});
+          for(let x=lo;x<=hi;x+=1)for(const dir of [0,-1,1]){
+            player.x=x;const origin=heroShotOrigin(dir,false);
+            const hit=arrowContact({x:origin.x,originY:origin.y,tip:0,dir});
             if(!hit||bricks[hit.i].large)continue;
             // Confirm the predicted opening with a real launch and its first
-            // impact. Shooting is vertical-only, so the lane is set by the
-            // standing palm origin alone; live shots carry their ray length
-            // in `travel`, which the scrub advances at arrowSpeed.
-            fire();const shot=shots.pop();
+            // impact. Beam direction follows movement: deflecting the stick
+            // sideways at the instant of Fire selects that diagonal lane.
+            // Live shots carry their ray length in `travel`.
+            analog.x=dir;fire();const shot=shots.pop();analog.x=0;
             if(!shot)continue;let actual;
-            do{actual=arrowContact(shot);shot.travel+=arrowSpeed/120;}while(!actual&&shot.travel<=shot.originY+45);
+            const bound=(shot.originY+45)*Math.SQRT2;
+            do{actual=arrowContact(shot);shot.travel+=arrowSpeed/120;}while(!actual&&shot.travel<=bound);
             // The visible head can meet a reinforced deck before the glass.
             if(actual?.kind!=='brick'||bricks[actual.i].large)continue;
             hitBrick(actual.i);found=true;break outer;

@@ -110,7 +110,7 @@ try{
     return out;
   });
   for(const s of groundShots){
-    assert.equal(s.origin.dir,0,'moving shots still fire the vertical beam');assert.equal(s.origin.age,0,'shot fires immediately');
+    assert.equal(s.origin.dir,s.side,'moving shots fire the diagonal in the walking direction');assert.equal(s.origin.age,0,'shot fires immediately');
     // The leading arm raises (user-corrected): moving right uses the
     // viewer-right palm.
     assert.ok(s.side*(s.origin.x-s.x)>5,'one-arm beam launches from the leading palm, not the body center');

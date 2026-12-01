@@ -300,13 +300,13 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.a
 // switch. Read DPR twice a second, without forcing layout when it is unchanged.
 let nextDensityCheck=0;
 function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
-// Vertical-only shooting (user-confirmed): every beam fires straight up
-// regardless of the held direction; the stick keeps steering movement.
-// The returned value is only a VISUAL pose hint: 0 plays the two-hand
-// raise, +-1 the one-arm near-vertical raise with the LEADING arm
-// (user-corrected): moving left raises the arm on the viewer's left
-// (-1, mirrored bake) and moving right the viewer's right arm (+1,
-// unmirrored). A latched ladder always keeps the back-facing vertical shot.
+// Movement-driven shooting (user-confirmed): standing still fires the
+// vertical two-hand shot; walking fires a 45-degree diagonal beam in the
+// walking direction from the LEADING one-arm pose — moving left uses the
+// viewer-left arm (-1, mirrored bake) and an up-left beam, moving right
+// the viewer-right arm (+1, unmirrored) and an up-right beam. The value
+// is both the visual pose and the beam direction. A latched ladder always
+// keeps the back-facing vertical shot.
 function aimShotPose(){
  if(player.climb)return 0;
  const x=(Math.abs(analog.x)>=.25?Math.sign(analog.x):0)
@@ -320,8 +320,9 @@ function fire(){
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  const pose=aimShotPose(),origin=heroShotOrigin(pose,!!player.climb);
- // The beam itself is always vertical (dir 0); `pose` only picks the arm.
- shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:0,age:0});
+ // The pose doubles as the beam direction: 0 vertical, +-1 the 45-degree
+ // diagonal in the walking direction, launched from the raised palm.
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0});
  player.heroShotAt=tick; // The beam has already launched at this fixed origin.
  if(typeof heroReactShot==='function')heroReactShot(pose);
  sfx('bow');

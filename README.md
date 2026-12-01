@@ -22,7 +22,20 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **leading-arm** correction
+The current separately named test build is the **diagonal shot** pass
+(user-confirmed): the beam direction now follows movement — standing still
+fires the vertical two-handed shot (0.42 s), while walking fires a
+45-degree diagonal beam in the walking direction (0.21 s) from the leading
+one-arm pose, whose art was re-baked back to its authored ~59-degree
+diagonal angle so the arm points along the beam. No new animations; the
+86-degree near-vertical variant and the horizontal cycle remain unshipped:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-diagshot-test.apk` | 54,214,636 bytes | `4b9b11394e3ba3b211e7432a75d80521fcd6dbc59af03613a565a7ddc344cfae` |
+| `PopAttack-diagshot-test-browser.zip` | 54,680,032 bytes | `98c1010526cc19bf9986a0adabf2500a673df048953f83af017373587d71f30d` |
+
+The previous separately named test build is the **leading-arm** correction
 pass: the one-arm moving shot now raises the arm on the side the character
 is walking toward, as seen by the player (moving left raises the
 viewer-left arm, moving right the viewer-right arm) — the previous build
@@ -34,7 +47,7 @@ nothing else changed:
 | `PopAttack-leadarm-test.apk` | 54,381,587 bytes | `88a595f474a619cdac6583c8f1fc152d07a54936f9ed3919a7e2a58a61b21fca` |
 | `PopAttack-leadarm-test-browser.zip` | 54,846,827 bytes | `f1e0013d7139f81bc695f89599a5e0883aa334af7757175410f660d9cc1277d2` |
 
-The previous separately named test build is the **vertical-only shot**
+An earlier separately named test build is the **vertical-only shot**
 pass. At the user's direction, every launched beam is vertical again (the
 stick still aims movement exactly as before, but the fired ray always goes
 straight up): shooting while standing plays a smoother two-handed raise that
@@ -152,12 +165,14 @@ speed. Since the vertical-only pass the walk's arm swing is damped 20 % by a
 baked optical-flow warp (no other frames are optically warped). Shots fire
 immediately and pause controlled movement for the shot's hold — 0.21 s for
 the moving one-arm shot, 0.42 s for the standing two-handed and ladder
-shots — while gravity, collisions and the game continue. Every beam fires
-vertically; the stick and keys only steer movement. A moving shot raises the
+shots — while gravity, collisions and the game continue. Beam direction
+follows movement only: standing (or on a ladder) fires vertical, walking
+fires the 45° diagonal in the walking direction. A moving shot raises the
 leading arm — the arm on the side he is walking toward, from the player's
-view (the re-baked 86° one-arm pose) — and launches from that raised
-palm with the body and feet anchored — the character never shifts sideways
-to center the beam — and the beam stays at its launch position afterwards. The idle-to-walk turn takes 0.14 s
+view (the authored ~59° diagonal pose) — and launches the diagonal from
+that raised palm with the body and feet anchored — the character never
+shifts sideways to center the beam — and the beam stays on its launch ray
+afterwards. The idle-to-walk turn takes 0.14 s
 (1.5× faster) without changing walking speed or other transitions. The
 foreground gull limit uses the standing hero's head height, not a climbing
 pose. Ladder entry preserves x within the 36-unit frame; once attached,
@@ -387,7 +402,7 @@ is loaded during the countdown. Tap the right half of the screen or press Space
 for one beam; a fresh press is required after that beam retracts. Twin beams
 add a second independent slot: the main beam is Ferrari red, the second dark
 pine green, and each beam's light spill tints the character accordingly. Each beam advances at 321.4 units/second along
-its vertical path.
+its chosen vertical or diagonal path.
 
 A clock halves ball speed for **three seconds**. Green grants **four active-play
 seconds** of invincibility; combining it with a blue shield forms a four-second
