@@ -1,6 +1,33 @@
 # POP ATTACK — development handover
 
-## 2026-12-01 — Vertical-only shot test build (latest)
+## 2026-12-01 — Leading-arm correction test build (latest)
+
+**Request:** the user reported the one-arm shot inverted: "when I walk
+left from my perspective, the character shoots with his left arm (facing
+me) and vice versa. I want that inverted." Moving left must raise the
+viewer-LEFT arm (the leading arm), moving right the viewer-right arm.
+
+**Change:** one-line engine flip in `aimShotPose()` (`web/game.js`):
+`return x?Math.sign(x):0;` (was `-Math.sign(x)`). Pose +1 remains the
+unmirrored bake (viewer-right palm, logical x 264.29), −1 the mirrored
+one; movement now maps directly instead of negated. Beam stays vertical
+from the raised palm; durations unchanged (.21 s one-arm / .42 s
+two-hand).
+
+**Tests updated to the leading-arm mapping:** `directional-energy.mjs`
+(pose loop `dir:move`), `energy-player.mjs` (walking right = unmirrored,
+palm leads the body), `matched-walk-shot-lock.mjs`
+(`s.side*(s.origin.x-s.x)>5`), `energy-revisions.mjs` (`dir=move`). All
+19 JS suites + APK-extract smoke + `test_download_server` green.
+
+**Artifacts (same v2 test key; prior pairs byte-identical):**
+
+- `PopAttack-leadarm-test.apk`: 54,381,587 bytes, SHA-256
+  `88a595f474a619cdac6583c8f1fc152d07a54936f9ed3919a7e2a58a61b21fca`
+- `PopAttack-leadarm-test-browser.zip`: 54,846,827 bytes, SHA-256
+  `f1e0013d7139f81bc695f89599a5e0883aa334af7757175410f660d9cc1277d2`
+
+## 2026-12-01 — Vertical-only shot test build
 
 **Request and scope (7-item plan; items 1 and 6 — victory and game-over
 animations — explicitly deferred by the user: "ignore victory and game over
@@ -9,7 +36,8 @@ vertical-only — the stick keeps steering movement exactly as before, but
 every launched beam is vertical; drop the now-unused horizontal-shot
 atlases from the package (user chose the smaller APK); (3) shooting up uses
 two animations — one-arm if moving (right arm when moving left, left arm
-when moving right, from the user's POV), both-hands if standing; the
+when moving right, from the user's POV — later corrected to the leading
+arm by the entry above), both-hands if standing; the
 one-arm pose is the existing diagonal animation re-baked with the arm
 raised ≥80° (baked at 86°); (4) the both-hands animation smoother and
 longer — 0.42 s (user's pick; one-arm stays 0.21 s); (5) walk arm swing

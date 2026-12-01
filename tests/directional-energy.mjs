@@ -106,15 +106,16 @@ try{
 
   const poses=await page.evaluate(()=>{
     const results=[];
-    // Moving left raises the viewer-right arm (pose +1, unmirrored bake);
-    // moving right the mirrored viewer-left arm; standing fires two-handed.
+    // Leading arm (user-corrected): moving left raises the mirrored
+    // viewer-left arm (pose -1); moving right the unmirrored viewer-right
+    // arm (+1); standing fires two-handed.
     for(const move of [-1,0,1]){
       prepareDirectional();
       analog.x=move;analog.y=0;
       fire();
       const initial={...shots[0]};draw();const first={...heroPaintRect};
       releaseAll();for(let i=0;i<12;i++)step(1/120);draw();
-      results.push({dir:-move||0,initial,first,after:{...heroPaintRect},shot:{...shots[0]}});
+      results.push({dir:move,initial,first,after:{...heroPaintRect},shot:{...shots[0]}});
     }
     return results;
   });

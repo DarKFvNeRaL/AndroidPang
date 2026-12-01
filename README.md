@@ -22,14 +22,26 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **vertical-only shot**
+The current separately named test build is the **leading-arm** correction
+pass: the one-arm moving shot now raises the arm on the side the character
+is walking toward, as seen by the player (moving left raises the
+viewer-left arm, moving right the viewer-right arm) — the previous build
+had it inverted. The beam still fires vertically from the raised palm;
+nothing else changed:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-leadarm-test.apk` | 54,381,587 bytes | `88a595f474a619cdac6583c8f1fc152d07a54936f9ed3919a7e2a58a61b21fca` |
+| `PopAttack-leadarm-test-browser.zip` | 54,846,827 bytes | `f1e0013d7139f81bc695f89599a5e0883aa334af7757175410f660d9cc1277d2` |
+
+The previous separately named test build is the **vertical-only shot**
 pass. At the user's direction, every launched beam is vertical again (the
 stick still aims movement exactly as before, but the fired ray always goes
 straight up): shooting while standing plays a smoother two-handed raise that
 now holds 0.42 s, while shooting on the move plays the one-arm pose — the
-existing diagonal animation re-baked with the arm raised to 86° — using the
-trailing arm (viewer-right arm when moving left, viewer-left when moving
-right) for 0.21 s. The unused horizontal-shot atlases were dropped from the
+existing diagonal animation re-baked with the arm raised to 86° — for
+0.21 s (that build used the trailing arm; the current leading-arm build
+corrects the side). The unused horizontal-shot atlases were dropped from the
 package (≈3.2 MB smaller APK), the walk cycle's arm swing was damped 20 %
 via a user-approved optical-flow raster warp, and the software-lighting
 worker's LRU budgets were raised to 32 MB (frames) / 56 MB (atlases) so a
@@ -42,7 +54,7 @@ visual quality:
 | `PopAttack-vertical-test.apk` | 54,381,584 bytes | `27112b9b88a2eaf8147236bdae98c97af516d260869ec3548d2dc29d8b4a1ec3` |
 | `PopAttack-vertical-test-browser.zip` | 54,846,825 bytes | `5c0c40bcc7b3aeca327a4c8840717fe6995cdb221378e7522f1b557c7afd85a0` |
 
-The previous separately named test build is the **aim + fall + latch**
+An earlier separately named test build is the **aim + fall + latch**
 pass. It reworks the aim zones to the user's protractor convention measured
 from the horizon per side (0–20° above level fires horizontal, 20–70°
 diagonal, 70–90° vertical; level and the entire lower half fire horizontal
@@ -142,7 +154,8 @@ immediately and pause controlled movement for the shot's hold — 0.21 s for
 the moving one-arm shot, 0.42 s for the standing two-handed and ladder
 shots — while gravity, collisions and the game continue. Every beam fires
 vertically; the stick and keys only steer movement. A moving shot raises the
-trailing arm (the re-baked 86° one-arm pose) and launches from that raised
+leading arm — the arm on the side he is walking toward, from the player's
+view (the re-baked 86° one-arm pose) — and launches from that raised
 palm with the body and feet anchored — the character never shifts sideways
 to center the beam — and the beam stays at its launch position afterwards. The idle-to-walk turn takes 0.14 s
 (1.5× faster) without changing walking speed or other transitions. The

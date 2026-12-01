@@ -147,11 +147,11 @@ try{
   const poses=await page.evaluate(()=>{
     const directions=[];
     for(const move of [-1,0,1]){
-      // Vertical-only: movement picks the one-arm pose on the trailing side
+      // Vertical-only: movement picks the one-arm pose on the leading side
       // (.21 s); standing fires the two-handed shot, which keeps the .135 s
       // raise but holds .42 s, so its last-frame phases land later. Tick
       // plans sample: mid-raise, raised, hold frame 22, frame 23, after.
-      const dir=-move,plan=move?[6,6,9,2,3]:[6,6,29,5,5];
+      const dir=move,plan=move?[6,6,9,2,3]:[6,6,29,5,5];
       prepareRevision();analog.x=move;analog.y=0;fire();draw();
       const initial={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored,shot:shots[0]?.dir,age:shots[0]?.age};
       releaseAll();for(let i=0;i<plan[0];i++)step(1/120);draw();const mid={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};

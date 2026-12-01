@@ -146,12 +146,12 @@ try{
   });
   assert.equal(shot.first.shot.age,0,'firing has no animation delay');
   // Vertical-only shooting: walking right fires the vertical beam from the
-  // raised trailing (viewer-left) palm in the mirrored one-arm pose.
+  // raised leading (viewer-right) palm in the unmirrored one-arm pose.
   assert.equal(shot.first.shot.dir,0,'moving fire still launches the vertical beam');
-  assert.ok(shot.first.shot.x<shot.first.x,'one-arm launch trails the body on the opposite side');
+  assert.ok(shot.first.shot.x>shot.first.x,'one-arm launch leads the body on the walking side');
   close(shot.first.shot.tip,shot.first.shot.originY,'beam starts at the visible palm');
   assert.equal(shot.first.rect.source,'matched-shoot-diagonal');assert.ok(shot.first.rect.palm);
-  assert.equal(shot.first.rect.mirrored,true);
+  assert.equal(shot.first.rect.mirrored,false);
   assert.equal(shot.after.source,'matched-shoot-diagonal','one-arm pose holds without a cross-fade');
   close(shot.x,shot.first.x,'shot pauses controlled walking');
   const pause=await page.evaluate(()=>{

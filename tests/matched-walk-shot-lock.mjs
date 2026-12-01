@@ -111,8 +111,9 @@ try{
   });
   for(const s of groundShots){
     assert.equal(s.origin.dir,0,'moving shots still fire the vertical beam');assert.equal(s.origin.age,0,'shot fires immediately');
-    // The trailing arm raises: moving right uses the viewer-left palm.
-    assert.ok(-s.side*(s.origin.x-s.x)>5,'one-arm beam launches from the trailing palm, not the body center');
+    // The leading arm raises (user-corrected): moving right uses the
+    // viewer-right palm.
+    assert.ok(s.side*(s.origin.x-s.x)>5,'one-arm beam launches from the leading palm, not the body center');
     near(s.during.x,s.x,'shot locks horizontal movement for the half-length lock');near(s.during.feet,s.feet,'standing remains on floor');
     near(s.during.distance,s.distance,'walking phase does not advance while locked');near(s.during.age,.2,'pose advances');
     assert.ok(s.during.tip<s.origin.y,'beam and world continue during the lock');

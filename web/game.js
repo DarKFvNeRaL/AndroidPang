@@ -303,15 +303,15 @@ function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityChec
 // Vertical-only shooting (user-confirmed): every beam fires straight up
 // regardless of the held direction; the stick keeps steering movement.
 // The returned value is only a VISUAL pose hint: 0 plays the two-hand
-// raise, +-1 the one-arm near-vertical raise with the trailing arm —
-// moving left uses the arm on the viewer's right (+1, unmirrored bake)
-// and moving right the mirrored left arm (-1). A latched ladder always
-// keeps the back-facing vertical shot.
+// raise, +-1 the one-arm near-vertical raise with the LEADING arm
+// (user-corrected): moving left raises the arm on the viewer's left
+// (-1, mirrored bake) and moving right the viewer's right arm (+1,
+// unmirrored). A latched ladder always keeps the back-facing vertical shot.
 function aimShotPose(){
  if(player.climb)return 0;
  const x=(Math.abs(analog.x)>=.25?Math.sign(analog.x):0)
    +Number(held.right.size>0)-Number(held.left.size>0);
- return x?-Math.sign(x):0;
+ return x?Math.sign(x):0;
 }
 function fire(){
  // A shot retains its slot until its own beam finishes retracting.
