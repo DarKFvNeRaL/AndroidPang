@@ -10,6 +10,7 @@
   },
   "notes": [
     "24 user-supplied 2D drawings, uniformly fitted and mirrored; no mesh deformation.",
+    "Small smooth whole-body shifts reduce estimated planted-foot drift.",
     "Source 4x versions are upscaled; native transparent atlas is preserved in reference/matched-walk.",
     "Cadence distance is a playback setting, not tracked skeletal root motion.",
     "Foot and flame landmarks are estimates; perfect planting is not claimed."
@@ -31,337 +32,361 @@
           "sourceFrame": 1,
           "boots": [
             [
-              191.62,
+              191.64,
               586.6
             ],
             [
-              191.62,
+              191.64,
               586.6
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": 0.02
         },
         {
           "sourceFrame": 2,
           "boots": [
             [
-              193.69,
+              189.97,
               586.6
             ],
             [
-              193.69,
+              189.97,
               586.6
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": -3.73
         },
         {
           "sourceFrame": 3,
           "boots": [
             [
-              185.51,
+              180.21,
               584.9
             ],
             [
-              185.51,
+              180.21,
               584.9
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": -5.3
         },
         {
           "sourceFrame": 4,
           "boots": [
             [
-              236.91,
+              236.94,
               579.8
             ],
             [
-              151.32,
+              151.35,
               586.6
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": 0.03
         },
         {
           "sourceFrame": 5,
           "boots": [
             [
-              289.82,
+              284.1,
               581.5
             ],
             [
-              150.4,
+              144.68,
               588.3
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": -5.72
         },
         {
           "sourceFrame": 6,
           "boots": [
             [
-              121.44,
+              117.41,
               588.3
             ],
             [
-              303.87,
+              299.84,
               579.8
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": -4.04
         },
         {
           "sourceFrame": 7,
           "boots": [
             [
-              299.8,
+              300.14,
               584.9
             ],
             [
-              80.37,
+              80.71,
               583.2
             ]
           ],
-          "sourceFloor": 288
+          "sourceFloor": 288,
+          "registrationShift": 0.34
         },
         {
           "sourceFrame": 8,
           "boots": [
             [
-              267.1,
+              269.14,
               584.9
             ],
             [
-              88.71,
+              90.75,
               579.8
             ]
           ],
-          "sourceFloor": 288
+          "sourceFloor": 288,
+          "registrationShift": 2.05
         },
         {
           "sourceFrame": 9,
           "boots": [
             [
-              233.48,
+              238.21,
               586.6
             ],
             [
-              93.92,
+              98.65,
               574.7
             ]
           ],
-          "sourceFloor": 287
+          "sourceFloor": 287,
+          "registrationShift": 4.74
         },
         {
           "sourceFrame": 10,
           "boots": [
             [
-              206.09,
+              213.02,
               586.6
             ],
             [
-              111.75,
+              118.68,
               559.4
             ]
           ],
-          "sourceFloor": 287
+          "sourceFloor": 287,
+          "registrationShift": 6.93
         },
         {
           "sourceFrame": 11,
           "boots": [
             [
-              209.63,
+              210.75,
               586.6
             ],
             [
-              126.79,
+              127.91,
               562.8
             ]
           ],
-          "sourceFloor": 287
+          "sourceFloor": 287,
+          "registrationShift": 1.12
         },
         {
           "sourceFrame": 12,
           "boots": [
             [
-              191.31,
+              194.28,
               588.3
             ],
             [
-              191.31,
+              194.28,
               588.3
             ]
           ],
-          "sourceFloor": 286
+          "sourceFloor": 286,
+          "registrationShift": 2.98
         },
         {
           "sourceFrame": 13,
           "boots": [
             [
-              188.33,
+              189.03,
               588.3
             ],
             [
-              188.33,
+              189.03,
               588.3
             ]
           ],
-          "sourceFloor": 285
+          "sourceFloor": 285,
+          "registrationShift": 0.71
         },
         {
           "sourceFrame": 14,
           "boots": [
             [
-              184.9,
+              183.72,
               586.6
             ],
             [
-              184.9,
+              183.72,
               586.6
             ]
           ],
-          "sourceFloor": 285
+          "sourceFloor": 285,
+          "registrationShift": -1.18
         },
         {
           "sourceFrame": 15,
           "boots": [
             [
-              183.03,
+              179.05,
               586.6
             ],
             [
-              183.03,
+              179.05,
               586.6
             ]
           ],
-          "sourceFloor": 285
+          "sourceFloor": 285,
+          "registrationShift": -3.97
         },
         {
           "sourceFrame": 16,
           "boots": [
             [
-              170.84,
+              166.18,
               588.3
             ],
             [
-              170.84,
+              166.18,
               588.3
             ]
           ],
-          "sourceFloor": 285
+          "sourceFloor": 285,
+          "registrationShift": -4.65
         },
         {
           "sourceFrame": 17,
           "boots": [
             [
-              297.42,
+              300.55,
               576.4
             ],
             [
-              128.58,
+              131.72,
               588.3
             ]
           ],
-          "sourceFloor": 285
+          "sourceFloor": 285,
+          "registrationShift": 3.13
         },
         {
           "sourceFrame": 18,
           "boots": [
             [
-              121.65,
+              121.84,
               588.3
             ],
             [
-              296.45,
+              296.65,
               576.4
             ]
           ],
-          "sourceFloor": 285
+          "sourceFloor": 285,
+          "registrationShift": 0.19
         },
         {
           "sourceFrame": 19,
           "boots": [
             [
-              100.96,
+              102.86,
               588.3
             ],
             [
-              299.14,
+              301.04,
               569.6
             ]
           ],
-          "sourceFloor": 289
+          "sourceFloor": 289,
+          "registrationShift": 1.9
         },
         {
           "sourceFrame": 20,
           "boots": [
             [
-              93.83,
+              93.55,
               588.3
             ],
             [
-              290.55,
+              290.27,
               573.0
             ]
           ],
-          "sourceFloor": 289
+          "sourceFloor": 289,
+          "registrationShift": -0.28
         },
         {
           "sourceFrame": 21,
           "boots": [
             [
-              237.14,
+              231.9,
               584.9
             ],
             [
-              94.79,
+              89.55,
               588.3
             ]
           ],
-          "sourceFloor": 289
+          "sourceFloor": 289,
+          "registrationShift": -5.24
         },
         {
           "sourceFrame": 22,
           "boots": [
             [
-              168.66,
+              169.43,
               586.6
             ],
             [
-              168.66,
+              169.43,
               586.6
             ]
           ],
-          "sourceFloor": 288
+          "sourceFloor": 288,
+          "registrationShift": 0.77
         },
         {
           "sourceFrame": 23,
           "boots": [
             [
-              190.63,
+              197.79,
               586.6
             ],
             [
-              190.63,
+              197.79,
               586.6
             ]
           ],
-          "sourceFloor": 289
+          "sourceFloor": 289,
+          "registrationShift": 7.17
         },
         {
           "sourceFrame": 24,
           "boots": [
             [
-              194.77,
+              196.81,
               586.6
             ],
             [
-              194.77,
+              196.81,
               586.6
             ]
           ],
-          "sourceFloor": 288
+          "sourceFloor": 288,
+          "registrationShift": 2.04
         }
       ]
     }

@@ -79,10 +79,40 @@ def boot_centers(rgba, bottom):
     return [(x, y) for _, x, y in components[:2]]
 
 
+def registration_shifts(boots):
+    """Reduce estimated sole drift with small, smooth whole-body offsets.
+
+    A profile can hide one shoe, so pair only near-floor landmarks whose motion
+    is plausible for a planted shoe. Regularization favors a steady torso and
+    keeps shifts below eight cell pixels (less than one world unit). These are
+    approximate landmarks, not a promise of exact planting at the longer stride.
+    """
+    count = len(boots)
+    cadence = CADENCE_DISTANCE / count
+    matrix = np.eye(count, dtype=np.float64)
+    target = np.zeros(count, dtype=np.float64)
+    for i in range(count):
+        j = (i + 1) % count
+        matches = []
+        for a in boots[i]:
+            for b in boots[j]:
+                dx, dy = b[0]-a[0], b[1]-a[1]
+                if min(a[1], b[1]) >= FLOOR-12 and abs(dy) < 9 and -55 <= dx <= 10:
+                    matches.append((abs(dx+cadence)+abs(dy)*.5, dx))
+        weight = 1 if matches else 0
+        # Fit the selected sole motion while preferring small, smooth offsets.
+        smooth = 2
+        matrix[i, i] += weight+smooth; matrix[j, j] += weight+smooth
+        matrix[i, j] -= weight+smooth; matrix[j, i] -= weight+smooth
+        if matches:
+            desired = -cadence-min(matches)[1]
+            target[i] -= desired; target[j] += desired
+    return np.clip(np.linalg.solve(matrix, target), -8, 8)
+
+
 def build():
     source = Image.open(SOURCE).convert('RGBA')
-    sheet = Image.new('RGBA', (CELL_W*4, CELL_H*6))
-    frames = []
+    prepared, landmarks = [], []
     for i in range(24):
         row, col = divmod(i, 6)
         # The supplied atlas is 1317 x 1194; individual columns/rows differ by
@@ -92,12 +122,18 @@ def build():
         rgba = cleaned(source.crop(bounds))
         ys, _ = np.where(rgba[:, :, 3] > 128)
         bottom = int(ys.max())
-        boots = boot_centers(rgba, bottom)
-        # Premultiply before sampling to avoid black/green fringes. Each entire
-        # pose is transformed by the same rigid uniform scale; no limbs warp.
+        points = [[CENTER-SCALE*(x-SOURCE_CENTER), FLOOR+SCALE*(y-bottom-1)]
+                  for x, y in boot_centers(rgba, bottom)]
+        prepared.append((rgba, bottom)); landmarks.append(points)
+    shifts = registration_shifts(landmarks)
+    sheet = Image.new('RGBA', (CELL_W*4, CELL_H*6))
+    frames = []
+    for i, ((rgba, bottom), points, shift) in enumerate(zip(prepared, landmarks, shifts)):
+        # Premultiply before sampling to avoid black/green fringes. Only a
+        # whole-pose uniform scale, mirror and translation are applied.
         pixels = rgba.astype(np.float32)
         pixels[:, :, :3] *= pixels[:, :, 3:4] / 255
-        matrix = np.float32([[-SCALE, 0, CENTER + SCALE*SOURCE_CENTER],
+        matrix = np.float32([[-SCALE, 0, CENTER + SCALE*SOURCE_CENTER + shift],
                              [0, SCALE, FLOOR - SCALE*(bottom+1)]])
         transformed = cv2.warpAffine(pixels, matrix, (CELL_W, CELL_H),
                                      flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
@@ -105,15 +141,16 @@ def build():
         rgb = np.where(a > 0, transformed[:, :, :3]*255/np.maximum(a, 1), 0)
         result = Image.fromarray(np.concatenate((rgb.clip(0, 255), a), axis=2).astype('uint8'), 'RGBA')
         sheet.alpha_composite(result, ((i % 4)*CELL_W, (i // 4)*CELL_H))
-        points = [[round(CENTER-SCALE*(x-SOURCE_CENTER), 2),
-                   round(FLOOR+SCALE*(y-bottom-1), 2)] for x, y in boots]
-        frames.append({'sourceFrame': i+1, 'boots': points, 'sourceFloor': bottom})
+        points = [[round(x+shift, 2), round(y, 2)] for x, y in points]
+        frames.append({'sourceFrame': i+1, 'boots': points, 'sourceFloor': bottom,
+                       'registrationShift': round(float(shift), 2)})
     buffer = io.BytesIO(); sheet.save(buffer, 'WEBP', lossless=True, method=4)
     meta = {
         'version': 1, 'cell': {'width': CELL_W, 'height': CELL_H},
         'anchor': {'x': CENTER, 'y': FLOOR},
         'notes': [
             '24 user-supplied 2D drawings, uniformly fitted and mirrored; no mesh deformation.',
+            'Small smooth whole-body shifts reduce estimated planted-foot drift.',
             'Source 4x versions are upscaled; native transparent atlas is preserved in reference/matched-walk.',
             'Cadence distance is a playback setting, not tracked skeletal root motion.',
             'Foot and flame landmarks are estimates; perfect planting is not claimed.',
