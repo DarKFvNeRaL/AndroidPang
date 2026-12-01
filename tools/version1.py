@@ -3,7 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-V1_APK = ROOT / 'PopAttack-energy-gull-ladder-match-test.apk'
+V1_APK = ROOT / 'PopAttackV1.apk'
 V1_BROWSER = ROOT / 'PopAttack-energy-gull-ladder-match-test-browser.zip'
 V1_APK_SHA256 = 'abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124'
 V1_BROWSER_SHA256 = '7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165'

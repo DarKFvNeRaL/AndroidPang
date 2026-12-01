@@ -6,18 +6,20 @@ Branch: `arena/ae4936c0-androidpang`.
 
 The user designated the delivered energy-character game as **version 1**.
 These two tracked artifacts must remain byte-for-byte unchanged throughout
-future development: do not overwrite, re-sign, rename or remove them. Future
-builds must have distinct names.
+future development: do not overwrite, re-sign, rename or remove them without
+an explicit user request. Future builds must have distinct names.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-gull-ladder-match-test.apk` | 49,465,169 bytes | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
+| `PopAttackV1.apk` | 49,465,169 bytes | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
 | `PopAttack-energy-gull-ladder-match-test-browser.zip` | 49,974,487 bytes | `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165` |
 
 The APK is v2 signed. The matching browser ZIP contains one offline
-`PopAttack.html`; extract it and open it in a browser. The pinned pair was
-first committed at `51150640a3a6753d68f6a167ec8b8f46cc9bc414`. See
-[DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
+`PopAttack.html`; extract it and open it in a browser. The pair was first
+committed at `51150640a3a6753d68f6a167ec8b8f46cc9bc414`; at the user's
+request, the APK was later renamed from
+`PopAttack-energy-gull-ladder-match-test.apk` without changing its bytes.
+See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
 The accepted **24-frame walk** uses the supplied side-view 2D artwork, cleaned,
@@ -115,7 +117,7 @@ verification data, not a signing key:
 python tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-new-test.apk \
   --key /secure/path/key.pem --cert /secure/path/cert.pem
 python tools/sign_apkv2.py build/PopAttack-new-test.apk --verify --cert /secure/path/cert.pem
-python tools/sign_apkv2.py PopAttack-energy-gull-ladder-match-test.apk --verify \
+python tools/sign_apkv2.py PopAttackV1.apk --verify \
   --cert android/version1-cert.der
 ```
 

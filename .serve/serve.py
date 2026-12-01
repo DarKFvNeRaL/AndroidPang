@@ -10,7 +10,9 @@ import socketserver
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
-APK_NAME = 'PopAttack-energy-gull-ladder-match-test.apk'
+APK_NAME = 'PopAttackV1.apk'
+# Preserve the old preview download URL without retaining a second APK file.
+DOWNLOAD_NAMES = (APK_NAME, 'PopAttack-energy-gull-ladder-match-test.apk', 'apk', 'download')
 APK = ROOT / APK_NAME
 _metadata_lock = threading.Lock()
 _metadata_cache = None
@@ -96,13 +98,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path in ('/', '/index.html'):
             return self._send_index()
-        # Generic download aliases serve the current, separately named build.
-        if path.lstrip('/') in (APK_NAME, 'apk', 'download'):
+        # Old and generic URLs serve the same APK under its current filename.
+        if path.lstrip('/') in DOWNLOAD_NAMES:
             return self._stream(True)
         self._not_found()
 
     def do_HEAD(self):
-        if self.path.split('?')[0].lstrip('/') in (APK_NAME, 'apk', 'download'):
+        if self.path.split('?')[0].lstrip('/') in DOWNLOAD_NAMES:
             return self._stream(False)
         self._not_found()
 

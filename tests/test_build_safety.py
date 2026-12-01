@@ -16,6 +16,7 @@ from version1 import (V1_APK, V1_APK_SHA256, V1_BROWSER, V1_BROWSER_SHA256,
 
 class BuildSafetyTest(unittest.TestCase):
     def test_v1_artifacts_are_unchanged(self):
+        self.assertEqual(V1_APK.name, 'PopAttackV1.apk')
         self.assertEqual(digest(V1_APK), V1_APK_SHA256)
         self.assertEqual(digest(V1_BROWSER), V1_BROWSER_SHA256)
         verify_v1_apk()

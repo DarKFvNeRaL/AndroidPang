@@ -2,16 +2,19 @@
 
 The user designated the delivered gull/ladder/character-match game as
 **version 1**. Its two files are immutable: do not overwrite, re-sign, rename
-or remove them, even when developing or releasing later versions.
+or remove them without an explicit user request, even when developing or
+releasing later versions.
 
 | Tracked artifact | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-gull-ladder-match-test.apk` | 49,465,169 bytes | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
+| `PopAttackV1.apk` | 49,465,169 bytes | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
 | `PopAttack-energy-gull-ladder-match-test-browser.zip` | 49,974,487 bytes | `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165` |
 
 The files were first committed at `51150640a3a6753d68f6a167ec8b8f46cc9bc414`;
-the browser ZIP contains a single offline `PopAttack.html`. The APK has a
-verified v2 signature. Its public certificate (`android/version1-cert.der`)
+the APK then had the filename `PopAttack-energy-gull-ladder-match-test.apk`.
+At the user's request it was renamed without changing its bytes. The browser
+ZIP contains a single offline `PopAttack.html`. The APK has a verified v2
+signature. Its public certificate (`android/version1-cert.der`)
 has SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
 The private test key is not in Git; without the same key a later APK cannot

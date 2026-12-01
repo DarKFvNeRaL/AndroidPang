@@ -1,6 +1,30 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Version 1 protection and approved cleanup (latest)
+## 2026-11-20 — Rename the version 1 APK (latest)
+
+At the user's explicit request, renamed the existing
+`PopAttack-energy-gull-ladder-match-test.apk` to **`PopAttackV1.apk`**. This is
+only a filename change: the APK was not rebuilt, edited or re-signed, and its
+Android app identity and display name are unchanged. The file remains
+49,465,169 bytes with SHA-256
+`abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124`.
+The matching browser ZIP was not renamed or modified; its SHA-256 remains
+`7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165`.
+
+Updated the immutable-v1 path guard, packaging input, Android launch default,
+download server and current documentation/tests to use the new filename. The
+download server retains the old URL as an alias but returns the new filename;
+there is no duplicate v1 APK in the current tree. Continue to protect the exact v1
+bytes and use distinct names for future builds.
+
+Checks: the old and new Git blobs match exactly, APK and browser ZIP CRCs pass,
+and project plus independent v2 signature verification passes. Fresh unsigned
+APK and browser exports were generated successfully; all 33 Python tests pass
+with optional v1 input parity enabled. The restarted download server serves the
+correct bytes and filename through both current and legacy URLs. No physical
+Android installation was performed for this filename-only change.
+
+## 2026-11-20 — Version 1 protection and approved cleanup (before the rename)
 
 **Request and scope:** preserve the delivered gull/ladder/character-match APK
 as immutable **version 1**, retain its matching browser ZIP, save the work and

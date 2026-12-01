@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import sign_apkv2
+from tools.version1 import V1_APK, V1_BROWSER
 
 
 def take(data, offset=0):
@@ -20,12 +21,10 @@ def take(data, offset=0):
 
 class V2SignerTest(unittest.TestCase):
     def test_refuses_to_overwrite_version_one(self):
-        root = Path(__file__).resolve().parents[1]
-        for name in ('PopAttack-energy-gull-ladder-match-test.apk',
-                     'PopAttack-energy-gull-ladder-match-test-browser.zip'):
-            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, 'protected version 1'):
+        for artifact in (V1_APK, V1_BROWSER):
+            with self.subTest(name=artifact.name), self.assertRaisesRegex(SystemExit, 'protected version 1'):
                 # The guard runs before reading the input or the signing key.
-                sign_apkv2.sign('missing-input', root / name, 'key', 'cert')
+                sign_apkv2.sign('missing-input', artifact, 'key', 'cert')
 
     def test_version_one_signature_matches_public_certificate(self):
         root = Path(__file__).resolve().parents[1]
@@ -33,7 +32,7 @@ class V2SignerTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(cert.read_bytes()).hexdigest(),
                          '78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc')
         with contextlib.redirect_stdout(io.StringIO()):
-            sign_apkv2.verify(root / 'PopAttack-energy-gull-ladder-match-test.apk', cert)
+            sign_apkv2.verify(V1_APK, cert)
 
     def test_v2_only_has_no_stripping_protection_attribute(self):
         signed_messages = []

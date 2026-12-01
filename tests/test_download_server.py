@@ -47,10 +47,13 @@ class DownloadServerTest(unittest.TestCase):
         return urlopen(Request(self.url + path, method=method), timeout=5)
 
     def test_aliases_and_head_serve_the_same_current_bytes(self):
-        for path in ['/apk', '/download?x=1', '/' + server_module.APK_NAME]:
+        self.assertEqual(server_module.APK_NAME, 'PopAttackV1.apk')
+        for path in ['/apk', '/download?x=1', '/PopAttackV1.apk',
+                     '/PopAttack-energy-gull-ladder-match-test.apk']:
             with self.get(path) as response:
                 self.assertEqual(response.read(), self.content)
                 self.assertEqual(response.headers['Content-Length'], str(len(self.content)))
+                self.assertEqual(response.headers['Content-Disposition'], 'attachment; filename="PopAttackV1.apk"')
                 self.assertEqual(response.headers['Access-Control-Allow-Origin'], '*')
             with self.get(path, 'HEAD') as response:
                 self.assertEqual(response.read(), b'')
@@ -61,6 +64,8 @@ class DownloadServerTest(unittest.TestCase):
             with self.get('/') as response:
                 return response.read().decode()
         first = index()
+        self.assertIn('href="/PopAttackV1.apk"', first)
+        self.assertIn('Download PopAttackV1.apk', first)
         self.assertIn(hashlib.sha256(self.content).hexdigest()[:16], first)
         self.assertIn(f'{len(self.content):,} bytes', first)
         replacement = b'new artifact with different length'
