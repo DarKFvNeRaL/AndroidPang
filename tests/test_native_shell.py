@@ -40,7 +40,7 @@ class NativeShellTest(unittest.TestCase):
                 with patch.object(version1, 'V1_APK', bad), self.assertRaisesRegex(SystemExit, 'missing or has changed'):
                     version1.verify_v1_apk()
 
-    def test_new_package_retains_exact_v1_shell(self):
+    def test_new_package_uses_v1_shell_and_current_native_dex(self):
         subprocess.run([sys.executable, str(ROOT / 'tools/package.py')], check=True,
                        capture_output=True, text=True)
         with ZipFile(version1.V1_APK) as v1, ZipFile(ROOT / 'build/PopAttack-unsigned.apk') as rebuilt:
@@ -48,7 +48,8 @@ class NativeShellTest(unittest.TestCase):
             self.assertEqual(set(names), {'AndroidManifest.xml', 'classes.dex',
                                           'res/drawable/pop_icon.xml', 'resources.arsc'})
             for name in names:
-                self.assertEqual(rebuilt.read(name), v1.read(name), name)
+                expected = (ROOT / 'android/menu-audio.dex').read_bytes() if name == 'classes.dex' else v1.read(name)
+                self.assertEqual(rebuilt.read(name), expected, name)
             self.assertIsNone(rebuilt.testzip())
         self.assertEqual(version1.digest(version1.V1_APK), version1.V1_APK_SHA256)
 

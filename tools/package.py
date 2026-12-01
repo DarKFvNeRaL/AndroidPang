@@ -4,7 +4,6 @@ from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
 
 from web_assets import embed_canvas_sources, referenced_files
-from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT, embedded_script
 from version1 import V1_APK, refuse_v1_output, verify_v1_apk
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,13 +40,10 @@ if __name__ == '__main__':
                     assert data.count('POP ATTACK\0'.encode('utf-16le')) == 1
                 add(out, item.filename, data, item.compress_type)
         for relative in assets:
-            # File-origin fetch differs across Android WebViews. Embed the model
-            # losslessly in the descriptor instead of storing a duplicate archive.
-            if relative == MODEL_ARCHIVE or relative in embedded_sources:
+            if relative in embedded_sources:
                 continue
             path = WEB / relative
-            data = (embedded_index if relative == 'index.html' else
-                    embedded_script(WEB) if relative == MODEL_SCRIPT else path.read_bytes())
+            data = embedded_index if relative == 'index.html' else path.read_bytes()
             # Android's media loader can seek directly within uncompressed assets.
             add(out, 'assets/' + relative, data,
                 ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)

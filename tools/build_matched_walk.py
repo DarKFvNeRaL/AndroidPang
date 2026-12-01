@@ -2,7 +2,7 @@
 
 The supplied transparent atlas is left-facing. This makes an independent
 right-facing runtime sheet by uniformly scaling/mirroring whole drawings, not
-warping or rebuilding their legs. Source art and all older sheets remain intact.
+warping or rebuilding their legs. The supplied walking source remains intact.
 Requires Pillow, NumPy and opencv-python-headless.
 """
 from __future__ import annotations

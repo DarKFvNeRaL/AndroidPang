@@ -6,7 +6,6 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from web_assets import referenced_files
-from model_assets import MODEL_SCRIPT, embedded_payload
 from version1 import refuse_v1_output
 
 root = Path(__file__).resolve().parents[1]
@@ -43,16 +42,6 @@ def inline_script(match):
     return '<script>' + script + '</script>'
 
 
-# Current 2D sprites need no model. Retain optional embedding for a source page
-# that explicitly selects the preserved lazy-loaded 3D renderer instead.
-model_id = MODEL_SCRIPT.removesuffix('.js')
-model_tag = f'<script id="{model_id}" data-src="{MODEL_SCRIPT}"></script>'
-if html.count(model_tag) > 1:
-    raise ValueError('Expected at most one lazy model descriptor')
-if model_tag in html:
-    size, encoded = embedded_payload(web)
-    html = html.replace(model_tag, f'<script id="{model_id}" type="text/plain" '
-                        f'data-bytes="{size}">{encoded.decode("ascii")}</script>')
 html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)
 html = re.sub(r'src="(assets/[^\"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
 licenses = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((web / 'assets').glob('*-license.txt')))

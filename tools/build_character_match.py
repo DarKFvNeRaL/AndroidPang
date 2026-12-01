@@ -14,17 +14,15 @@ import io
 import json
 import math
 from pathlib import Path
-import sys
 
 import cv2
 import numpy as np
 from PIL import Image
+import energy_rig as rig
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'art/energy-character/character-match'
 SRC = OUT / 'source'
-sys.path.insert(0, str(ROOT / 'research/energy-animation'))
-import build_study as rig
 
 W, H, N = 384, 640, 24
 CENTER, FLOOR = 192, 590
@@ -234,7 +232,7 @@ def build():
                 'hands': [screen(p,root,scale) for p in hands] if hands else None}
         add(name, [image], [data], False)
     meta = {'version': 1, 'cell': {'width':W,'height':H}, 'anchor': {'x':CENTER,'y':FLOOR},
-            'notes': ['Independent generated pose approximations; accepted walk and older sheets untouched.',
+            'notes': ['Independent generated pose approximations; accepted walk remains unchanged.',
                       'Climbing and descent use a raster cutout rig with approximate, not tracked, rung contacts.',
                       'Still-key transitions and inferred palms/boots require playtest and artistic review.'],
             'animations': animations}

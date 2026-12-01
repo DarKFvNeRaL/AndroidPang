@@ -4,16 +4,15 @@ These are **new, provisional approximations** for the walk supplied by the
 user. That walk only contains side-profile views; no matching front/back/action
 model sheets were available. The generated front, rear, shot and 3/4 source
 poses in `source/` therefore cannot be claimed to be exact unseen views of the
-original. Some source files are alternate drafts retained for reference.
+original.
 
 `tools/build_character_match.py` keys and fits new art to the common 384×640
 cell / (192, 590) pivot. It makes a subtle idle, short shooting recoil, and a
 rear-view cutout climb/descent with alternating limbs and one stable pouch.
 Up-shot hands are brought closer by an upper-body warp; the diagonal shot and
 three-quarter turn/raise drawings are still keys. Hand, boot and rung positions
-are estimates, not proof of exact grip or foot locking. The source drawings,
-artwork and metadata of the accepted older idle/shoot/climb pack and the
-user-supplied 24-frame walk are not overwritten.
+are estimates, not proof of exact grip or foot locking. The user-supplied
+24-frame walk is preserved independently and is not overwritten.
 
 `tools/build_energy_assets.py` converts this pack to separate `matched-*`
 runtime color/material/neutral-flow atlases. Normal lighting and Low graphics

@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'build/PopAttack-unsigned.apk'))
 sys.path.insert(0, str(ROOT / 'tools'))
-from model_assets import MODEL_ARCHIVE, MODEL_SCRIPT
 from web_assets import CRATE_ICON_SOURCES, embed_canvas_sources
+from version1 import V1_APK
 
 
 class References(HTMLParser):
@@ -42,8 +42,6 @@ def web_references():
             parser.paths.add(url)
     parser.paths.update(('index.html', 'style.css'))
     parser.paths.update(p.relative_to(WEB).as_posix() for p in (WEB / 'assets').glob('*-license.txt'))
-    if MODEL_SCRIPT in parser.paths:
-        parser.paths.add(MODEL_ARCHIVE)
     return parser.paths
 
 
@@ -63,6 +61,28 @@ class PackagedAssetsTest(unittest.TestCase):
                     expected = embedded_index if path == 'index.html' else (WEB / path).read_bytes()
                     self.assertEqual(apk.read('assets/' + path), expected)
             self.assertIsNone(apk.testzip())
+
+    @unittest.skipUnless(os.environ.get('VERIFY_V1_SOURCE_PARITY') == '1',
+                         'optional cleanup comparison; editable source may evolve after v1')
+    def test_current_inputs_match_v1_except_unused_metadata(self):
+        # Cleanup must not change any packaged gameplay, style, audio or art.
+        # Only metadata entries for inactive old poses may be removed.
+        embedded_index, sources = embed_canvas_sources(WEB)
+        with ZipFile(V1_APK) as apk:
+            names = {n.removeprefix('assets/') for n in apk.namelist() if n.startswith('assets/')}
+            self.assertEqual(names, web_references() - sources)
+            for path in sorted(names):
+                with self.subTest(path=path):
+                    old = apk.read('assets/' + path)
+                    new = embedded_index if path == 'index.html' else (WEB / path).read_bytes()
+                    if path == 'energy-motion-data.js':
+                        parse = lambda data: json.loads(data.decode().split('const energyMeta = ', 1)[1].strip().removesuffix(';'))
+                        before, after = parse(old), parse(new)
+                        self.assertEqual({k: v for k, v in before.items() if k != 'states'},
+                                         {k: v for k, v in after.items() if k != 'states'})
+                        self.assertEqual(after['states'], {k: before['states'][k] for k in after['states']})
+                    else:
+                        self.assertEqual(new, old)
 
     def test_character_voice_lines_are_not_in_the_sample_bank(self):
         with ZipFile(APK) as apk:
@@ -89,7 +109,7 @@ class PackagedAssetsTest(unittest.TestCase):
                 self.assertNotIn('assets/' + path, names, 'embedded image should not be duplicated')
                 self.assertIn(base64.b64encode((WEB / path).read_bytes()), index)
             self.assertNotIn('assets/marcos-player.js', names)
-            self.assertNotIn('assets/' + MODEL_SCRIPT, names)
+            self.assertNotIn('assets/walking-model-data.js', names)
             self.assertFalse(any(name.endswith('.glb.gz') for name in names))
 
 

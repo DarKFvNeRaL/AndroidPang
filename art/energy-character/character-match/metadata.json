@@ -9,7 +9,7 @@
     "y": 590
   },
   "notes": [
-    "Independent generated pose approximations; accepted walk and older sheets untouched.",
+    "Independent generated pose approximations; accepted walk remains unchanged.",
     "Climbing and descent use a raster cutout rig with approximate, not tracked, rung contacts.",
     "Still-key transitions and inferred palms/boots require playtest and artistic review."
   ],
