@@ -12,8 +12,8 @@ import threading
 
 ROOT = Path(__file__).resolve().parent.parent
 APK_NAME = 'PopAttackV1.apk'
-PREVIOUS_NAME = 'PopAttack-fullhd-perf-test.apk'
-TEST_NAME = 'PopAttack-hd720-horizontal-test.apk'
+PREVIOUS_NAME = 'PopAttack-hd720-horizontal-test.apk'
+TEST_NAME = 'PopAttack-aimfall-test.apk'
 # Preserve the old preview download URLs without retaining a second v1 file.
 # Each named test build keeps serving its own immutable bytes; the generic
 # test-apk alias always points at the current test build.
@@ -24,6 +24,7 @@ ALIASES = {
     'download': APK_NAME,
     PREVIOUS_NAME: PREVIOUS_NAME,
     'PopAttack-beam-overhaul-test.apk': 'PopAttack-beam-overhaul-test.apk',
+    'PopAttack-fullhd-perf-test.apk': 'PopAttack-fullhd-perf-test.apk',
     TEST_NAME: TEST_NAME,
     'test-apk': TEST_NAME,
 }
@@ -39,6 +40,8 @@ def artifact_path(name):
         return TEST_APK
     if name == APK_NAME:
         return APK
+    if name == PREVIOUS_NAME:
+        return PREVIOUS_APK
     return ROOT / name
 
 

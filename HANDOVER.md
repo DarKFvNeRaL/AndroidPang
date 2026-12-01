@@ -1,6 +1,61 @@
 # POP ATTACK — development handover
 
-## 2026-12-01 — HD-720 + horizontal shot test build (latest)
+## 2026-12-01 — Aim + fall + latch test build (latest)
+
+**Request and scope (five confirmed items):** (1) aim zones per the user's
+protractor reference, measured from the horizon on each side — 0–20°
+above level horizontal, 20–70° diagonal, 70–90° vertical; level and the
+whole lower half fire horizontal toward that side (keyboard mapping
+untouched — dev-only, the user adds controller support later); (2)
+constant movement speed — stick deflections under 25% stand still, beyond
+that walk/climb at full speed; the raw analog vector still drives aiming;
+(3) a clearly visible hatch latch — mount slowed 0.46→ 0.6 s, an
+engine-drawn lid spanning the full 36-unit shaft swinging about the outer
+deck corner (smoothstep open in the first 30% of the transfer, held open,
+slam over the last 28%; shaded opening + lit free edge), and the
+`matched-hatch` 12-frame bake re-amped ~1.5×; (4) a remade fall cycle —
+true joint rotations via `spin()` (cv2 warpAffine about shoulder/hip
+pivots): asymmetric windmill arms (~±62° sweeps offset 130° so poses
+never mirror), bicycle-kick legs with knee tucks, 6.5° torso wobble — the
+user approved the pose strip (`docs/review/fall-remake-strip.png`) before
+the 48-frame bake; (5) the 720p renderer option removed outright
+(`renderLimits()` → fixed 1920×1080 constants, menu row and storage key
+deleted, shadow bake un-keyed).
+
+**Engine specifics:** aim thresholds live in `aimShotDirection()`
+(`web/game.js`): internal angle from straight up — ≤20° vertical, ≤70°
+diagonal, else horizontal. Dead-zone quantization pattern
+`Math.abs(analog.x)>=.25?Math.sign(analog.x):0` applied to the walk input
+(`web/game.js`) and ladder vertical (`web/bricks.js`), matching the
+pre-existing climb side-step code. Lid drawing sits in `drawBricks()`'s
+transfer branch; rotation `climb.side*1.95*open` about the outer corner.
+Sign convention in the fall bake: negative degrees swing the screen-left
+limb outboard, positive the screen-right one.
+
+**Tests updated:** `tests/directional-energy.mjs` boundary probes moved to
+19/21/69/71°-from-up; `tests/fullhd.mjs` drag fixture now expects
+constant-speed walking; `tests/native-display.mjs` 720-toggle block
+removed; `tests/test_build_safety.py` marker switched to the new render
+constants. Also fixed a latent `.serve/serve.py` bug: `artifact_path()`
+now routes `PREVIOUS_NAME` through the module variable (the download-server
+unit test redirects it to a temp dir).
+
+**Artifacts (new names; prior pairs byte-identical, same v2 key as v1):**
+
+- `PopAttack-aimfall-test.apk`: 57,597,506 bytes, SHA-256
+  `659d94152b69e31ee9158946cca73324c5d09e774e4edbc21b74c6040bbd647c`
+- `PopAttack-aimfall-test-browser.zip`: 58,061,894 bytes, SHA-256
+  `d11cd0ecadea1a1629f238bf3ed49d25eb8f4aa87768256928e206279e274413`
+
+**Validation (SwiftShader desktop; relative numbers only):** all 18 JS
+suites green on the standalone, APK extract smoke-tested
+(`energy-player`, both densities), all Python suites green. Frame pacing
+on the same harness: fps 59.51, p95 19.9 ms, p99 23.4 ms, over-25 ms 4 —
+on par with the hd720 baseline (59.2–59.4 fps, p95 ~20.5, over-25 3–8).
+Hatch lid verified visually mid-transfer (thrown past vertical, slammed
+shut). Final sign-off still needs the user's device.
+
+## 2026-12-01 — HD-720 + horizontal shot test build
 
 **Request and scope (five approved items):** (1) 720p asset density with the
 render buffer kept at the phone's native resolution (Full HD cap) plus an

@@ -22,7 +22,27 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **HD-720 + horizontal shot**
+The current separately named test build is the **aim + fall + latch**
+pass. It reworks the aim zones to the user's protractor convention measured
+from the horizon per side (0–20° above level fires horizontal, 20–70°
+diagonal, 70–90° vertical; level and the entire lower half fire horizontal
+toward that side), makes walking and ladder movement constant-speed (stick
+deflections under 25% stand still, anything beyond moves at full speed —
+the full analog vector still aims), removes the 720p renderer option
+entirely (the buffer always tracks the native resolution up to Full HD),
+slows the top-hatch mount to 0.6 s with an engine-drawn full-shaft-width
+latch lid that is thrown open, held, and slammed shut in sync with the
+transfer plus a re-baked 1.5×-amplitude 12-frame mount, and replaces the
+fall cycle with a rotation-based windmill flail (asymmetric arm sweeps
+about the shoulders, bicycle-kick legs, torso wobble — pose strip approved
+by the user before the 48-frame bake):
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-aimfall-test.apk` | 57,597,506 bytes | `659d94152b69e31ee9158946cca73324c5d09e774e4edbc21b74c6040bbd647c` |
+| `PopAttack-aimfall-test-browser.zip` | 58,061,894 bytes | `d11cd0ecadea1a1629f238bf3ed49d25eb8f4aa87768256928e206279e274413` |
+
+The previous separately named test build is the **HD-720 + horizontal shot**
 pass: with explicit user approval, all gameplay art now ships at 720p-class
 density (hero atlases at 192×320 per cell, halved sprite sheets and
 1280-wide lossy backgrounds) while the render buffer stays at the phone's
@@ -39,7 +59,7 @@ hatch-latch opening animation scrubbed by the existing 0.46 s deck mount:
 | `PopAttack-hd720-horizontal-test.apk` | 56,264,320 bytes | `8c29869b0db71e122fe444103b8941b3cc5b0dd55c5a182d633e3d9c72018e26` |
 | `PopAttack-hd720-horizontal-test-browser.zip` | 56,728,272 bytes | `c60ea7951756da9630da529f3d203638d46a601ac8d153314a2c5ff27b4733e9` |
 
-The previous separately named test build is the **Full HD performance** pass:
+An earlier separately named test build is the **Full HD performance** pass:
 with explicit user approval, every hero-energy texture atlas was re-encoded
 from the 2× (768×1280-per-cell) density down to the logical 1080p-class
 384×640 density — the full variant keeps all 48 baked frames per cycle and

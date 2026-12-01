@@ -175,12 +175,15 @@ def hatch_frame(parts, t):
     # Screen-right arm opens the latch: up and outboard, then settles as he
     # stands. Screen-left hand plants on the lip; the body rising past it
     # reads as the arm extending downward. Legs tuck, step over, then stand.
-    latch_dy = hatch_track([(0, 60), (.35, -58), (.7, -24), (1, 96)], t)
-    latch_dx = hatch_track([(0, 0), (.35, 46), (.7, 30), (1, 4)], t)
-    push_dy = hatch_track([(0, 60), (.35, 104), (.75, 172), (1, 112)], t)
-    push_dx = hatch_track([(0, 0), (.35, -12), (1, -2)], t)
-    lead_leg_dy = hatch_track([(0, -48), (.4, -126), (.75, -30), (1, -40)], t)
-    trail_leg_dy = hatch_track([(0, -48), (.4, -6), (.8, -64), (1, -40)], t)
+    # Amplitudes raised ~1.5x after review: the original throw was lost at
+    # gameplay zoom. The latch arm now sweeps clearly overhead and outboard,
+    # the plant arm levers further, and the lead leg tucks much higher.
+    latch_dy = hatch_track([(0, 60), (.35, -120), (.7, -56), (1, 96)], t)
+    latch_dx = hatch_track([(0, 0), (.35, 74), (.7, 46), (1, 4)], t)
+    push_dy = hatch_track([(0, 60), (.35, 122), (.75, 204), (1, 112)], t)
+    push_dx = hatch_track([(0, 0), (.35, -18), (1, -2)], t)
+    lead_leg_dy = hatch_track([(0, -48), (.4, -176), (.75, -18), (1, -40)], t)
+    trail_leg_dy = hatch_track([(0, -48), (.4, 2), (.8, -84), (1, -40)], t)
     arm_weight = lambda y: np.clip((405 - y) / 160, 0, 1)
     leg_weight = lambda y: np.clip((y - 590) / 190, 0, 1)
     arm_in = (694 - 330) * .20 / 2
@@ -274,31 +277,65 @@ def fall_parts(idle):
     return body, left_arm, right_arm, left_leg, right_leg
 
 
-def fall_frame(parts, phase):
-    """Mid-air flail: the arms swing back and circle while the legs scissor.
+def spin(layer, pivot, degrees):
+    """Rotate a limb cutout about its joint; returns the raster and matrix."""
+    m = cv2.getRotationMatrix2D(pivot, degrees, 1.0)
+    h, w = layer.shape[:2]
+    return cv2.warpAffine(layer, m, (w, h), flags=cv2.INTER_CUBIC,
+                          borderMode=cv2.BORDER_CONSTANT), m
 
-    This is the same raster cutout approach as the rear climb, from the front
-    key drawing: translations with tapered weights, not true joint rotation.
+
+def moved(point, m, dx, dy):
+    p = m @ np.array([point[0], point[1], 1.0])
+    return (float(p[0]) + dx, float(p[1]) + dy)
+
+
+def fall_frame(parts, phase):
+    """Mid-air flail rebuilt from falling references: the torso is the axis.
+
+    The previous cycle only translated the cutouts a few percent of body
+    height, which read as barely moving. Reference rules applied here: the
+    spine drives the motion (a visible pitch wobble), the arms windmill in
+    broad sweeps about the shoulder joints with offset phases so the pose
+    never mirrors itself, and the legs bicycle-kick about the hips with a
+    clear tuck-and-extend instead of a symmetric scissor shuffle. Limbs now
+    truly rotate about their joints (same warp as the level-arm rig), with
+    the old tapered translations kept only to carry the hands overhead.
     """
     body, left_arm, right_arm, left_leg, right_leg = parts
     theta = 2*math.pi*phase
     arm_weight = lambda y: np.clip((y-545)/330, 0, 1)
     leg_weight = lambda y: np.clip((y-850)/330, 0, 1)
-    # Opposite circular phases per arm read as backwards wheeling; the legs
-    # alternate forward/backward with a clear lift, like treading air.
-    la_dx, la_dy = -40 - 22*math.cos(theta), -74 + 42*math.sin(theta)
-    ra_dx, ra_dy = 40 + 22*math.cos(theta + math.pi), -74 - 42*math.sin(theta)
-    ll_dx, ll_dy = -12 + 10*math.sin(theta), -18 - 40*math.sin(theta)
-    rl_dx, rl_dy = 12 - 10*math.sin(theta), -18 + 40*math.sin(theta)
+    # Windmilling arms: ~75-degree sweeps about each shoulder, right leading
+    # the left by ~130 degrees; a smaller translation lifts them overhead.
+    # Negative degrees swing the screen-left limb outboard, positive the
+    # screen-right one (verified against the warp on isolated layers).
+    la_rot = -(52 + 62*math.sin(theta))
+    ra_rot = 52 + 62*math.sin(theta + 2.3)
+    la_dx, la_dy = -22 - 18*math.cos(theta), -84 + 52*math.sin(theta + .7)
+    ra_dx, ra_dy = 22 + 18*math.cos(theta + 2.3), -84 - 52*math.sin(theta + 3.0)
+    # Bicycle legs: each knee pumps outboard while that leg lifts, opposite
+    # phases, so the cycle reads as pedaling rather than a stiff scissor.
+    ll_rot = -8 - 24*max(0.0, math.sin(theta + math.pi))
+    rl_rot = 8 + 24*max(0.0, math.sin(theta))
+    ll_dx, ll_dy = -14 + 12*math.sin(theta), -26 - 78*max(0.0, math.sin(theta + math.pi))
+    rl_dx, rl_dy = 14 - 12*math.sin(theta), -26 - 78*max(0.0, math.sin(theta))
+    # The torso leads: a slow full-cycle pitch wobble about the chest.
+    body_rot = 6.5*math.sin(theta - .8)
+    la_layer, la_m = spin(left_arm, (300.0, 570.0), la_rot)
+    ra_layer, ra_m = spin(right_arm, (500.0, 570.0), ra_rot)
+    ll_layer, ll_m = spin(left_leg, (330.0, 862.0), ll_rot)
+    rl_layer, rl_m = spin(right_leg, (470.0, 862.0), rl_rot)
+    body_layer, _ = spin(body, (400.0, 660.0), body_rot)
     result = compose(
-        position(left_leg, FRONT_ROOT, FRONT_SCALE, ll_dy, leg_weight, ll_dx),
-        position(right_leg, FRONT_ROOT, FRONT_SCALE, rl_dy, leg_weight, rl_dx),
-        position(left_arm, FRONT_ROOT, FRONT_SCALE, la_dy, arm_weight, la_dx),
-        position(right_arm, FRONT_ROOT, FRONT_SCALE, ra_dy, arm_weight, ra_dx),
-        position(body, FRONT_ROOT, FRONT_SCALE),
+        position(ll_layer, FRONT_ROOT, FRONT_SCALE, ll_dy, leg_weight, ll_dx),
+        position(rl_layer, FRONT_ROOT, FRONT_SCALE, rl_dy, leg_weight, rl_dx),
+        position(la_layer, FRONT_ROOT, FRONT_SCALE, la_dy, arm_weight, la_dx),
+        position(ra_layer, FRONT_ROOT, FRONT_SCALE, ra_dy, arm_weight, ra_dx),
+        position(body_layer, FRONT_ROOT, FRONT_SCALE),
     )
-    boots = [screen((285+ll_dx, 1215+ll_dy), FRONT_ROOT, FRONT_SCALE),
-             screen((515+rl_dx, 1215+rl_dy), FRONT_ROOT, FRONT_SCALE)]
+    boots = [screen(moved((285, 1215), ll_m, ll_dx, ll_dy), FRONT_ROOT, FRONT_SCALE),
+             screen(moved((515, 1215), rl_m, rl_dx, rl_dy), FRONT_ROOT, FRONT_SCALE)]
     return rig.to_image(result), {'boots': boots}
 
 
@@ -364,7 +401,7 @@ def build():
     middle, middle_data = rear_frame(rear, .25, False)
     add('ladder-mid', [middle], [middle_data], False)
 
-    # Scrubbed by the engine's 0.46 s top-hatch transfer rather than played
+    # Scrubbed by the engine's 0.6 s top-hatch transfer rather than played
     # at a fixed rate; twelve keyposes cover the latch push and the mount.
     HATCH = 12
     hatch_samples = [hatch_frame(rear, i / (HATCH - 1)) for i in range(HATCH)]

@@ -85,16 +85,17 @@ try{
     }
     return values;
   });
-  // Approved zones from straight up: 0-15 degrees vertical, 15-80 diagonal,
-  // 80 and beyond -- level and the whole lower half -- horizontal. A pure
+  // Approved zones measured from the horizon per side: 0-20 degrees above
+  // level is horizontal, 20-70 diagonal, 70-90 (within 20 of straight up)
+  // vertical; level and the whole lower half shoot horizontal. A pure
   // downward deflection sides with the current facing (default right).
   assert.deepEqual(sectors,[-1,1,0,-2,2,0,-2,2,2],'three aim zones: vertical, diagonal, horizontal');
   const boundaries=await page.evaluate(()=>{
     const at=deg=>{const a=deg*Math.PI/180;prepareDirectional();
       analog.x=Math.sin(a);analog.y=-Math.cos(a);fire();return shots[0].dir;};
-    return [at(14),at(16),at(79),at(81),at(-14),at(-16),at(-79),at(-81),at(170),at(-170)];
+    return [at(19),at(21),at(69),at(71),at(-19),at(-21),at(-69),at(-71),at(170),at(-170)];
   });
-  assert.deepEqual(boundaries,[0,1,1,2,0,-1,-1,-2,2,-2],'15 and 80 degree zone boundaries, horizontal continues downward');
+  assert.deepEqual(boundaries,[0,1,1,2,0,-1,-1,-2,2,-2],'20 and 70 degree (from up) zone boundaries, horizontal continues downward');
   const keys=await page.evaluate(()=>{
     const key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
     prepareDirectional();key('keydown','ArrowUp');key('keydown','ArrowLeft');key('keydown','Space');

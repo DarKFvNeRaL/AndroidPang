@@ -68,7 +68,6 @@ let lowGraphics=location.hash==='#recovery'||saved('pop-panic-low','off')==='on'
 // Render resolution: Native follows the device (still capped at Full HD so
 // QHD panels never pay extra), 720p caps the backing buffer at HD for about
 // 2.25x less per-frame fill. Art ships at 720p density either way.
-let render720=saved('pop-panic-render-720','off')==='on';
 
 let reverseControls=saved('pop-panic-reverse','off')==='on';
 function touchLayout(){
@@ -110,8 +109,6 @@ function graphicsUI(){
 graphicsUI();
 $('option-sound').onchange=()=>$('sound').click();
 $('option-low').onchange=()=>{lowGraphics=$('option-low').checked;save('pop-panic-low',lowGraphics?'on':'off');graphicsUI();resize();};
-$('option-720').checked=render720;
-$('option-720').onchange=()=>{render720=$('option-720').checked;save('pop-panic-render-720',render720?'on':'off');resize();};
 // Browsers may decline a screen lock (policy / battery); the Android shell
 // independently sets keepScreenOn on its visible WebView.
 let screenLock=null,requestingLock=false;
@@ -278,11 +275,10 @@ window.addEventListener('blur',autoPause);document.addEventListener('visibilityc
 // The cap is an upper bound, not an instruction to upscale small screens.
 // Apply the same scale on both axes, swapping the limits in portrait, so wide
 // or tall viewports retain their layout and never stretch the game world.
-// Native mode keeps the original Full HD bound; the 720p performance mode
-// trades sharpness for ~2.25x less fill per frame.
-function renderLimits(){return render720?[1280,720]:[1920,1080];}
+// With all art shipped at 720p density, native rendering up to Full HD is
+// cheap, so there is no separate performance mode any more.
+const maxRenderLong=1920,maxRenderShort=1080;
 function renderBufferSize(width,height,density){
- const [maxRenderLong,maxRenderShort]=renderLimits();
  const landscape=width>=height,limitW=landscape?maxRenderLong:maxRenderShort,
        limitH=landscape?maxRenderShort:maxRenderLong;
  const scale=Math.min(density,limitW/width,limitH/height);
@@ -304,15 +300,16 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.a
 // switch. Read DPR twice a second, without forcing layout when it is unchanged.
 let nextDensityCheck=0;
 function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
-// Three user-approved aiming zones, measured from straight up per side:
-// 0-15 degrees fires vertical, 15-80 fires the 45-degree diagonal, and 80
-// onward -- through horizontal and the whole lower half -- fires the new
-// shoulder-height horizontal beam. The stick wins while engaged; otherwise
-// the held keys map identically (side alone = horizontal, up+side =
-// diagonal, up or neutral = vertical). A latched ladder always keeps the
-// existing back-facing vertical shot. dir: 0 vertical, +-1 diagonal,
+// Three user-approved aiming zones, specified from the horizon per side
+// (protractor convention): 0-20 degrees fires the shoulder-height
+// horizontal beam, 20-70 the 45-degree diagonal, 70-90 vertical; below the
+// horizon stays horizontal toward that side. Internally measured from
+// straight up, so vertical is 0-20, diagonal 20-70 and horizontal 70
+// onward. The held keys map the same intents (side alone = horizontal,
+// up+side = diagonal, up or neutral = vertical). A latched ladder always
+// keeps the back-facing vertical shot. dir: 0 vertical, +-1 diagonal,
 // +-2 horizontal.
-const aimVerticalMax=15,aimDiagonalMax=80;
+const aimVerticalMax=20,aimDiagonalMax=70;
 function aimShotDirection(){
  if(player.climb)return 0;
  // Stick and keys combine additively, so walk-key plus stick-up still aims
@@ -409,7 +406,9 @@ function step(dt){
  // the lock ends within this tick, use the remaining fraction for movement;
  // gravity, collisions, projectiles and the rest of the world still get dt.
  const controlDt=Math.max(0,dt-heroShotRemaining());
- const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1):0;
+ // Walking speed is constant: the stick is a direction switch with a 25%
+ // dead zone, not a throttle. The full analog vector still aims the beam.
+ const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+(Math.abs(analog.x)>=.25?Math.sign(analog.x):0),-1,1):0;
  player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*controlDt,15,W-15);
  player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt,controlDt);
  if(typeof advanceHeroMotion==='function')advanceHeroMotion(dt,oldHeroX,oldHeroFeet,wasHeroClimbing,wasHeroFalling);

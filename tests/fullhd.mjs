@@ -456,14 +456,16 @@ try {
     const base=document.querySelector('.stick-base'),firePad=document.querySelector('.fire-symbol'),baseX=base.getBoundingClientRect().x,fireX=firePad.getBoundingClientRect().x;send('pointerdown',1,210,200);
     if(Math.abs(base.offsetWidth-22)>1||Math.abs(firePad.offsetWidth-22)>1)throw Error('fixed indicator sizes');
     if(base.getBoundingClientRect().x!==baseX)throw Error('stick floated');
-    // Full 360-degree proportional stick: beyond the 8px dead zone the exact
-    // deflection direction is kept and strength ramps to 1 over 34px, so the
-    // walking speed scales with the push instead of snapping to a sector.
+    // Full 360-degree stick for aiming: beyond the 8px dead zone the exact
+    // deflection direction is kept and strength ramps to 1 over 34px. The
+    // walk, however, is constant-speed: deflections under 25% stand still,
+    // anything beyond walks at full speed toward that side.
     for(const [dx,dy] of [[7,0],[8,0],[24,15],[96,0],[-9,0],[0,0],[26,0]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
       if(!stick.hidden){const r=stick.getBoundingClientRect(),strip=area.getBoundingClientRect();if(r.top<strip.top||r.bottom>strip.bottom)throw Error('stick escaped thumb strip');}
       const len=Math.hypot(dx,dy),s=len>=8?Math.min(1,(len-8)/34):0,ex=len?dx/len*s:0,ey=len?dy/len*s:0;
-      if(Math.abs(analog.x-ex)>1e-9||Math.abs(analog.y-ey)>1e-9||Math.abs(player.x-before-ex*playerBaseSpeed*.01)>1e-7)throw Error('drag axis or walking speed: '+JSON.stringify({dx,dy,ex,ey,analog:{...analog},before,after:player.x,speed:playerBaseSpeed,overtime,gullSlow,mode}));
+      const wx=Math.abs(ex)>=.25?Math.sign(ex):0;
+      if(Math.abs(analog.x-ex)>1e-9||Math.abs(analog.y-ey)>1e-9||Math.abs(player.x-before-wx*playerBaseSpeed*.01)>1e-7)throw Error('drag axis or walking speed: '+JSON.stringify({dx,dy,ex,ey,analog:{...analog},before,after:player.x,speed:playerBaseSpeed,overtime,gullSlow,mode}));
     }
     const right=area.getBoundingClientRect().right-50;
     send('pointerdown',9,200,200);send('pointerup',9,200,200);if(shots.length)throw Error('left tap fired');

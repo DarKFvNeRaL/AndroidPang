@@ -27,7 +27,7 @@ const layouts=[
  [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,52,70,false] ] // 10
 ];
 const brickHalf=2.55;
-const ladderHalf=8,transferRise=29,transferTime=.46;
+const ladderHalf=8,transferRise=29,transferTime=.6;
 // Rung heights above the quay, from one rule shared by the ladder art and the
 // climb. The art used to bolt a tread every 10px for h+4px, so a stray tread
 // poked out under the quay and the rails ran 9px through the floor; and the
@@ -211,7 +211,9 @@ function leaveRung(c,side){
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
 function moveOnStairs(dt,controlDt=dt){
- const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1):0;
+ // Ladder speed is constant too: same 25% dead-zone direction switch as
+ // ground movement, so partial stick tilt never crawls the climb.
+ const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+(Math.abs(analog.y)>=.25?Math.sign(analog.y):0),-1,1):0;
  // The 360-degree stick reports fractional axes; grabbing a ladder stays a
  // deliberate act, so require a clear vertical push before attaching while
  // letting the fractional value scale the climb speed once latched.
@@ -352,18 +354,17 @@ function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=
 // the stage, viewport, or surviving brick set changes, never per actor.
 let structureShade=null;
 function drawStructureShadows(){if(!bricks.length)return;
- const cap=renderLimits()[0];
- if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage||structureShade.cap!==cap){
+ if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
    // Never bake a larger-than-Full-HD backing surface. This cache is a wide,
    // horizontal strip even when the playfield itself is in portrait.
-   const [capLong,capShort]=renderLimits(),k=Math.min(3,capLong/W,capShort/36),
-         tile=surface(Math.min(capLong,Math.ceil(W*k)),Math.min(capShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
+   const k=Math.min(3,maxRenderLong/W,maxRenderShort/36),
+         tile=surface(Math.min(maxRenderLong,Math.ceil(W*k)),Math.min(maxRenderShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
    for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
      if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
      g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
-   }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,cap,tile};
+   }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
  }ctx.drawImage(structureShade.tile,0,ground-1,W,36);
 }
 // Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
@@ -536,10 +537,23 @@ function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();fo
      ctx.drawImage(m.tile,x+trim.dx,y-m.r,m.w,m.h);ctx.restore();continue;}
    if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
    const m=p.face;ctx.save();if(!large)ctx.globalAlpha*=.98;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);ctx.restore();continue;}
- const right=climb.side>0,span=2*ladderHalf,f=span/w;
- paintPrism(p,x+(right?0:span),y,w-span,right?0:f,right?1-f:1);
- ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.22*Math.sin(Math.PI*transfer.t));
- paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);ctx.restore();
+ // The latch lid is the full 36-unit shaft width and swings on an
+ // asymmetric profile: thrown wide open in the first third, held open
+ // while the character climbs through, then slammed shut at the end. The
+ // old 16-unit flap on a brief symmetric sine blip read as nothing
+ // happening. A shade in the opening and a lit free edge on the swinging
+ // board keep it visible even with the character sprite in front.
+ const right=climb.side>0,span=2*shaftHalf,f=span/Math.max(w,span+1);
+ paintPrism(p,x+(right?0:span),y,Math.max(w-span,1),right?0:f,right?1-f:1);
+ const tt=transfer.t,
+       open=tt<.3?(s=>s*s*(3-2*s))(tt/.3):tt<.72?1:(s=>1-s*s)((tt-.72)/.28);
+ if(open>0){ctx.save();ctx.globalAlpha*=.4*open;ctx.fillStyle='#120d1a';
+   ctx.fillRect(x+(right?w-span:0),y+1.1,span,3.6);ctx.restore();}
+ ctx.save();ctx.translate(x+(right?w:0),y);ctx.rotate(climb.side*1.95*open);
+ paintPrism(p,right?-span:0,0,span,right?1-f:0,right?1:f);
+ if(open>0){ctx.globalAlpha*=.6*open;ctx.strokeStyle='#ffe9b8';ctx.lineWidth=.9;
+   ctx.beginPath();ctx.moveTo(right?-span:span,.4);ctx.lineTo(right?-span:span,5.6);ctx.stroke();}
+ ctx.restore();
 }}}
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<f.life);}
 function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll),light=Math.abs(face);
