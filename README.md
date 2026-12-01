@@ -22,7 +22,26 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **beam overhaul** pass:
+The current separately named test build is the **Full HD performance** pass:
+with explicit user approval, every hero-energy texture atlas was re-encoded
+from the 2× (768×1280-per-cell) density down to the logical 1080p-class
+384×640 density — the full variant keeps all 48 baked frames per cycle and
+the `-low` variant keeps 24 — and all atlases are now lossless WebP (the 2×
+set needed lossy compression to fit; at 1× lossless is smaller than the old
+lossy files). Decoded-pixel footprint and per-frame GPU texture uploads
+dropped 4×, the WebGL lighting canvas shrank from 768×1280 to 384×640, and a
+CPU allocation-churn pass removed per-frame garbage from the hot paths
+(lighting change detection, light-parameter scratch reuse, cached image
+triples, shadow boot-span math, sun-normal scratch). No gameplay, lighting
+model, effect or animation was changed; software/WebGL lighting parity is
+0.15/255 MAE:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-fullhd-perf-test.apk` | 85,717,197 bytes | `f8ede8a85c80b1e7edadb73e1316db1925b594430320dd008a90f0a7fe3fb070` |
+| `PopAttack-fullhd-perf-test-browser.zip` | 86,225,509 bytes | `d6b039ce55d80a12ac43b053c6bed878a5051ad8f76732615c5a22c3ebe4ec06` |
+
+The previous separately named test build is the **beam overhaul** pass:
 Ferrari-red main beam with a dark pine-green twin beam (matching double-beam
 crate icon and "beam" wording), a persistent top-left GEAR chip row (blue
 shield, twin beams, speed boots) inside the HUD frame next to TIME, 48 baked
@@ -53,10 +72,12 @@ Both test builds are v2 signed with the same certificate as v1, so they
 install as updates over a v1 installation (same app ID and display name).
 
 The walk uses the supplied side-view 2D artwork, cleaned, registered and
-mirrored. With user approval it is now upscaled 2× and played as **48 frames**
-per cycle (the 24 supplied drawings plus 24 baked optical-flow in-betweens);
-Low graphics and the software-lighting worker use a half-density 24-frame
-`-low` variant of every state. Its distance-driven cycle is 81.9 world units, about
+mirrored. It plays as **48 frames** per cycle (the 24 supplied drawings plus
+24 baked optical-flow in-betweens); Low graphics and the software-lighting
+worker use a 24-frame `-low` variant of every state. With user approval both
+variants are encoded at the logical 384×640 cell density (1080p-class) since
+the Full HD performance pass — the former 2× upscale was decode/upload cost
+without visible benefit at gameplay size. Its distance-driven cycle is 81.9 world units, about
 0.665 s at the 123.2-unit/s base speed; speed boots retain their 154-unit/s
 speed. Frames are not optically warped. Shots fire immediately and pause
 controlled movement for 0.21 s while gravity, collisions and the game continue.
@@ -278,8 +299,8 @@ latest handover for the tested environment and remaining pose limitations.
 **Animated player and hitbox.** `web/energy-player.js` routes the current 2D
 poses; `web/energy-lighting.js` applies inferred normal-map lighting with a
 cool rim light and beam-tinted spill, and `web/energy-effects.js` paints the
-separate beam. Every cycle carries 48 baked frames at 2× resolution with a
-24-frame half-density `-low` variant; the idle breathes on a three-second
+separate beam. Every cycle carries 48 baked frames (24-frame `-low` variant),
+both at the logical 384×640 cell density; the idle breathes on a three-second
 cycle and leaving a deck or ladder plays a dedicated flailing fall cycle.
 The cast shadow pools under the actual boot span of the current frame with a
 small contact-occlusion ellipse per boot, and standing poses add a faint

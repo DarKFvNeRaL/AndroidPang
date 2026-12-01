@@ -1,12 +1,14 @@
 """Prepare current character atlases and approximate 2.5D material maps.
 
 The supplied walk and provisional matched-pose sheets are independent source
-inputs, now rendered at double density with 48 baked frames per cycle. Every
-recorded coordinate stays in the logical 384 x 640 cell space; each state is
-emitted twice: a full-density 48-frame variant for Normal graphics and a
-half-density 24-frame `-low` variant for Low graphics and the software
-lighting fallback. Companion normal/occlusion maps are inferred
-approximations. Flow is neutral so poses remain discrete.
+inputs with 48 baked frames per cycle. Every recorded coordinate stays in the
+logical 384 x 640 cell space and both emitted variants now share that density
+(the game canvas is capped at Full HD, so higher-density cells only added
+texture-upload, fill and decode cost): a 48-frame variant for Normal graphics
+and a 24-frame `-low` variant for Low graphics and the software lighting
+fallback. All atlases are lossless at this density. Companion
+normal/occlusion maps are inferred approximations. Flow is neutral so poses
+remain discrete.
 Requires Pillow, NumPy and opencv-python-headless.
 """
 import argparse
@@ -30,9 +32,9 @@ CHARACTER_STATES = {f'matched-{name}': name for name in
 
 
 def webp(image, quality=None):
-    """Lossless by default; the large full-density variants use high-quality
-    lossy WebP (mean error well under 1%) so the embedded APK page and the
-    phone's RAM stay within budget. The `-low` safety variants stay lossless."""
+    """Lossless by default; at logical density every shipped atlas fits the
+    size budget without lossy encoding. The quality path remains for any
+    future higher-density experiment."""
     out = io.BytesIO()
     if quality is None:
         image.save(out, 'WEBP', lossless=True, method=4)
@@ -161,11 +163,16 @@ def assets():
         low_index = list(range(0, count, 2)) if count >= 48 else list(range(count))
         # Material maps stay at half the art density of their variant: enough
         # for soft shading without doubling the decoded-texture footprint.
+        # Both variants are logical density (384x640 cells). The game canvas
+        # is capped at Full HD and paints the character well below cell size,
+        # so 2x cells only added texture-upload, fill and decode cost that the
+        # final composite threw away. Smoothness lives in the 48 baked frames,
+        # which the full variant keeps; `-low` keeps the 24 original keys.
         variants = [
-            (key, crops,
-             [material_map(c).resize(((w*res+1)//2, (h*res+1)//2), Image.Resampling.BOX)
-              for c in crops],
-             8 if count > 1 else 1, res, list(range(count))),
+            (key, logical,
+             [material_map(l).resize(((w+1)//2, (h+1)//2), Image.Resampling.BOX)
+              for l in logical],
+             8 if count > 1 else 1, 1, list(range(count))),
             (f'{key}-low', [logical[i] for i in low_index],
              [material_map(logical[i]).resize(((w+1)//2, (h+1)//2), Image.Resampling.BOX)
               for i in low_index],
@@ -178,9 +185,8 @@ def assets():
             color_name = f'hero-energy-{name}.webp'
             normal_name = f'hero-energy-{name}-material.webp'
             flow_name = f'hero-energy-{name}-flow.webp'
-            lossy = scale > 1
-            yield WEB / 'assets' / color_name, webp(color, 93 if lossy else None)
-            yield WEB / 'assets' / normal_name, webp(packed, 88 if lossy else None)
+            yield WEB / 'assets' / color_name, webp(color)
+            yield WEB / 'assets' / normal_name, webp(packed)
             yield WEB / 'assets' / flow_name, webp(motion)
             entry = {
                 'file': 'assets/' + color_name,

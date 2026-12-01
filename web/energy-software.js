@@ -81,8 +81,9 @@ function makeEnergySoftwareRenderer(onFailure){
        const old=bitmaps.get(m.name);if(old)retired.push(old.bitmap);
        // Sky color changes with the stage. A fresh result from the previous
        // stage must not briefly replace the new stage's lighting.
-       const skyKey=m.key.split('/').slice(6,9).join('/');
-       bitmaps.set(m.name,{bitmap:m.bitmap,frame:m.frame,key:m.key,skyKey,time:performance.now()});
+       const skyParts=m.key.split('/');
+       bitmaps.set(m.name,{bitmap:m.bitmap,frame:m.frame,key:m.key,
+         sky0:+skyParts[6],sky1:+skyParts[7],sky2:+skyParts[8],time:performance.now()});
        while(retired.length>2)retired.shift().close();
        currentName=m.name;accepted++;
      }else m.bitmap.close();
@@ -91,15 +92,30 @@ function makeEnergySoftwareRenderer(onFailure){
  };
  worker.onerror=event=>{event.preventDefault();fail(event.message||'lighting worker failed');};
  worker.onmessageerror=()=>fail('lighting worker message could not be decoded');
+ const lastRenderParams=new Float64Array(16).fill(NaN);let lastRenderName='',lastRenderFrame=-1;
  function render(name,frame,fraction,images,sun,sky,point,energy,tint=[[.95,.22,.10],[1.0,.52,.30]]){
    if(!running)return null;
-   const key=[name,frame,fraction,...sun,...sky,...point,energy,...tint[0],...tint[1]].join('/');
-   if(key!==lastKey){lastKey=key;latest={id:++requested,name,frame,fraction,images,sun,sky,point,energy,tint,key};}
+   // Allocation-free change detection on the per-frame path; the joined key
+   // string is only rebuilt when an input actually changed.
+   const p=lastRenderParams,[glow,glint]=tint;
+   let same=name===lastRenderName&&frame===lastRenderFrame&&p[0]===fraction&&p[13]===energy&&p[14]===point[0]&&p[15]===point[1];
+   for(let i=0;same&&i<3;i++)same=p[1+i]===sun[i]&&p[4+i]===sky[i]&&p[7+i]===glow[i]&&p[10+i]===glint[i];
+   if(!same){
+     lastRenderName=name;lastRenderFrame=frame;
+     p[0]=fraction;p[13]=energy;p[14]=point[0];p[15]=point[1];
+     for(let i=0;i<3;i++){p[1+i]=sun[i];p[4+i]=sky[i];p[7+i]=glow[i];p[10+i]=glint[i];}
+     const key=[name,frame,fraction,...sun,...sky,...point,energy,...glow,...glint].join('/');
+     // Snapshot the light vectors: callers reuse mutable scratch arrays
+     // between frames, and this job may not be posted until a later frame.
+     if(key!==lastKey){lastKey=key;latest={id:++requested,name,frame,fraction,images,
+       sun:[...sun],sky:[...sky],point:[...point],energy,tint,key};}
+   }
+   const key=lastKey;
    dispatch();const hit=bitmaps.get(name);
    // A cached pose can be reused exactly, or briefly while an updated result
    // is in flight, but never bridge different stage skies. Matching the source
    // frame alone is not enough: sunlight, blue light and flow may have changed.
-   return hit&&(hit.key===key||(hit.skyKey===sky.join('/')&&performance.now()-hit.time<100))?hit.bitmap:null;
+   return hit&&(hit.key===key||(hit.sky0===sky[0]&&hit.sky1===sky[1]&&hit.sky2===sky[2]&&performance.now()-hit.time<100))?hit.bitmap:null;
  }
  async function prefetch(name,images){
    // Prime the common walk and firing frames during the world/countdown. Cache

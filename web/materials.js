@@ -67,11 +67,15 @@ function ballTile(c,tier=3){
 }
 // Project the painted harbor sun onto a convex surface. The half-vector
 // between the sun and camera slides across the glass as the object moves.
+// Reused result pair: this runs for every ball every frame; callers
+// destructure it immediately, so the scratch array never escapes.
+const sunNormalScratch=[0,0];
 function sunNormal(x,y) {
   const [lx,ly]=stages[stage].light;
   const dx=lx-x/W, dy=ly-y/H, len=Math.hypot(dx,dy,.32);
   const scale=1/Math.sqrt(2*len*(len+.32));
-  return [dx*scale,dy*scale];
+  sunNormalScratch[0]=dx*scale;sunNormalScratch[1]=dy*scale;
+  return sunNormalScratch;
 }
 const sunSpots = new Map();
 function sunSpot() {

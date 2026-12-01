@@ -1,6 +1,71 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Beam overhaul test build (latest)
+## 2026-11-20 — Full HD performance test build (latest)
+
+**Request and scope:** a comprehensive performance pass targeting stable
+58–60 FPS on Android with strong 1%-lows and no micro-freezes, with the
+explicit rule that it is an optimization, **not** a graphics downgrade — one
+user-approved exception: all textures may drop from the 2× (2K-class)
+density to 1080p Full HD density. Any further quality-affecting lever must
+be proposed with measurements, never applied silently.
+
+**Texture density (approved change):** `tools/build_energy_assets.py` now
+emits **both** atlas variants at the logical 384×640 cell density (scale 1).
+The full variant keeps 48 frames/cycle in 8 columns; `-low` keeps 24 frames
+in 4 columns. All 33 atlases are now **lossless** WebP (the lossy q93/q88
+path existed only to fit the 2× set; at 1× lossless totals 48 MB on disk and
+is smaller than the old lossy files). Decoded-pixel footprint fell 4×; the
+largest atlas is `hero-energy-walk-matched.webp` at 4,492,144 bytes.
+`web/energy-motion-data.js` regenerated (72,487 bytes; both variants
+`scale: 1`). `tests/test_energy_assets.py` updated to the scale-1 contract.
+
+**CPU/allocation work (no visual change):**
+
+- `web/energy-lighting.js`: the WebGL lighting canvas is 384×640 (was
+  768×1280), matching the new atlas density — per-frame `texSubImage2D`
+  uploads drop from ~3.9 MB to ~0.98 MB. Per-frame change detection is now
+  an allocation-free `Float64Array(16)` compare instead of a joined
+  signature string; the scratch is invalidated (`fill(NaN)`) on context
+  lost/restored and program re-init.
+- `web/energy-software.js`: the same allocation-free change detection in
+  `render()`; the worker job snapshots the `sun`/`sky`/`point` arrays
+  because callers pass reused scratch arrays (**required — do not revert**);
+  cache hits compare three parsed sky floats instead of re-joining a key
+  string.
+- `web/energy-player.js`: image triples per state are cached in a Map (no
+  per-frame DOM queries or array literals); `energyLightParameters` reuses a
+  scratch object with a per-stage sky parse cache (**consumers must copy if
+  they defer use past the current frame**); boot-span shadow math and the
+  three soft-shadow offsets no longer allocate per frame.
+- `web/materials.js`: `sunNormal` returns a reused two-element scratch.
+
+**Artifacts (new names; prior pairs byte-identical, same v2 key as v1):**
+
+- `PopAttack-fullhd-perf-test.apk`: 85,717,197 bytes, SHA-256
+  `f8ede8a85c80b1e7edadb73e1316db1925b594430320dd008a90f0a7fe3fb070`
+- `PopAttack-fullhd-perf-test-browser.zip`: 86,225,509 bytes, SHA-256
+  `d6b039ce55d80a12ac43b053c6bed878a5051ad8f76732615c5a22c3ebe4ec06`
+
+**Validation (SwiftShader desktop; relative numbers only):** full browser
+suite green — energy-player (5 contexts), energy-lighting-parity (RGB MAE
+0.147/255, was ~1.0), matched-walk-shot-lock, gull-ladder-character-match,
+directional-energy, energy-revisions, two-thumb, stage-integration,
+soundtrack, parallax-layer, frame-scheduler, crate-cache, kika-disabled,
+largest-split, launch-retry, native-display, energy-worker-scheduling; APK
+extract smoke-tested; Python suites green. Frame pacing vs the beam-overhaul
+baseline on the same harness: worst frame 117–183 ms → **50 ms** (decode/
+upload spikes eliminated), over-25 ms count 149 → 137, p95 32.7 → 31.8 ms;
+average FPS is SwiftShader-bound (~44) and not representative of phones.
+Final 58–60 FPS sign-off needs the user's device.
+
+**Known remaining opportunities (audited, not yet changed):**
+`web/energy-effects.js` creates linear+radial gradients per shot/ball/brick
+per frame in `drawEnergySurfaceLight` and per arrow-break in
+`drawEnergyImpact`; a texture-atlas-once + UV-offset upload scheme could
+replace the per-frame lighting upload entirely; decode scheduling of atlas
+images during the countdown could be made explicit.
+
+## 2026-11-20 — Beam overhaul test build
 
 **Request and scope:** the user approved a ten-item overhaul: (1) Ferrari-red
 main beam and dark pine-green second (twin-pickup) beam; (2) a red+green

@@ -3,22 +3,25 @@
    this is a lightweight 2.5D approximation, not recovered 3D geometry. */
 'use strict';
 const EnergyLighting = (() => {
- // The WebGL path lights the full-density variant (scale 2). The software
- // worker lights the half-density `-low` variant at its own resolution.
- const width=768,height=1280;
+ // Both atlas variants share the logical density, so the lighting canvas is
+ // one 384x640 cell: the game canvas is capped at Full HD and paints the
+ // character below this size, so a larger canvas only multiplied upload,
+ // shading and composite cost for pixels the final draw threw away.
+ const width=384,height=640;
  const output=document.createElement('canvas');output.width=width;output.height=height;
  const surfaces=Array.from({length:3},()=>{
    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
    return {canvas,ctx:canvas.getContext('2d')};
  });
  let gl=null,program=null,locations=null,textures=[],lastKey='',lastFlowKey='',lastRender='';
+ const lastParams=new Float64Array(16).fill(NaN);
  let attempted=false,draws=0,error='',renderer='',software=null,softwareError='',softwareDisabled=false;
  output.addEventListener('webglcontextlost',event=>{
-   event.preventDefault();program=null;lastKey=lastFlowKey=lastRender='';
+   event.preventDefault();program=null;lastKey=lastFlowKey=lastRender='';lastParams.fill(NaN);
    error=software?'WebGL context lost; software lighting remains active':'WebGL context lost';
  });
  output.addEventListener('webglcontextrestored',()=>{
-   program=null;locations=null;textures=[];lastKey=lastFlowKey=lastRender='';error='';
+   program=null;locations=null;textures=[];lastKey=lastFlowKey=lastRender='';lastParams.fill(NaN);error='';
    if(!software){gl=null;attempted=false;}
  });
  function shader(type,source){
@@ -107,7 +110,7 @@ const EnergyLighting = (() => {
        gl.uniform1i(gl.getUniformLocation(program,['u_color','u_material','u_flow'][i]),i);
      }
      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-     lastKey=lastFlowKey=lastRender='';error='';return true;
+     lastKey=lastFlowKey=lastRender='';lastParams.fill(NaN);error='';return true;
    }catch(e){error=String(e?.message||e);program=null;return false;}
  }
  function init(){
@@ -156,15 +159,22 @@ const EnergyLighting = (() => {
    fraction=Math.max(0,Math.min(1,fraction));
    const state=energyMeta.states[name];if(!state)return null;
    if(software){
-     // The worker shades the half-density variant only; a full-density key
-     // here means the caller has not switched variants yet this frame.
+     // The worker shades the logical-density `-low` variant only; a larger
+     // scale would mean the caller has not switched variants this frame.
      if((state.scale||1)>1)return null;
      return software.render(name,frame,fraction,images,sun,sky,energyPoint,energy,tint||defaultTint);
    }
    const [glow,glint]=tint||defaultTint;
    try{
-     const key=name+':'+frame,signature=[key,fraction,...sun,...sky,...energyPoint,energy,...glow,...glint].join('/');
-     if(signature===lastRender)return output;
+     const key=name+':'+frame;
+     // Allocation-free change detection: the draw loop calls this every
+     // frame, and building a joined signature string churned the GC.
+     const p=lastParams;
+     let same=key===lastRender&&p[0]===fraction&&p[13]===energy;
+     for(let i=0;same&&i<3;i++)same=p[1+i]===sun[i]&&p[4+i]===sky[i]&&p[7+i]===glow[i]&&p[10+i]===glint[i];
+     if(same&&p[14]===energyPoint[0]&&p[15]===energyPoint[1])return output;
+     p[0]=fraction;p[13]=energy;p[14]=energyPoint[0];p[15]=energyPoint[1];
+     for(let i=0;i<3;i++){p[1+i]=sun[i];p[4+i]=sky[i];p[7+i]=glow[i];p[10+i]=glint[i];}
      if(key!==lastKey){upload(state,frame,images,0);upload(state,frame,images,1);lastKey=key;}
      if(fraction>0&&key!==lastFlowKey){upload(state,frame,images,2);lastFlowKey=key;}
      const inv=1/Math.hypot(...sun),sx=sun[0]*inv,sy=sun[1]*inv,sz=sun[2]*inv,
@@ -174,7 +184,7 @@ const EnergyLighting = (() => {
      gl.uniform3fv(locations.sky,sky);gl.uniform2fv(locations.energyPoint,energyPoint);
      gl.uniform3fv(locations.energyGlow,glow);gl.uniform3fv(locations.energyGlint,glint);
      gl.uniform1f(locations.energy,energy);gl.uniform1f(locations.fraction,fraction);
-     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);draws++;lastRender=signature;return output;
+     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);draws++;lastRender=key;return output;
    }catch(e){
      // file:// WebGL uploads can be forbidden by a browser's origin policy;
      // the game retains an unlit Canvas2D fallback instead of crashing.

@@ -1,8 +1,8 @@
 """Current energy-character atlas integrity; not a visual-quality test.
 
-Every state ships twice: a full-density 48-frame variant (scale 2, lossy
-high-quality WebP) and a half-density 24-frame lossless `-low` variant.
-All recorded coordinates live in the logical 384 x 640 cell space.
+Every state ships twice at the shared logical density (384 x 640 cells,
+lossless WebP): a 48-frame variant for Normal graphics and a 24-frame `-low`
+variant for Low graphics and the software lighting fallback.
 """
 from pathlib import Path
 import json
@@ -42,7 +42,11 @@ class EnergyAssetsTest(unittest.TestCase):
         self.assertEqual(set(meta['states']), BASES | {f'{b}-low' for b in BASES})
         for base in BASES:
             full, low = meta['states'][base], meta['states'][f'{base}-low']
-            self.assertEqual(full['scale'], 2, base)
+            # Both variants share the logical density: the Full-HD-capped game
+            # canvas never displays more, so higher-density cells only added
+            # texture-upload, fill and decode cost. Smoothness lives in the
+            # baked frame count, which only the full variant keeps at 48.
+            self.assertEqual(full['scale'], 1, base)
             self.assertEqual(low['scale'], 1, base)
             self.assertEqual(full['crop'], low['crop'], base)
             if base in CYCLES:

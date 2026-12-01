@@ -20,9 +20,9 @@ let heroLadderDirection='climb',heroShotDirection=0,heroPose='idle',heroTransiti
 const energyLoadPromises=new Map(),energyLoadFailures=[];
 
 // Every state ships in two variants sharing one logical 384x640 coordinate
-// space: the full-density 48-frame art (scale 2) and a half-density 24-frame
-// `-low` safety set. Low graphics and the software lighting worker use the
-// low set; GPU-lit normal graphics uses the full set.
+// space and density: the 48-frame art and a 24-frame `-low` safety set. Low
+// graphics and the software lighting worker use the low set (fewer frames to
+// decode and shade); GPU-lit normal graphics uses the full set.
 function energyUseLowVariant(){
  return lowGraphics||(typeof EnergyLighting!=='undefined'&&EnergyLighting.softwareActive());
 }
@@ -31,7 +31,19 @@ function energyStateKey(name){
  return energyUseLowVariant()&&energyMeta.states[low]?low:name;
 }
 function energyState(name){return energyMeta.states[energyStateKey(name)];}
-function energyImagesByKey(key){return ['color','material','flow'].map(kind=>document.getElementById(`energy-${key}-${kind}`));}
+// The hidden <img> elements never change; cache the triples so the per-frame
+// draw path performs no DOM queries and allocates no arrays.
+const energyImageCache=new Map();
+function energyImagesByKey(key){
+ let images=energyImageCache.get(key);
+ if(!images){
+   images=[document.getElementById(`energy-${key}-color`),
+           document.getElementById(`energy-${key}-material`),
+           document.getElementById(`energy-${key}-flow`)];
+   energyImageCache.set(key,images);
+ }
+ return images;
+}
 function energyImages(name){return energyImagesByKey(energyStateKey(name));}
 // If the lighting backend changes after warmup (a software worker failing
 // over to WebGL), the preferred variant may still be decoding. Paint from
@@ -251,20 +263,29 @@ const heroBeamTints={
  red:[[.95,.22,.10],[1.0,.52,.30]],
  pine:[[.10,.62,.34],[.42,.88,.60]],
 };
+// Reused output object: this runs every frame, so it must not allocate.
+// The stage sky tint is parsed once per stage key, not per frame.
+const heroLightScratch={sun:[0,0,.9],sky:[1,1,1],point:[.5,.19],strength:0,tint:null};
+let heroSkyKey='';
 function energyLightParameters(pose){
  const direction=poseMirrored(pose)?-1:1,key=stages[stage],sun=key.light;
- const sx=Math.max(-1,Math.min(1,(sun[0]*W-player.x)/(W*.55)))*direction;
- const sy=Math.max(.18,Math.min(1.2,player.feet/H-sun[1]));
- const rgb=[1,3,5].map(i=>parseInt(key.sky.slice(i,i+2),16)/255);
- const sky=rgb.map(c=>.78+.22*c);
+ const out=heroLightScratch;
+ out.sun[0]=Math.max(-1,Math.min(1,(sun[0]*W-player.x)/(W*.55)))*direction;
+ out.sun[1]=Math.max(.18,Math.min(1.2,player.feet/H-sun[1]));
+ if(key.sky!==heroSkyKey){
+   heroSkyKey=key.sky;
+   for(let i=0;i<3;i++)out.sky[i]=.78+.22*(parseInt(key.sky.slice(1+2*i,3+2*i),16)/255);
+ }
  let strength=heroShotAge<.22?Math.exp(-heroShotAge*5)*.85:0,lightX=player.x,gold=false;
  if(strength>0){const latest=shots[shots.length-1];gold=!!latest?.gold;}
  for(const shot of shots){
    const proximity=Math.exp(-Math.abs(shot.x-player.x)/20)*.68;
    if(proximity>strength){strength=proximity;lightX=shot.x;gold=!!shot.gold;}
  }
- const x=Math.max(0,Math.min(1,.5+(lightX-player.x)/(heroUnit*384)*direction));
- return {sun:[sx,sy,.9],sky,point:[x,.19],strength,tint:gold?heroBeamTints.pine:heroBeamTints.red};
+ out.point[0]=Math.max(0,Math.min(1,.5+(lightX-player.x)/(heroUnit*384)*direction));
+ out.strength=strength;
+ out.tint=gold?heroBeamTints.pine:heroBeamTints.red;
+ return out;
 }
 const heroShadowCanvas=document.createElement('canvas');heroShadowCanvas.width=384;heroShadowCanvas.height=640;
 const heroShadowContext=heroShadowCanvas.getContext('2d');let heroShadowKey='';
@@ -278,10 +299,12 @@ function drawPlayerShadow(){
  // ellipse under each boot while they are near the surface.
  const boots=state.frameData[sample.frame]?.boots;
  if(boots){
-   const bx=boots.map(b=>player.x+sign*(b[0]-192)*heroUnit*visual.width);
-   const center=(bx[0]+bx[1])/2,span=Math.abs(bx[0]-bx[1])/2+4.6;
+   const b0=player.x+sign*(boots[0][0]-192)*heroUnit*visual.width;
+   const b1=player.x+sign*(boots[1][0]-192)*heroUnit*visual.width;
+   const center=(b0+b1)/2,span=Math.abs(b0-b1)/2+4.6;
    drawGroundShade(center,h,span+7*f,2.5+2*f,.40*(1-f)**2);
-   for(const x of bx)drawGroundShade(x,h,3.4,1.25,.26*(1-f)**2);
+   drawGroundShade(b0,h,3.4,1.25,.26*(1-f)**2);
+   drawGroundShade(b1,h,3.4,1.25,.26*(1-f)**2);
  }else drawGroundShade(player.x,h,10+9*f,2.7+2*f,.42*(1-f)**2);
  const image=energyImages(name)[0];if(!energyReady(image))return;
  const key=energyStateKey(name)+':'+sample.frame;
@@ -296,7 +319,9 @@ function drawPlayerShadow(){
  ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,.13,0,0);
  ctx.scale(sign*visual.width,1);ctx.globalAlpha=.13*(1-f)**2;
  // Three small offsets soften the silhouette without a full-screen blur pass.
- for(const offset of [-1.1,0,1.1])ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX+offset,-590*heroUnit,heroPaintWidth,heroPaintHeight);
+ ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX-1.1,-590*heroUnit,heroPaintWidth,heroPaintHeight);
+ ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
+ ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX+1.1,-590*heroUnit,heroPaintWidth,heroPaintHeight);
  ctx.restore();
 }
 // A faint, vertically compressed mirror of the lit sprite on the quay stone.
@@ -330,7 +355,7 @@ function drawPlayer(){
  // Painting the other density variant is temporary; keep the preferred one
  // decoding so the paint source converges after a lighting-backend change.
  if(stateKey!==energyStateKey(name))requestEnergy(name,!lowGraphics);
- if(!lowGraphics && !images.slice(1).every(energyReady))requestEnergy(name,true);
+ if(!lowGraphics && !(energyReady(images[1])&&energyReady(images[2])))requestEnergy(name,true);
  const sample=heroSample(name,state),light=energyLightParameters(pose),mirror=poseMirrored(pose);
  const hit=heroHitAge<.42,falling=!!player.falling,climbing=!!player.climb;
  // Keep the supplied walk and the new cutout/pose drawings on their actual
