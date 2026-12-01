@@ -177,7 +177,7 @@ try{
     assert.equal(p.source22,p.dir?'shoot-diagonal':'shoot-up-revision');assert.equal(p.source23,p.source22);
     assert.equal(p.after,'idle','release does not interrupt shot but returns to idle after it');
   }
-  for(const s of poses.stops){assert.equal(s.walking,'walk-revision');assert.equal(s.stopped,'idle',s.side+' release is immediate');}
+  for(const s of poses.stops){assert.equal(s.walking,'walk-matched');assert.equal(s.stopped,'idle',s.side+' release is immediate');}
   assert.ok(poses.ladder.climbing);assert.notEqual(poses.ladder.after,'idle','release never cancels climbing');
 
   const boost=await page.evaluate(()=>{

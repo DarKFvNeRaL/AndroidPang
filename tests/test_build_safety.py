@@ -131,7 +131,7 @@ class BuildSafetyTest(unittest.TestCase):
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'walkingmarcostest', b'sculpt-play', b'WalkingModel', b'MarcosModel'):
                 self.assertNotIn(text.lower(), html.lower())
-            states = ('idle', 'walk-revision', 'climb', 'descend', 'shoot-up-revision',
+            states = ('idle', 'walk-matched', 'climb', 'descend', 'shoot-up-revision',
                       'shoot-diagonal', 'turn-front', 'turn-back', 'attack-mid', 'raise-both', 'raise-diagonal', 'ladder-mid')
             names = tuple('hero-energy-' + state + suffix + '.webp'
                           for state in states for suffix in ('', '-material', '-flow'))

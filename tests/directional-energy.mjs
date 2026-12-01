@@ -115,11 +115,11 @@ try{
   const gait=await page.evaluate(()=>{
     prepareDirectional();const start=player.x;held.right.add('walk');for(let i=0;i<60;i++)step(1/120);draw();
     return {distance:player.x-start,stride:heroWalkStride,rect:{...heroPaintRect},
-      authored:energyMeta.states['walk-revision'].rootMotionPerCycle[0]*heroUnit};
+      authored:energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit};
   });
   assert.ok(Math.abs(gait.distance-61.6)<1e-5,'walking speed is unchanged');
-  assert.ok(Math.abs(gait.stride-40.95)<1e-5&&gait.stride===gait.authored,'revised distance-driven stride');
-  assert.equal(gait.rect.source,'walk-revision');
+  assert.ok(Math.abs(gait.stride-81.9)<1e-5&&gait.stride===gait.authored,'half-speed distance-driven cadence');
+  assert.equal(gait.rect.source,'walk-matched');
 
   // Test each finite ray against round targets, its lower cap, its advancing tip,
   // and obstructions deliberately presented in the wrong array order.

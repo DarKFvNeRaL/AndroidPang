@@ -3,13 +3,14 @@ from pathlib import Path
 import json
 import unittest
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 STUDY = ROOT / 'art/energy-character/animation-pack'
 DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
 REVISION = ROOT / 'art/energy-character/revision-motion'
+MATCHED = ROOT / 'art/energy-character/matched-walk'
 SOURCES = {
     'idle': STUDY / 'sheets/WIP_Idle.webp',
     'walk': STUDY / 'sheets/WIP_Walk_Right.webp',
@@ -20,6 +21,7 @@ SOURCES = {
     'walk-refined': DIRECTIONAL / 'walk-refined.webp',
     'shoot-both': DIRECTIONAL / 'shoot-up-both.webp',
     'walk-revision': REVISION / 'walk-24.webp',
+    'walk-matched': MATCHED / 'walk-matched.webp',
     'shoot-up-revision': REVISION / 'shoot-up-hands-closer.webp',
 }
 TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid', 'raise-both', 'raise-diagonal'}
@@ -106,6 +108,24 @@ class EnergyAssetsTest(unittest.TestCase):
                 self.assertEqual(len(frame['boots']), 2, name)
                 self.assertTrue(all(len(point) == 2 and 0 <= point[0] <= 384 and 0 <= point[1] <= 640
                                     for point in frame['boots']), name)
+
+    def test_matched_walk_uses_supplied_frames_without_green_or_flow_warp(self):
+        states = metadata()['states']
+        state = states['walk-matched']
+        self.assertEqual(state['frameCount'], 24)
+        self.assertEqual(state['rootMotionPerCycle'], [0, 0])
+        self.assertAlmostEqual(state['cadenceDistancePerCycle'],
+                               states['walk-revision']['rootMotionPerCycle'][0] * 2)
+        self.assertEqual([f['sourceFrame'] for f in state['frameData']], list(range(1, 25)))
+        self.assertTrue(all(abs(f['registrationShift']) <= 8 for f in state['frameData']))
+        # There was opaque chroma-green in the hole between the shoes of source
+        # frame 4. Remove that backdrop without tinting opaque costume pixels.
+        with Image.open(SOURCES['walk-matched']).convert('RGBA') as sheet:
+            red, green, blue, alpha = sheet.split()
+            excess = ImageChops.subtract(green, ImageChops.lighter(red, blue))
+            self.assertLessEqual(ImageChops.multiply(excess, alpha).getextrema()[1], 10)
+        with Image.open(WEB / state['flow']) as flow:
+            self.assertEqual(flow.getextrema(), ((128, 128), (128, 128), (255, 255)))
 
     def test_each_crop_has_a_transparent_border_for_worker_flow_sampling(self):
         # The software shader clamps within a compact crop. The generator's

@@ -1,0 +1,181 @@
+// Focused playback and control-lock checks for the matched 2D walk revision.
+// Accepts a source URL, offline HTML, or extracted signed-APK assets/index.html.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright-core';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+
+const input=process.argv[2]||'http://127.0.0.1:3024/';
+const entry=/^(https?:|file:)/.test(input)?input:pathToFileURL(resolve(input)).href;
+const args=JSON.parse(process.env.CHROME_ARGS||JSON.stringify([
+ '--no-sandbox','--no-zygote','--in-process-gpu','--use-gl=angle',
+ '--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files'
+]));
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args});
+const near=(a,b,what,tol=1e-6)=>assert.ok(Math.abs(a-b)<tol,`${what}: ${a} != ${b}`);
+const scenarios=(process.env.ENERGY_CONTEXTS||'normal,low').split(',');
+try{
+ for(const scenario of scenarios){
+  const low=scenario==='low';
+  const context=await browser.newContext({viewport:{width:844,height:390}});
+  if(entry.startsWith('file:'))await context.setOffline(true);
+  // Use synchronous WebGL in Normal here; separate integration tests cover
+  // the asynchronous worker and its fallback behavior.
+  await context.addInitScript(low=>{
+    localStorage.setItem('pop-panic-low',low?'on':'off');
+    window.requestAnimationFrame=()=>0;if(!low)window.Worker=undefined;
+  },low);
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(entry,{waitUntil:'load',timeout:180000});
+  await page.evaluate(async()=>{
+    activity();await energyWarmup;beginStage();advanceCountdown(3);
+    window.prepareMatched=()=>{
+      releaseAll();stage=0;loadStage();setMode('playing');time=120;resumeHold=0;
+      balls=[newBall(30,60,0,0,0)];ballStartHold=1000;invul=1000;
+      bricks=[];stairDecks=[];gulls=[];snacks=[];pickups=[];shots=[];reels=[];
+      shield=speedBoots=false;greenLeft=shotLock=gullSlow=0;overtime=false;setTwinArrows(false);
+      player.x=W/2;player.feet=ground;player.deck=player.climb=null;player.falling=false;player.dy=0;
+      resetHeroMotionIfNeeded();
+    };
+    window.matchedStack=()=>{
+      prepareMatched();
+      const top={u:.5,y:ground-220,large:true,columns:1,wantLadder:true,railSides:[-1,1],wood:0};
+      const mid={u:.5,y:ground-150,large:true,columns:1,wood:0};
+      const low={u:.5,y:ground-80,large:true,columns:1,wood:0};
+      bricks=[top,mid,low];planStairs();return {top,mid,low};
+    };
+  });
+  assert.deepEqual(await page.evaluate(()=>energyLoadFailures),[],`${scenario}: decode`);
+
+  const gait=await page.evaluate(()=>{
+    const out=[];
+    for(const side of [-1,1])for(const boost of [false,true]){
+      prepareMatched();speedBoots=boost;held[side<0?'left':'right'].add('walk');
+      const x=player.x;for(let i=0;i<60;i++)step(1/120);draw();
+      out.push({side,boost,distance:player.x-x,stride:heroWalkStride,
+        cycle:heroWalkStride/(boost?playerBoostSpeed:playerBaseSpeed),
+        walkDistance:heroWalkDistance,rect:{...heroPaintRect}});
+    }
+    return out;
+  });
+  for(const g of gait){
+    near(g.distance,g.side*(g.boost?154:123.2)*.5,'unchanged movement speed');
+    near(g.stride,81.9,'twice the former distance per gait cycle');
+    near(g.cycle,81.9/(g.boost?154:123.2),'cadence follows speed');
+    near(g.walkDistance,Math.abs(g.distance),'distance-driven phase');
+    assert.equal(g.rect.source,'walk-matched');assert.equal(g.rect.mirrored,g.side<0);
+    assert.equal(g.rect.turnWidth,1,'matched art keeps its proportions');
+    if(g.boost)assert.equal(g.rect.boots?.length,2,'boost effect follows boot landmarks');
+  }
+  near(gait[0].cycle,.6647727272727273,'base gait is about two-thirds of a second');
+
+  const frames=await page.evaluate(()=>{
+    const out=[],fractions=[];const render=EnergyLighting.render;
+    EnergyLighting.render=(...args)=>{if(args[0]==='walk-matched')fractions.push(args[2]);return render(...args);};
+    for(const side of [-1,1]){
+      prepareMatched();player.face=side;held[side<0?'left':'right'].add('walk');heroIntensity=1;
+      for(let frame=0;frame<24;frame++){
+        heroPose=side<0?'walk-left':'walk-right';heroTransition=null;
+        heroWalkDistance=heroWalkStride*(frame+.37)/24;draw();
+        out.push({side,expected:frame,source:heroPaintRect.source,frame:heroPaintRect.frame,
+          mirrored:heroPaintRect.mirrored,width:heroPaintRect.turnWidth});
+      }
+    }
+    EnergyLighting.render=render;return {out,fractions};
+  });
+  for(const f of frames.out){
+    assert.equal(f.source,'walk-matched');assert.equal(f.frame,f.expected);
+    assert.equal(f.mirrored,f.side<0);assert.equal(f.width,1);
+  }
+  if(low)assert.equal(frames.fractions.length,0);
+  else{assert.equal(frames.fractions.length,48);assert.ok(frames.fractions.every(f=>f===0),'no optical-flow leg warping');}
+
+  const groundShots=await page.evaluate(()=>{
+    const out=[];
+    for(const side of [-1,1])for(const boost of [false,true]){
+      prepareMatched();speedBoots=boost;held[side<0?'left':'right'].add('walk');
+      for(let i=0;i<30;i++)step(1/120);
+      analog.y=-1;const x=player.x,feet=player.feet,distance=heroWalkDistance;fire();
+      const shot=shots[0],origin={x:shot.x,y:shot.originY,dir:shot.dir,age:shot.age};
+      for(let i=0;i<48;i++)step(1/120);
+      const during={x:player.x,feet:player.feet,distance:heroWalkDistance,age:heroShotAge,tip:shot.tip};
+      step(.04);
+      out.push({side,boost,x,feet,distance,origin,during,after:{x:player.x,age:heroShotAge,distance:heroWalkDistance},
+        beam:{x:shot.x,originY:shot.originY}});
+    }
+    return out;
+  });
+  for(const s of groundShots){
+    assert.equal(s.origin.dir,s.side);assert.equal(s.origin.age,0,'shot fires immediately');
+    near(s.during.x,s.x,'shot locks horizontal movement');near(s.during.feet,s.feet,'standing remains on floor');
+    near(s.during.distance,s.distance,'walking phase does not advance while locked');near(s.during.age,.4,'pose advances');
+    assert.ok(s.during.tip<s.origin.y,'beam and world continue during the lock');
+    near(s.after.x,s.x+s.side*(s.boost?154:123.2)*.02,'held input resumes for the remainder of the tick');
+    near(s.after.age,.44,'shot animation timing');near(s.beam.x,s.origin.x,'beam x stays at launch');near(s.beam.originY,s.origin.y,'beam y stays at launch');
+  }
+
+  const ladder=await page.evaluate(()=>{
+    const out=[];
+    for(const side of [-1,1])for(const vertical of [-1,1]){
+      const {top}=matchedStack(),rail=edgeOf(top,side);
+      player.x=rail;player.feet=ground-110;player.climb={deck:top,side,off:0,moving:player.feet};
+      held[vertical<0?'climb':'descend'].add('vertical');held.right.add('shuffle');
+      fire();const origin={dir:shots[0].dir,x:shots[0].x};const x=player.x,feet=player.feet;
+      for(let i=0;i<48;i++)step(1/120);
+      const during={x:player.x,feet:player.feet,off:player.climb?.off,climbing:!!player.climb};
+      step(.08);
+      out.push({side,vertical,origin,x,feet,during,after:{x:player.x,feet:player.feet,off:player.climb?.off,climbing:!!player.climb}});
+    }
+    return out;
+  });
+  for(const s of ladder){
+    assert.equal(s.origin.dir,0,'ladder fire remains vertical');assert.equal(s.during.climbing,true);
+    near(s.during.x,s.x,'ladder shuffle is locked');near(s.during.feet,s.feet,'climbing is locked');near(s.during.off,0,'rung offset held');
+    assert.equal(s.after.climbing,true);near(s.after.x,s.x+46*.06,'shuffle resumes');
+    near(s.after.feet,s.feet+s.vertical*98*.06,'climbing resumes');
+  }
+  const entryAndExit=await page.evaluate(()=>{
+    let {top}=matchedStack(),rail=edgeOf(top,1);player.x=rail;fire();pressed('climb','press');
+    const immediate=!!player.climb;step(.41);const locked=!!player.climb;step(.02);
+    const resumed={climbing:!!player.climb,feet:player.feet,ground};
+    const stack=matchedStack();top=stack.top;rail=edgeOf(top,1);
+    player.x=rail-11;player.feet=stack.mid.y-brickHalf;player.climb={deck:top,side:1,off:-11};
+    held.left.add('exit');fire();step(.4);const heldRung=!!player.climb&&!player.deck;
+    step(.04);const landed=player.deck===stack.mid&&!player.climb&&!player.falling;
+    return {immediate,locked,resumed,heldRung,landed};
+  });
+  assert.equal(entryAndExit.immediate,false,'direct climb press cannot bypass the shot lock');
+  assert.equal(entryAndExit.locked,false);assert.equal(entryAndExit.resumed.climbing,true);
+  assert.ok(entryAndExit.resumed.feet<entryAndExit.resumed.ground,'held climb attaches after the lock');
+  assert.equal(entryAndExit.heldRung,true,'sideways ladder exit waits');assert.equal(entryAndExit.landed,true,'intermediate deck exit resumes');
+
+  const physics=await page.evaluate(()=>{
+    prepareMatched();const deck={u:.5,y:ground-50,large:true,columns:1,wood:0};bricks=[deck];
+    player.feet=deck.y-brickHalf-9;player.falling=true;player.dy=150;player.dropStart=player.feet;
+    held.right.add('air');ballStartHold=0;const x=player.x,feet=player.feet,bx=balls[0].x,by=balls[0].y,t=time;
+    fire();for(let i=0;i<24;i++)step(1/120);
+    return {x,feet,bx,by,t,after:{x:player.x,feet:player.feet,deck:player.deck===deck,falling:player.falling,
+      bx:balls[0].x,by:balls[0].y,t:time},surface:deck.y-brickHalf};
+  });
+  near(physics.after.x,physics.x,'air control is locked');assert.ok(physics.after.feet>physics.feet,'gravity continues');
+  near(physics.after.feet,physics.surface,'fall collision still lands on deck');assert.equal(physics.after.deck,true);
+  assert.equal(physics.after.falling,false);assert.ok(physics.after.t<physics.t,'game time continues');
+  assert.ok(physics.after.bx!==physics.bx||physics.after.by!==physics.by,'ball physics continues');
+
+  const retries=await page.evaluate(()=>{
+    prepareMatched();held.right.add('walk');setTwinArrows(true);fire();const x=player.x;step(.2);fire();
+    const second={count:shots.length,age:heroShotAge,x:player.x};fire();
+    const refused={count:shots.length,age:heroShotAge};step(.4);const heldX=player.x;step(.05);const resumed=player.x;
+    prepareMatched();held.right.add('walk');shotLock=2;const jamStart=player.x;fire();step(.1);
+    const jam={shots:shots.length,moved:player.x-jamStart,remaining:heroShotRemaining()};
+    return {x,second,refused,heldX,resumed,jam};
+  });
+  assert.equal(retries.second.count,2,'twin shot remains available');near(retries.second.age,0,'successful second shot refreshes lock');
+  assert.equal(retries.refused.count,2);near(retries.refused.age,0,'rejected shot does not refresh lock');
+  near(retries.heldX,retries.x,'refreshed lock holds');near(retries.resumed,retries.x+123.2*.03,'movement resumes after second shot');
+  assert.equal(retries.jam.shots,0);near(retries.jam.moved,123.2*.1,'jammed shot does not stop movement');near(retries.jam.remaining,0,'jam does not start a lock');
+  assert.deepEqual(errors,[]);
+  console.log(`PASS ${scenario}: 24 matched frames both directions, gait/boost cadence, immediate shots, lock/resume, ladders, gravity, collisions and retries`);
+  await context.close();
+ }
+}finally{await browser.close();}

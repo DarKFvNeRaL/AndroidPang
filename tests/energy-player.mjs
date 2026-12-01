@@ -89,9 +89,9 @@ try{
         g.clearRect(0,0,384,640);g.drawImage(img,0,0);return g.getImageData(0,0,384,640).data;
       }
       const a=await grab('idle',0,0,[-.9,.4,.9],0),b=await grab('idle',0,0,[.9,.4,.9],0),
-            blue=await grab('idle',0,0,[.9,.4,.9],1),p=await grab('walk-revision',5,0,[.9,.4,.9],0),
-            q=await grab('walk-revision',5,.5,[.9,.4,.9],0),end=await grab('walk-revision',5,1,[.9,.4,.9],0),
-            next=await grab('walk-revision',6,0,[.9,.4,.9],0);
+            blue=await grab('idle',0,0,[.9,.4,.9],1),p=await grab('climb',5,0,[.9,.4,.9],0),
+            q=await grab('climb',5,.5,[.9,.4,.9],0),end=await grab('climb',5,1,[.9,.4,.9],0),
+            next=await grab('climb',6,0,[.9,.4,.9],0);
       let count=0,sun=0,light=0,flow=0,priorError=0,endError=0;
       for(let i=0;i<a.length;i+=4){
         if(a[i+3]>128){count++;sun+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);light+=blue[i+2]-b[i+2];}
@@ -134,7 +134,7 @@ try{
   });
   close(right.x-start.x,123.2*40/120,'right movement');
   close(right.rect.walkDistance,mod(right.x-start.x,right.stride),'gait follows distance');
-  assert.equal(right.rect.source,'walk-revision');assert.equal(right.rect.mirrored,false);
+  assert.equal(right.rect.source,'walk-matched');assert.equal(right.rect.mirrored,false);
   const shot=await page.evaluate(()=>{
     shots=[];reels=[];fire();draw();const first={shot:{...shots[0]},rect:{...heroPaintRect},feet:player.feet,x:player.x};
     for(let i=0;i<12;i++)step(1/120);draw();held.right.clear();
@@ -146,7 +146,7 @@ try{
   assert.equal(shot.first.shot.dir,0,'horizontal movement alone fires up');
   assert.equal(shot.first.rect.source,'raise-both');assert.ok(shot.first.rect.palm);
   assert.equal(shot.after.source,'shoot-up-revision');close(shot.after.palm.x,shot.x,'raised palms aligned to current player');
-  assert.ok(shot.x>shot.first.x+10,'shooting does not stop movement');
+  close(shot.x,shot.first.x,'shot pauses controlled walking');
   const pause=await page.evaluate(()=>{
     const before={age:heroShotAge,distance:heroWalkDistance};setMode('paused');
     for(let i=0;i<60;i++)step(1/120);draw();return {before,after:{age:heroShotAge,distance:heroWalkDistance}};
@@ -157,7 +157,7 @@ try{
     held.left.add('test');for(let i=0;i<36;i++)step(1/120);draw();const walking={...heroPaintRect};
     held.left.clear();draw();return {walking,stopped:{...heroPaintRect}};
   });
-  assert.equal(left.walking.source,'walk-revision');assert.equal(left.walking.mirrored,true);
+  assert.equal(left.walking.source,'walk-matched');assert.equal(left.walking.mirrored,true);
   assert.equal(left.stopped.source,'idle','release faces idle without waiting for another step');
   const parallax=await page.evaluate(()=>{
     player.x=15;draw();const left=$('scenery').style.getPropertyValue('--harbor-shift');
