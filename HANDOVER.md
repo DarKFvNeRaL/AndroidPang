@@ -1,5 +1,68 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Head-safe gulls, forgiving ladders and matched poses
+
+**Request and decisions:** limit foreground gulls above the standing hero's
+head rather than tracking the hero while climbing; make ladder entry more
+forgiving without snapping the player's x; and better match idle, shots,
+climbs and transitions to the user-approved 24-frame 2D walk. The user chose a
+front-facing idle and approved best-effort replacements because no matching
+front/back/action model sheets exist. Stick + Fire aiming, vertical ladder
+fire, shot lock, sideways exits onto intermediate decks and all prior builds
+remain. Reference screenshots are preserved in
+`art/energy-character/reference/gull-ladder-matching/`.
+
+**Changes:** `web/play-gulls.js` caps spawns, dive targets and motion at
+`ground - heroHeight - 18 * sqrt(2) - 1` (about 284.34 in the standard world),
+reserving the rotated 36×36 sprite's extent above the standing head at 310.8.
+Scoring, drops and ball interactions remain intact. `web/bricks.js` permits
+entry within the ladder's 18-unit half-width while preserving x on ground and
+lower-deck entry and shaft/top transfer. Top landings are constrained to the
+deck; side exits onto intermediate decks land within reach for immediate
+re-entry; true drops clear the ladder.
+
+`art/energy-character/character-match/` contains the independently named new
+source and pose study. `tools/build_character_match.py` produces 384×640 cells
+at anchor (192,590), 24-frame idle, shot and cutout-rig climb/descent cycles,
+and still transition keys; `tools/build_energy_assets.py` builds the matching
+runtime color/material/neutral-flow atlases. The accepted supplied walk is not
+modified. Optical-flow interpolation is disabled for matched poses. Since the
+side walk does not define front/back art, these are provisional generated
+approximations, not guaranteed identical unseen views; rear grips, inferred
+limb contacts, shot-palm alignment and still-key transitions remain approximate.
+Earlier pose sheets and runtime assets are retained for recovery.
+
+**Distinct artifacts:** both were downloaded via `gh api` from commit
+`51150640a3a6753d68f6a167ec8b8f46cc9bc414` and matched the tested local bytes:
+
+- `PopAttack-energy-gull-ladder-match-test.apk` — 49,465,169 bytes; SHA-256
+  `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124`.
+- `PopAttack-energy-gull-ladder-match-test-browser.zip` — 49,974,487 bytes;
+  SHA-256 `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165`.
+  Extract the single `PopAttack.html` to play offline.
+
+The APK passed project and independent `apksigtool` v2 verification and uses
+certificate SHA-256 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`,
+matching the preceding energy test builds. The private key is outside Git.
+Installing over an app signed with a different key requires uninstalling first,
+which clears its app data/high score.
+
+**Checks run:** all three generators' `--check` modes and eight energy-atlas
+tests passed. Normal and Low source, extracted signed APK and standalone runs
+passed `gull-ladder-character-match.mjs` and `matched-walk-shot-lock.mjs`;
+file-origin runs were offline and did not relax file-access permissions.
+Directional aiming and motion-revision tests passed on source and extracted
+APK. Energy-player tests passed in Normal/Low source and no-WebGL,
+worker-blocked and worker-failure modes; worker scheduling, software/WebGL
+lighting parity and cache stress passed. APK archive CRC, six stored-entry
+alignments, browser ZIP CRC/HTML identity, build-safety, package and signature
+tests passed. The standalone Full-HD/no-WebGL regression passed after updating
+its old center-snap and pre-shot-lock assumptions. Its conservative narrow
+stage reachability probe still warns about 31 cases in stages 6, 8, 9 and 10;
+this is not proof of unreachable glass. Normal and Low runtime pose screenshots
+were reviewed, not approved as physically exact. No physical Android install,
+device performance or stable-FPS validation was possible.
+
 ## 2026-11-20 — Matched 2D walk and shot-movement pause
 
 **Request and decision:** halve the current walking cadence while preserving

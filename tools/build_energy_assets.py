@@ -9,9 +9,9 @@ interpolation between neighboring frames without ghosted crossfades. These
 smooth data maps use half the source resolution in each dimension to limit
 phone memory; the color art remains untouched at its original resolution. Both
 maps are approximations inferred from 2D artwork, not a scanned 3D surface or a rig.
-Four separately generated in-between key poses are fitted to the same pivot;
-none replaces the approved idle or shooting frames. The key poses are a WIP,
-not a fully authored or physically locked transition animation.
+Earlier approved sheets remain untouched as backups. Separately generated
+matched-character action and still-key transitions share the same pivot; these
+are provisional approximations, not fully authored or physically locked motion.
 Requires Pillow, NumPy and opencv-python-headless.
 """
 import argparse
@@ -179,9 +179,8 @@ def assets():
             color.paste(crop, xy)
             packed.paste(material_map(crop).resize((mw, mh), Image.Resampling.BOX), map_xy)
             next_index = (i + 1) % len(crops) if src['loop'] else min(i + 1, len(crops) - 1)
-            # The matched pack is a sequence of real hand-drawn poses. Optical
-            # flow would bend those legs again, so its motion map stays neutral
-            # and the runtime displays each supplied frame without mesh warps.
+            # Keep the supplied walk and the new cutout/pose drawings discrete.
+            # Optical flow can bend legs and introduce artifacts into the art.
             if next_index != i and key != 'walk-matched' and not key.startswith('matched-'):
                 flow = motion_map(crop, crops[next_index], solver)
                 motion.paste(flow.resize((mw, mh), Image.Resampling.BOX), map_xy)

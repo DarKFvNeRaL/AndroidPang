@@ -298,9 +298,9 @@ try {
       const freeze=player.climb.transfer.t;togglePause();step(1);if(player.climb.transfer.t!==freeze)throw Error('paused mount');setMode('playing');
       fire();if(shots.length)throw Error('shot while hands braced');moveOnStairs(.5);
       if(player.deck!==deck||player.climb||player.feet!==top)throw Error('missed landing');
-      held.descend.add('down');moveOnStairs(.15);held.descend.clear();draw();
+      const hatchX=player.x;held.descend.add('down');moveOnStairs(.15);held.descend.clear();draw();
       if(!player.climb?.transfer.down||!(player.feet>top&&player.feet<top+transferRise))throw Error('instant descent');moveOnStairs(.5);
-      if(player.climb?.transfer||player.climb.deck!==deck||player.x!==x||player.feet!==top+transferRise)throw Error('missed rung');
+      if(player.climb?.transfer||player.climb.deck!==deck||player.x!==hatchX||player.feet!==top+transferRise)throw Error('missed rung or snapped shaft position');
     }player.climb=null;player.deck=deck;player.feet=deck.y-brickHalf;
     // Explicit obstacles isolate firing from a deck and under its ladder end;
     // the current authored layout no longer puts a glass brick at the center.
@@ -405,7 +405,7 @@ try {
     for(const face of [-1,1]){player.face=face;fire();if(shots.pop().x!==player.x)throw Error('off-center arrow');}
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
-    if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x-123.2/120)>1e-6)throw Error('shot spacing changed on turn');
+    if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x)>1e-6)throw Error('shot-lock allowed a turn-step between twin launches');
     if(kikaMotion.naturalWidth!==3072||kikaMotion.naturalHeight!==2856)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
@@ -451,7 +451,7 @@ try {
     const send=(type,id,x,y)=>area.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,clientX:x,clientY:area.getBoundingClientRect().top+area.clientHeight/2+y-200,button:0}));
     const rect=area.getBoundingClientRect();if(Math.abs(field.getBoundingClientRect().bottom-rect.top)>1||rect.height<48)throw Error('strip overlaps arena');
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:99,clientX:rect.right-20,clientY:rect.top-20,button:0}));
-    if(shots.length!==1||firePointers.size||analog.owner!==null)throw Error('right field tap');shots=[];
+    if(shots.length!==1||firePointers.size||analog.owner!==null)throw Error('right field tap');shots=[];heroShotAge=Infinity; // Isolate the following stick-speed check from the intentional shot lock.
     const base=document.querySelector('.stick-base'),firePad=document.querySelector('.fire-symbol'),baseX=base.getBoundingClientRect().x,fireX=firePad.getBoundingClientRect().x;send('pointerdown',1,210,200);
     if(Math.abs(base.offsetWidth-22)>1||Math.abs(firePad.offsetWidth-22)>1)throw Error('fixed indicator sizes');
     if(base.getBoundingClientRect().x!==baseX)throw Error('stick floated');
@@ -466,6 +466,7 @@ try {
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
     send('pointerdown',11,rect.right-1,75);if(firePad.getBoundingClientRect().x!==fireX)throw Error('fire floated');send('pointercancel',11,rect.right-1,75);
     if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
+    heroShotAge=Infinity; // Begin the separate ladder-input fixture unlocked.
     player.x=edgeOf(deck,deck.railSides[0]);send('pointerdown',3,250,200);send('pointermove',3,252,192);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('short drag did not climb at full speed');
     send('pointercancel',3,252,192);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');
     send('pointerdown',4,100,200);send('pointermove',4,100,260);moveOnStairs(.1);if(player.feet<=height)throw Error('no analog descent');send('pointerup',4,100,260);

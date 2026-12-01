@@ -27,7 +27,27 @@ idle/shoot sheets and metadata, study sources and generators are in
 `tools/build_energy_assets.py`. The previous rifle-character versions, their
 sources and all original/backup APKs and ZIPs remain preserved separately.
 
-## Current matched-walk and shot-pause revision
+## Current gull, ladder and pose-match revision
+
+The current `web/` source caps foreground gulls above the standing hero's head,
+whether spawning, diving or moving normally. Ladder entry is more forgiving
+across the full painted frame and preserves the player's horizontal position.
+Side exits and top transfers are retained. New idle, shot, rear ladder and
+turning poses are best-effort approximations matching the supplied side-view
+walking art; grips, transitions and exact unseen front/rear appearance remain
+provisional. The user-supplied walk and previous pose packs are preserved.
+
+The current separately named artifacts, first committed at
+`51150640a3a6753d68f6a167ec8b8f46cc9bc414`, are
+`PopAttack-energy-gull-ladder-match-test.apk` (SHA-256
+`abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124`)
+and `PopAttack-energy-gull-ladder-match-test-browser.zip` (SHA-256
+`7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165`).
+The new pose study and generator are in `art/energy-character/character-match/`
+and `tools/build_character_match.py`. See README/HANDOVER for validation and
+remaining risks.
+
+## Earlier matched-walk and shot-pause revision
 
 The current `web/` source builds on the motion-revisions test. It uses the
 user's cleaned, mirrored 24-frame 2D walk at an 81.9-unit distance-driven cycle
@@ -35,7 +55,7 @@ user's cleaned, mirrored 24-frame 2D walk at an 81.9-unit distance-driven cycle
 movement, pauses for 0.42 s after each successful shot; gravity, collisions
 and the world continue. Stick + Fire aiming, vertical ladder shots, continuous
 stacked shafts, optional sideways deck exits and all other earlier revisions
-remain. Current artifacts are `PopAttack-energy-matched-walk-test.apk`
+remain. Previous artifacts are `PopAttack-energy-matched-walk-test.apk`
 (SHA-256 `468534db2026139bb5b1b98101ebfc5625dd51849995a2c1de8090382a3697ec`)
 and `PopAttack-energy-matched-walk-test-browser.zip` (SHA-256
 `25dfcaa2dc9aef95557a326be4cc2a37d2d5dcb64a3f0d23e3c52210f2ac48b1`).

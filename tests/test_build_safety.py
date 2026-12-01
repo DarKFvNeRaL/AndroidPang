@@ -51,6 +51,8 @@ BACKUPS = {
     'PopAttack-energy-motion-revisions-test-browser.zip': '937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1',
     'PopAttack-energy-matched-walk-test.apk': '468534db2026139bb5b1b98101ebfc5625dd51849995a2c1de8090382a3697ec',
     'PopAttack-energy-matched-walk-test-browser.zip': '25dfcaa2dc9aef95557a326be4cc2a37d2d5dcb64a3f0d23e3c52210f2ac48b1',
+    'PopAttack-energy-gull-ladder-match-test.apk': 'abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124',
+    'PopAttack-energy-gull-ladder-match-test-browser.zip': '7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165',
 }
 
 
@@ -126,15 +128,16 @@ class BuildSafetyTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
 
     def test_standalone_zip_matches_html_and_has_no_old_entry_points(self):
-        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-matched-walk-browser'))
+        out = Path(os.environ.get('BROWSER_UNDER_TEST', ROOT / 'build/energy-gull-ladder-match-browser'))
         with ZipFile(out / 'PopAttack-browser.zip') as zf:
             self.assertEqual(zf.namelist(), ['PopAttack.html'])
             html = zf.read('PopAttack.html')
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'walkingmarcostest', b'sculpt-play', b'WalkingModel', b'MarcosModel'):
                 self.assertNotIn(text.lower(), html.lower())
-            states = ('idle', 'walk-matched', 'climb', 'descend', 'shoot-up-revision',
-                      'shoot-diagonal', 'turn-front', 'turn-back', 'attack-mid', 'raise-both', 'raise-diagonal', 'ladder-mid')
+            states = ('walk-matched', 'matched-idle', 'matched-climb', 'matched-descend',
+                      'matched-shoot-up', 'matched-shoot-diagonal', 'matched-turn-front',
+                      'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid')
             names = tuple('hero-energy-' + state + suffix + '.webp'
                           for state in states for suffix in ('', '-material', '-flow'))
             names += ('title-marcos-wave.webp', 'title-marcos-still.webp')
