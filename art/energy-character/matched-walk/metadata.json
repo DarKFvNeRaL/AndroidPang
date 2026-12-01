@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "cell": {
+    "width": 384,
+    "height": 640
+  },
+  "anchor": {
+    "x": 192,
+    "y": 590
+  },
+  "notes": [
+    "24 user-supplied 2D drawings, uniformly fitted and mirrored; no mesh deformation.",
+    "Source 4x versions are upscaled; native transparent atlas is preserved in reference/matched-walk.",
+    "Cadence distance is a playback setting, not tracked skeletal root motion.",
+    "Foot and flame landmarks are estimates; perfect planting is not claimed."
+  ],
+  "animations": {
+    "Walk_Matched": {
+      "file": "walk-matched.webp",
+      "frameCount": 24,
+      "fps": 24,
+      "columns": 4,
+      "loop": true,
+      "rootMotionPerCycle": [
+        0,
+        0
+      ],
+      "cadenceDistancePerCycle": 748.8,
+      "frameData": [
+        {
+          "sourceFrame": 1,
+          "boots": [
+            [
+              191.62,
+              586.6
+            ],
+            [
+              191.62,
+              586.6
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 2,
+          "boots": [
+            [
+              193.69,
+              586.6
+            ],
+            [
+              193.69,
+              586.6
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 3,
+          "boots": [
+            [
+              185.51,
+              584.9
+            ],
+            [
+              185.51,
+              584.9
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 4,
+          "boots": [
+            [
+              236.91,
+              579.8
+            ],
+            [
+              151.32,
+              586.6
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 5,
+          "boots": [
+            [
+              289.82,
+              581.5
+            ],
+            [
+              150.4,
+              588.3
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 6,
+          "boots": [
+            [
+              121.44,
+              588.3
+            ],
+            [
+              303.87,
+              579.8
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 7,
+          "boots": [
+            [
+              299.8,
+              584.9
+            ],
+            [
+              80.37,
+              583.2
+            ]
+          ],
+          "sourceFloor": 288
+        },
+        {
+          "sourceFrame": 8,
+          "boots": [
+            [
+              267.1,
+              584.9
+            ],
+            [
+              88.71,
+              579.8
+            ]
+          ],
+          "sourceFloor": 288
+        },
+        {
+          "sourceFrame": 9,
+          "boots": [
+            [
+              233.48,
+              586.6
+            ],
+            [
+              93.92,
+              574.7
+            ]
+          ],
+          "sourceFloor": 287
+        },
+        {
+          "sourceFrame": 10,
+          "boots": [
+            [
+              206.09,
+              586.6
+            ],
+            [
+              111.75,
+              559.4
+            ]
+          ],
+          "sourceFloor": 287
+        },
+        {
+          "sourceFrame": 11,
+          "boots": [
+            [
+              209.63,
+              586.6
+            ],
+            [
+              126.79,
+              562.8
+            ]
+          ],
+          "sourceFloor": 287
+        },
+        {
+          "sourceFrame": 12,
+          "boots": [
+            [
+              191.31,
+              588.3
+            ],
+            [
+              191.31,
+              588.3
+            ]
+          ],
+          "sourceFloor": 286
+        },
+        {
+          "sourceFrame": 13,
+          "boots": [
+            [
+              188.33,
+              588.3
+            ],
+            [
+              188.33,
+              588.3
+            ]
+          ],
+          "sourceFloor": 285
+        },
+        {
+          "sourceFrame": 14,
+          "boots": [
+            [
+              184.9,
+              586.6
+            ],
+            [
+              184.9,
+              586.6
+            ]
+          ],
+          "sourceFloor": 285
+        },
+        {
+          "sourceFrame": 15,
+          "boots": [
+            [
+              183.03,
+              586.6
+            ],
+            [
+              183.03,
+              586.6
+            ]
+          ],
+          "sourceFloor": 285
+        },
+        {
+          "sourceFrame": 16,
+          "boots": [
+            [
+              170.84,
+              588.3
+            ],
+            [
+              170.84,
+              588.3
+            ]
+          ],
+          "sourceFloor": 285
+        },
+        {
+          "sourceFrame": 17,
+          "boots": [
+            [
+              297.42,
+              576.4
+            ],
+            [
+              128.58,
+              588.3
+            ]
+          ],
+          "sourceFloor": 285
+        },
+        {
+          "sourceFrame": 18,
+          "boots": [
+            [
+              121.65,
+              588.3
+            ],
+            [
+              296.45,
+              576.4
+            ]
+          ],
+          "sourceFloor": 285
+        },
+        {
+          "sourceFrame": 19,
+          "boots": [
+            [
+              100.96,
+              588.3
+            ],
+            [
+              299.14,
+              569.6
+            ]
+          ],
+          "sourceFloor": 289
+        },
+        {
+          "sourceFrame": 20,
+          "boots": [
+            [
+              93.83,
+              588.3
+            ],
+            [
+              290.55,
+              573.0
+            ]
+          ],
+          "sourceFloor": 289
+        },
+        {
+          "sourceFrame": 21,
+          "boots": [
+            [
+              237.14,
+              584.9
+            ],
+            [
+              94.79,
+              588.3
+            ]
+          ],
+          "sourceFloor": 289
+        },
+        {
+          "sourceFrame": 22,
+          "boots": [
+            [
+              168.66,
+              586.6
+            ],
+            [
+              168.66,
+              586.6
+            ]
+          ],
+          "sourceFloor": 288
+        },
+        {
+          "sourceFrame": 23,
+          "boots": [
+            [
+              190.63,
+              586.6
+            ],
+            [
+              190.63,
+              586.6
+            ]
+          ],
+          "sourceFloor": 289
+        },
+        {
+          "sourceFrame": 24,
+          "boots": [
+            [
+              194.77,
+              586.6
+            ],
+            [
+              194.77,
+              586.6
+            ]
+          ],
+          "sourceFloor": 288
+        }
+      ]
+    }
+  }
+}
