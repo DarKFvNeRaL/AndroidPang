@@ -12,12 +12,21 @@ they are the accepted baseline, not a separate throwaway test. See
 [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) for the pinned source and
 build hashes. Earlier rifle-character games and review files remain preserved.
 
-The latest motion-revisions test builds on the directional-beam version. The
-24-frame walk is reference-informed and distance-driven (40.95-unit cycle at
-the unchanged 123.2-unit/s base speed). Releasing left/right immediately faces
-idle unless the player is shooting or climbing. Straight-up shots use both
-hands, while the diagonal poses use the corresponding hand; new raise keys and
-closer final straight-up hands preserve immediate, fixed-position firing.
+The latest **matched-walk test** uses the supplied 24-frame 2D walk drawings,
+cleaned, registered and mirrored for both directions. Its distance-driven
+cycle is 81.9 world units: about 0.665 seconds at the unchanged 123.2-unit/s
+base speed, twice the prior duration. Speed boots retain their 154-unit/s speed
+and advance the same cycle accordingly. Walk frames are shown without optical
+flow or limb deformation; small rigid registration shifts reduce estimated foot
+drift, but cannot fully lock the feet at this speed and cadence.
+
+Every successful shot still fires immediately from a fixed launch point, and
+pauses player-controlled walking, climbing and ladder shuffling for its 0.42 s
+animation. Gravity, landings, collisions and the rest of the game continue;
+held input resumes afterward. Repeated successful shots refresh the pause, but
+jammed, slot-blocked and transfer-blocked attempts do not. Releasing left/right
+faces idle unless the player is shooting or climbing. Straight-up shots use both
+hands, while the diagonal poses use the corresponding hand.
 
 A continuous ladder passes intermediate decks; stop at deck height and hold
 toward the deck to step off, or keep climbing to the top latch. Beams pass
@@ -27,15 +36,18 @@ PopATTACK on collection, then repeats once per second. Speed boots retain their
 mechanics but add animated amber boot flames and a red-aura pickup icon; the
 Time manipulation text is red. Twin-shot slots, title hero and other
 established mechanics remain; Kika is disabled. Accepted idle/shoot sheets,
-metadata and earlier builds remain separate and unchanged. The walk, new raise
-keys, ladder grips and boot anchors still need artistic/device review; the
-character cells are 384×640 rather than full-HD art.
+metadata and earlier builds remain separate and unchanged. The matched-walk
+atlas comes from the supplied native 2D source; the pack's 4× versions are
+upscaled, not new native detail. The walk, raise keys, ladder grips and boot
+anchors still need device review; character cells are 384×640 rather than
+full-HD art.
 
-The current source and separately named **motion-revisions test** build retain
-the baseline's normal/occlusion maps, single-sprite flow, stage/blue lighting,
-shadows and 2D parallax. These are approximations from 2D images, not 3D meshes
-or physically accurate illumination. GPU-backed devices use the WebGL shader;
-recognized software renderers use a full-source-resolution worker where
+The current source and separately named **matched-walk test** retain the
+baseline's normal/occlusion maps, stage/blue lighting, shadows and 2D parallax.
+Flow remains in other motion states but is deliberately disabled for the new
+walk to preserve the actual supplied leg poses. These are approximations from
+2D images, not 3D meshes or physically accurate illumination. GPU-backed devices
+use the WebGL shader; recognized software renderers use a full-source-resolution worker where
 available, falling back to WebGL if the worker is blocked. The asynchronous
 worker can briefly show the correct unlit pose, or a recently lit frame of the
 same pose, while a new result is pending. Low graphics or unavailable WebGL
@@ -46,19 +58,22 @@ The game and structure-shadow backing buffers follow native pixel density up to
 forced upscaling. Source sprite atlases can be larger; browser/WebView CSS and
 compositor allocations are not under this cap and have not been audited.
 The scheduler targets 60 FPS, including high-refresh displays; **stable 59–60 FPS
-is not established**. A short headless SwiftShader stress sample of the new APK
-at 1920×1025, with speed flames and diagonal shots active, measured 58.07 FPS
-Normal and 56.69 FPS Low over 120 frames. Earlier directional-build samples
-varied widely and sometimes stalled for seconds. These software-renderer runs
-are not phone benchmarks. Physical Android installation, GPU performance and
-memory have not been tested. See [HANDOVER.md](HANDOVER.md) for limitations.
+is not established**. An earlier motion-revisions APK's short headless
+SwiftShader sample at 1920×1025, with speed flames and diagonal shots active,
+measured 58.07 FPS Normal and 56.69 FPS Low over 120 frames. Directional-build
+samples varied widely and sometimes stalled for seconds. Those are previous
+builds, not measurements of the matched-walk APK or phone benchmarks.
+Physical Android installation, GPU performance and memory have not been tested.
+See [HANDOVER.md](HANDOVER.md) for limitations.
 
 ### Current and previous separate builds
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-motion-revisions-test.apk` (current test) | 49,838,823 B | `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513` |
-| `PopAttack-energy-motion-revisions-test-browser.zip` (current test) | 50,348,607 B | `937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1` |
+| `PopAttack-energy-matched-walk-test.apk` (current test) | 49,575,490 B | `468534db2026139bb5b1b98101ebfc5625dd51849995a2c1de8090382a3697ec` |
+| `PopAttack-energy-matched-walk-test-browser.zip` (current test) | 50,084,033 B | `25dfcaa2dc9aef95557a326be4cc2a37d2d5dcb64a3f0d23e3c52210f2ac48b1` |
+| `PopAttack-energy-motion-revisions-test.apk` (previous test) | 49,838,823 B | `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513` |
+| `PopAttack-energy-motion-revisions-test-browser.zip` (previous test) | 50,348,607 B | `937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1` |
 | `PopAttack-energy-directional-beams-test.apk` (previous test) | 49,420,221 B | `bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba` |
 | `PopAttack-energy-directional-beams-test-browser.zip` (previous test) | 49,928,782 B | `fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e` |
 | `PopAttack-energy-1080p-performance-test.apk` (previous test) | 46,250,500 B | `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8` |
@@ -72,9 +87,9 @@ memory have not been tested. See [HANDOVER.md](HANDOVER.md) for limitations.
 | `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
 
 The browser ZIP contains one offline `PopAttack.html`; extract it and open it
-in a browser. The motion-revisions APK has a verified v2 test signature,
-and its certificate matches the directional, performance, accepted energy and previous
-v4 APKs (SHA-256 fingerprint
+in a browser. The matched-walk APK has a verified v2 test signature,
+and its certificate matches the motion-revisions, directional, performance,
+accepted energy and previous v4 APKs (SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
 The private test key is temporary and is not stored in Git; it must be backed
 up securely outside the repository to preserve in-place updates. The original
@@ -97,12 +112,12 @@ The checked-in WebP atlases are sufficient to run and package the baseline;
 these commands use Python's standard library and write only under `build/`:
 
 ```bash
-python3 tools/standalone.py --output-dir build/energy-revisions-browser
+python3 tools/standalone.py --output-dir build/energy-matched-walk-browser
 python3 tools/package.py
 python3 tools/preview_game.py --host 0.0.0.0 --port 3012
 ```
 
-Open `build/energy-revisions-browser/PopAttack.html` directly, or visit the
+Open `build/energy-matched-walk-browser/PopAttack.html` directly, or visit the
 HTTP server. The exporter refuses the repository root to protect the original
 ZIP. `tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
 named copy with `tools/sign_apkv2.py` and verify it. Never commit signing keys
@@ -110,11 +125,13 @@ or overwrite a preserved artifact. Energy textures and crate icons are embedded
 in the APK HTML so worker/WebGL uploads and crate snapshots work with restricted
 `file://` origins; no network or relaxed native file permissions are required.
 
-To regenerate the separate gait/hand/aura revisions, run
-`python3 tools/build_energy_revision.py`, then `python3 tools/build_energy_assets.py`
-(Pillow, NumPy and OpenCV required). The latter accepts `--check` to compare
-runtime files without writing. Signing also requires Python's `cryptography`
-package and a private key stored outside the repository. See
+To regenerate the new gait, run `python3 tools/build_matched_walk.py`, then
+`python3 tools/build_energy_assets.py` (Pillow, NumPy and OpenCV required).
+Both accept `--check` to compare generated files without writing. The older
+separate gait/hand/aura revisions can be regenerated with
+`python3 tools/build_energy_revision.py`; they are not replaced by this walk.
+Signing also requires Python's `cryptography` package and a private key stored
+outside the repository. See
 `research/energy-animation/README.md` before rebuilding the underlying study:
 its default build preserves the accepted idle and shooting sheets, whereas
 `--all` overwrites them. The earlier rifle art and its independent viewer are

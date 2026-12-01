@@ -27,19 +27,23 @@ idle/shoot sheets and metadata, study sources and generators are in
 `tools/build_energy_assets.py`. The previous rifle-character versions, their
 sources and all original/backup APKs and ZIPs remain preserved separately.
 
-## Current motion and ladder revision
+## Current matched-walk and shot-pause revision
 
-The current `web/` source builds on the directional-beam test with continuous
-stacked shafts and optional sideways lower-deck exits, immediate idle facing and
-bomb waves, animated speed-boot flames, revised raise keys and a reference-led
-24-frame walk. The same stick + Fire aiming, vertical ladder shots and movement
-speeds remain. New artifacts are `PopAttack-energy-motion-revisions-test.apk`
-(SHA-256 `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513`)
-and `PopAttack-energy-motion-revisions-test-browser.zip` (SHA-256
-`937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1`).
-The separate prior `PopAttack-energy-directional-beams-test.apk` and browser
-ZIP, the accepted animation sheets and all older builds remain untouched. See
-the latest README/HANDOVER for controls, verification and remaining risks.
+The current `web/` source builds on the motion-revisions test. It uses the
+user's cleaned, mirrored 24-frame 2D walk at an 81.9-unit distance-driven cycle
+(about 0.665 s at unchanged base speed). Controlled movement, including ladder
+movement, pauses for 0.42 s after each successful shot; gravity, collisions
+and the world continue. Stick + Fire aiming, vertical ladder shots, continuous
+stacked shafts, optional sideways deck exits and all other earlier revisions
+remain. Current artifacts are `PopAttack-energy-matched-walk-test.apk`
+(SHA-256 `468534db2026139bb5b1b98101ebfc5625dd51849995a2c1de8090382a3697ec`)
+and `PopAttack-energy-matched-walk-test-browser.zip` (SHA-256
+`25dfcaa2dc9aef95557a326be4cc2a37d2d5dcb64a3f0d23e3c52210f2ac48b1`).
+The separate prior motion-revisions and directional test APK/ZIP pairs,
+accepted idle/shoot sheets and all older builds remain untouched. The new art
+and metadata are under `art/energy-character/matched-walk/`; the preserved
+user source atlas is under `art/energy-character/reference/matched-walk/`.
+See the latest README/HANDOVER for verification and remaining risks.
 
 ## Continuing development
 

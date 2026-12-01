@@ -1,5 +1,83 @@
 # POP ATTACK — development handover
 
+## 2026-11-20 — Matched 2D walk and shot-movement pause
+
+**Request and decision:** halve the current walking cadence while preserving
+translation speed and speed boots, stop controlled movement for the shooting
+animation (including climbing and ladder shuffle), and correct the distorted
+legs marked in `image-119.png`. The user approved direct use of the supplied
+`walk_cycle_matched_character_pack.zip` 24-frame 2D artwork, not merely using
+it as a reference. The unchanged-speed/half-rate trade-off means perfect foot
+locking is not guaranteed. Stick + Fire aiming and vertical-only ladder shots
+remain, as do the earlier idle, shooting, climbing art and all prior builds.
+
+**Changes:** the preserved native transparent atlas, pack README, contact sheet
+and screenshot are in `art/energy-character/reference/matched-walk/`. The 4×
+pack frames are upscaled rather than additional native detail. The separately
+named `art/energy-character/matched-walk/` sheet and metadata are generated
+by `tools/build_matched_walk.py`: green backdrop contamination including the
+opaque gap in frame 4 is removed, the sole is aligned, whole poses are scaled
+uniformly and mirrored to the runtime's right-facing convention, and small
+smooth bounded whole-body shifts reduce estimated foot drift. No limbs are
+reshaped. Runtime flow for the walk is neutral and sampling uses the original
+24 discrete drawings without interpolation or horizontal turn squash. Other
+states keep their prior rendering and accepted source sheets. Boot-flame anchors
+are estimates, particularly when profile shoes overlap.
+
+Cadence uses 748.8 source-cell units = 81.9 world units per cycle, exactly twice
+the previous 40.95. At unchanged base speed 123.2 this is about 0.665 s; with
+the unchanged 154-unit/s speed boots it is about 0.532 s. Each successful shot
+launches immediately and locks controlled movement for 0.42 s, including ladder
+entry, climb, descent, shuffle and side exit. Held input resumes after the lock;
+the unused portion of a boundary tick is honored. A second successful twin shot
+refreshes the lock; a jammed, slot-blocked or transfer-blocked attempt does not.
+Gravity, landing, collisions, balls, beams and time continue; beams still retain
+their fixed launch point. Ladder fire retains the existing back-facing grip and
+vertical beam, and sideways lower-deck exit is available again after the pause.
+
+**Artifacts (distinct names, prior builds preserved):**
+
+- `PopAttack-energy-matched-walk-test.apk` — 49,575,490 bytes; SHA-256
+  `468534db2026139bb5b1b98101ebfc5625dd51849995a2c1de8090382a3697ec`.
+- `PopAttack-energy-matched-walk-test-browser.zip` — 50,084,033 bytes;
+  SHA-256 `25dfcaa2dc9aef95557a326be4cc2a37d2d5dcb64a3f0d23e3c52210f2ac48b1`.
+  Its offline `PopAttack.html` is 66,854,478 bytes, SHA-256
+  `bb9845732970e136a73772da1b9be82a9090c9c4908829c88aca8134cac25c3f`.
+
+The APK has a verified v2 test signature, certificate SHA-256 fingerprint
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`, matching
+the immediately previous motion-revisions and accepted energy APKs. The key
+remains outside Git. A differently signed installation must be uninstalled
+first, clearing app data and high score. Both artifacts were downloaded with
+`gh api` from commit `242b38a0c3ad7e1a0e8dbd06a94014845856ac79` and matched
+local bytes and hashes.
+
+**Checks actually run:** `build_matched_walk.py --check`,
+`build_energy_assets.py --check`, seven energy-atlas tests, seven build-safety,
+four packaged-asset and two signer tests passed. Both v2 signature verifiers
+(project and independent `apksigtool`) passed, as did APK/ZIP CRC, six stored
+entry alignments and ZIP-to-HTML identity. `matched-walk-shot-lock.mjs` passed
+Normal and Low on source HTTP, extracted signed APK and offline standalone,
+including all 24 frames both ways, normal/boost speed and cadence, immediate
+three-direction firing, exact lock/resume, ladder entry/exit/shuffle/climb,
+airborne gravity and deck landing, ball/time progression, successful twin
+refresh, refused shots and released input. Directional and motion-revision
+checks passed Normal and Low on source and extracted signed APK. Energy-player
+integration passed Normal/Low on source and no-WebGL, blocked-worker and
+failed-worker fallback on standalone. File-origin package tests ran offline
+without relaxed file-access flags. The source software-worker/WebGL parity
+check passed 15 lighting/flow cases and cache-eviction stress; matched-walk RGB
+mean error was 0.114–0.153/255 with zero mean alpha error in those samples.
+
+**Review and risks:** 24 gameplay frames were inspected in each walking
+direction in Low, selected frames in Normal, plus boost, all three shots and
+ladder fire in both modes. Registration and alignment lessen but do not remove
+foot sliding; some source drawings have only one visible boot, so flame anchors
+may coincide. Earlier conservative narrow-stage route warnings, provisional
+ladder grips and asynchronous lighting caveats remain. No physical Android
+installation, visual, performance or memory test was possible, and no new
+phone-performance or stable-FPS claim is made.
+
 ## 2026-11-20 — Continuous shafts, immediate feedback and motion revisions
 
 **Request and decisions:** the user approved the six-part plan: climb past
