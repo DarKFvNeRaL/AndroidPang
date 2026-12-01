@@ -19,8 +19,9 @@ unchanged and must never be overwritten, re-signed, renamed or removed:
   The ZIP contains one offline `PopAttack.html`.
 
 Both files were originally delivered from commit
-`51150640a3a6753d68f6a167ec8b8f46cc9bc414`. The v1 APK passed project and
-independent `apksigtool` v2 verification, and its checked-in **public**
+`51150640a3a6753d68f6a167ec8b8f46cc9bc414`; after cleanup, both were downloaded
+from the current GitHub branch and matched the local bytes. The v1 APK passed
+project and independent `apksigtool` v2 verification, and its checked-in **public**
 certificate `android/version1-cert.der` has SHA-256 fingerprint
 `78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`.
 The private signing key is not in Git and may not survive a temporary sandbox.
