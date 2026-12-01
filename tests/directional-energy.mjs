@@ -104,9 +104,9 @@ try{
   for(const item of poses){
     assert.equal(item.initial.age,0,'beam launches immediately');
     assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
-    assert.equal(item.first.source,item.dir?'attack-mid':'raise-both','direction-specific raise starts immediately');
+    assert.equal(item.first.source,item.dir?'matched-turn-front':'matched-raise-both','direction-specific raise starts immediately');
     assert.equal(item.first.mirrored,item.dir<0);
-    assert.equal(item.after.source,item.dir?'shoot-diagonal':'shoot-up-revision');
+    assert.equal(item.after.source,item.dir?'matched-shoot-diagonal':'matched-shoot-up');
     assert.equal(item.after.mirrored,item.dir<0);
     assert.equal(item.after.shotDirection,item.dir);
     assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.01,'active palm aligned at launch');
@@ -191,7 +191,7 @@ try{
     shots=[];reels=[];player.climb.transfer={t:0};fire();result.duringTransfer=shots.length;
     player.climb.transfer=null;return result;
   });
-  assert.equal(ladder.on,true);assert.equal(ladder.dir,0);assert.equal(ladder.source,'climb');
+  assert.equal(ladder.on,true);assert.equal(ladder.dir,0);assert.equal(ladder.source,'matched-climb');
   assert.equal(ladder.origin,ladder.expected);assert.equal(ladder.duringTransfer,0);
   const blockedLadder=await page.evaluate(()=>{
     prepareDirectional();stage=2;loadStage();setMode('playing');

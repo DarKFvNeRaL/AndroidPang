@@ -55,7 +55,7 @@ try{
   });
   assert.equal(await page.evaluate(()=>mode),'playing');
   assert.equal(await page.evaluate(()=>lowGraphics),low);
-  assert.equal(await page.evaluate(()=>heroPaintRect.source),'idle');
+  assert.equal(await page.evaluate(()=>heroPaintRect.source),'matched-idle');
   // A software-worker result is asynchronous; gameplay can show the same raw
   // pose briefly until its first lit bitmap arrives. Test the completed path.
   const first=await page.evaluate(()=>EnergyLighting.info());
@@ -88,10 +88,10 @@ try{
         if(!img)throw Error('no lit sprite');
         g.clearRect(0,0,384,640);g.drawImage(img,0,0);return g.getImageData(0,0,384,640).data;
       }
-      const a=await grab('idle',0,0,[-.9,.4,.9],0),b=await grab('idle',0,0,[.9,.4,.9],0),
-            blue=await grab('idle',0,0,[.9,.4,.9],1),p=await grab('climb',5,0,[.9,.4,.9],0),
-            q=await grab('climb',5,.5,[.9,.4,.9],0),end=await grab('climb',5,1,[.9,.4,.9],0),
-            next=await grab('climb',6,0,[.9,.4,.9],0);
+      const a=await grab('matched-idle',0,0,[-.9,.4,.9],0),b=await grab('matched-idle',0,0,[.9,.4,.9],0),
+            blue=await grab('matched-idle',0,0,[.9,.4,.9],1),p=await grab('matched-climb',5,0,[.9,.4,.9],0),
+            q=await grab('matched-climb',5,.5,[.9,.4,.9],0),end=await grab('matched-climb',5,1,[.9,.4,.9],0),
+            next=await grab('matched-climb',6,0,[.9,.4,.9],0);
       let count=0,sun=0,light=0,flow=0,priorError=0,endError=0;
       for(let i=0;i<a.length;i+=4){
         if(a[i+3]>128){count++;sun+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);light+=blue[i+2]-b[i+2];}
@@ -104,8 +104,8 @@ try{
     assert.ok(pixels.count>10000,'the lit sprite has a visible silhouette');
     assert.ok(pixels.sun>.1,`sun direction changes pixels: ${JSON.stringify(pixels)}`);
     assert.ok(pixels.blue>1,`energy adds blue to the character: ${JSON.stringify(pixels)}`);
-    assert.ok(pixels.flow>10000,`in-between motion changes pixels: ${JSON.stringify(pixels)}`);
-    assert.ok(pixels.endpointRatio<.6,`flow moves toward the next frame: ${JSON.stringify(pixels)}`);
+    assert.ok(pixels.flow<1000,`matched cutouts do not warp between frames: ${JSON.stringify(pixels)}`);
+    assert.ok(pixels.endpointRatio>.95,`a neutral flow map holds the authored frame: ${JSON.stringify(pixels)}`);
     // The beam light must actually alter a neighboring surface, not just set a flag.
     const spill=await page.evaluate(()=>{
       const previous={shots,balls,bricks};
@@ -127,7 +127,7 @@ try{
     return {x,after:player.x,rect:{...heroPaintRect}};
   });
   close(start.after-start.x,123.2*13/120,'actual base movement');
-  assert.equal(start.rect.source,'turn-front');assert.ok(start.rect.turnWidth>=.94);
+  assert.equal(start.rect.source,'matched-turn-front');assert.ok(start.rect.turnWidth>=.94);
   const right=await page.evaluate(()=>{
     for(let i=0;i<27;i++)step(1/120);draw();
     return {x:player.x,rect:{...heroPaintRect},stride:heroWalkStride};
@@ -144,8 +144,8 @@ try{
   close(shot.first.shot.x,shot.first.x,'centered launch');
   close(shot.first.shot.tip,shot.first.shot.originY,'beam starts at the visible palm');
   assert.equal(shot.first.shot.dir,0,'horizontal movement alone fires up');
-  assert.equal(shot.first.rect.source,'raise-both');assert.ok(shot.first.rect.palm);
-  assert.equal(shot.after.source,'shoot-up-revision');close(shot.after.palm.x,shot.x,'raised palms aligned to current player');
+  assert.equal(shot.first.rect.source,'matched-raise-both');assert.ok(shot.first.rect.palm);
+  assert.equal(shot.after.source,'matched-shoot-up');close(shot.after.palm.x,shot.x,'raised palms aligned to current player');
   close(shot.x,shot.first.x,'shot pauses controlled walking');
   const pause=await page.evaluate(()=>{
     const before={age:heroShotAge,distance:heroWalkDistance};setMode('paused');
@@ -158,7 +158,7 @@ try{
     held.left.clear();draw();return {walking,stopped:{...heroPaintRect}};
   });
   assert.equal(left.walking.source,'walk-matched');assert.equal(left.walking.mirrored,true);
-  assert.equal(left.stopped.source,'idle','release faces idle without waiting for another step');
+  assert.equal(left.stopped.source,'matched-idle','release faces idle without waiting for another step');
   const parallax=await page.evaluate(()=>{
     player.x=15;draw();const left=$('scenery').style.getPropertyValue('--harbor-shift');
     player.x=W-15;draw();return [left,$('scenery').style.getPropertyValue('--harbor-shift')];
@@ -171,7 +171,7 @@ try{
     return {initial,feet:player.feet,rect:{...heroPaintRect},climb:!!player.climb,ground};
   });
   assert.equal(up.climb,true);close(up.initial-up.feet,98*50/120,'unchanged climbing speed');
-  assert.equal(up.rect.source,'climb');close(up.rect.climbDistance,up.ground-up.feet,'climb phase follows real height');
+  assert.equal(up.rect.source,'matched-climb');close(up.rect.climbDistance,up.ground-up.feet,'climb phase follows real height');
   const hold=await page.evaluate(()=>{
     const before={feet:player.feet,distance:heroClimbDistance,frame:heroPaintRect.frame};
     for(let i=0;i<12;i++)step(1/120);draw();return {before,after:{feet:player.feet,distance:heroClimbDistance,frame:heroPaintRect.frame}};
@@ -183,9 +183,9 @@ try{
     const before={feet:player.feet,rect:{...heroPaintRect}};shots=[];reels=[];fire();draw();
     return {mid,before,shotCount:shots.length,after:{...heroPaintRect}};
   });
-  assert.equal(down.mid.source,'ladder-mid','separate intermediate for ladder direction change');
-  assert.equal(down.before.rect.source,'descend');assert.ok(down.before.feet>hold.before.feet);
-  assert.equal(down.shotCount,1,'ladder fire remains immediate');assert.equal(down.after.source,'descend');
+  assert.equal(down.mid.source,'matched-ladder-mid','separate intermediate for ladder direction change');
+  assert.equal(down.before.rect.source,'matched-descend');assert.ok(down.before.feet>hold.before.feet);
+  assert.equal(down.shotCount,1,'ladder fire remains immediate');assert.equal(down.after.source,'matched-descend');
   const fall=await page.evaluate(()=>{
     shots=[];reels=[];heroShotAge=Infinity;player.climb=null;player.deck=null;player.feet=ground-30;
     player.falling=true;player.dy=0;player.dropStart=player.feet;bricks=[];

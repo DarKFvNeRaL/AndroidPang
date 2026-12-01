@@ -139,7 +139,7 @@ try{
     const immediate=!!player.climb;step(.41);const locked=!!player.climb;step(.02);
     const resumed={climbing:!!player.climb,feet:player.feet,ground};
     const stack=matchedStack();top=stack.top;rail=edgeOf(top,1);
-    player.x=rail-11;player.feet=stack.mid.y-brickHalf;player.climb={deck:top,side:1,off:-11};
+    player.x=rail-climbReach();player.feet=stack.mid.y-brickHalf;player.climb={deck:top,side:1,off:-climbReach()};
     held.left.add('exit');fire();step(.4);const heldRung=!!player.climb&&!player.deck;
     step(.04);const landed=player.deck===stack.mid&&!player.climb&&!player.falling;
     return {immediate,locked,resumed,heldRung,landed};
@@ -178,7 +178,7 @@ try{
   assert.equal(retries.refused.count,2);near(retries.refused.age,.1,'rejected shot does not refresh lock');
   near(retries.heldX,retries.x,'refreshed lock holds');near(retries.resumed,retries.x+123.2*.03,'movement resumes after second shot');
   assert.equal(retries.jam.shots,0);near(retries.jam.moved,123.2*.1,'jammed shot does not stop movement');near(retries.jam.remaining,0,'jam does not start a lock');
-  near(retries.released.x,retries.releaseX,'released input does not restart movement');assert.equal(retries.released.source,'idle');
+  near(retries.released.x,retries.releaseX,'released input does not restart movement');assert.equal(retries.released.source,'matched-idle');
   assert.equal(retries.blockedTransfer.shots,0);near(retries.blockedTransfer.remaining,0,'a forbidden transfer shot does not start a lock');
   assert.deepEqual(errors,[]);
   console.log(`PASS ${scenario}: 24 matched frames both directions, gait/boost cadence, immediate shots, lock/resume, ladders, gravity, collisions and retries`);

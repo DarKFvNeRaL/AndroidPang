@@ -31,9 +31,9 @@ try{
  assert.equal(await cpu.page.evaluate(()=>EnergyLighting.info().backend),targetBackend,
    'the worker parity test requires a software WebGL renderer and a working bitmap worker');
  const cases=[
-   ['idle',0,0,0],['walk-matched',5,0,0],['walk-matched',5,0,1],['climb',5,.5,0],['climb',5,1,0],
-   ['climb',12,.8,0],['descend',13,.3,1],['shoot-up-revision',5,0,1],['shoot-diagonal',5,0,1],
-   ['turn-front',0,0,0],['turn-back',0,0,1],['attack-mid',0,0,1],['ladder-mid',0,0,0],
+   ['matched-idle',0,0,0],['walk-matched',5,0,0],['walk-matched',5,0,1],['matched-climb',5,.5,0],['matched-climb',5,1,0],
+   ['matched-climb',12,.8,0],['matched-descend',13,.3,1],['matched-shoot-up',5,0,1],['matched-shoot-diagonal',5,0,1],
+   ['matched-turn-front',0,0,0],['matched-turn-back',0,0,1],['matched-raise-both',0,0,1],['matched-ladder-mid',0,0,0],
    // Identical pose and frame under two different stage skies and suns.
    ['walk-matched',5,0,0,[-.9,.28,.9],[1,.85,.72],[.42,.19]],
    ['walk-matched',5,0,1,[.9,1.1,.9],[.8,.9,1],[.62,.19]]
@@ -85,7 +85,7 @@ try{
    // revisit an earlier lit walk frame. This tests real transfers and reloads,
    // not just the controller's fake-worker scheduling checks.
    const stats=await cpu.page.evaluate(async()=>{
-     for(const name of ['climb','descend','walk-matched','shoot-up-revision','shoot-diagonal'])for(let frame=0;frame<24;frame++){
+     for(const name of ['matched-climb','matched-descend','walk-matched','matched-shoot-up','matched-shoot-diagonal'])for(let frame=0;frame<24;frame++){
        const params=[name,frame,name==='walk-matched'?0:.5,energyImages(name),[-.4,.5,.9],[.9,.95,1],[.55,.19],1];
        EnergyLighting.render(...params);const target=EnergyLighting.info().software.requested;
        const deadline=performance.now()+30000;

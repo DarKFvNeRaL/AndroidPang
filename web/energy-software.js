@@ -103,8 +103,8 @@ function makeEnergySoftwareRenderer(onFailure){
  async function prefetch(name,images){
    // Prime the common walk and firing frames during the world/countdown. Cache
    // limits still apply; uncommon poses are prepared lazily when first used.
-   const count=name==='walk'?24:name==='shoot'?19:name==='idle'?3:
-               name==='turn-front'||name==='attack-mid'?1:0;
+   const count=name==='walk-matched'?24:name.startsWith('matched-shoot-')?19:
+               name==='matched-idle'?3:name==='matched-turn-front'||name==='matched-raise-both'?1:0;
    if(!count||!await ensure(name,images)||!running)return false;
    const id=++warmId,done=new Promise(resolve=>warmWaiters.set(id,resolve));
    if(!send({type:'warm',id,name,frames:Array.from({length:count},(_,i)=>i)}))return false;

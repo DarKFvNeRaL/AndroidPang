@@ -168,17 +168,17 @@ try{
   });
   for(const p of poses.directions){
     assert.equal(p.initial.shot,p.dir);assert.equal(p.initial.age,0,'shot launches without waiting');
-    assert.equal(p.initial.source,p.dir?'attack-mid':'raise-both');
-    assert.equal(p.mid.source,p.dir?'raise-diagonal':'raise-both');
+    assert.equal(p.initial.source,p.dir?'matched-turn-front':'matched-raise-both');
+    assert.equal(p.mid.source,p.dir?'matched-turn-front':'matched-raise-both');
     assert.equal(p.mid.mirrored,p.dir<0);
-    assert.equal(p.raised.source,p.dir?'shoot-diagonal':'shoot-up-revision');
+    assert.equal(p.raised.source,p.dir?'matched-shoot-diagonal':'matched-shoot-up');
     assert.equal(p.raised.mirrored,p.dir<0);
     assert.equal(p.frame22,22);assert.equal(p.frame23,23);
-    assert.equal(p.source22,p.dir?'shoot-diagonal':'shoot-up-revision');assert.equal(p.source23,p.source22);
-    assert.equal(p.after,'idle','release does not interrupt shot but returns to idle after it');
+    assert.equal(p.source22,p.dir?'matched-shoot-diagonal':'matched-shoot-up');assert.equal(p.source23,p.source22);
+    assert.equal(p.after,'matched-idle','release does not interrupt shot but returns to idle after it');
   }
-  for(const s of poses.stops){assert.equal(s.walking,'walk-matched');assert.equal(s.stopped,'idle',s.side+' release is immediate');}
-  assert.ok(poses.ladder.climbing);assert.notEqual(poses.ladder.after,'idle','release never cancels climbing');
+  for(const s of poses.stops){assert.equal(s.walking,'walk-matched');assert.equal(s.stopped,'matched-idle',s.side+' release is immediate');}
+  assert.ok(poses.ladder.climbing);assert.notEqual(poses.ladder.after,'matched-idle','release never cancels climbing');
 
   const boost=await page.evaluate(()=>{
     prepareRevision();const x=player.x;dropBoost('speed',player.x,ground-18);updatePickup(0);
@@ -202,7 +202,7 @@ try{
     return {motion,idle,icon,ink,left,right,red,blue,diff,off};
   });
   assert.equal(boost.motion.active,true);assert.ok(Math.abs(boost.motion.distance-77)<1e-5,'boost speed unchanged');
-  assert.equal(boost.motion.boots?.length,2);assert.equal(boost.idle.source,'idle');assert.equal(boost.idle.boots?.length,2);
+  assert.equal(boost.motion.boots?.length,2);assert.equal(boost.idle.source,'matched-idle');assert.equal(boost.idle.boots?.length,2);
   assert.equal(boost.icon,'speed-aura-icon');assert.equal(boost.ink,'#ff9a9a');
   assert.ok(boost.left>30&&boost.right>30&&boost.red>boost.blue*2&&boost.diff>1000,'both amber flames animate');
   assert.equal(boost.off,false,'no flames without speed boots');

@@ -1,0 +1,263 @@
+"""Make a separate, provisional action pack for the approved matched walk.
+
+The user-supplied walking sheet is an input/reference only and is never
+rewritten. The new single-pose drawings are keyed, fitted to the same pivot,
+and turned into modest cutout/recoil motion. Rear limbs are deformed from one
+consistent drawing rather than swapping an asymmetrical pouch between sides.
+These are approximations, not hand-animated in-betweens or tracked grips.
+Requires Pillow, NumPy, and opencv-python-headless.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import math
+from pathlib import Path
+import sys
+
+import cv2
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'art/energy-character/character-match'
+SRC = OUT / 'source'
+sys.path.insert(0, str(ROOT / 'research/energy-animation'))
+import build_study as rig
+
+W, H, N = 384, 640, 24
+CENTER, FLOOR = 192, 590
+FRONT_ROOT, FRONT_SCALE = (400, 1243), 452 / 1021
+BACK_ROOT, BACK_SCALE = (512, 940), 452 / 850
+YY, XX = np.mgrid[:H, :W].astype(np.float32)
+
+
+def keyed(name, collar=False):
+    """Chroma key to premultiplied RGBA, keeping the old source file intact."""
+    rgb = np.asarray(Image.open(SRC / name).convert('RGB'), dtype=np.float32).copy()
+    if collar:
+        # The rear draft invented a green neck lining, the same color as the
+        # key. Paint just that enclosed detail dark red before removing green.
+        yy, xx = np.indices(rgb.shape[:2])
+        green = rgb[:, :, 1] - np.maximum(rgb[:, :, 0], rgb[:, :, 2])
+        area = (xx >= 448) & (xx <= 574) & (yy >= 314) & (yy <= 342) & (green > 10)
+        shade = (rgb[:, :, 1][area] / 255).clip(0, 1)
+        rgb[:, :, 0][area] = 52 + 40 * shade
+        rgb[:, :, 1][area] = 14 + 14 * shade
+        rgb[:, :, 2][area] = 20 + 12 * shade
+    bg = np.median(np.concatenate((rgb[:, :8], rgb[:, -8:]), axis=1), axis=1)[:, None, :]
+    excess = rgb[:, :, 1] - np.maximum(rgb[:, :, 0], rgb[:, :, 2])
+    bg_excess = bg[:, :, 1] - np.maximum(bg[:, :, 0], bg[:, :, 2])
+    a = np.clip((bg_excess - excess - 12) / np.maximum(bg_excess - 12, 1), 0, 1)
+    _, labels, stats, _ = cv2.connectedComponentsWithStats((a > .08).astype(np.uint8), 8)
+    if len(stats) <= 1:
+        raise ValueError(f'No character found in {name}')
+    main = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
+    keep = cv2.dilate((labels == main).astype(np.uint8), np.ones((5, 5), np.uint8))
+    a *= keep
+    clean = np.clip((rgb - (1-a[..., None]) * bg) / np.maximum(a[..., None], .03), 0, 255)
+    edge = (a > 0) & (a < .98) & (excess > 0)
+    clean[:, :, 1][edge] = np.minimum(clean[:, :, 1][edge],
+                                      np.maximum(clean[:, :, 0][edge], clean[:, :, 2][edge]) + 8)
+    return np.dstack((clean * a[..., None], a * 255)).round().astype('uint8')
+
+
+def screen(point, root, scale):
+    return [round(CENTER + (point[0] - root[0])*scale, 2),
+            round(FLOOR + (point[1] - root[1])*scale, 2)]
+
+
+def position(source, root, scale, dy=0, weight=None):
+    """Sample a premultiplied component, optionally moving its extremity."""
+    sx = (XX-CENTER)/scale + root[0]
+    ty = (YY-FLOOR)/scale + root[1]
+    sy = ty.copy()
+    if weight is not None:
+        # Invert y' = y + dy*weight(y), with the shoulder/hip fixed.
+        for _ in range(9):
+            sy = ty - dy*weight(sy)
+    return cv2.remap(source, sx.astype('float32'), sy.astype('float32'),
+                     cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+
+
+def paint(source, root=FRONT_ROOT, scale=FRONT_SCALE):
+    return rig.to_image(position(source, root, scale))
+
+
+def compose(*layers):
+    result = np.zeros_like(layers[0])
+    for layer in layers:
+        result = rig.over(result, layer)
+    return result
+
+
+def raise_two_arms(source, idle):
+    """Bring the wide source hands closer while retaining the matched body."""
+    h, w = source.shape[:2]
+    yy, xx = np.mgrid[:h,:w].astype('float32')
+    t = np.clip((530-yy)/250, 0, 1); t = t*t*(3-2*t)
+    # Taper the drawing inward only above the shoulders and lift the hands.
+    # Restore the unchanged head over the deformation, then lay the gloves on
+    # top so the pose does not gain cut-off or duplicate limbs.
+    sx = 400 + (xx-400)/(1-.45*t)
+    sy = yy + 40*t
+    def warp(a):
+        return cv2.remap(a, sx.astype('float32'), sy.astype('float32'),
+                         cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    body = warp(source)
+    body[:250,275:525] = 0  # Remove the shifted copy of the hair crown.
+    head = rig.mask(idle, polys=[[(230,215),(570,215),(570,455),(545,495),
+                                  (520,525),(280,525),(255,495),(230,455)]])
+    for y in range(485,530):
+        head[y] = (head[y].astype('float32') * max(0,(530-y)/45)).astype('uint8')
+    head[530:] = 0
+    left = [(145,170),(310,170),(310,235),(275,250),(275,320),
+            (205,320),(205,270),(145,225)]
+    right = [(800-x,y) for x,y in left]
+    gloves = warp(rig.mask(source, polys=[left,right]))
+    return compose(body, head, gloves)
+
+
+def rear_parts():
+    src = keyed('climb-back-alt-key.png', collar=True)
+    body = rig.mask(src,
+        polys=[[(359,74),(635,74),(635,305),(632,343),(625,390),
+                (628,530),(660,545),(661,615),(584,616),
+                (547,633),(421,620),(413,556),(425,486),(415,389),(402,333)]])
+    # Trim the original raised sleeve and bent knee from the stationary torso;
+    # their moving replacements are composited behind it below.
+    body[260:325,615:] = 0
+    body[520:630,640:] = 0
+    body[330:500,:415] = 0
+    # A continuous high sleeve/glove is mirrored behind the unchanged body;
+    # the gold cuffs and hair/pouch remain stable throughout the cycle.
+    arm = rig.mask(src, polys=[[(645,104),(746,104),(748,225),(731,293),
+                                (720,356),(678,414),(634,455),(591,404),
+                                (620,343),(647,284),(654,222)]])
+    leg = rig.mask(src, polys=[[(422,548),(529,548),(541,616),(528,707),
+                                (522,794),(530,959),(394,959),(390,834),
+                                (391,729),(399,640)]])
+    return body, arm, leg
+
+
+def rear_frame(parts, phase, descend=False):
+    body, right_arm, left_leg = parts
+    left_arm = np.ascontiguousarray(right_arm[:, ::-1])
+    right_leg = np.ascontiguousarray(left_leg[:, ::-1])
+    wave = math.sin(2*math.pi*phase)
+    arm_base = 78 if descend else 60
+    left_hand_dy, right_hand_dy = arm_base + 52*wave, arm_base - 52*wave
+    left_leg_dy, right_leg_dy = -48-47*wave, -48+47*wave
+    arm_weight = lambda y: np.clip((405-y)/160, 0, 1)
+    leg_weight = lambda y: np.clip((y-590)/190, 0, 1)
+    result = compose(
+        position(left_leg, BACK_ROOT, BACK_SCALE, left_leg_dy, leg_weight),
+        position(right_leg, BACK_ROOT, BACK_SCALE, right_leg_dy, leg_weight),
+        position(left_arm, BACK_ROOT, BACK_SCALE, left_hand_dy, arm_weight),
+        position(right_arm, BACK_ROOT, BACK_SCALE, right_hand_dy, arm_weight),
+        position(body, BACK_ROOT, BACK_SCALE),
+    )
+    contacts = {
+        'leftHand': {'point': screen((330,164+left_hand_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'rightHand': {'point': screen((694,164+right_hand_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'leftFoot': {'point': screen((460,934+left_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'rightFoot': {'point': screen((564,934+right_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+    }
+    return rig.to_image(result), {'contacts': contacts,
+                                  'boots': [contacts['leftFoot']['point'], contacts['rightFoot']['point']]}
+
+
+def sheet(frames):
+    rows = (len(frames)+3)//4
+    image = Image.new('RGBA', (W*4, H*rows))
+    for i, frame in enumerate(frames):
+        image.alpha_composite(frame, ((i%4)*W, (i//4)*H))
+    buf = io.BytesIO(); image.save(buf, 'WEBP', lossless=True, method=4)
+    return buf.getvalue()
+
+
+def still(image):
+    buf = io.BytesIO(); image.save(buf, 'WEBP', lossless=True, method=4)
+    return buf.getvalue()
+
+
+def build():
+    animations = {}
+    outputs = {}
+
+    def add(name, frames, data, loop):
+        path = f'{name}.webp'
+        outputs[OUT/path] = sheet(frames) if len(frames)>1 else still(frames[0])
+        animations[name] = {'file': path, 'frameCount': len(frames), 'fps': 24,
+                            'columns': 4 if len(frames)>1 else 1, 'loop': loop,
+                            'rootMotionPerCycle': [0,0], 'frameData': data}
+
+    idle = keyed('idle-front-key.png')
+    idle_frames = [rig.full_pose_frame(idle, i/N, FRONT_ROOT, FRONT_SCALE, 'idle')[0] for i in range(N)]
+    add('idle', idle_frames, [{} for _ in range(N)], True)
+
+    # Both attacks share the new idle's painted head, clothes, foot placement,
+    # and color. Approximate palms anchor the existing fixed beam and sparks.
+    both = raise_two_arms(keyed('shoot-up-key.png'), idle)
+    diagonal = keyed('shoot-diagonal-key.png')
+    for name, src, palm, hands in [
+        ('shoot-up', both, (400,210), [(309,210),(491,210)]),
+        ('shoot-diagonal', diagonal, (680,365), [(680,365)]),
+    ]:
+        frames, data = [], []
+        for i in range(N):
+            image, point = rig.full_pose_frame(src, i/N, FRONT_ROOT, FRONT_SCALE, 'shot', palm)
+            frames.append(image)
+            # The minor recoil displacement is included in the palm returned
+            # by full_pose_frame; use it also for both individual hand markers.
+            base = screen(palm, FRONT_ROOT, FRONT_SCALE)
+            adjusted = [[round(screen(p,FRONT_ROOT,FRONT_SCALE)[0] + point[0]-base[0],2),
+                         round(screen(p,FRONT_ROOT,FRONT_SCALE)[1] + point[1]-base[1],2)] for p in hands]
+            data.append({'palm': point, 'hands': adjusted})
+        add(name, frames, data, False)
+
+    rear = rear_parts()
+    for name, down in [('climb', False), ('descend', True)]:
+        samples = [rear_frame(rear, i/N, down) for i in range(N)]
+        add(name, [a for a,_ in samples], [b for _,b in samples], True)
+    middle, middle_data = rear_frame(rear, .25, False)
+    add('ladder-mid', [middle], [middle_data], False)
+
+    for name, file, root, scale, palm, hands in [
+        ('turn-front', 'turn-front-key.png', (400,1246), 452/1028, None, None),
+        ('turn-back', 'turn-back-key.png', (400,1256), 452/1036, None, None),
+        ('raise-both', 'raise-both-key.png', (400,1257), 452/1039, (400,480), [(370,480),(430,480)]),
+    ]:
+        image = paint(keyed(file), root, scale)
+        data = {'palm': screen(palm,root,scale) if palm else None,
+                'hands': [screen(p,root,scale) for p in hands] if hands else None}
+        add(name, [image], [data], False)
+    meta = {'version': 1, 'cell': {'width':W,'height':H}, 'anchor': {'x':CENTER,'y':FLOOR},
+            'notes': ['Independent generated pose approximations; accepted walk and older sheets untouched.',
+                      'Climbing and descent use a raster cutout rig with approximate, not tracked, rung contacts.',
+                      'Still-key transitions and inferred palms/boots require playtest and artistic review.'],
+            'animations': animations}
+    outputs[OUT/'metadata.json'] = (json.dumps(meta,indent=2)+'\n').encode()
+    return outputs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    mismatch = []
+    for path, data in build().items():
+        if args.check:
+            if not path.is_file() or path.read_bytes() != data:
+                mismatch.append(str(path.relative_to(ROOT)))
+        else:
+            path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(data)
+            print(f'{path.relative_to(ROOT)}: {len(data):,} bytes')
+    if mismatch:
+        parser.exit(1,'Matched pose outputs differ: '+', '.join(mismatch)+'\n')
+    if args.check: print('Matched action and transition pack matches its source.')
+
+
+if __name__ == '__main__':
+    main()

@@ -29,6 +29,7 @@ STUDY = ROOT / 'art/energy-character/animation-pack'
 DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
 REVISION = ROOT / 'art/energy-character/revision-motion'
 MATCHED = ROOT / 'art/energy-character/matched-walk'
+CHARACTER_MATCH = ROOT / 'art/energy-character/character-match'
 WEB = ROOT / 'web'
 STATES = {
     'idle': 'Idle',
@@ -42,6 +43,11 @@ STATES = {
 # are neither rewritten nor repurposed by this runtime-atlas generator.
 DIRECTIONAL_STATES = {'walk-refined': 'Walk_Refined', 'shoot-both': 'Shoot_Up_Both'}
 REVISION_STATES = {'walk-revision': 'Walk_24_Revision', 'shoot-up-revision': 'Shoot_Up_Revision'}
+# New pose approximations live in a separate pack; all accepted source sheets
+# and earlier runtime atlas names remain unchanged as recoverable backups.
+CHARACTER_STATES = {f'matched-{name}': name for name in
+                    ('idle', 'shoot-up', 'shoot-diagonal', 'climb', 'descend',
+                     'ladder-mid', 'turn-front', 'turn-back', 'raise-both')}
 # Source poses are independent generated artwork. The first two are fitted to
 # the reviewed standing height; the others share the original front/back rigs.
 TRANSITIONS = {
@@ -134,6 +140,7 @@ def assets():
     directional = json.loads((DIRECTIONAL / 'metadata.json').read_text(encoding='utf-8'))
     revision = json.loads((REVISION / 'metadata.json').read_text(encoding='utf-8'))
     matched = json.loads((MATCHED / 'metadata.json').read_text(encoding='utf-8'))
+    character = json.loads((CHARACTER_MATCH / 'metadata.json').read_text(encoding='utf-8'))
     result = {'cell': [384, 640], 'pivot': [192, 590], 'columns': 4,
               'fps': 24, 'states': {}}
     sources = [(key, STUDY, original['animations'][name]) for key, name in STATES.items()]
@@ -142,6 +149,8 @@ def assets():
     sources += [(key, REVISION, revision['animations'][name])
                 for key, name in REVISION_STATES.items()]
     sources += [('walk-matched', MATCHED, matched['animations']['Walk_Matched'])]
+    sources += [(key, CHARACTER_MATCH, character['animations'][name])
+                for key, name in CHARACTER_STATES.items()]
     for key, root, src in sources:
         with Image.open(root / src['file']) as image:
             sheet = image.convert('RGBA')
@@ -156,9 +165,11 @@ def assets():
         y1 = min(640, max(b[3] for b in boxes) + 2)
         w, h = x1 - x0, y1 - y0
         mw, mh = (w+1)//2, (h+1)//2
-        color = Image.new('RGBA', (4*w, 6*h))
-        packed = Image.new('RGB', (4*mw, 6*mh), (128, 128, 255))
-        motion = Image.new('RGB', (4*mw, 6*mh), (128, 128, 255))
+        columns = 4 if len(frames) > 1 else 1
+        rows = (len(frames)+3)//4 if len(frames) > 1 else 1
+        color = Image.new('RGBA', (columns*w, rows*h))
+        packed = Image.new('RGB', (columns*mw, rows*mh), (128, 128, 255))
+        motion = Image.new('RGB', (columns*mw, rows*mh), (128, 128, 255))
         crops = [frame.crop((x0, y0, x1, y1)) for frame in frames]
         solver = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
         solver.setFinestScale(1)
@@ -171,7 +182,7 @@ def assets():
             # The matched pack is a sequence of real hand-drawn poses. Optical
             # flow would bend those legs again, so its motion map stays neutral
             # and the runtime displays each supplied frame without mesh warps.
-            if next_index != i and key != 'walk-matched':
+            if next_index != i and key != 'walk-matched' and not key.startswith('matched-'):
                 flow = motion_map(crop, crops[next_index], solver)
                 motion.paste(flow.resize((mw, mh), Image.Resampling.BOX), map_xy)
         color_name = f'hero-energy-{key}.webp'

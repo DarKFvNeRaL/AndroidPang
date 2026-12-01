@@ -4,23 +4,32 @@
 let gulls=[],gullTime=0,nextGull=0,feathers=[],gullSlow=0;
 let nextHeroGullTouch=0;
 const firstGullTime=10,visitTime=8;
+// The sprite is painted in a 36x36 square and can bank as it flies. Reserve
+// its entire rotated square (not just the collision ellipse) above the head of
+// a standing hero. This is deliberately independent of a climbing hero.
+const gullPaintRadius=18*Math.SQRT2;
+function gullLowestCenter(){return ground-heroHeight-gullPaintRadius-1;}
 function resetGulls(){nextHeroGullTouch=0;snacks=[];snackBreaks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
 function gullLimit(){return stage<4?2:stage<7?4:5;}
 function deferGull(){nextGull=Math.max(nextGull,gullTime+3+Math.random()*3);}
 function advanceGulls(dt){
  gullTime+=dt;
+ const floor=gullLowestCenter();
  const limit=Math.min(gullLimit(),1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
  for(const g of gulls){
    if(g.scared){ // Alarmed gulls bank up, beat their wings faster and never rebound at the edge.
      g.panic+=dt;g.dx=g.fleeSide*(200+Math.min(1,g.panic)*145);g.vy=-68-36*Math.sin(Math.min(1,g.panic)*Math.PI);
-     g.x+=g.dx*dt;g.y+=g.vy*dt;g.phase+=24*dt;continue;
+     g.x+=g.dx*dt;g.y=Math.min(floor,g.y+g.vy*dt);g.phase+=24*dt;continue;
    }
    g.steer-=dt;if(g.steer<=0){const dive=Math.random()<.32;
      if(g.age>.4&&g.age<5.5&&Math.random()<.38)g.dx*=-1;
      g.dx=Math.sign(g.dx)*(76+stage*5+Math.random()*(24+stage*2));g.swell=4+Math.random()*15;g.frequency=1+Math.random()*3;
-     g.target=dive?ground-14:H*(.15+Math.random()*.59);g.steer=dive?2.4+Math.random():.9+Math.random()*1.6;}
+     g.target=Math.min(floor,dive?floor:H*(.15+Math.random()*.59));g.steer=dive?2.4+Math.random():.9+Math.random()*1.6;}
    g.phase+=dt*(g.vy>24?5:11);g.vy+=(clamp((g.target-g.y)*1.4,-88,115)+g.swell*Math.cos(g.age*g.frequency+g.phase*.2)-g.vy)*Math.min(1,dt*2.4);
    g.age+=dt;g.y+=g.vy*dt;
+   // Momentum and wave motion can overshoot a target. Turn the dive back up
+   // at the hard limit, including on a long simulation tick.
+   if(g.y>floor){g.y=floor;g.vy=-Math.max(16,Math.abs(g.vy)*.5);g.target=Math.min(g.target,floor-22);g.steer=Math.min(g.steer,.6);}
    if(g.age<6){g.x+=g.dx*dt;if(g.x<=0||g.x>=W){g.x=clamp(g.x,0,W);g.dx=g.x===0?Math.abs(g.dx):-Math.abs(g.dx);}}
    else{ // Bank toward the nearer edge, arriving offscreen at eight seconds.
      if(g.exitSide===undefined)g.exitSide=g.x<W/2?-1:1;
@@ -32,7 +41,7 @@ function advanceGulls(dt){
  const before=gulls.length;if(before)retain(gulls,g=>g.scared?(g.x>=-18&&g.x<=W+18&&g.y>=-18):g.age<visitTime-1e-9);
  if(gulls.length<before)deferGull();
  if(gullTime>=nextGull&&gulls.length<limit){
-   const dir=Math.random()<.5?-1:1,base=H*(.13+Math.random()*.60);
+   const dir=Math.random()<.5?-1:1,base=Math.min(floor,H*(.13+Math.random()*.60));
    gulls.push({age:0,dropWait:.45+Math.random()*1.4,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*5+Math.random()*(24+stage*2)),vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
    nextGull=gullTime+(2+Math.random()*3)/Math.sqrt(limit);
  }

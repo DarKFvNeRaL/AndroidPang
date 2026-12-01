@@ -129,9 +129,9 @@ function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
 // A stack shares one continuous ladder: only its highest deck has a hatch.
 const shaftKey=p=>p.center??p.u;
 function shaftTop(deck){return stairDecks.find(p=>p.railTop&&shaftKey(p)===shaftKey(deck))||deck;}
-// How far across the shaft he may shuffle. The ladder art is drawn 36px wide
-// (18px either side of the rail), so 11 keeps his whole body on the rungs.
-const climbReach=()=>11;
+// The ladder is painted in a 36px-wide tile. Accept and retain an attachment
+// anywhere within that visible frame, and allow the same span when shuffling.
+const climbReach=()=>18;
 // Glass crosses a shaft when its footprint overlaps the actual tapered rails
 // at that height. The top deck is the end of the shaft, not an obstruction.
 function stairGlass(c,from,to,down){
@@ -150,19 +150,20 @@ function useStairs(down=false,controlAllowed=false){
  // A climb button may call this directly between ticks. Defer attachment
  // until the successful-shot control lock ends; the held input is retained.
  if(mode!=='playing'||player.climb||(!controlAllowed&&typeof heroShotRemaining==='function'&&heroShotRemaining()>0))return;
- let best=null,distance=15;
+ let best=null,distance=climbReach();
  for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
    for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
-     if(d<distance||d===distance&&best&&deck.y>best.deck.y){best={deck,side};distance=d;}}
+     if(d<distance||d===distance&&(!best||deck.y>best.deck.y)){best={deck,side};distance=d;}}
  }
  if(best){
    const landing=best.deck,top=shaftTop(landing),atHatch=down&&landing===top;
    best.deck=top;
    if(atHatch&&stairGlass(best,player.feet,player.feet+transferRise,true))return;
    if(atHatch)best.transfer={down:true,t:0,deckX:player.x,rise:transferRise};
-   // A lower deck joins the open shaft directly, with no hatch or transfer.
-   // Preserve the player's lateral position within the rung's reachable span.
-   const off=player.deck&&!atHatch?clamp(player.x-edgeOf(top,best.side),-climbReach(top),climbReach(top)):0;
+   // Ground and lower-deck entries join the open shaft directly. Keep the
+   // exact initial x, including either edge of the painted ladder frame.
+   // The top hatch also interpolates from/to this same attachment offset.
+   const off=clamp(player.x-edgeOf(top,best.side),-climbReach(top),climbReach(top));
    player.climb={...best,off,moving:0};
    player.falling=false;player.deck=null;player.dy=0;}
 }
@@ -170,8 +171,8 @@ function useStairs(down=false,controlAllowed=false){
 // below the surface; the leading boot lands slightly inboard of the shaft.
 function moveTransfer(c,dt){
  const a=c.transfer;a.t=Math.min(1,a.t+dt/transferTime);
- const p=a.down?1-a.t:a.t,e=p*p*(3-2*p),railX=edgeOf(c.deck,c.side);
- player.x=railX+(a.deckX-railX)*e;
+ const p=a.down?1-a.t:a.t,e=p*p*(3-2*p),shaftX=edgeOf(c.deck,c.side)+(c.off||0);
+ player.x=shaftX+(a.deckX-shaftX)*e;
  player.feet=c.deck.y-brickHalf+a.rise*(1-e);player.face=-c.side;player.moving=true;
  if(a.t>=1){if(a.down){delete c.transfer;}else{player.deck=c.deck;player.climb=null;}}
 }
@@ -182,7 +183,9 @@ function leaveRung(c,side){
  const landing=side===-c.side?stairDecks.find(p=>p!==c.deck&&p.y>c.deck.y&&
    shaftKey(p)===shaftKey(c.deck)&&p.railSides.includes(c.side)&&
    Math.abs(player.feet-(p.y-brickHalf))<=5):null;
- player.climb=null;player.x=railX+side*(reach+2);player.dy=0;
+ // A deck landing stays at the inner edge of the painted frame so Up can
+ // immediately reattach without a snap; a true drop clears the frame instead.
+ player.climb=null;player.x=railX+side*(landing?reach:reach+2);player.dy=0;
  if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
@@ -241,7 +244,9 @@ function moveOnStairs(dt,controlDt=dt){
    }
    const rung=deck.y-brickHalf+transferRise;
    if(vertical<0&&player.feet+vertical*speed*controlDt<=rung){const remaining=controlDt-Math.max(0,player.feet-rung)/(-vertical*speed);
-     player.climb.transfer={down:false,t:0,deckX:player.x-rail*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
+     const landingX=clamp(player.x-rail*Math.min(8,coreWidth(deck)/4),
+       deck.u*W-brickWidth(deck)/2+2,deck.u*W+brickWidth(deck)/2-2);
+     player.climb.transfer={down:false,t:0,deckX:landingX,rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
      moveTransfer(player.climb,Math.max(0,remaining));return;}
    const wasFeet=player.feet;
    player.feet=clamp(player.feet+vertical*speed*controlDt,deck.y-brickHalf,ground);

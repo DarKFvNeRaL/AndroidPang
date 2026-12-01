@@ -11,6 +11,7 @@ STUDY = ROOT / 'art/energy-character/animation-pack'
 DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
 REVISION = ROOT / 'art/energy-character/revision-motion'
 MATCHED = ROOT / 'art/energy-character/matched-walk'
+CHARACTER = ROOT / 'art/energy-character/character-match'
 SOURCES = {
     'idle': STUDY / 'sheets/WIP_Idle.webp',
     'walk': STUDY / 'sheets/WIP_Walk_Right.webp',
@@ -23,8 +24,11 @@ SOURCES = {
     'walk-revision': REVISION / 'walk-24.webp',
     'walk-matched': MATCHED / 'walk-matched.webp',
     'shoot-up-revision': REVISION / 'shoot-up-hands-closer.webp',
+    **{f'matched-{name}': CHARACTER / f'{name}.webp' for name in
+       ('idle', 'climb', 'descend', 'shoot-up', 'shoot-diagonal')},
 }
-TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid', 'raise-both', 'raise-diagonal'}
+MATCHED_STILLS = {'matched-turn-front', 'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid'}
+TRANSITIONS = {'turn-front', 'turn-back', 'attack-mid', 'ladder-mid', 'raise-both', 'raise-diagonal'} | MATCHED_STILLS
 
 
 def metadata():
@@ -55,6 +59,22 @@ class EnergyAssetsTest(unittest.TestCase):
                                    (i % 4)*384+x0+w, (i // 4)*640+y0+h))
                 b = compact.crop(((i % 4)*w, (i // 4)*h, (i % 4+1)*w, (i // 4+1)*h))
                 self.assertEqual(visible(a), visible(b), (name, i))
+
+    def test_new_stills_and_unwarped_action_maps(self):
+        states = metadata()['states']
+        for name in MATCHED_STILLS:
+            state = states[name]
+            x, y, w, h = state['crop']
+            with Image.open(CHARACTER / (name.removeprefix('matched-') + '.webp')) as original, \
+                 Image.open(WEB / state['file']) as compact:
+                self.assertEqual(visible(original.convert('RGBA').crop((x, y, x+w, y+h))),
+                                 visible(compact.convert('RGBA')), name)
+        for name in (*MATCHED_STILLS, *(key for key in SOURCES if key.startswith('matched-'))):
+            with Image.open(WEB / states[name]['flow']) as flow:
+                self.assertEqual(flow.getextrema(), ((128, 128), (128, 128), (255, 255)), name)
+        for name in ('matched-shoot-up', 'matched-shoot-diagonal'):
+            self.assertTrue(all(frame['palm'] and frame['hands'] for frame in states[name]['frameData']))
+        self.assertEqual(len(states['matched-shoot-up']['frameData'][0]['hands']), 2)
 
     def test_longer_walk_contacts_and_double_hand_landmarks(self):
         meta = metadata()['states']
