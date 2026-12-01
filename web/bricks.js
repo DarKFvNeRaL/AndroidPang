@@ -146,8 +146,10 @@ function stairGlass(c,from,to,down){
    if(!hit||(down?y<limit:y>limit)){hit=b;limit=y;}
  }return hit&&{brick:hit,y:limit};
 }
-function useStairs(down=false){
- if(mode!=='playing'||player.climb)return;
+function useStairs(down=false,controlAllowed=false){
+ // A climb button may call this directly between ticks. Defer attachment
+ // until the successful-shot control lock ends; the held input is retained.
+ if(mode!=='playing'||player.climb||(!controlAllowed&&typeof heroShotRemaining==='function'&&heroShotRemaining()>0))return;
  let best=null,distance=15;
  for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
    for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
@@ -184,10 +186,14 @@ function leaveRung(c,side){
  if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
-function moveOnStairs(dt){
- const vertical=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1);
- if(vertical&&!player.climb)useStairs(vertical>0);
- if(player.climb?.transfer){moveTransfer(player.climb,dt);return;}
+function moveOnStairs(dt,controlDt=dt){
+ const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+analog.y,-1,1):0;
+ if(vertical&&!player.climb)useStairs(vertical>0,true);
+ if(player.climb?.transfer){if(controlDt)moveTransfer(player.climb,controlDt);else player.moving=false;return;}
+ // A held rung is a stable support. Do not resnap its offset or consume
+ // sideways/up/down controls during a shot, but keep the falling path below
+ // active for players who were already airborne.
+ if(player.climb&&!controlDt){player.moving=false;return;}
  if(player.climb){if(!vertical){
      // No up/down: he holds his height on the rungs instead of dropping off.
      // That is the stop-anywhere behaviour -- the climb is a position, not a
@@ -201,7 +207,7 @@ function moveOnStairs(dt){
      // deck (42px) put him hanging in mid-air beside the rails.
      const reach=climbReach(c.deck);
      if(side){
-       const was=c.off||0,want=clamp(was+side*46*dt,-reach,reach);
+       const was=c.off||0,want=clamp(was+side*46*controlDt,-reach,reach);
        // Hold the limit, then let go. Inside the shaft he shuffles; keep
        // pushing past the painted rail and he steps off the rung and drops
        // from wherever he is, instead of hitting an invisible wall.
@@ -222,23 +228,23 @@ function moveOnStairs(dt){
    // Same rule while moving: a shuffle that keeps pressing past the rail
    // steps off the ladder and falls from that height.
    if(shuffle){
-     const was=player.climb.off||0,want=clamp(was+shuffle*46*dt,-reach,reach);
+     const was=player.climb.off||0,want=clamp(was+shuffle*46*controlDt,-reach,reach);
      if(want===was&&shuffle*was>0&&Math.abs(was)>=reach-1e-6){leaveRung(player.climb,shuffle);return;}
      player.climb.off=want;
    }
    player.x=edgeOf(deck,rail)+(player.climb.off||0);
-   const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*dt,vertical>0);
+   const glass=stairGlass(player.climb,player.feet,player.feet+vertical*speed*controlDt,vertical>0);
    player.climb.block=glass?.brick;if(glass){player.feet=glass.y;player.moving=false;
      // Shift across the rung to brace under the near corner. The launcher
      // still fires straight up from the hero, even for an edge overlap.
      const cx=glass.brick.u*W,half=brickWidth(glass.brick)/2;player.x=clamp(player.x,cx-half,cx+half);return;
    }
    const rung=deck.y-brickHalf+transferRise;
-   if(vertical<0&&player.feet+vertical*speed*dt<=rung){const remaining=dt-Math.max(0,player.feet-rung)/(-vertical*speed);
+   if(vertical<0&&player.feet+vertical*speed*controlDt<=rung){const remaining=controlDt-Math.max(0,player.feet-rung)/(-vertical*speed);
      player.climb.transfer={down:false,t:0,deckX:player.x-rail*Math.min(8,coreWidth(deck)/4),rise:Math.min(rung,player.feet)-(deck.y-brickHalf)};
      moveTransfer(player.climb,Math.max(0,remaining));return;}
    const wasFeet=player.feet;
-   player.feet=clamp(player.feet+vertical*speed*dt,deck.y-brickHalf,ground);
+   player.feet=clamp(player.feet+vertical*speed*controlDt,deck.y-brickHalf,ground);
    const moved=Math.abs(player.feet-wasFeet)>.01;player.moving=moved;
    // Arriving at the top deck must plant him on it, not at the rail: standing
    // on the rail end is outside the walk-off test, so he used to step over the

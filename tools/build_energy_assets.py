@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / 'art/energy-character/animation-pack'
 DIRECTIONAL = ROOT / 'art/energy-character/directional-motion'
 REVISION = ROOT / 'art/energy-character/revision-motion'
+MATCHED = ROOT / 'art/energy-character/matched-walk'
 WEB = ROOT / 'web'
 STATES = {
     'idle': 'Idle',
@@ -108,6 +109,8 @@ def motion_map(current, following, solver):
 
 def boot_points(frame, data):
     """Approximate boot soles for the local speed effect, not collision data."""
+    if 'boots' in data:
+        return data['boots']
     contacts = data.get('contacts', {})
     pair = (('footA', 'footB') if 'footA' in contacts else
             ('leftFoot', 'rightFoot') if 'leftFoot' in contacts else None)
@@ -130,6 +133,7 @@ def assets():
     original = json.loads((STUDY / 'metadata.json').read_text(encoding='utf-8'))
     directional = json.loads((DIRECTIONAL / 'metadata.json').read_text(encoding='utf-8'))
     revision = json.loads((REVISION / 'metadata.json').read_text(encoding='utf-8'))
+    matched = json.loads((MATCHED / 'metadata.json').read_text(encoding='utf-8'))
     result = {'cell': [384, 640], 'pivot': [192, 590], 'columns': 4,
               'fps': 24, 'states': {}}
     sources = [(key, STUDY, original['animations'][name]) for key, name in STATES.items()]
@@ -137,6 +141,7 @@ def assets():
                 for key, name in DIRECTIONAL_STATES.items()]
     sources += [(key, REVISION, revision['animations'][name])
                 for key, name in REVISION_STATES.items()]
+    sources += [('walk-matched', MATCHED, matched['animations']['Walk_Matched'])]
     for key, root, src in sources:
         with Image.open(root / src['file']) as image:
             sheet = image.convert('RGBA')
@@ -163,7 +168,10 @@ def assets():
             color.paste(crop, xy)
             packed.paste(material_map(crop).resize((mw, mh), Image.Resampling.BOX), map_xy)
             next_index = (i + 1) % len(crops) if src['loop'] else min(i + 1, len(crops) - 1)
-            if next_index != i:
+            # The matched pack is a sequence of real hand-drawn poses. Optical
+            # flow would bend those legs again, so its motion map stays neutral
+            # and the runtime displays each supplied frame without mesh warps.
+            if next_index != i and key != 'walk-matched':
                 flow = motion_map(crop, crops[next_index], solver)
                 motion.paste(flow.resize((mw, mh), Image.Resampling.BOX), map_xy)
         color_name = f'hero-energy-{key}.webp'
@@ -184,6 +192,8 @@ def assets():
             'frameData': [{**data, 'boots': boot_points(frame, data)}
                           for frame, data in zip(frames, src['frameData'])],
         }
+        if 'cadenceDistancePerCycle' in src:
+            result['states'][key]['cadenceDistancePerCycle'] = src['cadenceDistancePerCycle']
     # Reuse the study's chroma key and premultiplied-alpha scaling without
     # rebuilding or modifying any of its reviewed sheets.
     sys.path.insert(0, str(ROOT / 'research/energy-animation'))

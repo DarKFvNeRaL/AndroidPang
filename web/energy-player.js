@@ -1,13 +1,14 @@
-/* Weaponless energy character. The new direction-specific poses share their
-   launch landmarks with the beam; movement and ladder physics remain unchanged. */
+/* Weaponless energy character. Direction-specific poses share their launch
+   landmarks with the beam; successful shots briefly pause controlled movement. */
 'use strict';
 let heroPaintRect = null;
 const heroCellWidth=384, heroCellHeight=640, heroFloor=590, heroPaintHeight=70;
 const heroUnit=heroPaintHeight/heroCellHeight, heroPaintWidth=heroCellWidth*heroUnit;
-// The longer step is driven by actual distance. Its authored contact motion
-// determines cadence, slowing the cycle while keeping the arcade speed intact.
-// Landmarks help planting, but raster interpolation is not a full foot lock.
-const heroWalkStride=energyMeta.states['walk-revision'].rootMotionPerCycle[0]*heroUnit, heroClimbStride=20;
+// Cadence follows real distance, not the drawing's claimed root motion. The
+// 24 supplied poses take twice the previous distance per cycle; speed stays
+// intact. Small rigid registration shifts help, but cannot fully lock the feet.
+const heroWalkStride=energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit, heroClimbStride=20;
+const heroShotDuration=.42;
 const heroMod=(n,d)=>((n%d)+d)%d;
 const heroApproach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
 const heroEase=t=>t*t*(3-2*t);
@@ -38,10 +39,10 @@ let energyWarmup=null;
 function warmEnergyAssets(){
  if(energyWarmup)return energyWarmup;
  let bootLow=false;try{bootLow=location.hash==='#recovery'||localStorage.getItem('pop-panic-low')==='on';}catch{}
- const queue=['idle','walk-revision','shoot-up-revision','shoot-diagonal','raise-both','raise-diagonal','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'],warmJobs=[];
+ const queue=['idle','walk-matched','shoot-up-revision','shoot-diagonal','raise-both','raise-diagonal','turn-front','attack-mid','climb','descend','turn-back','ladder-mid'],warmJobs=[];
  async function worker(){while(queue.length){
    const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
-   if(!bootLow&&loaded.every(Boolean)&&['idle','walk-revision','shoot-up-revision','shoot-diagonal','raise-both','raise-diagonal','turn-front','attack-mid'].includes(name))
+   if(!bootLow&&loaded.every(Boolean)&&['idle','walk-matched','shoot-up-revision','shoot-diagonal','raise-both','raise-diagonal','turn-front','attack-mid'].includes(name))
      warmJobs.push(EnergyLighting.prefetch(name,energyImages(name)).catch(()=>false));
  }}
  // Prefetch is asynchronous and never blocks gameplay. Tests can await the
@@ -55,6 +56,11 @@ function resetHeroMotionIfNeeded(){
  heroShotAge=heroHitAge=heroLandingAge=Infinity;heroMoving=false;
  heroLadderDirection='climb';heroShotDirection=0;heroPose='idle';heroTransition=null;
 }
+// Shared by the pose and game controls. Resetting for a replacement player
+// prevents a shot in the prior stage from locking the new character.
+function heroShotRemaining(){
+ resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration-heroShotAge);
+}
 function shotPose(direction){return direction<0?'shoot-left':direction>0?'shoot-right':'shoot-up';}
 function heroShotOrigin(direction,climbing){
  if(climbing)return {x:player.x,y:energyBeamBottom(player.feet-1)};
@@ -67,13 +73,13 @@ function heroShotOrigin(direction,climbing){
 function desiredHeroPose(){
  if(player.climb)return heroLadderDirection;
  const playing=mode==='playing'||mode==='paused'&&pausedFrom==='playing';
- if(playing && heroShotAge<.42)return shotPose(heroShotDirection);
+ if(playing && heroShotAge<heroShotDuration)return shotPose(heroShotDirection);
  const horizontal=Number(held.right.size>0)-Number(held.left.size>0)+analog.x;
  if(horizontal&&heroIntensity>.05)return player.face<0?'walk-left':'walk-right';
  return 'idle';
 }
 function poseName(pose){
- if(pose.startsWith('walk-'))return 'walk-revision';
+ if(pose.startsWith('walk-'))return 'walk-matched';
  if(pose.startsWith('front-'))return 'turn-front';
  if(pose.startsWith('back-'))return 'turn-back';
  if(pose==='shoot-left'||pose==='shoot-right')return 'shoot-diagonal';
@@ -157,15 +163,16 @@ function advanceHeroMotion(dt,oldX,oldFeet,wasClimbing,wasFalling){
 function heroVisual(){
  if(!heroTransition)return {pose:heroPose,width:1,transition:1};
  const t=Math.min(1,heroTransition.elapsed/heroTransition.duration),e=heroEase(t);
- const route=heroTransition.route,at=Math.min(route.length-1,Math.floor(t*route.length));
+ const route=heroTransition.route,at=Math.min(route.length-1,Math.floor(t*route.length)),pose=route[at];
  const rear=['climb','descend'];
  const sameView=rear.includes(heroTransition.from)&&rear.includes(heroTransition.to);
- return {pose:route[at],width:sameView?1:.94+.06*Math.abs(1-2*e),transition:t};
+ // The supplied walk drawings must keep their proportions even while turning.
+ return {pose,width:sameView||pose.startsWith('walk-')?1:.94+.06*Math.abs(1-2*e),transition:t};
 }
 function heroSample(name){
  let f=0;
  if(name==='idle')f=heroMod(heroClock*24,24);
- else if(name==='walk-revision')f=heroMod(heroWalkDistance/heroWalkStride*24,24);
+ else if(name==='walk-matched')f=heroMod(heroWalkDistance/heroWalkStride*24,24);
  else if(name==='climb')f=heroMod(heroClimbDistance/heroClimbStride*24,24);
  else if(name==='descend')f=heroMod(-heroClimbDistance/heroClimbStride*24,24);
  else if(name==='shoot-up-revision'||name==='shoot-diagonal'){
@@ -227,9 +234,9 @@ function drawPlayer(){
  if(!lowGraphics && !images.slice(1).every(energyReady))requestEnergy(name,true);
  const sample=heroSample(name),light=energyLightParameters(pose),mirror=poseMirrored(pose);
  const hit=heroHitAge<.42,falling=!!player.falling,climbing=!!player.climb;
- // Estimated flow helps the larger gait/reach changes. Tiny idle/recoil
- // changes are kept on their original frames to avoid warping their details.
- const interpolation=name==='idle'||name==='shoot-up-revision'||name==='shoot-diagonal'?0:sample.fraction;
+ // Keep the matched walking drawings, idle and recoil on their actual frames:
+ // optical flow would bend the new legs and defeat the supplied artwork.
+ const interpolation=['walk-matched','idle','shoot-up-revision','shoot-diagonal'].includes(name)?0:sample.fraction;
  const surface=!lowGraphics?EnergyLighting.render(name,sample.frame,interpolation,images,
    light.sun,light.sky,light.point,light.strength):null;
  // Capture the complete sprite transform only while the boots are active, so
@@ -240,7 +247,7 @@ function drawPlayer(){
  if(hit&&!clearing){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
    ctx.translate(side*2.2*strength,0);ctx.rotate(side*.16*strength);if(Math.floor(heroHitAge*16)%2)ctx.globalAlpha=.65;}
  if(clearing&&cheerTime<1.5)ctx.translate(0,-1.8*Math.abs(Math.sin(cheerTime*7)));
- if(!clearing&&!climbing&&heroLandingAge<.32){const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);ctx.scale(1+squash*.35,1-squash);}
+ if(!clearing&&!climbing&&name!=='walk-matched'&&heroLandingAge<.32){const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);ctx.scale(1+squash*.35,1-squash);}
  ctx.scale((mirror?-1:1)*visual.width,1);
  // Align the active palm, or midpoint between both palms, with the launch x.
  // The half-raised key keeps its own hand position; a spark joins the two.

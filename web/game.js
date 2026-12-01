@@ -312,7 +312,7 @@ function fire(){
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  const dir=aimShotDirection(),origin=heroShotOrigin(dir,!!player.climb);
  shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,dir,age:0});
- player.heroShotAt=tick; // Visual recoil only; the beam has already launched.
+ player.heroShotAt=tick; // The beam has already launched at this fixed origin.
  if(typeof heroReactShot==='function')heroReactShot(dir);
  sfx('bow');
 }
@@ -384,9 +384,13 @@ function step(dt){
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);
  const oldHeroX=player.x,oldHeroFeet=player.feet,wasHeroClimbing=!!player.climb,wasHeroFalling=!!player.falling;
- const n=clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1);
- player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*dt,15,W-15);
- player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt);
+ // A successful shot locks only player-controlled movement for its pose. If
+ // the lock ends within this tick, use the remaining fraction for movement;
+ // gravity, collisions, projectiles and the rest of the world still get dt.
+ const controlDt=Math.max(0,dt-heroShotRemaining());
+ const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.x,-1,1):0;
+ player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*controlDt,15,W-15);
+ player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt,controlDt);
  if(typeof advanceHeroMotion==='function')advanceHeroMotion(dt,oldHeroX,oldHeroFeet,wasHeroClimbing,wasHeroFalling);
  advanceBomb(dt);updatePickup(dt);
  gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const heldTime=Math.min(ballStartHold,dt),movingTime=dt-heldTime;
