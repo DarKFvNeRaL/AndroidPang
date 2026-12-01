@@ -352,17 +352,18 @@ function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=
 // the stage, viewport, or surviving brick set changes, never per actor.
 let structureShade=null;
 function drawStructureShadows(){if(!bricks.length)return;
- if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
+ const cap=renderLimits()[0];
+ if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage||structureShade.cap!==cap){
    // Never bake a larger-than-Full-HD backing surface. This cache is a wide,
    // horizontal strip even when the playfield itself is in portrait.
-   const k=Math.min(3,maxRenderLong/W,maxRenderShort/36),
-         tile=surface(Math.min(maxRenderLong,Math.ceil(W*k)),Math.min(maxRenderShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
+   const [capLong,capShort]=renderLimits(),k=Math.min(3,capLong/W,capShort/36),
+         tile=surface(Math.min(capLong,Math.ceil(W*k)),Math.min(capShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
    for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
      if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
      g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
-   }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
+   }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,cap,tile};
  }ctx.drawImage(structureShade.tile,0,ground-1,W,36);
 }
 // Preserve the map on narrow screens: if an opening bubble overlaps a ledge,

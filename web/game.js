@@ -65,6 +65,10 @@ function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon')
 $('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
 const androidGame=['file:///android_asset/index.html','file:///android_asset/index.html#recovery'].includes(location.href);
 let lowGraphics=location.hash==='#recovery'||saved('pop-panic-low','off')==='on';
+// Render resolution: Native follows the device (still capped at Full HD so
+// QHD panels never pay extra), 720p caps the backing buffer at HD for about
+// 2.25x less per-frame fill. Art ships at 720p density either way.
+let render720=saved('pop-panic-render-720','off')==='on';
 
 let reverseControls=saved('pop-panic-reverse','off')==='on';
 function touchLayout(){
@@ -106,6 +110,8 @@ function graphicsUI(){
 graphicsUI();
 $('option-sound').onchange=()=>$('sound').click();
 $('option-low').onchange=()=>{lowGraphics=$('option-low').checked;save('pop-panic-low',lowGraphics?'on':'off');graphicsUI();resize();};
+$('option-720').checked=render720;
+$('option-720').onchange=()=>{render720=$('option-720').checked;save('pop-panic-render-720',render720?'on':'off');resize();};
 // Browsers may decline a screen lock (policy / battery); the Android shell
 // independently sets keepScreenOn on its visible WebView.
 let screenLock=null,requestingLock=false;
@@ -269,11 +275,14 @@ window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis
 bindAnalog($('cabinet'));
 function autoPause(){if(canPause())setMode('paused');else releaseAll()}
 window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
-// Full HD is an upper bound, not an instruction to upscale small screens.
+// The cap is an upper bound, not an instruction to upscale small screens.
 // Apply the same scale on both axes, swapping the limits in portrait, so wide
 // or tall viewports retain their layout and never stretch the game world.
-const maxRenderLong=1920,maxRenderShort=1080;
+// Native mode keeps the original Full HD bound; the 720p performance mode
+// trades sharpness for ~2.25x less fill per frame.
+function renderLimits(){return render720?[1280,720]:[1920,1080];}
 function renderBufferSize(width,height,density){
+ const [maxRenderLong,maxRenderShort]=renderLimits();
  const landscape=width>=height,limitW=landscape?maxRenderLong:maxRenderShort,
        limitH=landscape?maxRenderShort:maxRenderLong;
  const scale=Math.min(density,limitW/width,limitH/height);
@@ -295,19 +304,26 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.a
 // switch. Read DPR twice a second, without forcing layout when it is unchanged.
 let nextDensityCheck=0;
 function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
+// Three user-approved aiming zones, measured from straight up per side:
+// 0-15 degrees fires vertical, 15-80 fires the 45-degree diagonal, and 80
+// onward -- through horizontal and the whole lower half -- fires the new
+// shoulder-height horizontal beam. The stick wins while engaged; otherwise
+// the held keys map identically (side alone = horizontal, up+side =
+// diagonal, up or neutral = vertical). A latched ladder always keeps the
+// existing back-facing vertical shot. dir: 0 vertical, +-1 diagonal,
+// +-2 horizontal.
+const aimVerticalMax=15,aimDiagonalMax=80;
 function aimShotDirection(){
- // The stick itself is a full 360-degree proportional control, but firing
- // keeps the three fixed shot directions. Snap the analog deflection back
- // into the old eight sectors for aiming only: a diagonal must be
- // deliberately held upward (each axis at least half the other), while
- // neutral, horizontal and down all fire straight up. A latched ladder
- // always keeps the existing back-facing vertical shot.
  if(player.climb)return 0;
- const ax=Math.abs(analog.x),ay=Math.abs(analog.y);
- const sx=ax>=ay*.5?Math.sign(analog.x):0,sy=ay>=ax*.5?Math.sign(analog.y):0;
- const x=clamp(Number(held.right.size>0)-Number(held.left.size>0)+sx,-1,1);
- const y=clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+sy,-1,1);
- return y<0?Math.sign(x):0;
+ // Stick and keys combine additively, so walk-key plus stick-up still aims
+ // the deliberate diagonal, exactly like holding both on a keyboard.
+ const x=analog.x+Number(held.right.size>0)-Number(held.left.size>0);
+ const y=analog.y+Number(held.descend.size>0)-Number(held.climb.size>0);
+ if(!x&&!y)return 0;
+ const angle=Math.atan2(Math.abs(x),-y)*180/Math.PI; // 0 up, 90 level, 180 down
+ if(angle<=aimVerticalMax)return 0;
+ const side=x?Math.sign(x):(player.face<0?-1:1);
+ return angle<=aimDiagonalMax?side:2*side;
 }
 function fire(){
  // A shot retains its slot until its own beam finishes retracting.
@@ -316,7 +332,7 @@ function fire(){
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
  const dir=aimShotDirection(),origin=heroShotOrigin(dir,!!player.climb);
- shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,dir,age:0});
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir,age:0});
  player.heroShotAt=tick; // The beam has already launched at this fixed origin.
  if(typeof heroReactShot==='function')heroReactShot(dir);
  sfx('bow');
@@ -404,11 +420,14 @@ function step(dt){
  for (const r of reels) r.age+=dt;
  if(reels.length)retain(reels,r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;
-  s.tip-=arrowSpeed*dt*(s.dir?beamDiagonalUnit:1);
+  // Advance along the ray by distance; the legacy y tip stays in sync for
+  // records and tests but the horizontal beam only has a meaningful travel.
+  s.travel=(s.travel??0)+arrowSpeed*dt;
+  s.tip-=arrowSpeed*dt*(Math.abs(s.dir)===1?beamDiagonalUnit:Math.abs(s.dir)===2?0:1);
   const path=energyPath(s),hit=arrowContact(s);
   if(hit||path.endY<-45||path.endX<-45||path.endX>W+45){
    const distance=hit?hit.distance:beamVisibleDistance(path),stop=beamPoint(path,distance);
-   reels.push({gold:s.gold,base:s.base,x:s.x,originY:s.originY,tip:stop.y,dir:s.dir,age:0});shots.splice(j,1);
+   reels.push({gold:s.gold,base:s.base,x:s.x,originY:s.originY,tip:stop.y,travel:distance,dir:s.dir,age:0});shots.splice(j,1);
    if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit){if(bricks[hit.i].large)breakArrow(s,stop.y,stop.x);else hitBrick(hit.i,stop.x);}
   }
  }

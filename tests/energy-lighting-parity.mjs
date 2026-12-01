@@ -81,8 +81,8 @@ try{
    assert.ok(result.mae<1.5,`${name}: visible RGB mean error ${result.mae}/255`);
    assert.ok(result.alphaMean<.12,`${name}: mean alpha error ${result.alphaMean}/255`);
    if(result.info){
-     assert.ok(result.info.cacheBytes<=48*1024*1024,'frame-cache bound');
-     assert.ok(result.info.sourceBytes<=56*1024*1024,'atlas-cache bound');
+     assert.ok(result.info.cacheBytes<=12*1024*1024,'frame-cache bound');
+     assert.ok(result.info.sourceBytes<=28*1024*1024,'atlas-cache bound');
    }
    console.log(`${name} frame ${frame}, flow ${fraction}, light ${energy}: RGB MAE ${result.mae.toFixed(3)}/255, alpha MAE ${result.alphaMean.toFixed(3)}/255`);
  }
@@ -106,7 +106,7 @@ try{
    });
    assert.ok(stats.sourceEvictions>0,'atlas cache was actually evicted');
    assert.ok(stats.frameEvictions>0,'frame cache was actually evicted');
-   assert.ok(stats.cacheBytes<=48*1024*1024&&stats.sourceBytes<=56*1024*1024,'LRUs remain bounded');
+   assert.ok(stats.cacheBytes<=12*1024*1024&&stats.sourceBytes<=28*1024*1024,'LRUs remain bounded');
    console.log(`Cache stress: ${stats.sourceEvictions} atlas and ${stats.frameEvictions} frame evictions`);
    await compare(['walk-matched',5,0,1]);
  }

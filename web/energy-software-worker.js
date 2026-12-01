@@ -1,11 +1,15 @@
 /* This function is serialized into an offline Blob worker by energy-lighting.js.
    It evaluates the same normal/occlusion, specular, blue light and optical-flow
-   equations as the WebGL shader, at the original 384 x 640 sprite resolution.
-   No worker, canvas or texture is created while this file is merely loaded. */
+   equations as the WebGL shader, at the shipped half-density cell (192 x 320
+   since the user-approved 720p art pass -- one quarter of the former per-frame
+   shading work). No worker, canvas or texture is created while merely loaded. */
 'use strict';
 function energySoftwareWorker(){
  'use strict';
- const width=384,height=640,frameBudget=48*1024*1024,sourceBudget=56*1024*1024;
+ // Cache budgets track the half-density art: shaded frames are a quarter of
+ // their former bytes and the halved-frame-count atlases about half, so the
+ // same number of poses and frames stays resident in far less phone memory.
+ const width=192,height=320,frameBudget=12*1024*1024,sourceBudget=28*1024*1024;
  const scratch=new OffscreenCanvas(1,1),g=scratch.getContext('2d',{willReadFrequently:true});
  if(!g)throw Error('Worker Canvas2D unavailable');
  const result=g.createImageData(width,height),pixels=result.data;
@@ -34,14 +38,17 @@ function energySoftwareWorker(){
    const key=name+':'+frame,hit=frames.get(key);
    if(hit){frames.delete(key);frames.set(key,hit);return hit;}
    const entry=source(name);if(!entry)return null;
-   const {state,images}=entry,[x,y,w,h]=state.crop,count=w*h;
-   const columns=state.columns||4,scale=state.scale||1;
+   // Shade at the shipped cell density: crop and cell sizes are scaled by
+   // the atlas scale (0.5), so every source pixel is sampled exactly once.
+   const {state,images}=entry,scale=state.scale||1,columns=state.columns||4;
+   const x=Math.round(state.crop[0]*scale),y=Math.round(state.crop[1]*scale),
+         w=Math.round(state.crop[2]*scale),h=Math.round(state.crop[3]*scale),count=w*h;
    scratch.width=w;scratch.height=h;
    let color,material,flow;
    for(let i=0;i<3;i++){
      g.clearRect(0,0,w,h);
      if(i){g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,w,h);}
-     const [cw,ch]=i?state.mapCell:[w*scale,h*scale],sx=(frame%columns)*cw,sy=Math.floor(frame/columns)*ch;
+     const [cw,ch]=i?state.mapCell:[w,h],sx=(frame%columns)*cw,sy=Math.floor(frame/columns)*ch;
      g.drawImage(images[i],sx,sy,cw,ch,0,0,w,h);
      const rgba=g.getImageData(0,0,w,h).data;
      if(i===0)color=rgba;
@@ -70,8 +77,12 @@ function energySoftwareWorker(){
    for(let y=0;y<h;y++)for(let x=0,p=y*w*4,o=((y+cropY)*width+cropX)*4;x<w;x++,p+=4,o+=4){
      const k=p/4;let alpha,r,green,b,mr,mg,mb;
      if(fraction){
-       const fx=Math.max(0,Math.min(w-1,x+(flow[k*2]-128)*.25*fraction)),
-             fy=Math.max(0,Math.min(h-1,y+(flow[k*2+1]-128)*.25*fraction));
+       // Flow vectors are authored in logical 384-wide pixels; convert the
+       // .25 displacement gain to this cell's density so the warp distance
+       // matches the WebGL shader's normalized-uv shift.
+       const gain=.25*width/384;
+       const fx=Math.max(0,Math.min(w-1,x+(flow[k*2]-128)*gain*fraction)),
+             fy=Math.max(0,Math.min(h-1,y+(flow[k*2+1]-128)*gain*fraction));
        const x0=fx|0,y0=fy|0,x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),u=fx-x0,v=fy-y0;
        const j00=y0*w+x0,j10=y0*w+x1,j01=y1*w+x0,j11=y1*w+x1,
              i00=j00*4,i10=j10*4,i01=j01*4,i11=j11*4,

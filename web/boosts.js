@@ -74,7 +74,11 @@ function drawShieldLayer(actor,front,aura,opacity){
  if(!icon.naturalWidth)return;
  const hl=(54+1.2*Math.sin(tick*7))*1.075;
  const w=47+1.4*Math.sin(tick*9);
- ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(1.2,1.2);
+ // User-requested trim: every aura except the bolted gold flame reads 15%
+ // smaller around the same anchored feet point. Contact and immunity use
+ // the hero hitbox, so this is purely visual.
+ const fit=aura===4?1.2:1.2*.85;
+ ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(fit,fit);
  ctx.globalAlpha=opacity;
  if(!front){
    ctx.globalAlpha=.60*opacity;

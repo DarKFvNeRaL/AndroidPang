@@ -43,7 +43,7 @@ try {
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);
     if(mode!=='countdown'||time!==frozen||shots.length)throw Error('early countdown input leak');advanceCountdown(.21);
-    if(ballOpacity!==.98||normalBallColors.length<6||!([128*colors.length,256*colors.length].includes(ballArt.naturalWidth))||popArt.naturalWidth!==792||popArt.naturalHeight!==792*colors.length||gullAtlas.naturalWidth!==1152)throw Error('incomplete material atlas');
+    if(ballOpacity!==.98||normalBallColors.length<6||!([64*colors.length,128*colors.length,256*colors.length].includes(ballArt.naturalWidth))||popArt.naturalWidth!==396||popArt.naturalHeight!==396*colors.length||gullAtlas.naturalWidth!==576)throw Error('incomplete material atlas');
     resetFPS();for(let n=0;n<=50;n++)countPaint(1000+n*20);if(fpsBadge.hidden||$('fps-digits').textContent!=='50')throw Error('incorrect FPS');
     const t=bayTime,start=time;step(.02);if(bayTime!==t||time>=start||canvas.width!==1920||canvas.height!==Math.round(field.getBoundingClientRect().height)||document.querySelector('.tide').hasAttribute('src'))throw Error('low graphics simulation');
     for(const hz of [30,60,90,120]){
@@ -274,7 +274,8 @@ try {
     balls=[newBall(W*.5,90,3,1,4)];gulls=[];const s={x:W*.5,tip:80};
     if(arrowContact(s).kind!=='brick'||arrowContact(s).i!==0)throw Error('large brick failed to obstruct');
     hitBrick(0);if(bricks.length!==2)throw Error('reinforced brick broke');
-    const fx=sfx,heard=[];try{sfx=k=>heard.push(k);shots=[{x:s.x,tip:rock.y+8,base:ground,age:0,gold:true}];step(.001);drawArrowBreaks();
+    const fx=sfx,heard=[];try{sfx=k=>heard.push(k);shots=[{x:s.x,tip:rock.y+8,base:ground,age:0,gold:true}];
+      shots[0].travel=energyBeamBottom(ground)-shots[0].tip;/* live shots measure ray distance */step(.001);drawArrowBreaks();
       if(heard.join()!=='metal'||shots.length||arrowBreaks.length!==1||!sampleBank.metal||!reels[0].gold||bricks[0]!==rock)throw Error('reinforced impact');advanceArrowBreaks(.49);if(arrowBreaks.length)throw Error('stale arrow fragments');}finally{sfx=fx;}
     const b=newBall(W*.5,rock.y-7,0,0,0,90);bounceOnBricks(b);if(b.dy>=0)throw Error('brick bounce');
     const brickScore=score;const rng=Math.random;try{Math.random=()=>0;hitBrick(1);}finally{Math.random=rng;}
@@ -305,7 +306,7 @@ try {
     // Explicit obstacles isolate firing from a deck and under its ladder end;
     // the current authored layout no longer puts a glass brick at the center.
     const victim={u:deck.u,y:deck.y-60,large:false,columns:1};bricks=[deck,victim];
-    player.x=deck.u*W;player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;
+    player.x=deck.u*W;player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;shot.travel=shot.originY-shot.tip;
     if(bricks[arrowContact(shot).i]!==victim)throw Error('cannot fire at glass above deck');shots=[];
     // Keep the test brick above a deck-standing hero's visible muzzle.
     const sideBrick={u:edgeOf(deck,1)/W,y:deck.y-80,large:false,columns:1};
@@ -348,7 +349,7 @@ try {
         held.climb.add('probe');useStairs();for(let n=0;player.climb&&n<1200;n++){
           moveOnStairs(1/120);if(player.climb?.block){
             const barrier=player.climb.block;
-            const probe=()=>{fire();const shot=shots.pop();if(!shot)return null;shot.tip=0;return arrowContact(shot);};
+            const probe=()=>{fire();const shot=shots.pop();if(!shot)return null;shot.tip=0;shot.travel=shot.originY;return arrowContact(shot);};
             const glass=hit=>hit?.kind==='brick'&&!bricks[hit.i].large;
             let hit=probe();
             if(!glass(hit)){
@@ -406,7 +407,7 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x)>1e-6)throw Error('shot-lock allowed a turn-step between twin launches');
-    if(kikaMotion.naturalWidth!==3072||kikaMotion.naturalHeight!==2856)throw Error('reference dog atlas missing frames');
+    if(kikaMotion.naturalWidth!==1536||kikaMotion.naturalHeight!==1428)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
@@ -640,7 +641,7 @@ try {
     const barrier={u:(edgeOf(lo,1)+12)/W,y:lo.y+25,large:false,wood:0};bricks.push(barrier);
     held.climb.add('shaft');useStairs();for(let n=0;n<240;n++)moveOnStairs(1/120);
     if(player.climb?.block!==barrier||player.feet<=barrier.y)throw Error('walked through glass');
-    fire();const arrow=shots.pop();arrow.tip=0;const impact=arrowContact(arrow);
+    fire();const arrow=shots.pop();arrow.tip=0;arrow.travel=arrow.originY;const impact=arrowContact(arrow);
     if(impact?.kind!=='brick'||bricks[impact.i]!==barrier||arrow.x!==player.x)throw Error('blocked rung cannot shoot glass');
     hitBrick(impact.i);held.climb.clear();
     let latch=false;held.climb.add('shaft');for(let n=0;n<700&&player.deck!==hi;n++){

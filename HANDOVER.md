@@ -1,6 +1,71 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Full HD performance test build (latest)
+## 2026-12-01 — HD-720 + horizontal shot test build (latest)
+
+**Request and scope (five approved items):** (1) 720p asset density with the
+render buffer kept at the phone's native resolution (Full HD cap) plus an
+Options toggle that caps it at 1280×720; (2) a baked horizontal shot
+animation with the arm level at ±90°, blending seamlessly with the existing
+cycles; (3) three aim zones measured from straight up per side — 0–15°
+vertical, 15–80° diagonal, 80° onward through the entire lower half
+horizontal — with keyboard mapping matching the stick (side alone =
+horizontal, up+side = diagonal, up or neutral = vertical); (4) all auras
+except the golden bolt aura drawn 15% smaller; (5) a hatch-latch opening
+animation synced to the existing 0.46 s top-of-ladder deck mount.
+
+**Assets (720p density):** `tools/build_energy_assets.py` ships **both**
+atlas variants at scale 0.5 (192×320-per-cell; `-low` keeps the 24 even
+frames, the full variant all 48). Maps and color cells are now the same
+density (`mapCell == cell`). Backgrounds `harbor-01..10`, `coast` and
+`world-3-earth` are 1280-wide lossy q92; twelve UI/sprite sheets are
+lossless half-size; `kika-motions` is halved (painter disabled, index-only
+cell math); the **animated** `pause-glint`/`tide` WebPs were re-encoded at
+half size keeping every frame (a naive PIL resize flattens them to one
+frame — two-thumb's shimmer test catches this). Untouched on purpose:
+`gull-shadows` (hardcoded 768/96 mip layout), `water-reflections`, title
+art, dolphin, auras, `circuit-metal`.
+
+**Renderer:** `renderLimits()` in `web/game.js` returns [1920,1080] or
+[1280,720] by the persisted `pop-panic-render-720` option (`#option-720`);
+`web/bricks.js` structure-shadow bake uses it too (cache keyed on the cap).
+The WebGL lighting canvas is 192×320 and the software worker now shades at
+the shipped cell density — a quarter of the former per-pixel work — with
+LRU budgets scaled to the smaller art (12 MB frames / 28 MB atlases).
+Parity is pixel-exact (RGB MAE 0.000–0.001/255) after two required fixes:
+`upload()` rounds crop destinations to integer texels (odd logical crop
+origins otherwise smear a half pixel), and the worker's optical-flow gain
+converts the authored 384-logical-pixel displacement to cell pixels
+(`.25*width/384`). **Do not revert either.**
+
+**Shots:** dir encoding 0 vertical, ±1 diagonal, ±2 horizontal
+(`shoot-flat-left/right` → `matched-shoot-horizontal`, mirrored left).
+Shots and reels carry an explicit `.travel` ray distance which
+`energyPath()` prefers over the legacy y-`tip` (several test fixtures were
+updated to set `.travel` when forcing tips). `aimShotDirection()` combines
+stick and held keys additively; pure-down fires horizontal toward the
+facing side. Ladder shots stay vertical; firing is still blocked only
+during a hatch transfer. The hatch mount plays the 12-frame
+`matched-hatch` sequence scrubbed by `climb.transfer.t` (up only), baked
+right-side and mirrored at runtime. Aura trim: `fit=aura===4?1.2:1.2*.85`
+in `web/boosts.js`.
+
+**Artifacts (new names; prior pairs byte-identical, same v2 key as v1):**
+
+- `PopAttack-hd720-horizontal-test.apk`: 56,264,320 bytes, SHA-256
+  `8c29869b0db71e122fe444103b8941b3cc5b0dd55c5a182d633e3d9c72018e26`
+- `PopAttack-hd720-horizontal-test-browser.zip`: 56,728,272 bytes, SHA-256
+  `c60ea7951756da9630da529f3d203638d46a601ac8d153314a2c5ff27b4733e9`
+
+**Validation (SwiftShader desktop; relative numbers only):** full browser
+suite green (all 18 JS suites, both density contexts), APK extract
+smoke-tested, Python suites green (`test_energy_assets` rewritten for the
+scale-0.5 + hatch + shoot-horizontal contract). Frame pacing vs the
+Full-HD-perf baseline on the same harness: over-25 ms count **137 → 3–8**,
+p95 interval 31.8 → **20.4 ms**, p99 **≤25.5 ms**, harness FPS ~44 →
+**~59.2–59.4**; draw CPU p95 ~5.6 ms. Final sign-off still needs the
+user's device.
+
+## 2026-11-20 — Full HD performance test build
 
 **Request and scope:** a comprehensive performance pass targeting stable
 58–60 FPS on Android with strong 1%-lows and no micro-freezes, with the

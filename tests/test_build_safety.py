@@ -114,7 +114,7 @@ class BuildSafetyTest(unittest.TestCase):
             for name in names:
                 self.assertIn(base64.b64encode((ROOT / 'web/assets' / name).read_bytes()), html)
             for marker in (b'Normal-mapped, single-sprite renderer', b'function energySoftwareWorker()',
-                           b'function makeEnergySoftwareRenderer(', b'const maxRenderLong=1920,maxRenderShort=1080'):
+                           b'function makeEnergySoftwareRenderer(', b'function renderLimits(){return render720?[1280,720]:[1920,1080];}'):
                 self.assertIn(marker, html, 'standalone must contain the current performance paths')
 
 

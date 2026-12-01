@@ -27,8 +27,9 @@ CHARACTER_MATCH = ROOT / 'art/energy-character/character-match'
 WEB = ROOT / 'web'
 CELL_W, CELL_H = 384, 640  # logical cell space shared by all coordinates
 CHARACTER_STATES = {f'matched-{name}': name for name in
-                    ('idle', 'fall', 'shoot-up', 'shoot-diagonal', 'climb', 'descend',
-                     'ladder-mid', 'turn-front', 'turn-back', 'raise-both')}
+                    ('idle', 'fall', 'shoot-up', 'shoot-diagonal', 'shoot-horizontal',
+                     'climb', 'descend', 'ladder-mid', 'turn-front', 'turn-back',
+                     'raise-both', 'hatch')}
 
 
 def webp(image, quality=None):
@@ -144,6 +145,14 @@ def assets():
         y0 = max(0, min(b[1] for b in boxes)//res - 2)
         x1 = min(CELL_W, -(-max(b[2] for b in boxes)//res) + 2)
         y1 = min(CELL_H, -(-max(b[3] for b in boxes)//res) + 2)
+        # Keep the crop span even: the shipped cells are half density, and an
+        # integral pixel size per cell keeps every atlas column aligned.
+        if (x1 - x0) % 2:
+            if x1 < CELL_W: x1 += 1
+            else: x0 -= 1
+        if (y1 - y0) % 2:
+            if y1 < CELL_H: y1 += 1
+            else: y0 -= 1
         w, h = x1 - x0, y1 - y0
         crops = [frame.crop((x0*res, y0*res, x1*res, y1*res)) for frame in frames]
         def half(crop):
@@ -158,25 +167,37 @@ def assets():
             image[image[:, :, 3] == 0] = 0
             return Image.fromarray(image, 'RGBA')
         logical = [half(crop) for crop in crops] if res > 1 else crops
-        # Low variant: half density, and only the even (original-keyed) frames
-        # of a 48-frame cycle. Stills and legacy 24-frame sources pass through.
+
+        def shipped(crop):
+            # Half-density shipped cell (720p-matched): the hero paints about
+            # 140 px tall on a 720p buffer and ~210 px at the Full HD cap, so
+            # half-density cells still keep comfortable sampling headroom.
+            image = np.asarray(crop.resize((w//2, h//2), Image.Resampling.LANCZOS)).copy()
+            image[:, :, 3][image[:, :, 3] <= 2] = 0
+            for band in (image[0, :, 3], image[-1, :, 3], image[:, 0, 3], image[:, -1, 3]):
+                band[band <= 12] = 0
+            image[image[:, :, 3] == 0] = 0
+            return Image.fromarray(image, 'RGBA')
+
+        cells = [shipped(crop) for crop in crops]
+        # Low variant: only the even (original-keyed) frames of a 48-frame
+        # cycle. Stills and shorter sequences pass through unchanged.
         low_index = list(range(0, count, 2)) if count >= 48 else list(range(count))
-        # Material maps stay at half the art density of their variant: enough
-        # for soft shading without doubling the decoded-texture footprint.
-        # Both variants are logical density (384x640 cells). The game canvas
-        # is capped at Full HD and paints the character well below cell size,
-        # so 2x cells only added texture-upload, fill and decode cost that the
-        # final composite threw away. Smoothness lives in the 48 baked frames,
-        # which the full variant keeps; `-low` keeps the 24 original keys.
+        # User-approved 720p pass: both variants ship at half the logical
+        # density (scale 0.5). Material maps are built from the logical cells
+        # and land at the same pixel size as the shipped color cells, so the
+        # shading detail survives the density drop. Smoothness lives in the
+        # 48 baked frames, which the full variant keeps; `-low` keeps the 24
+        # original keys.
         variants = [
-            (key, logical,
-             [material_map(l).resize(((w+1)//2, (h+1)//2), Image.Resampling.BOX)
+            (key, cells,
+             [material_map(l).resize((w//2, h//2), Image.Resampling.BOX)
               for l in logical],
-             8 if count > 1 else 1, 1, list(range(count))),
-            (f'{key}-low', [logical[i] for i in low_index],
-             [material_map(logical[i]).resize(((w+1)//2, (h+1)//2), Image.Resampling.BOX)
+             8 if count > 1 else 1, .5, list(range(count))),
+            (f'{key}-low', [cells[i] for i in low_index],
+             [material_map(logical[i]).resize((w//2, h//2), Image.Resampling.BOX)
               for i in low_index],
-             4 if len(low_index) > 1 else 1, 1, low_index),
+             4 if len(low_index) > 1 else 1, .5, low_index),
         ]
         frame_data = [{**data, 'boots': boot_points(logical[i], data)}
                       for i, data in enumerate(src['frameData'])]

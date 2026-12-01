@@ -22,7 +22,24 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **Full HD performance** pass:
+The current separately named test build is the **HD-720 + horizontal shot**
+pass: with explicit user approval, all gameplay art now ships at 720p-class
+density (hero atlases at 192×320 per cell, halved sprite sheets and
+1280-wide lossy backgrounds) while the render buffer stays at the phone's
+native resolution up to Full HD; a new Options toggle ("720p renderer") caps
+the buffer at 1280×720 for weaker devices. It adds a baked 48-frame
+horizontal shot cycle (arm level at ±90°, fired from the leading palm), the
+three user-specified aim zones (0–15° vertical, 15–80° diagonal, 80° and the
+entire lower half horizontal; keys and stick combine additively), a 15%
+visual trim on every aura except the golden bolt aura, and a 12-frame
+hatch-latch opening animation scrubbed by the existing 0.46 s deck mount:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-hd720-horizontal-test.apk` | 56,264,320 bytes | `8c29869b0db71e122fe444103b8941b3cc5b0dd55c5a182d633e3d9c72018e26` |
+| `PopAttack-hd720-horizontal-test-browser.zip` | 56,728,272 bytes | `c60ea7951756da9630da529f3d203638d46a601ac8d153314a2c5ff27b4733e9` |
+
+The previous separately named test build is the **Full HD performance** pass:
 with explicit user approval, every hero-energy texture atlas was re-encoded
 from the 2× (768×1280-per-cell) density down to the logical 1080p-class
 384×640 density — the full variant keeps all 48 baked frames per cycle and
@@ -41,7 +58,7 @@ model, effect or animation was changed; software/WebGL lighting parity is
 | `PopAttack-fullhd-perf-test.apk` | 85,717,197 bytes | `f8ede8a85c80b1e7edadb73e1316db1925b594430320dd008a90f0a7fe3fb070` |
 | `PopAttack-fullhd-perf-test-browser.zip` | 86,225,509 bytes | `d6b039ce55d80a12ac43b053c6bed878a5051ad8f76732615c5a22c3ebe4ec06` |
 
-The previous separately named test build is the **beam overhaul** pass:
+An earlier separately named test build is the **beam overhaul** pass:
 Ferrari-red main beam with a dark pine-green twin beam (matching double-beam
 crate icon and "beam" wording), a persistent top-left GEAR chip row (blue
 shield, twin beams, speed boots) inside the HUD frame next to TIME, 48 baked

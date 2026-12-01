@@ -6,11 +6,20 @@ const beamDiagonalUnit=Math.SQRT1_2;
 // Kept for legacy/test records and the back-facing ladder pose.
 function energyBeamBottom(base){return base-(590-111)*heroUnit;}
 function energyPath(shot){
- const direction=shot.dir===-1?-1:shot.dir===1?1:0;
- const unit=direction?beamDiagonalUnit:1;
+ // dir 0 = vertical, +-1 = 45-degree diagonal, +-2 = shoulder horizontal.
+ const d=shot.dir===-1||shot.dir===1?shot.dir:0;
+ const level=shot.dir===2||shot.dir===-2;
+ const unit=d?beamDiagonalUnit:1;
+ const dx=level?Math.sign(shot.dir):d*unit,dy=level?0:-unit;
  const x=shot.x,y=Number.isFinite(shot.originY)?shot.originY:energyBeamBottom(shot.base??ground);
- const tip=Number.isFinite(shot.tip)?shot.tip:Number.isFinite(shot.top)?shot.top:y;
- const length=Math.max(0,(y-tip)/unit),dx=direction*unit,dy=-unit;
+ // New shots and reels carry their ray distance directly; legacy records
+ // (and tests) may still describe a vertical/diagonal tip by its y.
+ let length;
+ if(Number.isFinite(shot.travel))length=Math.max(0,shot.travel);
+ else{
+  const tip=Number.isFinite(shot.tip)?shot.tip:Number.isFinite(shot.top)?shot.top:y;
+  length=level?0:Math.max(0,(y-tip)/unit);
+ }
  return {x,y,dx,dy,length,endX:x+dx*length,endY:y+dy*length};
 }
 function beamPoint(path,distance){

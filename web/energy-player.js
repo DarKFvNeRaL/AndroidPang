@@ -82,7 +82,7 @@ function warmEnergyAssets(){
  // Decide the lighting backend before any variant-dependent decode starts,
  // so a software rasterizer warms the low set instead of the full one.
  if(!bootLow)try{EnergyLighting.probe();}catch{}
- const queue=['matched-idle','walk-matched','matched-fall','matched-shoot-up','matched-shoot-diagonal','matched-raise-both','matched-turn-front','matched-climb','matched-descend','matched-turn-back','matched-ladder-mid'],warmJobs=[];
+ const queue=['matched-idle','walk-matched','matched-fall','matched-shoot-up','matched-shoot-diagonal','matched-shoot-horizontal','matched-raise-both','matched-turn-front','matched-climb','matched-descend','matched-turn-back','matched-ladder-mid','matched-hatch'],warmJobs=[];
  async function worker(){while(queue.length){
    const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
    if(!bootLow&&loaded.every(Boolean)&&['matched-idle','walk-matched','matched-shoot-up','matched-shoot-diagonal','matched-raise-both','matched-turn-front'].includes(name))
@@ -104,7 +104,11 @@ function resetHeroMotionIfNeeded(){
 function heroShotRemaining(){
  resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration-heroShotAge);
 }
-function shotPose(direction){return direction<0?'shoot-left':direction>0?'shoot-right':'shoot-up';}
+function shotPose(direction){
+ if(direction===-2)return 'shoot-flat-left';
+ if(direction===2)return 'shoot-flat-right';
+ return direction<0?'shoot-left':direction>0?'shoot-right':'shoot-up';
+}
 // Apply the same local sprite transforms as drawPlayer, in reverse order, so
 // a diagonal muzzle starts at the painted palm even while falling or reacting
 // to a hit. This is also used for the diagnostic hand/glow landmarks.
@@ -124,7 +128,8 @@ function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=f
 }
 function heroShotOrigin(direction,climbing){
  if(climbing)return {x:player.x,y:energyBeamBottom(player.feet-1)};
- const name=direction?'matched-shoot-diagonal':'matched-shoot-up';
+ const name=Math.abs(direction)===2?'matched-shoot-horizontal':
+   direction?'matched-shoot-diagonal':'matched-shoot-up';
  const palm=energyState(name).frameData[0].palm;
  if(!direction)return {x:player.x,y:player.feet+(palm[1]-heroFloor)*heroUnit};
  // Do not move the character to the beam. Mirror the actual raised-palm
@@ -133,6 +138,11 @@ function heroShotOrigin(direction,climbing){
    {mirror:direction<0,name});
 }
 function desiredHeroPose(){
+ // Mounting the top hatch plays the dedicated latch-opening sequence: one
+ // arm swings the painted panel open while the other pushes off the lip.
+ // Climbing down through the hatch keeps the regular descent pose.
+ if(player.climb?.transfer&&!player.climb.transfer.down)
+   return player.climb.side<0?'hatch-left':'hatch-right';
  if(player.climb)return heroLadderDirection;
  const playing=mode==='playing'||mode==='paused'&&pausedFrom==='playing';
  if(playing && heroShotAge<heroShotDuration)return shotPose(heroShotDirection);
@@ -147,15 +157,17 @@ function poseName(pose){
  if(pose.startsWith('walk-'))return 'walk-matched';
  if(pose.startsWith('front-'))return 'matched-turn-front';
  if(pose.startsWith('back-'))return 'matched-turn-back';
+ if(pose==='shoot-flat-left'||pose==='shoot-flat-right')return 'matched-shoot-horizontal';
  if(pose==='shoot-left'||pose==='shoot-right')return 'matched-shoot-diagonal';
  if(pose==='shoot-up')return 'matched-shoot-up';
+ if(pose==='hatch-left'||pose==='hatch-right')return 'matched-hatch';
  if(pose==='raise-both')return 'matched-raise-both';
  if(['idle','fall','climb','descend','ladder-mid'].includes(pose))return 'matched-'+pose;
  return pose;
 }
-function poseMirrored(pose){return pose.endsWith('-left')&&/^(walk|front|back|shoot|attack-mid|raise-diagonal)-/.test(pose);}
+function poseMirrored(pose){return pose.endsWith('-left')&&/^(walk|front|back|shoot|attack-mid|raise-diagonal|hatch)-/.test(pose);}
 function heroRoute(from,to){
- const rear=p=>p==='climb'||p==='descend',walk=p=>p.startsWith('walk-'),shot=p=>p.startsWith('shoot-');
+ const rear=p=>p==='climb'||p==='descend'||p.startsWith('hatch-'),walk=p=>p.startsWith('walk-'),shot=p=>p.startsWith('shoot-');
  const dir=p=>p.endsWith('-left')?'left':p.endsWith('-right')?'right':player.face<0?'left':'right';
  const front=p=>'front-'+dir(p),back=p=>'back-'+dir(p);
  if(shot(from)){
@@ -176,6 +188,9 @@ function requestHeroPose(next){
  // Releasing horizontal movement faces the idle drawing on the very next
  // paint. desiredHeroPose gives an active shot or ladder priority over this.
  if(next==='idle'){heroPose='idle';heroTransition=null;return;}
+ // The hatch mount starts on the same paint as the transfer; its own
+ // scrubbed frames carry all the motion, so no cross-fade route is needed.
+ if(next.startsWith('hatch-')){if(heroPose!==next){heroPose=next;heroTransition=null;}return;}
  if(heroTransition && next===heroTransition.to)return;
  if(heroTransition && next===heroTransition.from){
    const old=heroTransition;
@@ -244,11 +259,17 @@ function heroSample(name,state){
  else if(name==='walk-matched')f=heroMod(heroWalkDistance/heroWalkStride*n,n);
  else if(name==='matched-climb')f=heroMod(heroClimbDistance/heroClimbStride*n,n);
  else if(name==='matched-descend')f=heroMod(-heroClimbDistance/heroClimbStride*n,n);
- else if(name==='matched-shoot-up'||name==='matched-shoot-diagonal'){
+ else if(name==='matched-shoot-up'||name==='matched-shoot-diagonal'||name==='matched-shoot-horizontal'){
    // Preserve the original timing proportions in the shorter shot pose; the
    // last two frames still receive a visible hold at a 30 Hz frame rate.
    const phase=heroShotAge/heroShotDuration,finalStart=.34/.42,lastStart=.38/.42;
    f=phase>=lastStart?n-1:phase>=finalStart?n-2:Math.max(0,phase*(n-2)/finalStart);
+ }
+ else if(name==='matched-hatch'){
+   // The hatch mount is scrubbed by the actual transfer progress so the
+   // hands stay glued to the deck lip along the engine's eased path.
+   const t=player.climb?.transfer&&!player.climb.transfer.down?player.climb.transfer.t:1;
+   f=Math.min(n-1,t*(n-1));
  }
  return {frame:Math.floor(f),fraction:f-Math.floor(f)};
 }

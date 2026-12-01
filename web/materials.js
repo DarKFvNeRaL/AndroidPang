@@ -1,7 +1,7 @@
 'use strict';
 // The same sky illuminates the clear-coated bubbles and the hero's gear.
 // The tinted sphere strip alone is a quarter of the fully lit sheet, so the
-// title and menu never decode the 2048x2560 atlas. Normal play swaps in the
+// title and menu never decode the 1024x1280 atlas. Normal play swaps in the
 // ray-lit one-shot atlas during the countdown, replacing the flat strip.
 const ballTint=document.getElementById('ball-art'),ballLit=document.getElementById('ball-art-lit');
 let ballReady=false; // set once every palette tile exists for this stage
@@ -36,7 +36,8 @@ function channels(hex) {
 // the whole multi-megabyte source even when drawing a tiny atlas subrect.
 function cutTile(img,x,y,w,h){const c=surface(w,h);c.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);return c;}
 // Both sheets use the same square cells, so the cell size always comes from
-// the image: the half-size preview is 128 px, the lit atlas 256 px.
+// the image: since the 720p art pass the half-size preview is 64 px and the
+// lit atlas 128 px per sphere.
 const cellOf=img=>img.naturalWidth/8;
 // One ball palette + brick face is built per countdown frame, so a stage never
 // pays 150-200 ms for its tiles on its first drawn frame (that read as a stall

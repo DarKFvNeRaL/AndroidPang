@@ -1,8 +1,10 @@
 """Current energy-character atlas integrity; not a visual-quality test.
 
-Every state ships twice at the shared logical density (384 x 640 cells,
-lossless WebP): a 48-frame variant for Normal graphics and a 24-frame `-low`
-variant for Low graphics and the software lighting fallback.
+Every state ships twice at half the logical density (the user-approved 720p
+art pass: scale 0.5 of the 384 x 640 coordinate space, lossless WebP): a
+48-frame variant for Normal graphics and a 24-frame `-low` variant for Low
+graphics and the software lighting fallback. Shot and still poses keep their
+frame counts; the 12-frame hatch mount passes through both variants.
 """
 from pathlib import Path
 import json
@@ -18,10 +20,12 @@ CHARACTER = ROOT / 'art/energy-character/character-match'
 CYCLES = {
     'walk-matched': MATCHED / 'walk-matched.webp',
     **{f'matched-{name}': CHARACTER / f'{name}.webp' for name in
-       ('idle', 'fall', 'climb', 'descend', 'shoot-up', 'shoot-diagonal')},
+       ('idle', 'fall', 'climb', 'descend', 'shoot-up', 'shoot-diagonal',
+        'shoot-horizontal')},
 }
 STILLS = {'matched-turn-front', 'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid'}
-BASES = set(CYCLES) | STILLS
+SHORT = {'matched-hatch': 12}  # scrubbed by the transfer; same frames in both variants
+BASES = set(CYCLES) | STILLS | set(SHORT)
 
 
 def metadata():
@@ -42,24 +46,32 @@ class EnergyAssetsTest(unittest.TestCase):
         self.assertEqual(set(meta['states']), BASES | {f'{b}-low' for b in BASES})
         for base in BASES:
             full, low = meta['states'][base], meta['states'][f'{base}-low']
-            # Both variants share the logical density: the Full-HD-capped game
-            # canvas never displays more, so higher-density cells only added
+            # Both variants ship at half the logical density (the approved
+            # 720p art pass): the hero paints ~140 px tall on a 720p buffer
+            # and ~210 px at the Full HD cap, so denser cells only added
             # texture-upload, fill and decode cost. Smoothness lives in the
             # baked frame count, which only the full variant keeps at 48.
-            self.assertEqual(full['scale'], 1, base)
-            self.assertEqual(low['scale'], 1, base)
+            self.assertEqual(full['scale'], .5, base)
+            self.assertEqual(low['scale'], .5, base)
             self.assertEqual(full['crop'], low['crop'], base)
+            self.assertEqual(full['crop'][2] % 2, 0, base)
+            self.assertEqual(full['crop'][3] % 2, 0, base)
             if base in CYCLES:
                 self.assertEqual(full['frameCount'], 48, base)
                 self.assertEqual(low['frameCount'], 24, base)
                 self.assertEqual(full['columns'], 8, base)
                 self.assertEqual(low['columns'], 4, base)
+            elif base in SHORT:
+                self.assertEqual(full['frameCount'], SHORT[base], base)
+                self.assertEqual(low['frameCount'], SHORT[base], base)
             else:
                 self.assertEqual((full['frameCount'], low['frameCount']), (1, 1), base)
             self.assertEqual(len(full['frameData']), full['frameCount'], base)
             self.assertEqual(len(low['frameData']), low['frameCount'], base)
-            # The low set holds exactly the even (original-keyed) frames.
-            self.assertEqual(low['frameData'], full['frameData'][::2], base)
+            # The low set holds exactly the even (original-keyed) frames of
+            # a 48-frame cycle; shorter sequences pass through whole.
+            step = 2 if full['frameCount'] >= 48 else 1
+            self.assertEqual(low['frameData'], full['frameData'][::step], base)
 
     def test_atlas_dimensions_match_their_grids(self):
         for name, state in metadata()['states'].items():
@@ -67,18 +79,21 @@ class EnergyAssetsTest(unittest.TestCase):
             self.assertTrue(0 <= x0 and 0 <= y0 and x0+w <= 384 and y0+h <= 640, name)
             columns, rows = grid(state)
             scale = state['scale']
+            cw, ch = round(w*scale), round(h*scale)
             with Image.open(WEB / state['file']) as atlas:
-                self.assertEqual(atlas.size, (columns*w*scale, rows*h*scale), name)
+                self.assertEqual(atlas.size, (columns*cw, rows*ch), name)
             with Image.open(WEB / state['material']) as material:
                 self.assertEqual(material.mode, 'RGB', name)
                 mw, mh = state['mapCell']
-                self.assertEqual((mw, mh), ((w*scale+1)//2, (h*scale+1)//2), name)
+                # Material maps are built from the logical cells and land at
+                # the same pixel size as the shipped half-density color cells.
+                self.assertEqual((mw, mh), (w//2, h//2), name)
                 self.assertEqual(material.size, (columns*mw, rows*mh), name)
 
     def test_shots_carry_palms_and_hands(self):
         states = metadata()['states']
-        for name in ('matched-shoot-up', 'matched-shoot-diagonal',
-                     'matched-shoot-up-low', 'matched-shoot-diagonal-low'):
+        for name in ('matched-shoot-up', 'matched-shoot-diagonal', 'matched-shoot-horizontal',
+                     'matched-shoot-up-low', 'matched-shoot-diagonal-low', 'matched-shoot-horizontal-low'):
             self.assertTrue(all(frame['palm'] and frame['hands'] for frame in states[name]['frameData']))
         self.assertEqual(len(states['matched-shoot-up']['frameData'][0]['hands']), 2)
 
@@ -125,18 +140,18 @@ class EnergyAssetsTest(unittest.TestCase):
         for name, state in metadata()['states'].items():
             _, _, w, h = state['crop']
             columns, _ = grid(state)
-            scale = state['scale']
+            cw, ch = round(w*state['scale']), round(h*state['scale'])
             with Image.open(WEB / state['file']) as atlas:
                 sheet = atlas.convert('RGBA')
             for frame in range(state['frameCount']):
-                alpha = sheet.crop(((frame % columns)*w*scale, (frame // columns)*h*scale,
-                                    (frame % columns+1)*w*scale, (frame // columns+1)*h*scale)).getchannel('A')
+                alpha = sheet.crop(((frame % columns)*cw, (frame // columns)*ch,
+                                    (frame % columns+1)*cw, (frame // columns+1)*ch)).getchannel('A')
                 box = alpha.getbbox()
                 if box:
                     self.assertGreaterEqual(box[0], 1, (name, frame))
                     self.assertGreaterEqual(box[1], 1, (name, frame))
-                    self.assertLessEqual(box[2], w*scale-1, (name, frame))
-                    self.assertLessEqual(box[3], h*scale-1, (name, frame))
+                    self.assertLessEqual(box[2], cw-1, (name, frame))
+                    self.assertLessEqual(box[3], ch-1, (name, frame))
 
     def test_material_maps_have_aligned_nonflat_normals_and_occlusion(self):
         for name, state in metadata()['states'].items():

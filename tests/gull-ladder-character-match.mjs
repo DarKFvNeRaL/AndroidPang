@@ -141,10 +141,14 @@ try{
   const hits=await page.evaluate(()=>{
     const result=[];
     for(const dir of [-1,0,1]){
-      prepareMatch();analog.x=dir;analog.y=dir?-1:0;fire();const shot=shots[0],path=energyPath({...shot,tip:-300});
+      // Live shots carry an explicit travel distance; translate this legacy
+      // fixture's forced tip into the equivalent ray length.
+      prepareMatch();analog.x=dir;analog.y=dir?-1:0;fire();const shot=shots[0];
+      shot.travel=(shot.originY+300)/(dir?beamDiagonalUnit:1);
+      const path=energyPath(shot);
       const y=gullLowestCenter()-12,d=(shot.originY-y)/(-path.dy),point=beamPoint(path,d);
       gulls=[{age:.2,dropWait:50,x:point.x,y:point.y,base:point.y,dx:80,vy:0,target:point.y,steer:10,swell:0,frequency:1,phase:0,contacts:new Set()}];
-      shots[0].tip=-300;balls=[newBall(30,60,3,0,1)];const contact=arrowContact(shots[0]),before=score;step(.001);
+      balls=[newBall(30,60,3,0,1)];const contact=arrowContact(shots[0]),before=score;step(.001);
       result.push({dir,contact:contact?.kind,remaining:gulls.length,earned:score-before,feathers:feathers.length});
     }
     return result;

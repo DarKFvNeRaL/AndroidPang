@@ -80,12 +80,21 @@ try{
 
   const sectors=await page.evaluate(()=>{
     const values=[];
-    for(const [x,y] of [[-1,-1],[1,-1],[0,-1],[-1,0],[1,0],[0,0],[-1,1],[1,1]]){
+    for(const [x,y] of [[-1,-1],[1,-1],[0,-1],[-1,0],[1,0],[0,0],[-1,1],[1,1],[0,1]]){
       prepareDirectional();analog.x=x;analog.y=y;fire();values.push(shots[0].dir);
     }
     return values;
   });
-  assert.deepEqual(sectors,[-1,1,0,0,0,0,0,0],'only up-diagonal sectors select angled fire');
+  // Approved zones from straight up: 0-15 degrees vertical, 15-80 diagonal,
+  // 80 and beyond -- level and the whole lower half -- horizontal. A pure
+  // downward deflection sides with the current facing (default right).
+  assert.deepEqual(sectors,[-1,1,0,-2,2,0,-2,2,2],'three aim zones: vertical, diagonal, horizontal');
+  const boundaries=await page.evaluate(()=>{
+    const at=deg=>{const a=deg*Math.PI/180;prepareDirectional();
+      analog.x=Math.sin(a);analog.y=-Math.cos(a);fire();return shots[0].dir;};
+    return [at(14),at(16),at(79),at(81),at(-14),at(-16),at(-79),at(-81),at(170),at(-170)];
+  });
+  assert.deepEqual(boundaries,[0,1,1,2,0,-1,-1,-2,2,-2],'15 and 80 degree zone boundaries, horizontal continues downward');
   const keys=await page.evaluate(()=>{
     const key=(type,code)=>window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
     prepareDirectional();key('keydown','ArrowUp');key('keydown','ArrowLeft');key('keydown','Space');
@@ -98,26 +107,30 @@ try{
 
   const poses=await page.evaluate(()=>{
     const results=[];
-    for(const dir of [-1,0,1]){
-      prepareDirectional();analog.x=dir;analog.y=dir?-1:0;fire();
+    for(const dir of [-2,-1,0,1,2]){
+      prepareDirectional();
+      analog.x=Math.abs(dir)===2?Math.sign(dir):dir;analog.y=Math.abs(dir)===1?-1:0;
+      fire();
       const initial={...shots[0]};draw();const first={...heroPaintRect};
       releaseAll();for(let i=0;i<12;i++)step(1/120);draw();
       results.push({dir,initial,first,after:{...heroPaintRect},shot:{...shots[0]}});
     }
     return results;
   });
+  const shotSource=dir=>Math.abs(dir)===2?'matched-shoot-horizontal':dir?'matched-shoot-diagonal':'matched-shoot-up';
   for(const item of poses){
     assert.equal(item.initial.age,0,'beam launches immediately');
     assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
-    // A diagonal shows its raised-palm pose at once on the fixed body pivot;
-    // only the two-handed vertical shot keeps the brief raise transition.
-    assert.equal(item.first.source,item.dir?'matched-shoot-diagonal':'matched-raise-both','direction-specific raise starts immediately');
+    // Diagonal and horizontal show their raised/level-palm pose at once on
+    // the fixed body pivot; only the two-handed vertical shot keeps the
+    // brief raise transition.
+    assert.equal(item.first.source,item.dir?shotSource(item.dir):'matched-raise-both','direction-specific raise starts immediately');
     assert.equal(item.first.mirrored,item.dir<0);
     if(item.dir){
-      assert.ok(item.dir*(item.initial.x-item.first.x)>8,'beam origin sits at the mirrored raised palm, not the body center');
+      assert.ok(Math.sign(item.dir)*(item.initial.x-item.first.x)>8,'beam origin sits at the mirrored palm, not the body center');
       assert.ok(Math.abs(item.first.palm.x-item.shot.x)<.2,'palm and fixed beam coincide at launch');
     }
-    assert.equal(item.after.source,item.dir?'matched-shoot-diagonal':'matched-shoot-up');
+    assert.equal(item.after.source,shotSource(item.dir));
     assert.equal(item.after.mirrored,item.dir<0);
     assert.equal(item.after.shotDirection,item.dir);
     assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.3,'active palm stays at the fixed launch point');
@@ -136,8 +149,8 @@ try{
   // and obstructions deliberately presented in the wrong array order.
   const geometry=await page.evaluate(()=>{
     prepareDirectional();const out=[];
-    for(const dir of [-1,0,1]){
-      const s={x:W/2,originY:ground-53,base:ground-1,tip:ground-53-180,dir,age:0};
+    for(const dir of [-2,-1,0,1,2]){
+      const s={x:W/2,originY:ground-53,base:ground-1,tip:ground-53-180,travel:180,dir,age:0};
       const path=energyPath(s),at=(d)=>beamPoint(path,d),normal={x:-path.dy,y:path.dx};
       const on=at(70),beyond=at(path.length+12),lower={x:s.x,y:s.originY+8};
       balls=[{x:on.x,y:on.y,r:5}];bricks=[];gulls=[];snacks=[];const hit=arrowContact(s);
@@ -211,10 +224,10 @@ try{
     bricks=[deck,obstacle];player.x=rail;player.feet=ground-42;player.deck=null;
     player.climb={deck,side,off:0};held.climb.add('block');moveOnStairs(1/120);
     const blocked=player.climb?.block===obstacle;shots=[];reels=[];fire();
-    const upper=shots.pop();upper.tip=0;const first=arrowContact(upper);
+    const upper=shots.pop();upper.tip=0;upper.travel=upper.originY;const first=arrowContact(upper);
     held.climb.clear();held.descend.add('retreat');
     for(let i=0;i<80&&player.climb&&energyBeamBottom(player.feet-1)<obstacle.y-brickHalf+6.1;i++)moveOnStairs(1/120);
-    held.descend.clear();shots=[];reels=[];fire();const lower=shots.pop();lower.tip=0;const second=arrowContact(lower);
+    held.descend.clear();shots=[];reels=[];fire();const lower=shots.pop();lower.tip=0;lower.travel=lower.originY;const second=arrowContact(lower);
     return {blocked,firstIsObstacle:first?.kind==='brick'&&bricks[first.i]===obstacle,
       secondIsObstacle:second?.kind==='brick'&&bricks[second.i]===obstacle,onLadder:!!player.climb};
   });
@@ -232,7 +245,7 @@ try{
       const target=bricks.find(b=>!b.large&&Math.abs(b.y-100.3)<.001&&b.u*W>W/2);
       if(!deck||!target)throw Error('missing stacked-landing test fixture');
       player.x=target.u*W-brickWidth(target)/2;player.feet=160.9;player.deck=null;
-      player.climb={deck,side:1,off:0};fire();const ladderShot=shots.pop();ladderShot.tip=0;
+      player.climb={deck,side:1,off:0};fire();const ladderShot=shots.pop();ladderShot.tip=0;ladderShot.travel=ladderShot.originY;
       const first=arrowContact(ladderShot),blockedByDeck=first?.kind==='brick'&&bricks[first.i]===deck;
       player.climb=null;player.falling=false;player.deck=null;player.feet=ground;
       player.x=deck.u*W+brickWidth(deck)/2+4.3;
@@ -269,11 +282,12 @@ try{
   const paint=await page.evaluate(()=>{
     const old=lowGraphics;lowGraphics=true;canvas.width=canvas.width;ctx.setTransform(1,0,0,1,0,0);
     const samples=[];
-    for(const dir of [-1,0,1]){
+    for(const dir of [-2,-1,0,1,2]){
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      drawEnergyShot({x:200,originY:200,tip:100,dir,age:.2,gold:false});
-      const on=ctx.getImageData(200+dir*30,170,1,1).data[3];
-      const off=ctx.getImageData(200+(dir?-dir:1)*30,170,1,1).data[3];
+      drawEnergyShot({x:200,originY:200,tip:100,travel:100,dir,age:.2,gold:false});
+      const level=Math.abs(dir)===2,sx=level?Math.sign(dir)*30:dir*30,sy=level?200:170;
+      const on=ctx.getImageData(200+sx,sy,1,1).data[3];
+      const off=ctx.getImageData(200-(sx||-30),sy,1,1).data[3];
       const gap=ctx.getImageData(200,210,1,1).data[3];samples.push({dir,on,off,gap});
     }
     lowGraphics=old;return samples;

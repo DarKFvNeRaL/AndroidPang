@@ -2,7 +2,7 @@
 const popDuration=.42;
 const popArt=document.getElementById('pop-art');
 // The atlas is already one flat sheet per colour, so the pop frames are read
-// straight from it. Copying each 792px row into its own canvas cost ~20 MB of
+// straight from it. Copying each full-width row into its own canvas cost ~20 MB of
 // backing store and the first pop that touched it stalled for ~100 ms.
 // Spend at most one small upload per intro frame, not on a split during play.
 function warmMaterials(){warmBallArt();
@@ -31,8 +31,10 @@ function warmMaterials(){warmBallArt();
 }
 function drawBubblePop(f){
  if(!popArt.naturalWidth)return;
- const i=Math.min(15,Math.floor(f.age/popDuration*16)),size=132*f.r/32;
- ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(popArt,(i%4)*198,792*f.c+(i>>2)*198,198,198,-size/2,-size/2,size,size);ctx.restore();
+ // Cell size comes from the sheet (4 frames per row, 4 rows per colour), so
+ // the art density can change without touching this draw.
+ const i=Math.min(15,Math.floor(f.age/popDuration*16)),size=132*f.r/32,n=popArt.naturalWidth/4;
+ ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);ctx.drawImage(popArt,(i%4)*n,4*n*f.c+(i>>2)*n,n,n,-size/2,-size/2,size,size);ctx.restore();
 }
 
 // A stage is the last moment a multi-megabyte image can decode without

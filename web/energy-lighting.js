@@ -3,11 +3,13 @@
    this is a lightweight 2.5D approximation, not recovered 3D geometry. */
 'use strict';
 const EnergyLighting = (() => {
- // Both atlas variants share the logical density, so the lighting canvas is
- // one 384x640 cell: the game canvas is capped at Full HD and paints the
- // character below this size, so a larger canvas only multiplied upload,
- // shading and composite cost for pixels the final draw threw away.
- const width=384,height=640;
+ // Both atlas variants ship at half the logical density (the user-approved
+ // 720p art pass), so the lighting canvas is one 192x320 cell: the hero
+ // paints ~140 px tall on a 720p buffer and ~210 px at the Full HD cap, so
+ // a larger canvas only multiplied upload, shading and composite cost for
+ // pixels the final draw threw away. Every per-frame texSubImage2D now
+ // moves ~0.25 MB instead of ~1 MB.
+ const width=192,height=320;
  const output=document.createElement('canvas');output.width=width;output.height=height;
  const surfaces=Array.from({length:3},()=>{
    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -149,7 +151,11 @@ const EnergyLighting = (() => {
    // stretch keeps every source pixel exact for the software-parity tests.
    ctx.imageSmoothingEnabled=scale===density;
    const [cw,ch]=i?state.mapCell:[w*scale,h*scale],sx=(frame%columns)*cw,sy=Math.floor(frame/columns)*ch;
-   ctx.drawImage(images[i],sx,sy,cw,ch,x*density,y*density,w*density,h*density);
+   // Crop origins can be odd in logical units; round the destination to the
+   // same integer texel the software worker uses, instead of smearing the
+   // atlas across a half-pixel seam.
+   ctx.drawImage(images[i],sx,sy,cw,ch,Math.round(x*density),Math.round(y*density),
+     Math.round(w*density),Math.round(h*density));
    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
  }

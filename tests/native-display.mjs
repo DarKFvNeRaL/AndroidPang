@@ -61,6 +61,15 @@ try{
    renderBufferSize(720,1280,1),renderBufferSize(640,360,1.5)
  ]);
  assert.deepEqual(sizes,[[1920,1080],[1080,1920],[1920,384],[384,1920],[720,1280],[960,540]]);
+ // The 720p performance option swaps the bound without touching layout math;
+ // small screens still never upscale.
+ const hdSizes=await p.evaluate(()=>{
+   render720=true;
+   const out=[renderBufferSize(1920,1080,1),renderBufferSize(1080,1920,3),
+              renderBufferSize(3840,2160,1),renderBufferSize(640,360,1.5)];
+   render720=false;return out;
+ });
+ assert.deepEqual(hdSizes,[[1280,720],[720,1280],[1280,720],[960,540]]);
  const allocations=await p.evaluate(()=>window.gameBufferAllocations);
  assert.ok(allocations.length>2,'observed real backing-store allocations');
  for(const [w,h] of allocations)

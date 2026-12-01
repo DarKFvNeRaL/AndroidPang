@@ -15,6 +15,8 @@
     "Climbing and descent use a raster cutout rig with approximate, not tracked, rung contacts.",
     "Rear spacing: hands 20% closer and boots 30% wider than the original drawing, tapered at shoulder/hip.",
     "The fall flail is a front-key cutout deformation, not hand-drawn in-betweens.",
+    "The horizontal shot levels the generated side-arm key about the shoulder joint.",
+    "The 12-frame hatch mount is scrubbed by the engine transfer, baked for a right-side shaft.",
     "Still-key transitions and inferred palms/boots require playtest and artistic review."
   ],
   "animations": {
@@ -2033,6 +2035,595 @@
             [
               315.97,
               201.34
+            ]
+          ]
+        }
+      ]
+    },
+    "shoot-horizontal": {
+      "file": "shoot-horizontal.webp",
+      "frameCount": 48,
+      "fps": 24,
+      "columns": 4,
+      "loop": false,
+      "rootMotionPerCycle": [
+        0,
+        0
+      ],
+      "frameData": [
+        {
+          "palm": [
+            336.56,
+            288.52
+          ],
+          "hands": [
+            [
+              336.56,
+              288.52
+            ]
+          ]
+        },
+        {
+          "palm": [
+            337.09,
+            289.92
+          ],
+          "hands": [
+            [
+              337.09,
+              289.92
+            ]
+          ]
+        },
+        {
+          "palm": [
+            337.43,
+            290.83
+          ],
+          "hands": [
+            [
+              337.43,
+              290.83
+            ]
+          ]
+        },
+        {
+          "palm": [
+            337.55,
+            291.15
+          ],
+          "hands": [
+            [
+              337.55,
+              291.15
+            ]
+          ]
+        },
+        {
+          "palm": [
+            337.46,
+            290.9
+          ],
+          "hands": [
+            [
+              337.46,
+              290.9
+            ]
+          ]
+        },
+        {
+          "palm": [
+            337.2,
+            290.23
+          ],
+          "hands": [
+            [
+              337.2,
+              290.23
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.86,
+            289.32
+          ],
+          "hands": [
+            [
+              336.86,
+              289.32
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.51,
+            288.39
+          ],
+          "hands": [
+            [
+              336.51,
+              288.39
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.23,
+            287.63
+          ],
+          "hands": [
+            [
+              336.23,
+              287.63
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.05,
+            287.17
+          ],
+          "hands": [
+            [
+              336.05,
+              287.17
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.0,
+            287.03
+          ],
+          "hands": [
+            [
+              336.0,
+              287.03
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.07,
+            287.21
+          ],
+          "hands": [
+            [
+              336.07,
+              287.21
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.22,
+            287.62
+          ],
+          "hands": [
+            [
+              336.22,
+              287.62
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.42,
+            288.14
+          ],
+          "hands": [
+            [
+              336.42,
+              288.14
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.61,
+            288.66
+          ],
+          "hands": [
+            [
+              336.61,
+              288.66
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.77,
+            289.07
+          ],
+          "hands": [
+            [
+              336.77,
+              289.07
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.86,
+            289.31
+          ],
+          "hands": [
+            [
+              336.86,
+              289.31
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.87,
+            289.35
+          ],
+          "hands": [
+            [
+              336.87,
+              289.35
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.83,
+            289.23
+          ],
+          "hands": [
+            [
+              336.83,
+              289.23
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.74,
+            288.99
+          ],
+          "hands": [
+            [
+              336.74,
+              288.99
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.62,
+            288.69
+          ],
+          "hands": [
+            [
+              336.62,
+              288.69
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.52,
+            288.4
+          ],
+          "hands": [
+            [
+              336.52,
+              288.4
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.43,
+            288.18
+          ],
+          "hands": [
+            [
+              336.43,
+              288.18
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.39,
+            288.06
+          ],
+          "hands": [
+            [
+              336.39,
+              288.06
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.39,
+            288.05
+          ],
+          "hands": [
+            [
+              336.39,
+              288.05
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.42,
+            288.13
+          ],
+          "hands": [
+            [
+              336.42,
+              288.13
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.47,
+            288.28
+          ],
+          "hands": [
+            [
+              336.47,
+              288.28
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.53,
+            288.45
+          ],
+          "hands": [
+            [
+              336.53,
+              288.45
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.59,
+            288.61
+          ],
+          "hands": [
+            [
+              336.59,
+              288.61
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.64,
+            288.72
+          ],
+          "hands": [
+            [
+              336.64,
+              288.72
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.66,
+            288.78
+          ],
+          "hands": [
+            [
+              336.66,
+              288.78
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.66,
+            288.78
+          ],
+          "hands": [
+            [
+              336.66,
+              288.78
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.64,
+            288.73
+          ],
+          "hands": [
+            [
+              336.64,
+              288.73
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.61,
+            288.64
+          ],
+          "hands": [
+            [
+              336.61,
+              288.64
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.57,
+            288.55
+          ],
+          "hands": [
+            [
+              336.57,
+              288.55
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.54,
+            288.46
+          ],
+          "hands": [
+            [
+              336.54,
+              288.46
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.51,
+            288.4
+          ],
+          "hands": [
+            [
+              336.51,
+              288.4
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.5,
+            288.37
+          ],
+          "hands": [
+            [
+              336.5,
+              288.37
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.51,
+            288.38
+          ],
+          "hands": [
+            [
+              336.51,
+              288.38
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.52,
+            288.41
+          ],
+          "hands": [
+            [
+              336.52,
+              288.41
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.54,
+            288.46
+          ],
+          "hands": [
+            [
+              336.54,
+              288.46
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.56,
+            288.51
+          ],
+          "hands": [
+            [
+              336.56,
+              288.51
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.58,
+            288.56
+          ],
+          "hands": [
+            [
+              336.58,
+              288.56
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.59,
+            288.59
+          ],
+          "hands": [
+            [
+              336.59,
+              288.59
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.59,
+            288.6
+          ],
+          "hands": [
+            [
+              336.59,
+              288.6
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.59,
+            288.6
+          ],
+          "hands": [
+            [
+              336.59,
+              288.6
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.58,
+            288.58
+          ],
+          "hands": [
+            [
+              336.58,
+              288.58
+            ]
+          ]
+        },
+        {
+          "palm": [
+            336.57,
+            288.55
+          ],
+          "hands": [
+            [
+              336.57,
+              288.55
             ]
           ]
         }
@@ -6146,6 +6737,523 @@
             [
               227.95,
               586.28
+            ]
+          ]
+        }
+      ]
+    },
+    "hatch": {
+      "file": "hatch.webp",
+      "frameCount": 12,
+      "fps": 24,
+      "columns": 4,
+      "loop": false,
+      "rootMotionPerCycle": [
+        0,
+        0
+      ],
+      "frameData": [
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                114.58,
+                209.26
+              ],
+              "planted": false
+            },
+            "rightHand": {
+              "point": [
+                269.42,
+                209.26
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                561.28
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                561.28
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              561.28
+            ],
+            [
+              227.95,
+              561.28
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                113.51,
+                213.17
+              ],
+              "planted": false
+            },
+            "rightHand": {
+              "point": [
+                273.52,
+                198.76
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                555.83
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                564.22
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              555.83
+            ],
+            [
+              227.95,
+              564.22
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                111.2,
+                221.64
+              ],
+              "planted": false
+            },
+            "rightHand": {
+              "point": [
+                282.37,
+                176.05
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                543.37
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                570.93
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              543.37
+            ],
+            [
+              227.95,
+              570.93
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                108.99,
+                229.74
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                290.84,
+                154.33
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                529.73
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                578.27
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              529.73
+            ],
+            [
+              227.95,
+              578.27
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                108.2,
+                232.78
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                293.85,
+                146.59
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                520.77
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                583.1
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              520.77
+            ],
+            [
+              227.95,
+              583.1
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                108.56,
+                238.77
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                292.06,
+                150.38
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                523.14
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                582.05
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              523.14
+            ],
+            [
+              227.95,
+              582.05
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                109.35,
+                250.12
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                288.89,
+                157.13
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                538.93
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                574.35
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              538.93
+            ],
+            [
+              227.95,
+              574.35
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                110.38,
+                261.72
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                286.12,
+                163.01
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                558.21
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                564.04
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              558.21
+            ],
+            [
+              227.95,
+              564.04
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                111.49,
+                268.48
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                285.06,
+                166.07
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                570.24
+              ],
+              "planted": false
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                555.46
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              570.24
+            ],
+            [
+              227.95,
+              555.46
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                112.5,
+                262.99
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                280.63,
+                186.49
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                569.89
+              ],
+              "planted": true
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                553.07
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              569.89
+            ],
+            [
+              227.95,
+              553.07
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                113.23,
+                246.5
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                274.59,
+                214.37
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                567.14
+              ],
+              "planted": true
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                560.03
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              567.14
+            ],
+            [
+              227.95,
+              560.03
+            ]
+          ]
+        },
+        {
+          "contacts": {
+            "leftHand": {
+              "point": [
+                113.51,
+                236.91
+              ],
+              "planted": true
+            },
+            "rightHand": {
+              "point": [
+                271.55,
+                228.4
+              ],
+              "planted": false
+            },
+            "leftFoot": {
+              "point": [
+                156.05,
+                565.54
+              ],
+              "planted": true
+            },
+            "rightFoot": {
+              "point": [
+                227.95,
+                565.54
+              ],
+              "planted": false
+            }
+          },
+          "boots": [
+            [
+              156.05,
+              565.54
+            ],
+            [
+              227.95,
+              565.54
             ]
           ]
         }

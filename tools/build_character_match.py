@@ -125,6 +125,83 @@ def raise_two_arms(source, idle):
     return compose(body, head, gloves)
 
 
+def level_right_arm(src):
+    """Rotate the drawn side-arm exactly level for the horizontal shot.
+
+    The generated key extends the arm ~10 degrees above the shoulder line.
+    The beam leaves the palm perfectly horizontally, so the whole arm layer
+    is rotated about the shoulder joint until the glove centroid sits at
+    shoulder height. Returns the corrected drawing and the palm landmark in
+    source coordinates.
+    """
+    pivot = (560.0, 562.0)          # sleeve/vest junction, measured
+    glove = (724.0, 533.0)          # glove centroid, measured
+    angle = math.degrees(math.atan2(pivot[1]-glove[1], glove[0]-pivot[0]))
+    arm = rig.mask(src, polys=[[(540, 462), (800, 462), (800, 632), (540, 632)]])
+    body = src.copy()
+    body[462:632, 540:800] = 0
+    # Negative angle turns the layer clockwise on screen: the tip drops.
+    m = cv2.getRotationMatrix2D(pivot, -angle, 1.0)
+    h, w = src.shape[:2]
+    leveled = cv2.warpAffine(arm, m, (w, h), flags=cv2.INTER_CUBIC,
+                             borderMode=cv2.BORDER_CONSTANT)
+    palm = m @ np.array([glove[0], glove[1], 1.0])
+    return compose(leveled, body), (round(float(palm[0]), 2), round(float(palm[1]), 2))
+
+
+def hatch_track(keys, t):
+    """Piecewise smoothstep between (time, value) keyframes."""
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t <= t1 or (t1, v1) == keys[-1]:
+            if t1 <= t0:
+                return v1
+            p = min(1.0, max(0.0, (t - t0) / (t1 - t0)))
+            e = p * p * (3 - 2 * p)
+            return v0 + (v1 - v0) * e
+    return keys[-1][1]
+
+
+def hatch_frame(parts, t):
+    """Top-hatch mount: one arm throws the latch panel open, the other
+    plants on the deck lip and levers the body up and over.
+
+    Baked for a right-side shaft (`climb.side > 0`); the runtime mirrors the
+    drawing for the other rail. The engine's transfer path moves the body;
+    these frames move only the limbs, scrubbed by the transfer progress.
+    """
+    body, right_arm, left_leg = parts
+    left_arm = np.ascontiguousarray(right_arm[:, ::-1])
+    right_leg = np.ascontiguousarray(left_leg[:, ::-1])
+    # Screen-right arm opens the latch: up and outboard, then settles as he
+    # stands. Screen-left hand plants on the lip; the body rising past it
+    # reads as the arm extending downward. Legs tuck, step over, then stand.
+    latch_dy = hatch_track([(0, 60), (.35, -58), (.7, -24), (1, 96)], t)
+    latch_dx = hatch_track([(0, 0), (.35, 46), (.7, 30), (1, 4)], t)
+    push_dy = hatch_track([(0, 60), (.35, 104), (.75, 172), (1, 112)], t)
+    push_dx = hatch_track([(0, 0), (.35, -12), (1, -2)], t)
+    lead_leg_dy = hatch_track([(0, -48), (.4, -126), (.75, -30), (1, -40)], t)
+    trail_leg_dy = hatch_track([(0, -48), (.4, -6), (.8, -64), (1, -40)], t)
+    arm_weight = lambda y: np.clip((405 - y) / 160, 0, 1)
+    leg_weight = lambda y: np.clip((y - 590) / 190, 0, 1)
+    arm_in = (694 - 330) * .20 / 2
+    leg_out = (564 - 460) * .30 / 2
+    result = compose(
+        position(left_leg, BACK_ROOT, BACK_SCALE, lead_leg_dy, leg_weight, -leg_out),
+        position(right_leg, BACK_ROOT, BACK_SCALE, trail_leg_dy, leg_weight, leg_out),
+        position(left_arm, BACK_ROOT, BACK_SCALE, push_dy, arm_weight, arm_in + push_dx),
+        position(right_arm, BACK_ROOT, BACK_SCALE, latch_dy, arm_weight, -arm_in + latch_dx),
+        position(body, BACK_ROOT, BACK_SCALE),
+    )
+    contacts = {
+        'leftHand': {'point': screen((330 + arm_in + push_dx, 164 + push_dy), BACK_ROOT, BACK_SCALE), 'planted': t > .2},
+        'rightHand': {'point': screen((694 - arm_in + latch_dx, 164 + latch_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+        'leftFoot': {'point': screen((460 - leg_out, 934 + lead_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': t > .75},
+        'rightFoot': {'point': screen((564 + leg_out, 934 + trail_leg_dy), BACK_ROOT, BACK_SCALE), 'planted': False},
+    }
+    return rig.to_image(result), {'contacts': contacts,
+                                  'boots': [contacts['leftFoot']['point'], contacts['rightFoot']['point']]}
+
+
 def rear_parts():
     src = keyed('climb-back-alt-key.png', collar=True)
     body = rig.mask(src,
@@ -262,9 +339,11 @@ def build():
     # and color. Approximate palms anchor the existing fixed beam and sparks.
     both = raise_two_arms(keyed('shoot-up-key.png'), idle)
     diagonal = keyed('shoot-diagonal-key.png')
+    horizontal, level_palm = level_right_arm(keyed('shoot-horizontal-key.png'))
     for name, src, palm, hands in [
         ('shoot-up', both, (400,210), [(309,210),(491,210)]),
         ('shoot-diagonal', diagonal, (680,365), [(680,365)]),
+        ('shoot-horizontal', horizontal, level_palm, [level_palm]),
     ]:
         frames, data = [], []
         for i in range(N):
@@ -285,6 +364,12 @@ def build():
     middle, middle_data = rear_frame(rear, .25, False)
     add('ladder-mid', [middle], [middle_data], False)
 
+    # Scrubbed by the engine's 0.46 s top-hatch transfer rather than played
+    # at a fixed rate; twelve keyposes cover the latch push and the mount.
+    HATCH = 12
+    hatch_samples = [hatch_frame(rear, i / (HATCH - 1)) for i in range(HATCH)]
+    add('hatch', [a for a, _ in hatch_samples], [b for _, b in hatch_samples], False)
+
     for name, file, root, scale, palm, hands in [
         ('turn-front', 'turn-front-key.png', (400,1246), 452/1028, None, None),
         ('turn-back', 'turn-back-key.png', (400,1256), 452/1036, None, None),
@@ -301,6 +386,8 @@ def build():
                       'Climbing and descent use a raster cutout rig with approximate, not tracked, rung contacts.',
                       'Rear spacing: hands 20% closer and boots 30% wider than the original drawing, tapered at shoulder/hip.',
                       'The fall flail is a front-key cutout deformation, not hand-drawn in-betweens.',
+                      'The horizontal shot levels the generated side-arm key about the shoulder joint.',
+                      'The 12-frame hatch mount is scrubbed by the engine transfer, baked for a right-side shaft.',
                       'Still-key transitions and inferred palms/boots require playtest and artistic review.'],
             'animations': animations}
     outputs[OUT/'metadata.json'] = (json.dumps(meta,indent=2)+'\n').encode()

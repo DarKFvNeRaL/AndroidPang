@@ -145,11 +145,14 @@ try{
     return {first,after:{...heroPaintRect},x:player.x};
   });
   assert.equal(shot.first.shot.age,0,'firing has no animation delay');
-  close(shot.first.shot.x,shot.first.x,'centered launch');
+  // Since the aim-zone update, walking right alone fires the level beam from
+  // the extended leading palm, not the two-handed vertical raise.
+  assert.equal(shot.first.shot.dir,2,'horizontal movement alone fires the level beam');
+  assert.ok(shot.first.shot.x>shot.first.x,'level launch leads the body on the firing side');
   close(shot.first.shot.tip,shot.first.shot.originY,'beam starts at the visible palm');
-  assert.equal(shot.first.shot.dir,0,'horizontal movement alone fires up');
-  assert.equal(shot.first.rect.source,'matched-raise-both');assert.ok(shot.first.rect.palm);
-  assert.equal(shot.after.source,'matched-shoot-up');close(shot.after.palm.x,shot.x,'raised palms aligned to current player');
+  assert.equal(shot.first.rect.source,'matched-shoot-horizontal');assert.ok(shot.first.rect.palm);
+  assert.equal(shot.first.rect.mirrored,false);
+  assert.equal(shot.after.source,'matched-shoot-horizontal','level pose holds without a cross-fade');
   close(shot.x,shot.first.x,'shot pauses controlled walking');
   const pause=await page.evaluate(()=>{
     const before={age:heroShotAge,distance:heroWalkDistance};setMode('paused');
