@@ -23,6 +23,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+try:  # Support both `python tools/sign_apkv2.py` and package imports in tests.
+    from .version1 import refuse_v1_output
+except ImportError:
+    from version1 import refuse_v1_output
+
 APK_SIG_BLOCK_MAGIC = b'APK Sig Block 42'
 V2_BLOCK_ID = 0x7109871a
 EOCD_MAGIC = b'PK\x05\x06'
@@ -163,15 +168,12 @@ def cert_to_der(cert_path):
 
 def sign(apk, out, key, cert, passphrase=''):
     root = Path(__file__).resolve().parents[1]
-    protected = {root / name for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk',
-                                          'PopAttack-no-player.apk', 'PopAttack-walking-model.apk',
-                                          'PopAttack-marcos-static.apk', 'PopAttack-marcos-animated.apk')}
     destination = Path(out).resolve()
-    # Treat every existing root-level APK as a preserved build, including later
-    # WIP artifacts. Rebuilds can still overwrite disposable files under build/.
-    if destination in protected or (destination.parent == root and
-                                    destination.suffix.lower() == '.apk' and destination.exists()):
-        raise SystemExit('refusing to overwrite the original shell or a protected backup')
+    refuse_v1_output(destination)
+    # Never overwrite an existing root-level APK. Disposable test outputs under
+    # build/ may be regenerated, but v1 is protected even if absent or linked.
+    if destination.parent == root and destination.suffix.lower() == '.apk' and destination.exists():
+        raise SystemExit('refusing to overwrite a protected existing APK')
     blob = Path(apk).read_bytes()
     eocd_off, cd_off, _ = find_eocd(blob)
 

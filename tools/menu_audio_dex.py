@@ -1,13 +1,17 @@
 """Rebuild the local-only WebView dex with menu autoplay and confirmed quit enabled.
 Usage: JAVA=/path/to/java python3 tools/menu_audio_dex.py /path/to/apktool_2.4.1.jar
 The resulting small dex is checked in so routine packaging needs only Python.
+The temporary unpatched input is reconstructed from v1 and the source dex; no
+old distributable APK is needed or modified.
 """
 import os, subprocess, sys, tempfile
 from pathlib import Path
 from zipfile import ZipFile
+from native_shell import write_native_source_shell
 root=Path(__file__).resolve().parents[1]; cmd=[os.getenv('JAVA','java'),'-jar',str(Path(sys.argv[1]).resolve())]
 with tempfile.TemporaryDirectory() as d:
-    decoded=Path(d)/'decoded';subprocess.run([*cmd,'d','-r','-o',str(decoded),str(root/'Pop-Panic.apk')],check=True)
+    source=Path(d)/'source-shell.apk';write_native_source_shell(source)
+    decoded=Path(d)/'decoded';subprocess.run([*cmd,'d','-r','-o',str(decoded),str(source)],check=True)
     p=decoded/'smali/com/poppanic/arcade/MainActivity.smali';text=p.read_text(); anchor='invoke-virtual {p1, v3}, Landroid/webkit/WebSettings;->setAllowFileAccess(Z)V'
     assert text.count(anchor)==1 and 'const/4 v3, 0x0' in text[text.index('->setOverScrollMode'):text.index(anchor)]
     # v3=false. Keep the file/content/network access restrictions untouched.

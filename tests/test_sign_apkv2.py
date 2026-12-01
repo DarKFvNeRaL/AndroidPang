@@ -16,20 +16,12 @@ def take(data, offset=0):
 
 
 class V2SignerTest(unittest.TestCase):
-    def test_refuses_to_overwrite_protected_originals(self):
+    def test_refuses_to_overwrite_version_one(self):
         root = Path(__file__).resolve().parents[1]
-        for name in ('Pop-Panic.apk', 'PopAttack-test.apk', 'popattack4k.apk',
-                     'PopAttack-no-player.apk', 'PopAttack-walking-model.apk',
-                     'PopAttack-marcos-static.apk', 'PopAttack-marcos-animated.apk',
-                     'PopAttack-arena-player.apk', 'PopAttack-2d-character-v4.apk',
-                     'PopAttack-energy-character-WIP.apk',
-                     'PopAttack-energy-1080p-performance-test.apk',
-                     'PopAttack-energy-directional-beams-test.apk',
-                     'PopAttack-energy-motion-revisions-test.apk',
-                     'PopAttack-energy-matched-walk-test.apk',
-                     'PopAttack-energy-gull-ladder-match-test.apk'):
-            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, 'protected backup'):
-                # Guard is checked before reading or signing the input.
+        for name in ('PopAttack-energy-gull-ladder-match-test.apk',
+                     'PopAttack-energy-gull-ladder-match-test-browser.zip'):
+            with self.subTest(name=name), self.assertRaisesRegex(SystemExit, 'protected version 1'):
+                # The guard runs before reading the input or the signing key.
                 sign_apkv2.sign('missing-input', root / name, 'key', 'cert')
 
     def test_v2_only_has_no_stripping_protection_attribute(self):

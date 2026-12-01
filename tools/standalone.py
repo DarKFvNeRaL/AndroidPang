@@ -1,4 +1,4 @@
-"""Export an offline HTML file and browser ZIP without touching the backups."""
+"""Export an offline HTML file and browser ZIP without touching version 1."""
 import argparse
 import base64
 import re
@@ -7,6 +7,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from web_assets import referenced_files
 from model_assets import MODEL_SCRIPT, embedded_payload
+from version1 import refuse_v1_output
 
 root = Path(__file__).resolve().parents[1]
 web = root / 'web'
@@ -16,8 +17,10 @@ parser.add_argument('--output-dir', type=Path, default=root / 'build/browser',
 output = parser.parse_args().output_dir
 html_path = output / 'PopAttack.html'
 zip_path = output / 'PopAttack-browser.zip'
-if zip_path.resolve() == (root / 'PopAttack-browser.zip').resolve():
-    parser.error('the root browser ZIP is a preserved backup; choose another output directory')
+if output.resolve() == root.resolve():
+    parser.error('choose a build directory rather than the repository root')
+for destination in (html_path, zip_path):
+    refuse_v1_output(destination)
 referenced_files(web)  # Validate all offline resources before writing anything.
 output.mkdir(parents=True, exist_ok=True)
 html = (web / 'index.html').read_text(encoding='utf-8')

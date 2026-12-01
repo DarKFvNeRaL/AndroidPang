@@ -1,7 +1,7 @@
 """Serve the current signed APK for direct download over the preview proxy.
 
 The private GitHub link requires a sign-in. Keep the preview's existing URLs,
-and serve only the separately named current artifact, never a protected backup.
+and serve the immutable version 1 artifact without modifying it.
 """
 import hashlib
 import http.server
@@ -10,7 +10,7 @@ import socketserver
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
-APK_NAME = 'PopAttack-2d-character-v4.apk'
+APK_NAME = 'PopAttack-energy-gull-ladder-match-test.apk'
 APK = ROOT / APK_NAME
 _metadata_lock = threading.Lock()
 _metadata_cache = None
