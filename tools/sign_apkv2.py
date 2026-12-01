@@ -4,17 +4,19 @@ This script signs a test build without pulling in the Android SDK. Keep the key
 outside the repository; v2 alone is enough for anything with
 `minSdkVersion` 24 or newer.
 
-    python3 tools/sign_apkv2.py build/Pop-Panic-unsigned.apk build/Pop-Panic-test.apk \
-        --key test.pem --cert test.pem
+    python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-test.apk \
+        --key /secure/path/key.pem --cert /secure/path/cert.pem
 
-A self-signed pair can be made in one line:
+For a disposable local smoke test, create a separate test key and certificate
+outside the repository (it will not update an installation signed with v1):
 
-    openssl req -x509 -newkey rsa:2048 -nodes -keyout test.pem -out test.pem \
-        -days 3650 -subj "/CN=Pop Panic local test"
+    keydir=$(mktemp -d)
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout "$keydir/key.pem" \
+        -out "$keydir/cert.pem" -days 30 -subj "/CN=PopAttack local smoke test"
 
-`--verify` checks an existing APK instead of writing one. The signing digest is
-SHA-256 over RSA, so keep the key out of Git (`.gitignore` already covers
-`*.pem`-style secrets in spirit; never commit the keystore).
+`--verify --cert CERT` checks an existing APK instead of writing one. The v1
+public certificate is android/version1-cert.der. It can verify, not sign. Never
+commit any private key or keystore; a different signing key cannot update v1.
 """
 import argparse
 import struct

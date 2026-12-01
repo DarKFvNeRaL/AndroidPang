@@ -69,6 +69,7 @@ class PackagedAssetsTest(unittest.TestCase):
         # Only metadata entries for inactive old poses may be removed.
         embedded_index, sources = embed_canvas_sources(WEB)
         with ZipFile(V1_APK) as apk:
+            self.assertEqual((ROOT / 'android/menu-audio.dex').read_bytes(), apk.read('classes.dex'))
             names = {n.removeprefix('assets/') for n in apk.namelist() if n.startswith('assets/')}
             self.assertEqual(names, web_references() - sources)
             for path in sorted(names):

@@ -4,165 +4,133 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**Current development baseline: the energy-character build.** The user loves
-this version and explicitly chose it as the starting point for future
-POP ATTACK development, while acknowledging that improvements are still
-needed. Its APK/ZIP filenames retain `WIP` to preserve the original artifacts;
-they are the accepted baseline, not a separate throwaway test. See
-[DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) for the pinned source and
-build hashes. Earlier rifle-character games and review files remain preserved.
-
-The current **gull-ladder-match test** keeps foreground gulls entirely above
-standing-head height, including while they spawn or dive. This is a fixed
-standing-height limit, not one that follows the player up a ladder. Climbing
-can start anywhere inside the 36-unit ladder frame without changing the player's
-horizontal position; sideways deck exits and top transfers remain available.
-
-New front-facing idle, shooting, rear climb/descent and turning poses are
-best-effort generated approximations of the supplied side-view walking art.
-They are not exact unseen views of a complete character model. The prior
-idle/shoot/climb artwork is preserved separately for comparison and recovery.
-
-The accepted **matched-walk gait** uses the supplied 24-frame 2D walk drawings,
-cleaned, registered and mirrored for both directions. Its distance-driven
-cycle is 81.9 world units: about 0.665 seconds at the unchanged 123.2-unit/s
-base speed, twice the prior duration. Speed boots retain their 154-unit/s speed
-and advance the same cycle accordingly. Walk frames are shown without optical
-flow or limb deformation; small rigid registration shifts reduce estimated foot
-drift, but cannot fully lock the feet at this speed and cadence.
-
-Every successful shot still fires immediately from a fixed launch point, and
-pauses player-controlled walking, climbing and ladder shuffling for its 0.42 s
-animation. Gravity, landings, collisions and the rest of the game continue;
-held input resumes afterward. Repeated successful shots refresh the pause, but
-jammed, slot-blocked and transfer-blocked attempts do not. Releasing left/right
-faces idle unless the player is shooting or climbing. Straight-up shots use both
-hands, while the diagonal poses use the corresponding hand.
-
-A continuous ladder passes intermediate decks; stop at deck height and hold
-toward the deck to step off, or keep climbing to the top latch. Beams pass
-through a clear lower shaft but still hit solid deck, glass and other targets;
-ladder shots remain vertical. A bomb splits eligible balls and flashes
-PopATTACK on collection, then repeats once per second. Speed boots retain their
-mechanics but add animated amber boot flames and a red-aura pickup icon; the
-Time manipulation text is red. Twin-shot slots, title hero and other
-established mechanics remain; Kika is disabled. Accepted idle/shoot sheets,
-metadata and earlier builds remain separate and unchanged. The matched-walk
-atlas comes from the supplied native 2D source; the pack's 4× versions are
-upscaled, not new native detail. The walk, raise keys, ladder grips and boot
-anchors still need device review; character cells are 384×640 rather than
-full-HD art.
-
-The current source and separately named **gull-ladder-match test** retain the
-baseline's normal/occlusion maps, stage/blue lighting, shadows and 2D parallax.
-Flow is deliberately disabled for the approved walk and the new matched poses
-to preserve their actual drawings; older, inactive atlases remain as backups.
-These are approximations from 2D images, not 3D meshes or physically accurate
-illumination. GPU-backed devices use the WebGL shader; recognized software
-renderers use a full-source-resolution worker where available, falling back to
-WebGL if the worker is blocked. The asynchronous
-worker can briefly show the correct unlit pose, or a recently lit frame of the
-same pose, while a new result is pending. Low graphics or unavailable WebGL
-uses the original color art without dynamic character lighting.
-
-The game and structure-shadow backing buffers follow native pixel density up to
-1920×1080 landscape or 1080×1920 portrait, with the same aspect ratio and no
-forced upscaling. Source sprite atlases can be larger; browser/WebView CSS and
-compositor allocations are not under this cap and have not been audited.
-The scheduler targets 60 FPS, including high-refresh displays; **stable 59–60 FPS
-is not established**. An earlier motion-revisions APK's short headless
-SwiftShader sample at 1920×1025, with speed flames and diagonal shots active,
-measured 58.07 FPS Normal and 56.69 FPS Low over 120 frames. Directional-build
-samples varied widely and sometimes stalled for seconds. Those are previous
-builds, not measurements of the current APK or phone benchmarks.
-Physical Android installation, GPU performance and memory have not been tested.
-See [HANDOVER.md](HANDOVER.md) for limitations.
-
-### Current and previous separate builds
+The user designated the delivered energy-character game as **version 1**.
+These two tracked artifacts must remain byte-for-byte unchanged throughout
+future development: do not overwrite, re-sign, rename or remove them. Future
+builds must have distinct names.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttack-energy-gull-ladder-match-test.apk` (current test) | 49,465,169 B | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
-| `PopAttack-energy-gull-ladder-match-test-browser.zip` (current test) | 49,974,487 B | `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165` |
-| `PopAttack-energy-matched-walk-test.apk` (previous test) | 49,575,490 B | `468534db2026139bb5b1b98101ebfc5625dd51849995a2c1de8090382a3697ec` |
-| `PopAttack-energy-matched-walk-test-browser.zip` (previous test) | 50,084,033 B | `25dfcaa2dc9aef95557a326be4cc2a37d2d5dcb64a3f0d23e3c52210f2ac48b1` |
-| `PopAttack-energy-motion-revisions-test.apk` (previous test) | 49,838,823 B | `ca3d408854715a06d9937ff888fef916902715cdd54eb569b5852e2f999c2513` |
-| `PopAttack-energy-motion-revisions-test-browser.zip` (previous test) | 50,348,607 B | `937e88d14a07a5b016b0c92b32d90797fcedf7da06b53d0ef24e3c6b7fe77ec1` |
-| `PopAttack-energy-directional-beams-test.apk` (previous test) | 49,420,221 B | `bc3812bbb0e0fcf67a33285363449a74ccfab5fd17ab9a6e53aeae7fff016aba` |
-| `PopAttack-energy-directional-beams-test-browser.zip` (previous test) | 49,928,782 B | `fa7e9062e1042ba82544117a690f920a52328bf4c734d8e4f8e56d392b7b2d8e` |
-| `PopAttack-energy-1080p-performance-test.apk` (previous test) | 46,250,500 B | `2d0b298b0f56c39a08e8fe83e58a7cc5421be69ca90c7c5213d80131626f4ae8` |
-| `PopAttack-energy-1080p-performance-test-browser.zip` (previous test) | 46,759,635 B | `61d6781c15ece04ad77d0a014a736c2a4cc55ddcf4d05d4a05255944017e9273` |
-| `PopAttack-energy-character-WIP.apk` (accepted baseline) | 46,239,845 B | `617e159897ccd24df58fdc750b96c3ed30ec63b39d4352bccd3f7790be910c42` |
-| `PopAttack-energy-character-WIP-browser.zip` (accepted baseline) | 46,753,843 B | `ee8bed66f72f9a7a73c362f51d64f5029a4c23531b621328458ce4640fda3f26` |
-| `Energy-character-motion-WIP-v2.zip` (separate study) | 12,403,474 B | `487e3e7eb6abb2471374edd4c35555d2016bffccd4f04b86e2c3b5cd30ca54ca` |
-| `PopAttack-motion-browser.zip` (previous rifle version) | 41,631,978 B | `04e890134f11405af3877149468c2ea6a8417da8aaa6762e31283f13145f18b9` |
-| `PopAttack-motion.html` (previous rifle version) | 55,683,051 B | `44a39d63ed06c96d1386c9e0e6df4f02e278a2c82433c90c24a2833edf9f4dc6` |
-| `PopAttack-2d-character-v4.apk` (previous) | 35,700,785 B | `af97de3a2331d883fbdff99803ea6f8812ee951825661b8ee9b34d27ea7abbf7` |
-| `PopAttack-2d-character-v4-browser.zip` (previous) | 36,216,241 B | `d9c9df7a4ca69d399384b984d0c1dc25f7fc61ea34951913d360be69236637dc` |
+| `PopAttack-energy-gull-ladder-match-test.apk` | 49,465,169 bytes | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
+| `PopAttack-energy-gull-ladder-match-test-browser.zip` | 49,974,487 bytes | `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165` |
 
-The browser ZIP contains one offline `PopAttack.html`; extract it and open it
-in a browser. The current APK has a verified v2 test signature,
-and its certificate matches the matched-walk, motion-revisions, directional, performance,
-accepted energy and previous v4 APKs (SHA-256 fingerprint
-`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`).
-The private test key is temporary and is not stored in Git; it must be backed
-up securely outside the repository to preserve in-place updates. The original
-8K/4K key is unavailable, and the arena-player APK used a different certificate.
-Android will require a differently signed installation to be uninstalled first,
-**clearing its saved data and high score**. No physical Android installation or
-performance test has been made.
+The APK is v2 signed. The matching browser ZIP contains one offline
+`PopAttack.html`; extract it and open it in a browser. The pinned pair was
+first committed at `51150640a3a6753d68f6a167ec8b8f46cc9bc414`. See
+[DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
+[handover](HANDOVER.md) for scope and validation.
 
-### Preserved backups
+The accepted **24-frame walk** uses the supplied side-view 2D artwork, cleaned,
+registered and mirrored. Its distance-driven cycle is 81.9 world units, about
+0.665 s at the 123.2-unit/s base speed; speed boots retain their 154-unit/s
+speed. Frames are not optically warped. Shots fire immediately and pause
+controlled movement for 0.42 s while gravity, collisions and the game continue.
+Stick + Fire aims up or diagonally; ladder fire stays vertical. The foreground
+gull limit uses the standing hero's head height, not a climbing pose. Ladder
+entry preserves x within the 36-unit frame, and intermediate-deck side exits
+and top transfers remain supported.
 
-The original `Pop-Panic.apk`, 8K/4K APKs, recovered root browser ZIP, and
-no-player, walking, static, animated and arena-player APK/ZIP pairs are
-preserved. The initial 2D pair, the previous v2 pair and the intermediate v3
-pair are preserved too. Their hashes are recorded in `tests/test_build_safety.py`;
-never overwrite or delete them.
+The front-facing idle, shots, rear climb/descent and transitions are provisional
+best-effort matches, not exact unseen views of a complete model. Foot locking,
+ladder grips, hand positions and transitions need device review. The current
+normal/occlusion maps and stage/blue lighting are inferred from 2D images. A
+software-lighting worker may briefly show an unlit or older same-pose frame;
+Low graphics or unavailable WebGL uses the color art without dynamic lighting.
+Kika remains disabled in gameplay.
 
-### Build and run
+The render buffers follow device pixel density up to 1920×1080 landscape or
+1080×1920 portrait; that is not a cap on browser/WebView compositor allocations.
+The scheduler targets 60 FPS, but stable 59–60 FPS has not been established.
+Physical Android installation, GPU performance and memory have not been tested.
+The Full-HD narrow-stage reachability probe has unresolved warnings, not proof
+that glass is unreachable.
 
-The checked-in WebP atlases are sufficient to run and package the baseline;
-these commands use Python's standard library and write only under `build/`:
+### Cleanup and scope
+
+Superseded release files, unused prototypes and local recovery/draft copies
+were removed from this branch and sandbox as requested. Build inputs, the
+supplied native walk atlas, current pose sources, referenced art and applicable
+licenses remain. Other branches and past Git commits were not altered, so old
+files may still exist in history. Historical handover entries are not a current
+inventory. The package output is a new build, not a byte-identical v1 rebuild:
+only inactive motion metadata was pruned from the otherwise matching v1 game
+inputs at cleanup time.
+
+## Build, test and sign without touching v1
+
+The checked-in atlases are sufficient to package or preview; Python's standard
+library handles the normal packaging/export steps:
 
 ```bash
-python3 tools/standalone.py --output-dir build/energy-gull-ladder-match-browser
-python3 tools/package.py
-python3 tools/preview_game.py --host 0.0.0.0 --port 3012
+python3 tools/package.py                 # build/PopAttack-unsigned.apk
+python3 tools/standalone.py              # build/browser/PopAttack.html and ZIP
+python3 tools/preview_game.py --host 0.0.0.0 --port 3004
 ```
 
-Open `build/energy-gull-ladder-match-browser/PopAttack.html` directly, or visit the
-HTTP server. The exporter refuses the repository root to protect the original
-ZIP. `tools/package.py` creates `build/PopAttack-unsigned.apk`; sign a separately
-named copy with `tools/sign_apkv2.py` and verify it. Never commit signing keys
-or overwrite a preserved artifact. Energy textures and crate icons are embedded
-in the APK HTML so worker/WebGL uploads and crate snapshots work with restricted
-`file://` origins; no network or relaxed native file permissions are required.
+The package tool verifies v1's hash and copies its non-asset Android shell with
+`android/menu-audio.dex`, adding the editable `web/` resources. The browser
+exporter writes under `build/` by default and refuses the repository root.
+Both tools guard v1 output paths, including linked aliases. `build/` is
+disposable; neither command changes the delivered pair. Energy textures and
+crate icons are embedded for restricted offline `file://` origins. To change
+the native shell itself, `tools/menu_audio_dex.py` uses `android/base-shell.dex`
+and `tools/native_shell.py`; it additionally needs Java and apktool 2.4.1.
+Routine builds do not need the removed original APK or the Android SDK.
 
-To regenerate the separate pose study, run `python3 tools/build_character_match.py`,
-then `python3 tools/build_energy_assets.py` (Pillow, NumPy and OpenCV required).
-Both accept `--check` to compare generated files without writing. The approved
-walking sheet is independently reproduced by `tools/build_matched_walk.py`; do
-not change its frames or cadence. The older separate gait/hand/aura revisions
-can be regenerated with `python3 tools/build_energy_revision.py`; their files
-remain independent from the current pose study.
-Signing also requires Python's `cryptography` package and a private key stored
-outside the repository. See
-`research/energy-animation/README.md` before rebuilding the underlying study:
-its default build preserves the accepted idle and shooting sheets, whereas
-`--all` overwrites them. The earlier rifle art and its independent viewer are
-still available in `research/animation-study/` and `web/marcos-player.js`.
+For Python 3.11 asset regeneration and signature tests, and Node 20+ browser
+tests, install the pinned development dependencies (Chromium itself is separate):
 
-The old 144 Hz / 72 FPS scheduling error is fixed in the current source. The
-limited glass-reachability probe still warns about some routes in stages 6, 8,
-9 and 10 at narrow widths; it is not proof that they are unreachable. One
-stacked-landing case was separately cleared by firing from beside the beam on
-the ground. Only balls count toward stage clear. See [HANDOVER.md](HANDOVER.md)
-for current checks and historical context.
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+npm ci
+python tools/build_matched_walk.py --check
+python tools/build_character_match.py --check
+python tools/build_energy_assets.py --check
+python tools/build_speed_aura.py --check
+python -m unittest discover -s tests -p 'test_*.py'
+```
 
-A ten-stage, Super Pang–style harbor arcade game. The original `Pop-Panic.apk`
-is retained as the Android shell input. A differently signed installation must
-be uninstalled before installation, which clears its saved best score.
+Build the unsigned APK and browser export first: the Python suite checks their
+contents. Set `VERIFY_V1_SOURCE_PARITY=1` for the optional cleanup comparison;
+future intended game changes will naturally invalidate that comparison. Set
+`CHROME_BIN` to a local Chromium executable before running, for example:
+
+```bash
+export CHROME_BIN=/path/to/chromium
+node tests/gull-ladder-character-match.mjs build/browser/PopAttack.html
+node tests/matched-walk-shot-lock.mjs build/browser/PopAttack.html
+node tests/energy-player.mjs build/browser/PopAttack.html
+```
+
+Some headless hosts need extra Chromium flags in `CHROME_ARGS` as a JSON array;
+do not assume sandbox or SwiftShader performance represents a phone.
+
+To make a *new* signed APK, install OpenSSL, use a private key outside Git
+and a distinct output name. The checked-in `android/version1-cert.der` is public
+verification data, not a signing key:
+
+```bash
+python tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttack-new-test.apk \
+  --key /secure/path/key.pem --cert /secure/path/cert.pem
+python tools/sign_apkv2.py build/PopAttack-new-test.apk --verify --cert /secure/path/cert.pem
+python tools/sign_apkv2.py PopAttack-energy-gull-ladder-match-test.apk --verify \
+  --cert android/version1-cert.der
+```
+
+V1's certificate fingerprint is
+`78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc`. Its
+private test key is not committed and may not survive a temporary sandbox; keep
+it securely outside the repository if in-place updates are required. Without
+the same private key, Android requires uninstalling the existing same-ID app
+before installation, **clearing its data and high score**. A separate disposable
+key is enough for smoke testing, not for updating v1. See `tools/sign_apkv2.py`
+for a local test-key example. Never commit keys.
+
+## Game mechanics
+
+A ten-stage, Super Pang–style harbor arcade game.
 
 Every stage starts with at least one largest-size ball. All ten ball trajectory speeds are 15% lower than the S20 recovery build (`192eb74`); their relative difficulty ramp and rebound heights are unchanged. The campaign opens with one slow big ball and adds one starting ball each stage. Midnight Marina opens with ten balls, five of them large and grants 135 seconds to pop them. Balls stay still for the first half-second after the countdown. All four ball radii, including hitboxes, are 10% smaller than the previous build (largest radius 37.3635 units); the material uses 98% opacity in both graphics modes. Each child is still half its parent’s diameter. Balls rebound immediately on floor contact, and popped bubbles shed curved, reflective fragments. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family. Each split slows its descendants by another 3%, with no change to other families.
 
@@ -228,27 +196,33 @@ In Arena, open the embedded Live Preview rather than a raw sandbox URL, which
 may require a protected gateway header. For offline `file://` play, use the
 generated standalone HTML.
 
-### Rebuilding the shipped art
+### Maintaining the shipped art
 
-The generated WebP art is committed, so no bake is needed to play or build. The one tool per asset family:
+The generated runtime assets are checked in; regenerating art is **not**
+required to play or package. Activate the Python development environment below
+before running the generators. Not every shipped image has a source generator;
+retain checked-in images such as `kika-motions.webp` even though Kika gameplay
+is disabled, because they are still referenced by the game.
 
-| Output in `web/assets/` | Tool | Needs |
+| Source or output | Generator | Dependencies |
 | --- | --- | --- |
-| `hero-energy-*.webp`, `energy-motion-data.js` | `tools/build_energy_assets.py` from the preserved study, directional sheets and provisional transitions | Pillow, NumPy, OpenCV |
-| Directional walk/two-hand source sheets | `tools/build_directional_energy.py` (keeps accepted study sheets separate) | Pillow, NumPy, SciPy |
-| `hero-motion-*.webp` and `marcos-motion-data.js` (preserved rifle build) | `research/animation-study/build_preview_assets.py`, then `tools/install_motion_assets.py` | Pillow, NumPy, SciPy for generation; standard library for copying |
-| `hero-2d-*.webp` (preserved v4 art) | `tools/build_hero_2d.py` | Pillow, NumPy, SciPy |
-| `ball-materials.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium + playwright-core |
-| `kika-motions.webp`, `dog-sit.webp` | `tools/kika_atlas.py` | Pillow, NumPy |
-| `neon-*.webp`, `pop-attack.webp`, `world-clear.webp` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy |
-| `gull-*.webp` | `tools/gull_atlas.py`, `tools/gull_items.py` | Pillow, NumPy |
-| `dolphin-*.webp` | `tools/dolphin_coat.py`, `tools/dolphin_spray.py` | Pillow, NumPy |
-| `harbor-01…10.webp` | `tools/harbor_clock.py` (+ `harbor_village.py`, `harbor_water.py`) | Pillow, NumPy |
-| `water-reflections.webp` | `tools/harbor_reflection.py` | NumPy |
-| `gold-aura.webp`, `aura.webp` | `tools/lightning_aura.py` | Pillow, NumPy |
-| `samples` in `sample-bank.js` | `tools/build_foley.py` | miniaudio, NumPy, SciPy |
+| Supplied 24-frame walk → `art/energy-character/matched-walk/` | `tools/build_matched_walk.py` | Pillow, NumPy, OpenCV |
+| Provisional pose keys → `art/energy-character/character-match/` | `tools/build_character_match.py` | Pillow, NumPy, OpenCV |
+| Those sheets → `hero-energy-*.webp` and `energy-motion-data.js` | `tools/build_energy_assets.py` | Pillow, NumPy, OpenCV |
+| `speed-aura-red.webp` | `tools/build_speed_aura.py` | Pillow, NumPy |
+| `ball-materials.webp`, `pop-frames.webp`, `ball-preview.webp` | `tools/bake_materials.mjs` | Chromium, playwright-core, Pillow |
+| `neon-*.webp`, `circuit-metal.webp`, `quay-circuit.ttf` | `tools/neon_title.py`, `tools/circuit_hud.py` | Pillow, NumPy, SciPy, fontTools |
+| `gull-*.webp`, `dolphin-*.webp` | `tools/gull_atlas.py`, `gull_items.py`, `gull_shadows.py`, `dolphin_coat.py`, `dolphin_spray.py` | Pillow, NumPy, SciPy |
+| `harbor-01…10.webp`, `tide.webp`, `water-reflections.webp` | `tools/harbor_clock.py`, `harbor_water.py`, `harbor_reflection.py` (keep `coast.webp`) | Pillow, NumPy |
+| Title wordmark and Vera/Yamcha art | `tools/attack_title.py`, `title_vera.py`, `title_yamcha.py` | Pillow, NumPy |
+| `gold-aura.webp`, `sample-bank.js` | `tools/lightning_aura.py`, `tools/build_foley.py` | Pillow, NumPy, SciPy, miniaudio |
 
-**Animated player and hitbox.** `web/energy-player.js` routes the WIP 2D
+The first four generators support `--check` without writing. For the character,
+run them in the order shown; the approved walk is not to be altered. Artwork
+regeneration may vary with image-library versions and platforms. See the
+latest handover for the tested environment and remaining pose limitations.
+
+**Animated player and hitbox.** `web/energy-player.js` routes the current 2D
 poses; `web/energy-lighting.js` applies inferred normal-map lighting and
 `web/energy-effects.js` paints the separate beam. Collision dimensions in
 `web/game.js` remain `heroHeight=57.2`, half-width `11.88`, head inset `5.5`

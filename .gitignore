@@ -1,28 +1,23 @@
+# Disposable local output and development environments.
 /build/
+/node_modules/
+/.venv/
+__pycache__/
+*.py[cod]
+.arena/
+
+# Signing secrets never belong in Git. The checked-in v1 certificate is public.
 *.keystore
 *.jks
 *.pem
 *.key
 *.idsig
-node_modules/
-__pycache__/
-*.py[cod]
-.arena/
 
-# Build artifacts: regenerate with tools/package.py and tools/standalone.py.
-# Only the current signed APK and the browser zip stay in the tree.
+# Old/default root build outputs; export new builds under build/.
 /PopAttack.html
-/PopAttack-unsigned.apk
-
-# Build and distribution files are not kept in this repo: they live on the PC at
-# C:\Users\fvner\Documents\PopAttack. Rebuild with tools/package.py and
-# tools/standalone.py; see README.
-#/PopAttack-test.apk
 /PopAttack-unsigned.apk
 /PopAttack-browser.zip
-/PopAttack.html
 /mainbuild.apk
 /testbuild.apk
 /white_mesh.glb
 /Pop-Panic-title-*.gif
-/concepts/painted-sculpts/*.glb

@@ -1,3 +1,8 @@
+Cleanup note: the original pack manifest below is retained for provenance.
+The only artwork retained here is walk_24_frames_transparent_atlas.png, the
+accepted native-resolution source used by tools/build_matched_walk.py; the
+listed 4x and preview files are not present in the current checkout.
+
 Walk cycle matched character pack
 =================================
 24-frame, 6-column x 4-row sprite sheet.

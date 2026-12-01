@@ -68,8 +68,11 @@ def twin_acceleration():
 
 bank = {}
 sources = {p.stem:p for p in (root/'art/audio-sources').iterdir()
-           if p.suffix in {'.mp3','.wav','.ogg'} and p.stem not in {'wood','start'}}
-sources['glass'] = sources['metal'] = None  # synthesized, no recording needed
+           if p.suffix in {'.mp3','.wav','.ogg'} and p.stem not in {'wood','start','engine','reload'}}
+# These cues are synthesized; they must not depend on retired recordings merely
+# to introduce their names into the bank.
+for key in ('glass', 'metal', 'engine', 'reload'):
+    sources[key] = None
 for key,p in sorted(sources.items()):
     if key=='glass': x=shattering_glass()
     elif key=='metal': x=plate_strike()
