@@ -110,8 +110,9 @@ try{
     return out;
   });
   for(const s of groundShots){
-    assert.equal(s.origin.dir,s.side);assert.equal(s.origin.age,0,'shot fires immediately');
-    assert.ok(s.side*(s.origin.x-s.x)>8,'diagonal beam launches from the raised palm, not the body center');
+    assert.equal(s.origin.dir,0,'moving shots still fire the vertical beam');assert.equal(s.origin.age,0,'shot fires immediately');
+    // The trailing arm raises: moving right uses the viewer-left palm.
+    assert.ok(-s.side*(s.origin.x-s.x)>5,'one-arm beam launches from the trailing palm, not the body center');
     near(s.during.x,s.x,'shot locks horizontal movement for the half-length lock');near(s.during.feet,s.feet,'standing remains on floor');
     near(s.during.distance,s.distance,'walking phase does not advance while locked');near(s.during.age,.2,'pose advances');
     assert.ok(s.during.tip<s.origin.y,'beam and world continue during the lock');
@@ -128,7 +129,8 @@ try{
       fire();const origin={dir:shots[0].dir,x:shots[0].x};const x=player.x,feet=player.feet;
       for(let i=0;i<24;i++)step(1/120);
       const during={x:player.x,feet:player.feet,off:player.climb?.off,climbing:!!player.climb};
-      step(.08);
+      // The two-handed ladder shot locks for its full .42 s before resuming.
+      step(.26);
       out.push({side,vertical,origin,x,feet,during,after:{x:player.x,feet:player.feet,off:player.climb?.off,climbing:!!player.climb}});
     }
     return out;
@@ -136,17 +138,17 @@ try{
   for(const s of ladder){
     assert.equal(s.origin.dir,0,'ladder fire remains vertical');assert.equal(s.during.climbing,true);
     near(s.during.x,s.x,'ladder shuffle is locked');near(s.during.feet,s.feet,'climbing is locked');near(s.during.off,0,'rung offset held');
-    assert.equal(s.after.climbing,true);near(s.after.x,s.x+46*.07,'shuffle resumes');
-    near(s.after.feet,s.feet+s.vertical*98*.07,'climbing resumes');
+    assert.equal(s.after.climbing,true);near(s.after.x,s.x+46*.04,'shuffle resumes once the .42s lock ends mid-tick');
+    near(s.after.feet,s.feet+s.vertical*98*.04,'climbing resumes');
   }
   const entryAndExit=await page.evaluate(()=>{
     let {top}=matchedStack(),rail=edgeOf(top,1);player.x=rail;fire();pressed('climb','press');
-    const immediate=!!player.climb;step(.2);const locked=!!player.climb;step(.02);
+    const immediate=!!player.climb;step(.2);const locked=!!player.climb;step(.24);
     const resumed={climbing:!!player.climb,feet:player.feet,ground};
     const stack=matchedStack();top=stack.top;rail=edgeOf(top,1);
     player.x=rail-climbReach();player.feet=stack.mid.y-brickHalf;player.climb={deck:top,side:1,off:-climbReach()};
     held.left.add('exit');fire();step(.2);const heldRung=!!player.climb&&!player.deck;
-    step(.04);const landed=player.deck===stack.mid&&!player.climb&&!player.falling;
+    step(.26);const landed=player.deck===stack.mid&&!player.climb&&!player.falling;
     return {immediate,locked,resumed,heldRung,landed};
   });
   assert.equal(entryAndExit.immediate,false,'direct climb press cannot bypass the shot lock');

@@ -300,27 +300,18 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.a
 // switch. Read DPR twice a second, without forcing layout when it is unchanged.
 let nextDensityCheck=0;
 function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
-// Three user-approved aiming zones, specified from the horizon per side
-// (protractor convention): 0-20 degrees fires the shoulder-height
-// horizontal beam, 20-70 the 45-degree diagonal, 70-90 vertical; below the
-// horizon stays horizontal toward that side. Internally measured from
-// straight up, so vertical is 0-20, diagonal 20-70 and horizontal 70
-// onward. The held keys map the same intents (side alone = horizontal,
-// up+side = diagonal, up or neutral = vertical). A latched ladder always
-// keeps the back-facing vertical shot. dir: 0 vertical, +-1 diagonal,
-// +-2 horizontal.
-const aimVerticalMax=20,aimDiagonalMax=70;
-function aimShotDirection(){
+// Vertical-only shooting (user-confirmed): every beam fires straight up
+// regardless of the held direction; the stick keeps steering movement.
+// The returned value is only a VISUAL pose hint: 0 plays the two-hand
+// raise, +-1 the one-arm near-vertical raise with the trailing arm —
+// moving left uses the arm on the viewer's right (+1, unmirrored bake)
+// and moving right the mirrored left arm (-1). A latched ladder always
+// keeps the back-facing vertical shot.
+function aimShotPose(){
  if(player.climb)return 0;
- // Stick and keys combine additively, so walk-key plus stick-up still aims
- // the deliberate diagonal, exactly like holding both on a keyboard.
- const x=analog.x+Number(held.right.size>0)-Number(held.left.size>0);
- const y=analog.y+Number(held.descend.size>0)-Number(held.climb.size>0);
- if(!x&&!y)return 0;
- const angle=Math.atan2(Math.abs(x),-y)*180/Math.PI; // 0 up, 90 level, 180 down
- if(angle<=aimVerticalMax)return 0;
- const side=x?Math.sign(x):(player.face<0?-1:1);
- return angle<=aimDiagonalMax?side:2*side;
+ const x=(Math.abs(analog.x)>=.25?Math.sign(analog.x):0)
+   +Number(held.right.size>0)-Number(held.left.size>0);
+ return x?-Math.sign(x):0;
 }
 function fire(){
  // A shot retains its slot until its own beam finishes retracting.
@@ -328,10 +319,11 @@ function fire(){
  if(shotLock>0){sfx('error');return;}
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
- const dir=aimShotDirection(),origin=heroShotOrigin(dir,!!player.climb);
- shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir,age:0});
+ const pose=aimShotPose(),origin=heroShotOrigin(pose,!!player.climb);
+ // The beam itself is always vertical (dir 0); `pose` only picks the arm.
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:0,age:0});
  player.heroShotAt=tick; // The beam has already launched at this fixed origin.
- if(typeof heroReactShot==='function')heroReactShot(dir);
+ if(typeof heroReactShot==='function')heroReactShot(pose);
  sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}

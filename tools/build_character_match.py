@@ -149,6 +149,38 @@ def level_right_arm(src):
     return compose(leveled, body), (round(float(palm[0]), 2), round(float(palm[1]), 2))
 
 
+def raise_diagonal_arm(src):
+    """Rotate the drawn diagonal arm to a near-vertical raise (>=80 deg).
+
+    Vertical-only shooting keeps the diagonal cycle as the one-arm moving
+    shot: the painted arm (authored ~59 degrees above level) is cut at the
+    sleeve seam and swung about the shoulder joint until the palm sits 86
+    degrees above level (user spec: 80 minimum). The arm layer composites over the body so the
+    glove reads in front of the hair rather than swallowed behind it.
+    Returns the corrected drawing and the palm landmark in source
+    coordinates.
+    """
+    pivot = (545.0, 590.0)          # sleeve/vest junction, measured
+    palm = (680.0, 365.0)           # open-palm centroid, authored
+    target = math.radians(86.0)
+    current = math.atan2(pivot[1]-palm[1], palm[0]-pivot[0])
+    degrees = math.degrees(target - current)   # positive lifts the tip
+    poly = [(518, 648), (508, 556), (522, 478), (560, 446), (588, 420),
+            (584, 296), (640, 258), (724, 262), (776, 300), (772, 422),
+            (706, 470), (662, 540), (638, 628), (560, 668)]
+    arm = rig.mask(src, polys=[poly])
+    body = src.copy()
+    m_poly = np.zeros(src.shape[:2], dtype=np.uint8)
+    cv2.fillPoly(m_poly, [np.asarray(poly, dtype=np.int32)], 255)
+    body[m_poly > 0] = 0
+    m = cv2.getRotationMatrix2D(pivot, degrees, 1.0)
+    h, w = src.shape[:2]
+    lifted = cv2.warpAffine(arm, m, (w, h), flags=cv2.INTER_CUBIC,
+                            borderMode=cv2.BORDER_CONSTANT)
+    p = m @ np.array([palm[0], palm[1], 1.0])
+    return compose(body, lifted), (round(float(p[0]), 2), round(float(p[1]), 2))
+
+
 def hatch_track(keys, t):
     """Piecewise smoothstep between (time, value) keyframes."""
     for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
@@ -339,6 +371,117 @@ def fall_frame(parts, phase):
     return rig.to_image(result), {'boots': boots}
 
 
+def clench_fists(src):
+    """Shorten the drawn fingers into closed fists (user spec: both fists
+    closed in the victory pose; the raised glove's back already faces the
+    viewer in the front-view art). The finger rows below each knuckle line
+    are vertically compressed 2x toward the knuckles; the rows they vacate
+    sample transparent space below the glove."""
+    out = src.copy()
+    h, w = src.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # Boxes are bounded to the finger rows only: an open-ended box would
+    # squash and duplicate everything below the hand (knees, boots).
+    for x0, x1, y0, y1 in ((140, 262, 833, 933), (474, 592, 823, 923)):
+        sy = yy.copy()
+        box = (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
+        sy[box] = y0 + (yy[box]-y0)*2.0
+        out = np.where(box[..., None],
+                       cv2.remap(src, xx, sy, cv2.INTER_CUBIC,
+                                 borderMode=cv2.BORDER_CONSTANT), out)
+    return np.ascontiguousarray(out)
+
+
+def victory_frame(parts, t):
+    """Stage-clear fist pump, one-shot: crouch, spring, punch, held fist.
+
+    Baked from the same idle front-key cutouts as the fall. The engine
+    holds the last frame while `cheerTime` adds its existing bounce, so
+    the held fist stays alive without a baked loop.
+    """
+    body, left_arm, right_arm, left_leg, right_leg = parts
+    arm_weight = lambda y: np.clip((y-545)/330, 0, 1)
+    tr = lambda keys: hatch_track(keys, t)
+    body_dy = tr([(0, 0), (.22, 30), (.42, -14), (.62, 0), (1, 0)])
+    # Screen-right arm: wind back slightly, then punch to a near-vertical
+    # held fist (positive degrees swing the screen-right limb outboard).
+    ra_rot = tr([(0, 0), (.22, -14), (.5, 158), (.68, 148), (1, 150)])
+    ra_dy = tr([(0, 0), (.22, 16), (.5, -114), (.68, -102), (1, -104)])
+    ra_dx = tr([(0, 0), (.22, -6), (.5, 10), (1, 6)])
+    # Screen-left arm clenches back-down for counterpose.
+    la_rot = tr([(0, 0), (.22, 10), (.5, -26), (1, -20)])
+    la_dy = tr([(0, 0), (.22, 16), (.5, 6), (1, 8)])
+    body_rot = tr([(0, 0), (.22, 2.5), (.5, -1.5), (1, -1)])
+    # The stance spreads with the punch (user spec: legs wide in the hold):
+    # a pure boot-weighted outward slide keeps the soles flat and planted.
+    leg_out = tr([(0, 0), (.22, -4), (.5, 60), (1, 58)])
+    leg_weight = lambda y: np.clip((y-850)/330, 0, 1)
+    la_layer, _ = spin(left_arm, (300.0, 570.0), la_rot)
+    ra_layer, ra_m = spin(right_arm, (500.0, 570.0), ra_rot)
+    body_layer, _ = spin(body, (400.0, 660.0), body_rot)
+    bw = lambda y: np.clip((1000-y)/450, 0, 1)
+    result = compose(
+        position(left_leg, FRONT_ROOT, FRONT_SCALE, 0, leg_weight, -leg_out),
+        position(right_leg, FRONT_ROOT, FRONT_SCALE, 0, leg_weight, leg_out),
+        position(la_layer, FRONT_ROOT, FRONT_SCALE, la_dy+body_dy, arm_weight),
+        position(body_layer, FRONT_ROOT, FRONT_SCALE, body_dy, bw),
+        # The punching arm draws over the body so the fist reads in front
+        # of the hair at full raise, matching the reference pose.
+        position(ra_layer, FRONT_ROOT, FRONT_SCALE, ra_dy+body_dy, arm_weight, ra_dx),
+    )
+    fist = moved((515, 955), ra_m, ra_dx, ra_dy+body_dy)
+    return rig.to_image(result), {'fist': screen(fist, FRONT_ROOT, FRONT_SCALE),
+                                  'boots': [screen((285,1215),FRONT_ROOT,FRONT_SCALE),
+                                            screen((515,1215),FRONT_ROOT,FRONT_SCALE)]}
+
+
+def faint_frame(parts, t):
+    """Game-over faint, one-shot: stagger, buckle, sit with hand to head.
+
+    The body slides down into a seat and covers the leg tops (the boots
+    stay planted, knees splayed slightly), one glove comes up beside the
+    head. The dizzy stars are engine-drawn; the engine holds the last
+    frame with a slow sway.
+    """
+    body, left_arm, right_arm, left_leg, right_leg = parts
+    leg_weight = lambda y: np.clip((y-850)/330, 0, 1)
+    rigid = lambda y: np.ones_like(y) if hasattr(y, 'shape') else 1.0
+    tr = lambda keys: hatch_track(keys, t)
+    # Stagger, a short catch, then the drop into the seat.
+    body_dy = tr([(0, 0), (.26, 24), (.4, 12), (.7, 234), (1, 230)])
+    body_rot = tr([(0, 0), (.26, -3.5), (.7, -6.5), (1, -6)])
+    # Boots stay planted; the knees just splay as the body slides down.
+    ll_rot = tr([(0, 0), (.4, -6), (.7, -24), (1, -23)])
+    rl_rot = tr([(0, 0), (.4, 6), (.7, 24), (1, 23)])
+    leg_in = tr([(0, 0), (.4, 4), (.7, 30), (1, 29)])
+    # Arms ride the falling shoulders rigidly; the screen-right glove then
+    # sweeps up beside the head, the left props toward the ground.
+    ra_rot = tr([(0, 0), (.26, 26), (.55, 34), (.85, 170), (1, 167)])
+    ra_dx = tr([(0, 0), (.55, 6), (.85, -54), (1, -50)])
+    ra_lift = tr([(0, 0), (.85, -6), (1, -8)])
+    la_rot = tr([(0, 0), (.26, -26), (.7, -32), (1, -30)])
+    la_out = tr([(0, 0), (.7, -14), (1, -13)])
+    la_layer, _ = spin(left_arm, (300.0, 570.0), la_rot)
+    ra_layer, ra_m = spin(right_arm, (500.0, 570.0), ra_rot)
+    ll_layer, _ = spin(left_leg, (330.0, 862.0), ll_rot)
+    rl_layer, _ = spin(right_leg, (470.0, 862.0), rl_rot)
+    body_layer, _ = spin(body, (400.0, 660.0), body_rot)
+    bw = lambda y: np.clip((1000-y)/450, 0, 1)
+    result = compose(
+        position(ll_layer, FRONT_ROOT, FRONT_SCALE, 0, leg_weight, leg_in),
+        position(rl_layer, FRONT_ROOT, FRONT_SCALE, 0, leg_weight, -leg_in),
+        position(la_layer, FRONT_ROOT, FRONT_SCALE, body_dy+6, rigid, la_out),
+        position(body_layer, FRONT_ROOT, FRONT_SCALE, body_dy, bw),
+        # The head-holding arm draws over the body so the glove reads in
+        # front of the hair beside the ear.
+        position(ra_layer, FRONT_ROOT, FRONT_SCALE, body_dy-ra_lift, rigid, ra_dx),
+    )
+    head = screen((400, 240+body_dy), FRONT_ROOT, FRONT_SCALE)
+    boots = [screen((285+leg_in, 1215), FRONT_ROOT, FRONT_SCALE),
+             screen((515-leg_in, 1215), FRONT_ROOT, FRONT_SCALE)]
+    return rig.to_image(result), {'head': head, 'boots': boots}
+
+
 def sheet(frames):
     rows = (len(frames)+3)//4
     image = Image.new('RGBA', (OUT_W*4, OUT_H*rows))
@@ -375,12 +518,13 @@ def build():
     # Both attacks share the new idle's painted head, clothes, foot placement,
     # and color. Approximate palms anchor the existing fixed beam and sparks.
     both = raise_two_arms(keyed('shoot-up-key.png'), idle)
-    diagonal = keyed('shoot-diagonal-key.png')
-    horizontal, level_palm = level_right_arm(keyed('shoot-horizontal-key.png'))
+    # Vertical-only shooting: the old diagonal key doubles as the one-arm
+    # moving shot with its arm swung near vertical; the horizontal cycle is
+    # no longer baked or shipped (level_right_arm retained for reference).
+    diagonal, diag_palm = raise_diagonal_arm(keyed('shoot-diagonal-key.png'))
     for name, src, palm, hands in [
         ('shoot-up', both, (400,210), [(309,210),(491,210)]),
-        ('shoot-diagonal', diagonal, (680,365), [(680,365)]),
-        ('shoot-horizontal', horizontal, level_palm, [level_palm]),
+        ('shoot-diagonal', diagonal, diag_palm, [diag_palm]),
     ]:
         frames, data = [], []
         for i in range(N):

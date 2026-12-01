@@ -81,8 +81,8 @@ try{
    assert.ok(result.mae<1.5,`${name}: visible RGB mean error ${result.mae}/255`);
    assert.ok(result.alphaMean<.12,`${name}: mean alpha error ${result.alphaMean}/255`);
    if(result.info){
-     assert.ok(result.info.cacheBytes<=12*1024*1024,'frame-cache bound');
-     assert.ok(result.info.sourceBytes<=28*1024*1024,'atlas-cache bound');
+     assert.ok(result.info.cacheBytes<=32*1024*1024,'frame-cache bound');
+     assert.ok(result.info.sourceBytes<=56*1024*1024,'atlas-cache bound');
    }
    console.log(`${name} frame ${frame}, flow ${fraction}, light ${energy}: RGB MAE ${result.mae.toFixed(3)}/255, alpha MAE ${result.alphaMean.toFixed(3)}/255`);
  }
@@ -92,8 +92,13 @@ try{
    // revisit an earlier lit walk frame. This tests real transfers and reloads,
    // not just the controller's fake-worker scheduling checks.
    const stats=await cpu.page.evaluate(async()=>{
-     for(const name of ['matched-climb','matched-descend','walk-matched','matched-shoot-up','matched-shoot-diagonal'])for(let frame=0;frame<24;frame++){
-       const key=name+'-low';await Promise.all(energyImagesByKey(key).map(loadEnergyImage));
+     // The raised 32/56 MB budgets hold a whole stage's rotation, so the
+     // stress must walk the entire roster at both densities to overflow them.
+     const roster=['matched-climb','matched-descend','walk-matched','matched-shoot-up','matched-shoot-diagonal',
+                   'matched-idle','matched-fall','matched-raise-both','matched-turn-front','matched-turn-back',
+                   'matched-ladder-mid','matched-hatch'];
+     for(const name of roster)for(const density of ['','-low'])for(let frame=0;frame<24;frame++){
+       const key=name+density;await Promise.all(energyImagesByKey(key).map(loadEnergyImage));
        const params=[key,frame,name==='walk-matched'?0:.5,energyImagesByKey(key),[-.4,.5,.9],[.9,.95,1],[.55,.19],1];
        EnergyLighting.render(...params);const target=EnergyLighting.info().software.requested;
        const deadline=performance.now()+30000;
@@ -106,7 +111,7 @@ try{
    });
    assert.ok(stats.sourceEvictions>0,'atlas cache was actually evicted');
    assert.ok(stats.frameEvictions>0,'frame cache was actually evicted');
-   assert.ok(stats.cacheBytes<=12*1024*1024&&stats.sourceBytes<=28*1024*1024,'LRUs remain bounded');
+   assert.ok(stats.cacheBytes<=32*1024*1024&&stats.sourceBytes<=56*1024*1024,'LRUs remain bounded');
    console.log(`Cache stress: ${stats.sourceEvictions} atlas and ${stats.frameEvictions} frame evictions`);
    await compare(['walk-matched',5,0,1]);
  }

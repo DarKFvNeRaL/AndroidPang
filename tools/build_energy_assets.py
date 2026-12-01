@@ -27,7 +27,9 @@ CHARACTER_MATCH = ROOT / 'art/energy-character/character-match'
 WEB = ROOT / 'web'
 CELL_W, CELL_H = 384, 640  # logical cell space shared by all coordinates
 CHARACTER_STATES = {f'matched-{name}': name for name in
-                    ('idle', 'fall', 'shoot-up', 'shoot-diagonal', 'shoot-horizontal',
+                    # shoot-horizontal is intentionally not shipped: shooting is vertical-only
+                    # (the diagonal bake doubles as the one-arm near-vertical shot).
+                    ('idle', 'fall', 'shoot-up', 'shoot-diagonal',
                      'climb', 'descend', 'ladder-mid', 'turn-front', 'turn-back',
                      'raise-both', 'hatch')}
 
@@ -119,6 +121,37 @@ def pack_variant(key, frames, mats, columns, scale):
     return color, packed, motion
 
 
+def damp_walk_arms(frames, reduce=.2):
+    """Reduce the authored walk arm swing by 20% (user-approved).
+
+    The walk sheet is hand-authored art with no separable arm layer, so
+    each frame is warped toward the cycle's per-pixel median pose along a
+    Farneback optical-flow field, masked to the swinging-arm band (rows
+    400-840 of the 768x1280 cell; legs and head are untouched). Pixels
+    move `reduce` of the way to their median position, so any motion in
+    the band - the forward and the backward arm alike - keeps exactly
+    1-reduce of its amplitude. Approved from a before/after strip.
+    """
+    stack = np.stack([np.asarray(f, dtype=np.float32) for f in frames])
+    median = np.median(stack, axis=0)
+    gray = lambda a: cv2.cvtColor((a[..., :3]*(a[..., 3:4]/255)).astype(np.uint8),
+                                  cv2.COLOR_RGB2GRAY)
+    gm = gray(median)
+    h, w = gm.shape
+    band = np.zeros((h, w), np.float32); band[400:840, :] = 1
+    band = cv2.GaussianBlur(band, (0, 0), 30)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    out = []
+    for f in stack:
+        flow = cv2.calcOpticalFlowFarneback(gray(f), gm, None, .5, 4, 41, 3, 7, 1.5, 0)
+        diff = (np.abs(f-median).sum(axis=2) > 60).astype(np.float32)
+        mask = np.clip(cv2.GaussianBlur(diff*band, (0, 0), 12)*1.6, 0, 1)
+        warped = cv2.remap(f, xx+reduce*flow[..., 0]*mask, yy+reduce*flow[..., 1]*mask,
+                           cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT)
+        out.append(Image.fromarray(np.clip(warped, 0, 255).astype(np.uint8)))
+    return out
+
+
 def assets():
     matched = json.loads((MATCHED / 'metadata.json').read_text(encoding='utf-8'))
     character = json.loads((CHARACTER_MATCH / 'metadata.json').read_text(encoding='utf-8'))
@@ -138,6 +171,8 @@ def assets():
         for i in range(count):
             x, y = (i % src_columns) * pw, (i // src_columns) * ph
             frames.append(sheet.crop((x, y, x + pw, y + ph)))
+        if key == 'walk-matched':
+            frames = damp_walk_arms(frames)
         boxes = [frame.getchannel('A').getbbox() for frame in frames]
         # Record the shared crop in logical units so both variants and all
         # runtime landmark math stay in one coordinate space.

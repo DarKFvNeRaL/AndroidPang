@@ -146,14 +146,19 @@ try{
 
   const poses=await page.evaluate(()=>{
     const directions=[];
-    for(const dir of [-1,0,1]){
-      prepareRevision();analog.x=dir;analog.y=dir?-1:0;fire();draw();
+    for(const move of [-1,0,1]){
+      // Vertical-only: movement picks the one-arm pose on the trailing side
+      // (.21 s); standing fires the two-handed shot, which keeps the .135 s
+      // raise but holds .42 s, so its last-frame phases land later. Tick
+      // plans sample: mid-raise, raised, hold frame 22, frame 23, after.
+      const dir=-move,plan=move?[6,6,9,2,3]:[6,6,29,5,5];
+      prepareRevision();analog.x=move;analog.y=0;fire();draw();
       const initial={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored,shot:shots[0]?.dir,age:shots[0]?.age};
-      releaseAll();for(let i=0;i<6;i++)step(1/120);draw();const mid={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
-      for(let i=0;i<6;i++)step(1/120);draw();const raised={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
-      for(let i=0;i<9;i++)step(1/120);draw();const frame22=heroPaintRect.frame,source22=heroPaintRect.source;
-      for(let i=0;i<2;i++)step(1/120);draw();const frame23=heroPaintRect.frame,source23=heroPaintRect.source;
-      for(let i=0;i<3;i++)step(1/120);draw();const after=heroPaintRect.source;
+      releaseAll();for(let i=0;i<plan[0];i++)step(1/120);draw();const mid={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
+      for(let i=0;i<plan[1];i++)step(1/120);draw();const raised={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
+      for(let i=0;i<plan[2];i++)step(1/120);draw();const frame22=heroPaintRect.frame,source22=heroPaintRect.source;
+      for(let i=0;i<plan[3];i++)step(1/120);draw();const frame23=heroPaintRect.frame,source23=heroPaintRect.source;
+      for(let i=0;i<plan[4];i++)step(1/120);draw();const after=heroPaintRect.source;
       directions.push({dir,initial,mid,raised,frame22,source22,frame23,source23,after});
     }
     const stops=[];
@@ -167,7 +172,7 @@ try{
     return {directions,stops,ladder:{before,after:heroPaintRect.source,climbing:!!player.climb}};
   });
   for(const p of poses.directions){
-    assert.equal(p.initial.shot,p.dir);assert.equal(p.initial.age,0,'shot launches without waiting');
+    assert.equal(p.initial.shot,0,'beams are vertical regardless of movement');assert.equal(p.initial.age,0,'shot launches without waiting');
     // Diagonals draw their raised-palm pose at once on the fixed pivot; the
     // vertical shot keeps its brief two-handed raise.
     assert.equal(p.initial.source,p.dir?'matched-shoot-diagonal':'matched-raise-both');

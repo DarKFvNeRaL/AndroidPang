@@ -6,10 +6,13 @@
 'use strict';
 function energySoftwareWorker(){
  'use strict';
- // Cache budgets track the half-density art: shaded frames are a quarter of
- // their former bytes and the halved-frame-count atlases about half, so the
- // same number of poses and frames stays resident in far less phone memory.
- const width=192,height=320,frameBudget=12*1024*1024,sourceBudget=28*1024*1024;
+ // Cache budgets for the half-density art. A full 48-frame cycle shades to
+ // about 11 MB, so the former 12 MB frame budget thrashed as soon as a second
+ // pose joined the walk; 32 MB keeps walk + idle + a shot pose resident and
+ // 56 MB keeps every atlas the stage rotates through (ladders included)
+ // registered, eliminating mid-play re-shading hitches. Both are hard caps,
+ // not allocations - low mode stays far below them.
+ const width=192,height=320,frameBudget=32*1024*1024,sourceBudget=56*1024*1024;
  const scratch=new OffscreenCanvas(1,1),g=scratch.getContext('2d',{willReadFrequently:true});
  if(!g)throw Error('Worker Canvas2D unavailable');
  const result=g.createImageData(width,height),pixels=result.data;

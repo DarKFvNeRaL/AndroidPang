@@ -379,15 +379,17 @@ try {
       while(bricks.some(b=>!b.large)){
         let found=false;
         outer:for(const deck of stands){const [lo,hi]=limits(deck);player.deck=deck;player.climb=null;player.feet=deck?deck.y-brickHalf:ground;
-          for(let x=lo;x<=hi;x+=1)for(const dir of [0,-1,1]){
-            player.x=x;const origin=heroShotOrigin(dir,false);
-            const hit=arrowContact({x:origin.x,originY:origin.y,tip:0,dir});
+          for(let x=lo;x<=hi;x+=1){
+            player.x=x;const origin=heroShotOrigin(0,false);
+            const hit=arrowContact({x:origin.x,originY:origin.y,tip:0,dir:0});
             if(!hit||bricks[hit.i].large)continue;
             // Confirm the predicted opening with a real launch and its first
-            // impact. Up-diagonal stick sectors are available on foot/decks.
-            analog.x=dir;analog.y=dir?-1:0;fire();const shot=shots.pop();analog.x=analog.y=0;
+            // impact. Shooting is vertical-only, so the lane is set by the
+            // standing palm origin alone; live shots carry their ray length
+            // in `travel`, which the scrub advances at arrowSpeed.
+            fire();const shot=shots.pop();
             if(!shot)continue;let actual;
-            do{actual=arrowContact(shot);shot.tip-=arrowSpeed/120*(dir?beamDiagonalUnit:1);}while(!actual&&shot.tip>=-45);
+            do{actual=arrowContact(shot);shot.travel+=arrowSpeed/120;}while(!actual&&shot.travel<=shot.originY+45);
             // The visible head can meet a reinforced deck before the glass.
             if(actual?.kind!=='brick'||bricks[actual.i].large)continue;
             hitBrick(actual.i);found=true;break outer;
@@ -398,7 +400,7 @@ try {
   });
   if(layoutIssues.length){
     console.warn('Limited stage reachability probe needs review (not a proof of unreachable glass):',JSON.stringify({
-      count:layoutIssues.length,stages:[...new Set(layoutIssues.map(x=>x.stage))],examples:layoutIssues.slice(0,8)}));
+      count:layoutIssues.length,stages:[...new Set(layoutIssues.map(x=>x.stage))],widths:[...new Set(layoutIssues.map(x=>x.width))],examples:layoutIssues.slice(0,8)}));
     if(process.env.STRICT_STAGE_REACHABILITY==='1')throw Error('stage reachability probe found unresolved cases');
   }
   await p.evaluate(()=>{

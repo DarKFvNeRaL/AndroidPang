@@ -20,8 +20,7 @@ CHARACTER = ROOT / 'art/energy-character/character-match'
 CYCLES = {
     'walk-matched': MATCHED / 'walk-matched.webp',
     **{f'matched-{name}': CHARACTER / f'{name}.webp' for name in
-       ('idle', 'fall', 'climb', 'descend', 'shoot-up', 'shoot-diagonal',
-        'shoot-horizontal')},
+       ('idle', 'fall', 'climb', 'descend', 'shoot-up', 'shoot-diagonal')},
 }
 STILLS = {'matched-turn-front', 'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid'}
 SHORT = {'matched-hatch': 12}  # scrubbed by the transfer; same frames in both variants
@@ -92,8 +91,8 @@ class EnergyAssetsTest(unittest.TestCase):
 
     def test_shots_carry_palms_and_hands(self):
         states = metadata()['states']
-        for name in ('matched-shoot-up', 'matched-shoot-diagonal', 'matched-shoot-horizontal',
-                     'matched-shoot-up-low', 'matched-shoot-diagonal-low', 'matched-shoot-horizontal-low'):
+        for name in ('matched-shoot-up', 'matched-shoot-diagonal',
+                     'matched-shoot-up-low', 'matched-shoot-diagonal-low'):
             self.assertTrue(all(frame['palm'] and frame['hands'] for frame in states[name]['frameData']))
         self.assertEqual(len(states['matched-shoot-up']['frameData'][0]['hands']), 2)
 

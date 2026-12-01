@@ -22,7 +22,27 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **aim + fall + latch**
+The current separately named test build is the **vertical-only shot**
+pass. At the user's direction, every launched beam is vertical again (the
+stick still aims movement exactly as before, but the fired ray always goes
+straight up): shooting while standing plays a smoother two-handed raise that
+now holds 0.42 s, while shooting on the move plays the one-arm pose — the
+existing diagonal animation re-baked with the arm raised to 86° — using the
+trailing arm (viewer-right arm when moving left, viewer-left when moving
+right) for 0.21 s. The unused horizontal-shot atlases were dropped from the
+package (≈3.2 MB smaller APK), the walk cycle's arm swing was damped 20 %
+via a user-approved optical-flow raster warp, and the software-lighting
+worker's LRU budgets were raised to 32 MB (frames) / 56 MB (atlases) so a
+whole stage's pose rotation stays resident — sandbox pacing shows p95 frame
+interval 22.1 → 18.5 ms with zero mid-play cache evictions, at identical
+visual quality:
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-vertical-test.apk` | 54,381,584 bytes | `27112b9b88a2eaf8147236bdae98c97af516d260869ec3548d2dc29d8b4a1ec3` |
+| `PopAttack-vertical-test-browser.zip` | 54,846,825 bytes | `5c0c40bcc7b3aeca327a4c8840717fe6995cdb221378e7522f1b557c7afd85a0` |
+
+The previous separately named test build is the **aim + fall + latch**
 pass. It reworks the aim zones to the user's protractor convention measured
 from the horizon per side (0–20° above level fires horizontal, 20–70°
 diagonal, 70–90° vertical; level and the entire lower half fire horizontal
@@ -42,7 +62,7 @@ by the user before the 48-frame bake):
 | `PopAttack-aimfall-test.apk` | 57,597,506 bytes | `659d94152b69e31ee9158946cca73324c5d09e774e4edbc21b74c6040bbd647c` |
 | `PopAttack-aimfall-test-browser.zip` | 58,061,894 bytes | `d11cd0ecadea1a1629f238bf3ed49d25eb8f4aa87768256928e206279e274413` |
 
-The previous separately named test build is the **HD-720 + horizontal shot**
+An earlier separately named test build is the **HD-720 + horizontal shot**
 pass: with explicit user approval, all gameplay art now ships at 720p-class
 density (hero atlases at 192×320 per cell, halved sprite sheets and
 1280-wide lossy backgrounds) while the render buffer stays at the phone's
@@ -116,12 +136,15 @@ variants are encoded at the logical 384×640 cell density (1080p-class) since
 the Full HD performance pass — the former 2× upscale was decode/upload cost
 without visible benefit at gameplay size. Its distance-driven cycle is 81.9 world units, about
 0.665 s at the 123.2-unit/s base speed; speed boots retain their 154-unit/s
-speed. Frames are not optically warped. Shots fire immediately and pause
-controlled movement for 0.21 s while gravity, collisions and the game continue.
-Stick + Fire aims up or diagonally; ladder fire stays vertical. A diagonal
-beam launches from the mirrored raised palm with the body and feet anchored —
-the character no longer shifts sideways to center the beam — and the beam
-stays at its launch position afterwards. The idle-to-walk turn takes 0.14 s
+speed. Since the vertical-only pass the walk's arm swing is damped 20 % by a
+baked optical-flow warp (no other frames are optically warped). Shots fire
+immediately and pause controlled movement for the shot's hold — 0.21 s for
+the moving one-arm shot, 0.42 s for the standing two-handed and ladder
+shots — while gravity, collisions and the game continue. Every beam fires
+vertically; the stick and keys only steer movement. A moving shot raises the
+trailing arm (the re-baked 86° one-arm pose) and launches from that raised
+palm with the body and feet anchored — the character never shifts sideways
+to center the beam — and the beam stays at its launch position afterwards. The idle-to-walk turn takes 0.14 s
 (1.5× faster) without changing walking speed or other transitions. The
 foreground gull limit uses the standing hero's head height, not a climbing
 pose. Ladder entry preserves x within the 36-unit frame; once attached,
@@ -351,7 +374,7 @@ is loaded during the countdown. Tap the right half of the screen or press Space
 for one beam; a fresh press is required after that beam retracts. Twin beams
 add a second independent slot: the main beam is Ferrari red, the second dark
 pine green, and each beam's light spill tints the character accordingly. Each beam advances at 321.4 units/second along
-its chosen straight or diagonal path.
+its vertical path.
 
 A clock halves ball speed for **three seconds**. Green grants **four active-play
 seconds** of invincibility; combining it with a blue shield forms a four-second

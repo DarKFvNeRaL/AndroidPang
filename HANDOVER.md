@@ -1,6 +1,82 @@
 # POP ATTACK — development handover
 
-## 2026-12-01 — Aim + fall + latch test build (latest)
+## 2026-12-01 — Vertical-only shot test build (latest)
+
+**Request and scope (7-item plan; items 1 and 6 — victory and game-over
+animations — explicitly deferred by the user: "ignore victory and game over
+animations for now, implement the rest"):** (2) revert ALL shooting to
+vertical-only — the stick keeps steering movement exactly as before, but
+every launched beam is vertical; drop the now-unused horizontal-shot
+atlases from the package (user chose the smaller APK); (3) shooting up uses
+two animations — one-arm if moving (right arm when moving left, left arm
+when moving right, from the user's POV), both-hands if standing; the
+one-arm pose is the existing diagonal animation re-baked with the arm
+raised ≥80° (baked at 86°); (4) the both-hands animation smoother and
+longer — 0.42 s (user's pick; one-arm stays 0.21 s); (5) walk arm swing
+damped 20 % via a raster warp (compare strip user-approved before the
+bake); (7) frame-pacing optimization for the user's Galaxy S21 FE 5G with
+no loss of visual quality.
+
+**Engine specifics:** `fire()` (`web/game.js`) always launches `dir:0`;
+`aimShotPose()` replaces `aimShotDirection()` and returns a VISUAL hint
+only — 0 standing/ladder (two-hand raise), +1 moving left (viewer-right
+arm, unmirrored bake), −1 moving right (mirrored). `heroShotOrigin(pose)`
+mirrors the baked 86° palm (logical x 264.29 → ±7.9 world units
+off-center) around the fixed body pivot. `heroShotDuration()`
+(`web/energy-player.js`) splits `.42` both-hands / `.21` one-arm; the
+movement lock follows it, so standing/ladder shots now lock 0.42 s (the
+two-hand raise transition stays 0.135 s). Flat/horizontal pose routing
+removed throughout. `raise_diagonal_arm` in `tools/build_character_match.py`
+re-baked `shoot-diagonal` at 86° (pivot 545,590); `damp_walk_arms()` in
+`tools/build_energy_assets.py` warps each walk frame 20 % toward the
+48-frame median via Farneback flow (band rows 400–840, diff>60 mask).
+`shoot-horizontal` removed from both bake loops, `CHARACTER_STATES`, all
+atlases, `web/index.html` img tags and `energy-motion-data.js`.
+Deferred-but-authored `victory_frame`/`faint_frame`/`clench_fists` remain
+in `tools/build_character_match.py` outside the bake loop.
+
+**Frame pacing (item 7):** the software-lighting worker's LRU budgets were
+12 MB frames / 28 MB atlases — one 48-frame cycle shades to ~11 MB, so a
+second active pose caused permanent eviction churn (12 frame evictions +
+66 misses in a 600-frame bench). Raised to 32 MB / 56 MB
+(`web/energy-software-worker.js`): sandbox bench p95 interval 22.1 → 18.5 ms,
+over-25 ms 10 → 3, evictions 0, fps 59.6; zero visual change (hard caps,
+not allocations — low mode stays far below). Dropped horizontal atlases
+also cut the APK ~3.2 MB and shrink decode/warm work.
+
+**Tests rewritten for vertical-only + new timings:**
+`directional-energy.mjs` (all sector/boundary probes expect dir 0, pose
+loop over movement, twin beams dir 0, palm-offset threshold 8→5 for the
+near-vertical 86° palm), `energy-player.mjs` (walking fire = mirrored
+one-arm from the trailing palm), `matched-walk-shot-lock.mjs` (ground
+moving shots dir 0 from the trailing palm; ladder/entry-exit fixtures
+re-timed for the .42 s standing lock), `energy-revisions.mjs` (per-pose
+tick plans: `[6,6,9,2,3]` moving / `[6,6,29,5,5]` standing to land on the
+same hold frames 22/23), `fullhd.mjs` (reachability probe fires
+vertical-only and scrubs `shot.travel`, not `tip`),
+`energy-lighting-parity.mjs` (cache-stress roster widened to all 12 states
+× both densities so the bigger LRUs still evict; bounds 32/56 MB),
+`test_energy_assets.py` (no `shoot-horizontal` in CYCLES or palm checks).
+Known consequence: the fullhd reachability probe now warns on stages
+6/8/9/10 at compressed logical widths ≤536 px (glass under reinforced
+decks has no vertical lane there); real landscape phones (W≈844) and all
+widths ≥603 px are clean — flagged for review, not a failure.
+
+**Artifacts (new names; prior pairs byte-identical, same v2 key as v1):**
+
+- `PopAttack-vertical-test.apk`: 54,381,584 bytes, SHA-256
+  `27112b9b88a2eaf8147236bdae98c97af516d260869ec3548d2dc29d8b4a1ec3`
+- `PopAttack-vertical-test-browser.zip`: 54,846,825 bytes, SHA-256
+  `5c0c40bcc7b3aeca327a4c8840717fe6995cdb221378e7522f1b557c7afd85a0`
+
+**Validation (SwiftShader desktop; relative numbers only):** all 19 JS
+suites green on the standalone; APK extract smoke-tested
+(`energy-player` both densities + `directional-energy`); all 8 Python
+suites green. `.serve/serve.py` serves the new build as `test-apk`
+(previous `PopAttack-aimfall-test.apk` kept byte-identical). Final
+sign-off still needs the user's device.
+
+## 2026-12-01 — Aim + fall + latch test build
 
 **Request and scope (five confirmed items):** (1) aim zones per the user's
 protractor reference, measured from the horizon on each side — 0–20°
