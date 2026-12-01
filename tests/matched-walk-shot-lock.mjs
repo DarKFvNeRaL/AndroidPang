@@ -164,16 +164,22 @@ try{
 
   const retries=await page.evaluate(()=>{
     prepareMatched();held.right.add('walk');setTwinArrows(true);fire();const x=player.x;step(.2);fire();
-    const second={count:shots.length,age:heroShotAge,x:player.x};fire();
-    const refused={count:shots.length,age:heroShotAge};step(.4);const heldX=player.x;step(.05);const resumed=player.x;
+    const second={count:shots.length,age:heroShotAge,x:player.x};step(.1);fire();
+    const refused={count:shots.length,age:heroShotAge};step(.3);const heldX=player.x;step(.05);const resumed=player.x;
     prepareMatched();held.right.add('walk');shotLock=2;const jamStart=player.x;fire();step(.1);
     const jam={shots:shots.length,moved:player.x-jamStart,remaining:heroShotRemaining()};
-    return {x,second,refused,heldX,resumed,jam};
+    prepareMatched();held.right.add('walk');const releaseX=player.x;fire();step(.15);held.right.clear();step(.4);draw();
+    const released={x:player.x,source:heroPaintRect.source};
+    const {top}=matchedStack();player.x=edgeOf(top,1);player.climb={deck:top,side:1,off:0,transfer:{down:true,t:0,deckX:player.x,rise:29}};
+    fire();const blockedTransfer={shots:shots.length,remaining:heroShotRemaining()};
+    return {x,second,refused,heldX,resumed,jam,releaseX,released,blockedTransfer};
   });
   assert.equal(retries.second.count,2,'twin shot remains available');near(retries.second.age,0,'successful second shot refreshes lock');
-  assert.equal(retries.refused.count,2);near(retries.refused.age,0,'rejected shot does not refresh lock');
+  assert.equal(retries.refused.count,2);near(retries.refused.age,.1,'rejected shot does not refresh lock');
   near(retries.heldX,retries.x,'refreshed lock holds');near(retries.resumed,retries.x+123.2*.03,'movement resumes after second shot');
   assert.equal(retries.jam.shots,0);near(retries.jam.moved,123.2*.1,'jammed shot does not stop movement');near(retries.jam.remaining,0,'jam does not start a lock');
+  near(retries.released.x,retries.releaseX,'released input does not restart movement');assert.equal(retries.released.source,'idle');
+  assert.equal(retries.blockedTransfer.shots,0);near(retries.blockedTransfer.remaining,0,'a forbidden transfer shot does not start a lock');
   assert.deepEqual(errors,[]);
   console.log(`PASS ${scenario}: 24 matched frames both directions, gait/boost cadence, immediate shots, lock/resume, ladders, gravity, collisions and retries`);
   await context.close();
