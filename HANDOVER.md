@@ -1,6 +1,38 @@
 # POP ATTACK — development handover
 
-## 2026-12-02 — Reachability probe routes and baked beam-glow sprites (latest)
+## 2026-12-02 — Energy-sprite-cache build shipped; code merged into main (latest)
+
+**Request:** build and sign the APK from the sprite-cache work, keep the
+signing key for future builds, and push the shipped artifacts plus the
+code branch so the default branch carries the game.
+
+**Artifacts (repo root, distinct names):**
+
+- `PopAttack-energy-sprite-cache-test.apk` — 54,069,496 B, SHA-256
+  `e8a10521b7faa6fac73e4ed0df4f02b9d0ce39b64f7b9dffca1de87a55fd88b9`.
+  Signed with APK Signature Scheme v2 (RSASSA-PKCS1-v1_5/SHA-256) via
+  `tools/sign_apkv2.py`; `--verify` passes against the signing cert.
+- `PopAttack-energy-sprite-cache-test-browser.zip` — 54,533,044 B,
+  SHA-256
+  `442c624e66109b23a0b6483d276ddc7acda5462ef8221753e50533df55a329ad`
+  (contains the standalone `PopAttack.html`, 72,778,288 B).
+
+**Signing key:** fresh RSA-2048 self-signed cert
+`CN=PopAttack signing key 2026-12-02`, valid 2026-12-02 → 2056-11-24,
+cert SHA-256 fingerprint
+`2D:28:FA:50:94:6E:B9:00:5F:1C:E3:FE:21:62:20:69:36:C9:7E:77:5C:31:EF:B4:F7:DC:B0:68:83:70:85:46`.
+The key pair lives outside the repository and is never committed.
+Future builds signed with it update this install; it still cannot update
+`PopAttackV1.apk` (v1 stays immutable, its cert is verify-only).
+
+**Repo state:** `arena/ae4936c0-androidpang` pushed at `cb5642a`;
+`main` merged with `--allow-unrelated-histories` — the old default
+branch was an assets-only history with a separate root — at `52f25f3`,
+README taken from the code branch and every media asset preserved;
+`main` remains the default branch and now carries the full game code.
+This commit adds the two artifacts above.
+
+## 2026-12-02 — Reachability probe routes and baked beam-glow sprites
 
 **Request:** continue from the ladder-kite baseline with the three audited
 open items: (1) investigate the `fullhd.mjs` narrow-width reachability
