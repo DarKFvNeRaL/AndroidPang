@@ -1,0 +1,23 @@
+# Disposable local output and development environments.
+/build/
+/node_modules/
+/.venv/
+__pycache__/
+*.py[cod]
+.arena/
+
+# Signing secrets never belong in Git. The checked-in v1 certificate is public.
+*.keystore
+*.jks
+*.pem
+*.key
+*.idsig
+
+# Old/default root build outputs; export new builds under build/.
+/PopAttack.html
+/PopAttack-unsigned.apk
+/PopAttack-browser.zip
+/mainbuild.apk
+/testbuild.apk
+/white_mesh.glb
+/Pop-Panic-title-*.gif

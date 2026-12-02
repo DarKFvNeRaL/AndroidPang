@@ -1,0 +1,9 @@
+{
+  "name": "pop-attack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Development dependencies for POP ATTACK browser regression tests",
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

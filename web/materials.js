@@ -1,0 +1,163 @@
+'use strict';
+// The same sky illuminates the clear-coated bubbles and the hero's gear.
+// The tinted sphere strip alone is a quarter of the fully lit sheet, so the
+// title and menu never decode the 1024x1280 atlas. Normal play swaps in the
+// ray-lit one-shot atlas during the countdown, replacing the flat strip.
+const ballTint=document.getElementById('ball-art'),ballLit=document.getElementById('ball-art-lit');
+let ballReady=false; // set once every palette tile exists for this stage
+let ballArt=ballTint,ballArtLit=false;
+function requestBallLit(){
+ if(ballArtLit||lowGraphics||!ballLit)return;ballArtLit=true;
+ ballLit.src=ballLit.dataset.src;
+ // Schedule the decode explicitly at request time instead of letting the
+ // first promoteBallLit poll completion: the countdown owns this upload.
+ if(typeof ballLit.decode==='function')ballLit.decode().catch(()=>{});
+}
+// Promote the lit sheet and rebuild every palette tile in the same countdown
+// pass, so no stage ever pays for seven 256px uploads on its first split.
+function promoteBallLit(){
+ if(!ballArtLit||ballArt===ballLit||!ballLit.naturalWidth)return;
+ // Wipe the per-ref arrays instead of replacing the outer one. `ballTiles`
+ // held the tinted chains' sub-arrays, and assigning a brand-new array left any
+ // reference taken earlier (or a colour whose build was skipped) reading a hole:
+ // drawBall then received `undefined` and the ball vanished, leaving its shadow.
+ ballTiles.length=0;tileStage=stage;ballReady=false;
+ for(let c=0;c<colors.length;c++)ballTile(c);
+ // Only switch sheets once every palette tile really exists, so no frame can
+ // ask for a colour that has not been built yet.
+ if(ballReady)ballArt=ballLit;
+}
+function surface(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function channels(hex) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+}
+// Only upload the square cells actually used. Some Canvas2D backends rescale
+// the whole multi-megabyte source even when drawing a tiny atlas subrect.
+function cutTile(img,x,y,w,h){const c=surface(w,h);c.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h);return c;}
+// Both sheets use the same square cells, so the cell size always comes from
+// the image: since the 720p art pass the half-size preview is 64 px and the
+// lit atlas 128 px per sphere.
+const cellOf=img=>img.naturalWidth/8;
+// One ball palette + brick face is built per countdown frame, so a stage never
+// pays 150-200 ms for its tiles on its first drawn frame (that read as a stall
+// whenever the player happened to be moving). Only ever filled during the
+// countdown, and never by a draw, so play can still fetch on demand.
+let ballWarm={},ballWarmStage=-1;
+function warmBallTiles(){
+ if(ballWarmStage!==stage){ballWarmStage=stage;ballWarm={};}
+ if(!ballArt.naturalWidth)return;
+ for(let c=0;c<colors.length;c++)if(!ballTiles[c]){ballTile(c);ballWarm[c]=1;return;}
+}
+let tileStage=-1,ballTiles=[];
+// A ball tile costs a 1 MB upload plus a four-step mip chain. Build one per
+// call during the countdown so a split never pays for a missing colour.
+function ballTile(c,tier=3){
+ // The countdown prebuilds every palette colour in place; only a mid-play
+ // fetch may drop the cache, otherwise each warm step would repeat the work.
+ if(tileStage!==stage){if(!ballWarm[c])ballTiles=[];tileStage=stage;}
+ if(!ballTiles[c]||!ballTiles[c][tier]){
+   const px=cellOf(ballArt);
+   // Filter once per stage/color rather than resampling a 256px sphere into
+   // a ~25px tiny sprite on every paint. Ready/countdown warms these chains.
+   const mips=[];mips[3]=cutTile(ballArt,c*px,stage*px,px,px);
+   for(let k=2;k>=0;k--){const n=32<<k,t=surface(n,n),g=t.getContext('2d');
+     g.imageSmoothingQuality='high';g.drawImage(mips[k+1],0,0,n,n);mips[k]=t;}
+   ballTiles[c]=mips;if(colors.every((_,i)=>ballTiles[i]))ballReady=true;
+ }return ballTiles[c]&&ballTiles[c][tier];
+}
+// Project the painted harbor sun onto a convex surface. The half-vector
+// between the sun and camera slides across the glass as the object moves.
+// Reused result pair: this runs for every ball every frame; callers
+// destructure it immediately, so the scratch array never escapes.
+const sunNormalScratch=[0,0];
+function sunNormal(x,y) {
+  const [lx,ly]=stages[stage].light;
+  const dx=lx-x/W, dy=ly-y/H, len=Math.hypot(dx,dy,.32);
+  const scale=1/Math.sqrt(2*len*(len+.32));
+  sunNormalScratch[0]=dx*scale;sunNormalScratch[1]=dy*scale;
+  return sunNormalScratch;
+}
+const sunSpots = new Map();
+function sunSpot() {
+  if (sunSpots.has(stage)) return sunSpots.get(stage);
+  const c=surface(64,64), g=c.getContext('2d'), halo=g.createRadialGradient(32,32,0,32,32,32);
+  halo.addColorStop(0,'#fffcef'); halo.addColorStop(.23,stages[stage].sky);
+  halo.addColorStop(.48,'#ffe6ac66'); halo.addColorStop(1,'#fff0bd00');
+  g.fillStyle=halo;g.fillRect(0,0,64,64);sunSpots.set(stage,c);return c;
+}
+// A display-only override: children still inherit the original palette.
+const ballOpacity=.98;
+function visibleBallColor(b){return greenLeft>0?auraBallColor:!b.k||bombIn>0?0:b.c;}
+// Two synchronized soft flashes; balls stay visible and green throughout.
+function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;}
+function drawBall(b,warning) {
+  const color=visibleBallColor(b);
+  // Lighting and reflection were baked at the higher 256px sampling size.
+  ctx.globalAlpha=ballOpacity;
+  // Draw the sphere whenever there is art OR a fallback to fill, and never let
+  // a failed tile leave the shadow alone on the quay with nothing above it.
+  // A split creates a child the instant its parent pops, which can be one frame
+  // before the rebuilt atlas holds that colour/tier. Drawing nothing left the
+  // shadow sitting alone on the quay, so fall through to the flat sphere.
+  const art=ballArt.naturalWidth?ballTile(color,b.k):null;
+  if(art&&art.width)ctx.drawImage(art,b.x-b.r,b.y-b.r,2*b.r,2*b.r);
+  else{ctx.fillStyle=colors[color];ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,2*Math.PI);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(warning>0){ctx.save();ctx.globalAlpha=.55*.85*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
+  if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
+  const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
+  ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
+  // A little colored spill pools on the quay just before contact.
+  const near = 1 - Math.min(1, Math.max(0,ground-b.y-b.r)/(2*b.r));
+  if (near > 0) {
+    ctx.save(); ctx.globalAlpha = .28*near; ctx.fillStyle = colors[color];
+    ctx.beginPath(); ctx.ellipse(b.x, ground+1,b.r*(.25+.5*near),2*near,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+}
+
+// Cache the penumbra texture; changing altitude only changes its projection.
+const penumbra=surface(96,96), pg=penumbra.getContext('2d');
+const fade=pg.createRadialGradient(48,48,0,48,48,48);
+fade.addColorStop(0,'#252137');fade.addColorStop(.47,'#29243cce');fade.addColorStop(1,'#31294700');
+pg.fillStyle=fade;pg.fillRect(0,0,96,96);
+// Flat quay receiver. Both coordinates of the current sun/moon matter:
+// a low dusk light gives a longer cast, directed away from its screen X.
+function groundSlope(x){
+ const [u,v]=stages[stage].light, lightX=narrowHarbor.matches?u*1.16-.09:u;
+ return (x/W-lightX)*.38/(.90-v);
+}
+function shadowFraction(height){return Math.min(1,Math.max(0,height)/ground);}
+// Mix adjacent mip resolutions to avoid steps as an object rises or falls.
+function shadowLevels(f,draw){
+ const lod=4*f,lo=Math.floor(lod),t=lod-lo;draw(lo,1-t);if(t)draw(lo+1,t);
+}
+const shadeMips=[penumbra];
+for(let n=48;n>=6;n/=2){const tile=surface(n,n);tile.getContext('2d').drawImage(shadeMips[shadeMips.length-1],0,0,n,n);shadeMips.push(tile);}
+// Blit each penumbra mip into a throwaway surface once. The tiles are built at
+// load, but the first real blit is what uploads them to the compositor.
+let shadeWarmed=false;
+function warmShadeMips(){
+ if(shadeWarmed)return;shadeWarmed=true;
+ const c=surface(96,96),g=c.getContext('2d');
+ for(const t of shadeMips)g.drawImage(t,0,0,16,16);
+}
+function drawGroundShade(x,height,rx,ry,opacity){if(lowGraphics)return;
+ const f=shadowFraction(height),cx=x+groundSlope(x)*height,cy=ground+1+4*f;
+ ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();
+}
+function drawBallShadow(b){
+ // A shadow is a lie when nothing is drawn above it. If this ball has no
+ // drawable tile yet (a split one frame before its colour is rebuilt), skip the
+ // shadow too and let drawBall paint the flat fallback sphere instead.
+ if(!(ballArt.naturalWidth&&ballTile(visibleBallColor(b),b.k)))return;
+ const h=Math.max(0,ground-b.r-b.y),f=shadowFraction(h);
+ drawGroundShade(b.x,h,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);
+}
+function drawItemShadow(p,r){
+ const h=Math.max(0,ground-p.y-r),f=shadowFraction(h);
+ drawGroundShade(p.x,h,r*(.95+.5*f),r*(.19+.14*f),.62-.44*f);
+}

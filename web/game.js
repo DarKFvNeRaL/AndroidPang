@@ -1,0 +1,507 @@
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d'), field=$('field');
+// [horizontal fraction, starting height, size tier, direction].
+// One additional starter per stage; smaller tiers increase pressure without exceeding five large starters.
+const stages=[
+ {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:0.56,balls:[[.23,140,3,1]]},
+ {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:0.62,balls:[[.77,115,3,-1],[0.27,80,1,1]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:0.6575,balls:[[.22,135,3,1],[.80,86,1,-1],[0.52,203,1,-1]]},
+ {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:0.69125,balls:[[.19,115,3,1],[.79,176,1,-1],[0.42,65,2,1],[0.62,207,1,-1]]},
+ {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:0.725,balls:[[.16,131,3,1],[.54,76,1,-1],[.84,178,2,-1],[0.36,202,1,1],[0.7,47,1,-1]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:0.75125,balls:[[.17,94,2,1],[.46,178,3,1],[.82,110,2,-1],[0.3,215,1,-1],[0.66,54,1,1],[0.92,196,1,-1]]},
+ {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:0.7775,balls:[[.12,104,3,1],[.36,182,1,-1],[.64,71,2,1],[.87,154,3,-1],[0.23,218,1,1],[0.5,122,2,-1],[0.76,52,1,-1]]},
+ {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:0.80375,balls:[[.12,151,3,1],[.36,77,2,-1],[.65,171,3,-1],[.88,99,2,-1],[0.24,221,1,1],[0.49,114,2,-1],[0.77,45,1,-1],[0.95,212,1,-1]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:0.83,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1],[0.19,226,1,1],[0.42,123,2,-1],[0.61,212,1,-1],[0.81,41,2,1]]},
+ {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:0.8525,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1],[0.18,224,1,1],[0.38,46,2,-1],[0.58,202,1,-1],[0.8,44,2,1],[0.95,219,1,-1]]}
+];
+// Uniform time scaling preserves the stage ramp, child ratios and rebound heights.
+const recoveryPaceScale=.85, campaignDifficultyScale=.85;
+for(const config of stages)config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale;
+const largestRadius=43.7*.95*.90;
+const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#fcd82e','#72c7ff','#ff438f','#ff8a27','#31ded4'];
+// Floor-to-apex travel of each ball's bottom edge, in game-space units.
+const gravity=645, reboundHeight=[66,110,174,249];
+const bounce=reboundHeight.map(h=>Math.sqrt(2*gravity*h));
+const ground=368, H=402;
+const maxContinues=3;let continuesLeft=maxContinues;
+const kikaHeartChance=.0005; // 0.05% per eligible stage
+let kikaHeartDropped=false,kikaHeartRollStage=-1;
+let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], pops=[], labels=[], tick=0, invul=0, finalMessage='';
+let clearDeadline=0,clearUnlocked=false,cheerTime=0;
+const harborHours=['EARLY MORNING','LATE MORNING','HIGH SUN','MIDDAY','AFTERNOON','GOLDEN HOUR','SUNSET','TWILIGHT','MOONRISE','MIDNIGHT'];
+const held={left:new Set(),right:new Set(),fire:new Set(),climb:new Set(),descend:new Set()};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), num=x=>String(x).padStart(6,'0'), two=x=>String(x).padStart(2,'0');
+const saved=(key,fallback)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}};
+const save=(key,v)=>{try{localStorage.setItem(key,String(v))}catch{}};
+let best=Number(saved('pop-panic-best',0))||0, sound=saved('pop-panic-sound','on')==='on';
+// Keep the record and HUD current, but don't enter synchronous Web Storage
+// inside collision processing. Coalesce awards and flush on app backgrounding.
+let bestDirty=false,bestSaveQueued=false;
+function flushBest(){if(bestDirty){save('pop-panic-best',best);bestDirty=false;}}
+function queueBestSave(){bestDirty=true;if(bestSaveQueued)return;bestSaveQueued=true;
+ const write=()=>{bestSaveQueued=false;flushBest();};
+ if(window.requestIdleCallback)requestIdleCallback(write,{timeout:1000});else setTimeout(write,100);
+}
+window.addEventListener('pagehide',flushBest);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushBest();});
+const mixSettings={};
+for(const k of ['fx','music']){
+ const level=Number(saved('pop-panic-'+k+'-level',100)),bus=mixSettings[k]={enabled:saved('pop-panic-'+k+'-enabled','on')==='on',level:Number.isFinite(level)?clamp(level,0,100):100};
+ const toggle=$(k+'-enabled'),slider=$(k+'-level'),out=$(k+'-percent');toggle.checked=bus.enabled;slider.value=bus.level;out.value=bus.level+'%';
+ toggle.onchange=()=>{bus.enabled=toggle.checked;save('pop-panic-'+k+'-enabled',bus.enabled?'on':'off');syncAudio();};
+ slider.oninput=()=>{bus.level=Number(slider.value);out.value=bus.level+'%';save('pop-panic-'+k+'-level',bus.level);syncAudio();};
+}
+// Apply one composite adjustment to the cabinet; the native settings dialog
+// stays legible even at the extremes. The neutral midpoint uses no filter.
+const baseline=k=>{const n=Number(saved('pop-panic-picture-'+k,50));return Number.isFinite(n)?clamp(n,0,100):50;};
+const brightness=.5+baseline('brightness')/100,contrast=.5+baseline('contrast')/100,saturation=baseline('saturation')/50;
+const presets={normal:1,vivid:1.15,cinematic:.9};
+function choosePreset(mode){const s=saturation*presets[mode];$('cabinet').style.filter=brightness===1&&contrast===1&&s===1?'none':`brightness(${brightness}) saturate(${s}) contrast(${contrast})`;}
+const storedPreset=saved('pop-panic-color-mode','normal'),preset=Object.prototype.hasOwnProperty.call(presets,storedPreset)?storedPreset:'normal';
+for(const radio of document.querySelectorAll('[name="color-mode"]')){radio.checked=radio.value===preset;radio.onchange=()=>{choosePreset(radio.value);save('pop-panic-color-mode',radio.value);};}choosePreset(preset);
+function busLevel(key){const bus=mixSettings[key];return sound&&bus.enabled?bus.level/100*(mode==='paused'?.6*(key==='music'?10**(-2/20):1):1):0;}
+function sfx(key){playSample(key);}
+function soundUI(){syncAudio(); $('option-sound').checked=sound; $('sound-icon').setAttribute('href',sound?'#i-speaker':'#i-muted');$('sound-text').textContent=sound?'Sound on':'Sound off';$('sound').setAttribute('aria-label',sound?'Mute sound':'Unmute sound');$('sound').setAttribute('aria-pressed',String(!sound));}
+$('sound').onclick=()=>{sound=!sound;save('pop-panic-sound',sound?'on':'off');soundUI();if(sound)sfx('shot')};soundUI();
+const androidGame=['file:///android_asset/index.html','file:///android_asset/index.html#recovery'].includes(location.href);
+let lowGraphics=location.hash==='#recovery'||saved('pop-panic-low','off')==='on';
+// Render resolution: Native follows the device (still capped at Full HD so
+// QHD panels never pay extra), 720p caps the backing buffer at HD for about
+// 2.25x less per-frame fill. Art ships at 720p density either way.
+
+let reverseControls=saved('pop-panic-reverse','off')==='on';
+function touchLayout(){
+ $('option-reverse').checked=reverseControls;$('touch-strip').classList.toggle('reversed',reverseControls);
+ $('move-side').textContent=reverseControls?'right':'left';$('fire-side').textContent=reverseControls?'left':'right';
+}
+touchLayout();$('option-reverse').onchange=()=>{clearAnalog();reverseControls=$('option-reverse').checked;save('pop-panic-reverse',reverseControls?'on':'off');touchLayout();};
+const frameInterval=1000/60;
+let nextRender=null,previousRefresh=null;
+function renderDue(now){
+ // A real 59.94/60 Hz display should paint every refresh: small clock drift
+ // must not accumulate until one frame is skipped. On faster displays keep a
+ // fractional deadline instead; comparing only with the last paint can turn
+ // 144 Hz into 72 FPS. A 144 Hz panel necessarily alternates two- and
+ // three-refresh gaps when presenting at an average of 60 FPS.
+ const refresh=previousRefresh===null?Infinity:now-previousRefresh;
+ previousRefresh=now;
+ if(Math.abs(refresh-frameInterval)<.3){nextRender=now+frameInterval;return true;}
+ if(nextRender!==null&&now+.5<nextRender)return false;
+ if(nextRender===null||now-nextRender>frameInterval)nextRender=now;
+ nextRender+=frameInterval;return true;
+}
+const fpsSwitch=$('option-fps'),fpsBadge=$('fps-counter');
+let showFPS=saved('pop-panic-fps','on')==='on',fpsSince=null,fpsFrames=0;
+function resetFPS(){fpsSince=null;fpsFrames=0;fpsBadge.hidden=!showFPS||mode!=='playing';$('fps-digits').textContent='—';}
+function countPaint(now){
+ if(fpsSince===null){fpsSince=now;return;}
+ fpsFrames++;const elapsed=now-fpsSince;
+ if(elapsed>=1000){$('fps-digits').textContent=Math.round(fpsFrames*1000/elapsed);fpsSince=now;fpsFrames=0;}
+}
+fpsSwitch.checked=showFPS;
+fpsSwitch.onchange=()=>{showFPS=fpsSwitch.checked;save('pop-panic-fps',showFPS?'on':'off');resetFPS();};
+function graphicsUI(){
+ document.body.classList.toggle('low-graphics',lowGraphics);$('option-low').checked=lowGraphics;
+ const tide=document.querySelector('.tide');
+ if(lowGraphics)tide.removeAttribute('src');else tide.src=tide.dataset.src;
+ nextRender=previousRefresh=null;
+}
+graphicsUI();
+$('option-sound').onchange=()=>$('sound').click();
+$('option-low').onchange=()=>{lowGraphics=$('option-low').checked;save('pop-panic-low',lowGraphics?'on':'off');graphicsUI();resize();};
+// Browsers may decline a screen lock (policy / battery); the Android shell
+// independently sets keepScreenOn on its visible WebView.
+let screenLock=null,requestingLock=false;
+function shouldKeepAwake(){return !document.hidden&&!document.body.classList.contains('quit-confirmed');}
+async function syncScreenLock(){
+ if(!navigator.wakeLock)return;
+ if(!shouldKeepAwake()){if(screenLock)await screenLock.release().catch(()=>{});return;}
+ if(requestingLock||(screenLock&&!screenLock.released))return;
+ requestingLock=true;
+ try{const lock=await navigator.wakeLock.request('screen');screenLock=lock;
+   lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null;});
+   if(!shouldKeepAwake())await lock.release();
+ }catch{}finally{requestingLock=false;}
+}
+window.addEventListener('pageshow',syncScreenLock);document.addEventListener('visibilitychange',syncScreenLock);
+window.addEventListener('pointerdown',syncScreenLock,{once:true});
+const quitModal=$('quit-modal'),returnModal=$('return-modal');
+$('quit-game').onclick=()=>{if(mode==='ready')quitModal.showModal();};
+$('cancel-quit').onclick=()=>quitModal.close();
+quitModal.onclose=()=>{document.body.classList.remove('quit-confirmed');$('quit-title').textContent='Quit and close application?';$('cancel-quit').textContent='Cancel';$('confirm-quit').hidden=false;syncMusic();syncScreenLock();};
+$('confirm-quit').onclick=()=>{
+ if(mode!=='ready'||!quitModal.open)return;
+ document.body.classList.add('quit-confirmed');syncMusic();syncScreenLock();
+ if(androidGame){location.href='poppanic:quit';return;}
+ // Browsers may refuse to close a user-opened tab. Leave it quiet and escapable.
+ $('quit-title').textContent='You can now close this tab.';$('confirm-quit').hidden=true;$('cancel-quit').textContent='Return to menu';$('cancel-quit').focus();window.close();
+};
+$('options').onclick=()=>{$('options-modal').showModal();syncOptionRail();};
+$('options-done').onclick=()=>$('options-modal').close();
+const shownHUD={};
+function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime){$('timer-digits').textContent=n;$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
+  for(const [id,value] of [['score',score],['best',best]])if(shownHUD[id]!==value){$(id==='score'?'score-digits':id).textContent=num(value);shownHUD[id]=value;}
+  if(shownHUD.stage!==stage){$('stage-digits').textContent=two(stage+1);
+    $('location').textContent=harborHours[stage];shownHUD.stage=stage;}
+  if(shownHUD.continues!==continuesLeft){$('continues-digits').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
+  if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart${i>=lives?'-empty':''}"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
+}
+const maxLives=5,lifeMilestones=[20000,100000,1000000];
+function lifeProgress(){const next=lifeMilestones.find(mark=>mark>score);
+ return next?`${(next-score).toLocaleString('en-US')} points to next extra life`:'All 3 score milestones reached';
+}
+function gainLife(){lives=Math.min(maxLives,lives+1);}
+// Boost durations are fixed, not random. A green aura always runs 4 s -- it is
+// the gold clock too, so gold never lasts anything else. Forming gold from
+// either order restarts that clock, which is why picking blue over a nearly
+// expired green still buys the full 4 s.
+const greenSeconds=4,goldSeconds=greenSeconds;
+// A clock that lands while a slow-motion is already running does not stack and
+// must not be wasted: it refills the countdown instead.
+const clockSeconds=3;
+function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
+// Preserve the existing player collision bounds and projectile/pickup anchors.
+// The 2D artwork is visual only and does not change these gameplay dimensions.
+const heroHeight=57.2, heroHitHalfWidth=11.88, heroHitHeadInset=5.5, heroHitFootInset=2.2;
+const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
+function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
+// Horizontal world units per second. Boots set a cap, not a stacking multiplier.
+const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
+const pickupRadius=18, upgradeIcon=$('upgrade-icon');
+const speedAuraIcon=$('speed-aura-icon'), auraIcon=$('aura-icon'), breakTime=.54;
+let greenCycle=0; // A fresh green pickup opens a new contact-split window.
+let resumeHold=0,bombIn=0,bombFlash=0,ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
+let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
+function setTwinArrows(active){
+ twinArrows=active;field.dataset.twin=String(active);
+
+}
+function updatePickup(dt){
+ for(let i=pickups.length-1;i>=0;i--){
+   const p=pickups[i],grounded=p.y>=ground-pickupRadius;p.dy+=360*(p.fallFactor??1)*dt;p.y=Math.min(ground-pickupRadius,p.y+p.dy*dt);
+   if(p.y===ground-pickupRadius)p.dy=0;
+   if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
+   if(Math.abs(p.x-player.x)>10.5+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
+   // Green on active green is inert: no restart and no +500 (the player asked for
+   // +500, see below). Green on GOLD refills the gold clock to a full 4 s and pays
+   // nothing. Both decisions have to be made before the generic duplicate test,
+   // which would otherwise either skip the timer or award 500 on its own.
+   const greenOnGold=p.kind==='green'&&greenLeft>0&&shield;
+   if(greenOnGold){greenLeft=goldSeconds;greenCycle++;}   // fresh set of poppable balls
+   // Blue arriving while green is still running forms gold -- and gold always gets
+   // a full clock, whichever order the two were collected in.
+   const blueOnGreen=p.kind==='shield'&&!shield&&greenLeft>0;
+   if(blueOnGreen)greenLeft=goldSeconds;
+   const duplicate=p.kind==='bomb'?bombIn>0:p.kind==='life'?false:p.kind==='clock'?false
+     :p.kind==='green'?greenLeft>0   // green on green: inert, +500, no greenCycle bump
+     :p.kind==='shield'?shield:p.kind==='speed'?speedBoots:twinArrows;
+   // A green-on-gold refill and a blue-on-green gold formation are neither inert
+   // duplicates nor ordinary pickups: they charge the gold clock, nothing else.
+   const goldFormed=greenOnGold||blueOnGreen;
+   const full=p.kind==='life'&&lives===maxLives;
+   let bombNow=false;
+   if(duplicate&&!goldFormed)points(500);   // a gold refill pays nothing
+   else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
+   else if(p.kind==='bomb'){bombNow=balls.some(b=>b.k>0);}
+   else if(p.kind==='clock')clockLeft=clockSeconds;
+   else if(p.kind==='green'){greenCycle++;greenLeft=greenSeconds;gullSlow=shotLock=0;}
+   else if(p.kind==='shield')shield=true;
+   else if(p.kind==='speed')speedBoots=true;
+   else setTwinArrows(true);
+   // A gold refill/formation still sounds like a pickup -- it is the one duplicate
+   // case with something to celebrate -- but it shows no label.
+   pickups.splice(i,1);if(!duplicate||goldFormed)sfx(({shield:'reload',green:'reload',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
+   if(bombNow)bombWave(0);
+   if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN BEAMS'});
+ }
+}
+function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
+   if(!bag.length)bag.push(...normalBallColors);
+   const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
+   return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
+ arrowBreaks.length=0;clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];pops=[];labels=[];updateHUD(true);}
+function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
+// A thrown canvas/WebView error used to kill the only rAF callback while
+// the media player kept running. Keep the UI usable without auto-spending a continue.
+let stageFault=false,entryScore=0,entryLives=3,pausedFrom='playing';
+function recoverStage(error){
+ console.error('Stage '+(stage+1)+' / '+mode,error);save('pop-panic-last-fault',JSON.stringify({stage:stage+1,mode,error:String(error),stack:String(error?.stack||'').slice(0,1200)}));
+ stageFault=true;setMode('paused');$('action').textContent='Retry stage';$('message').textContent='The stage was interrupted. Retry without using a continue, or return to the main menu.';
+}
+
+function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
+function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;signSweep=null;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
+ if(next==='clear'||next==='won')$('life-progress-text').textContent=lifeProgress();
+ $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];signSweep=null;if(next!=='countdown'&&next!=='ready'&&next!=='paused'){signSweep=document.createElement('span');signSweep.className='sign-sweep';signSweep.ariaHidden='true';$('headline').append(signSweep);paintShimmer(performance.now(),true);}$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
+}
+function activity(){
+ if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+ if(mode==='paused'){resumeGame();return;}
+ const continuing=mode==='over'&&continuesLeft>0;
+ if(continuing)continuesLeft--;
+ else if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;}
+ else return;
+ // A fresh run or continue also renews the roll for the starting stage.
+ kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
+ if(continuing)beginStage();else{warmEnergyAssets();worldTime=0;last=performance.now();setMode('world');sfx('bark');}
+}
+function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
+function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
+function returnToTitle(){continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();}
+$('main-menu').onclick=()=>{if(mode==='paused')returnModal.showModal();else if(mode==='over')returnToTitle();};
+$('cancel-return').onclick=()=>returnModal.close();
+$('confirm-return').onclick=()=>{if(mode==='paused'&&returnModal.open){returnModal.close();returnToTitle();}};
+$('primary').onclick=activity;$('pause').onclick=togglePause;
+$('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(canPause())setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
+$('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open')};
+$('help-modal').onclick=e=>{if(e.target===$('help-modal'))$('close').click()};
+// Android supplies native immersive sticky mode. Browsers only grant real
+// fullscreen after a gesture; otherwise the cabinet fills their viewport.
+function enterFullscreen(){if(!androidGame&&!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{});}
+$('primary').addEventListener('click',enterFullscreen);
+
+
+const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'fire',KeyW:'fire',ArrowUp:'climb',KeyE:'climb',ArrowDown:'descend',KeyS:'descend'};
+const pressed=(axis,id)=>{held[axis].add(id);if(axis==='fire')fire();else if(axis==='climb'&&!resumeHold)useStairs()};
+const unpress=(axis,id)=>{held[axis].delete(id);};
+window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+ if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();activity()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
+ const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
+window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});
+bindAnalog($('cabinet'));
+function autoPause(){if(canPause())setMode('paused');else releaseAll()}
+window.addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden)autoPause()});window.panicPause=autoPause;
+// The cap is an upper bound, not an instruction to upscale small screens.
+// Apply the same scale on both axes, swapping the limits in portrait, so wide
+// or tall viewports retain their layout and never stretch the game world.
+// With all art shipped at 720p density, native rendering up to Full HD is
+// cheap, so there is no separate performance mode any more.
+const maxRenderLong=1920,maxRenderShort=1080;
+function renderBufferSize(width,height,density){
+ const landscape=width>=height,limitW=landscape?maxRenderLong:maxRenderShort,
+       limitH=landscape?maxRenderShort:maxRenderLong;
+ const scale=Math.min(density,limitW/width,limitH/height);
+ return [Math.max(1,Math.min(limitW,Math.round(width*scale))),
+         Math.max(1,Math.min(limitH,Math.round(height*scale)))];
+}
+function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;
+ // CSS layout and gameplay remain in world units. Follow native DPR until the
+ // physical backing buffer reaches the orientation-aware Full HD bounds.
+ dpr=window.devicePixelRatio||1;const [w,h]=renderBufferSize(r.width,r.height,dpr);
+ // When rotating, shrink first: growing width while the old portrait height
+ // is still allocated could briefly create a 1920x1920 backing surface.
+ if(canvas.width>w)canvas.width=w;if(canvas.height>h)canvas.height=h;
+ if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+ if(W===oldW)return;
+ if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
+// Some WebViews do not notify ResizeObserver or matchMedia on a density-only
+// switch. Read DPR twice a second, without forcing layout when it is unchanged.
+let nextDensityCheck=0;
+function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityCheck=now+500;if((window.devicePixelRatio||1)!==dpr)resize();}
+// Movement-driven shooting (user-confirmed): standing still fires the
+// vertical two-hand shot; walking fires a 45-degree diagonal beam in the
+// walking direction from the LEADING one-arm pose — moving left uses the
+// viewer-left arm (-1, mirrored bake) and an up-left beam, moving right
+// the viewer-right arm (+1, unmirrored) and an up-right beam. The value
+// is both the visual pose and the beam direction. A latched ladder always
+// keeps the back-facing vertical shot.
+function aimShotPose(){
+ if(player.climb)return 0;
+ const x=(Math.abs(analog.x)>=.25?Math.sign(analog.x):0)
+   +Number(held.right.size>0)-Number(held.left.size>0);
+ return x?Math.sign(x):0;
+}
+function fire(){
+ // A shot retains its slot until its own beam finishes retracting.
+ if(mode!=='playing'||resumeHold>0||player.climb?.transfer)return;
+ if(shotLock>0){sfx('error');return;}
+ if(shots.length+reels.length>=(twinArrows?2:1))return;
+ const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
+ const pose=aimShotPose(),origin=heroShotOrigin(pose);
+ // The pose doubles as beam direction: vertical shots start at the feet line;
+ // walking diagonals keep their raised-leading-palm origin.
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0});
+ player.heroShotAt=tick; // The beam has already launched at this fixed origin.
+ if(typeof heroReactShot==='function')heroReactShot(pose);
+ sfx('bow');
+}
+function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
+function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[80,120,170,250][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
+ const kind=dropPlan.get(++popCount);
+ // The bite consumes its pop slot but never awards the planned arrow/bomb reward.
+ if(eaten){
+   if(!overtime&&!kikaHeartDropped&&kikaHeartRollStage!==stage){
+     kikaHeartRollStage=stage; // A miss spends this stage’s chance, not the run’s.
+     if(Math.random()<kikaHeartChance){kikaHeartDropped=true;dropBoost('life',b.x,b.y);}
+   }
+ }
+ else if(b.k>0&&kind&&!overtime)dropBoost(kind,b.x,b.y);
+ balls.splice(i,1);
+ if(b.k===0)return value;
+ // Screen Y increases downward. Both children launch upward regardless of
+ // the parent velocity or whether an arrow, bomb, or body hit caused the split.
+ const child=b.k-1,r=sizes[child],launchY=-bounce[child]*.63;
+ for(const dir of [-1,1]){
+   const piece=newBall(clamp(b.x+dir*r*.49,r,W-r),b.y,child,dir,b.c,launchY,b.rate*.97,b.stride);
+   piece.goldCycle=b.goldCycle;balls.push(piece);
+ }
+ return value;
+}
+function moveBall(b,dt){
+ dt*=b.rate; // Slow the whole trajectory without flattening its rebound.
+ b.dy+=gravity*dt;b.y+=b.dy*dt;b.x+=b.dx*dt;
+ if(b.x<b.r||b.x>W-b.r){b.dx=b.x<b.r?Math.abs(b.dx):-Math.abs(b.dx);b.x=clamp(b.x,b.r,W-b.r);}
+ if(b.y>=ground-b.r){b.y=ground-b.r;b.dy=-bounce[b.k];}
+ if(b.y<b.r){b.y=b.r;b.dy=Math.abs(b.dy)*.8;}
+}
+function finish(reason){finalMessage=reason;setMode('over');}
+// Work backwards over the original balls: children join the *next* wave.
+// The initial wave is invoked directly on pickup; later waves keep the same
+// one-second interval and compensate for any fractional timer overshoot.
+function bombWave(overshoot){
+ let award=0;for(let i=balls.length-1;i>=0;i--)if(balls[i].k>0)award+=pop(i,true);
+ bombFlash=popDuration;points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+overshoot:0;
+}
+function advanceBomb(dt){
+ bombFlash=Math.max(0,bombFlash-dt);
+ if(!bombIn)return;
+ if(!balls.some(b=>b.k>0)){bombIn=0;return;}
+ bombIn-=dt;if(bombIn>1e-9)return;
+ bombWave(bombIn);
+}
+// Compact short-lived sprites in place; keep their ordering for blending.
+function retain(list,alive){let w=0;for(let i=0;i<list.length;i++)if(alive(list[i]))list[w++]=list[i];list.length=w;}
+function resolveAuraContact(){
+ if(!greenLeft||!shield)return;
+ // Only fused gold has offensive contact. Green alone still grants immunity.
+ // Work backwards over original balls only. Descendants inherit the stamp
+ // even through a later arrow/bomb split; independent balls stay eligible.
+ for(let i=balls.length-1;i>=0;i--){const b=balls[i];
+   if(b.goldCycle!==greenCycle&&touchesHero(b)){
+     b.goldCycle=greenCycle;pop(i);
+   }
+ }
+}
+function step(dt){
+ if(!lowGraphics){bayTime+=dt;advanceDolphins(dt);}
+ if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
+ tick+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
+ if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);advanceArrowBreaks(dt);}
+ if(mode==='knockout'){if(typeof advanceHeroEffects==='function')advanceHeroEffects(dt);const previous=knockoutTime;knockoutTime+=dt;if(previous<.42&&knockoutTime>=.42)syncMusic();if(knockoutTime>=knockoutDuration)finish('Out of lives.');return;}
+ if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
+ if(mode!=='playing')return;
+ time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
+ greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);
+ const oldHeroX=player.x,oldHeroFeet=player.feet,wasHeroClimbing=!!player.climb,wasHeroFalling=!!player.falling;
+ // A successful shot locks only player-controlled movement for 50 ms. If
+ // recovery ends within this tick, use the remaining fraction for movement;
+ // the visual shot pose and the rest of the world continue independently.
+ const controlDt=Math.max(0,dt-heroControlLockRemaining());
+ // Walking speed is constant: the stick is a direction switch with a 25%
+ // dead zone, not a throttle. The full analog vector still aims the beam.
+ const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+(Math.abs(analog.x)>=.25?Math.sign(analog.x):0),-1,1):0;
+ // Any movement, climb or descent input cuts a vertical shot's pose (after the lock).
+if(controlDt&&(n||held.climb.size||held.descend.size||Math.abs(analog.y)>=.25)&&typeof heroCutUpShot==="function")heroCutUpShot();
+player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*controlDt,15,W-15);
+ player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt,controlDt);
+ if(typeof advanceHeroMotion==='function')advanceHeroMotion(dt,oldHeroX,oldHeroFeet,wasHeroClimbing,wasHeroFalling);
+ advanceBomb(dt);updatePickup(dt);
+ gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const heldTime=Math.min(ballStartHold,dt),movingTime=dt-heldTime;
+ ballStartHold-=heldTime;const slowed=Math.min(movingTime,Math.max(0,clockLeft-heldTime));const ticks=Math.ceil(clockLeft);clockLeft=Math.max(0,clockLeft-dt);if(clockLeft>0&&Math.ceil(clockLeft)<ticks)sfx('clock');
+ if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed);for(const b of balls){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();}
+ for (const r of reels) r.age+=dt;
+ if(reels.length)retain(reels,r=>r.age<reelTime);
+ for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;
+  // Advance along the ray by distance; the legacy y tip stays in sync for
+  // records and tests but the horizontal beam only has a meaningful travel.
+  s.travel=(s.travel??0)+arrowSpeed*dt;
+  s.tip-=arrowSpeed*dt*(Math.abs(s.dir)===1?beamDiagonalUnit:Math.abs(s.dir)===2?0:1);
+  const path=energyPath(s),hit=arrowContact(s);
+  if(hit||path.endY<-45||path.endX<-45||path.endX>W+45){
+   const distance=hit?hit.distance:beamVisibleDistance(path),stop=beamPoint(path,distance);
+   reels.push({gold:s.gold,base:s.base,x:s.x,originY:s.originY,tip:stop.y,travel:distance,dir:s.dir,age:0});shots.splice(j,1);
+   if(hit?.kind==='ball')pop(hit.i);else if(hit?.kind==='gull')scatterGull(hit.i);else if(hit?.kind==='snack')resolveSnack(hit.i,true);else if(hit){if(bricks[hit.i].large)breakArrow(s,stop.y,stop.x);else hitBrick(hit.i,stop.x);}
+  }
+ }
+ collectSnacks();
+ resolveAuraContact();
+ if(balls.length)advanceDog(dt);
+ if(!balls.length){clearStage();return}
+ if(!greenLeft)checkGullTouches();
+ const impact=!greenLeft&&!invul&&balls.find(touchesHero);
+ if(impact){
+   player.heroHitAt=tick;player.heroHitSide=impact.x<player.x?1:-1; // Visual reaction only.
+   if(typeof heroReactHit==='function')heroReactHit();
+   pop(balls.indexOf(impact)); // Consume the actual hit once, even when a shield takes the damage.
+   if(shield){
+     shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;breakY=player.feet;
+     sfx('moan');
+   }else{speedBoots=false;lives--;heartX=player.x;heartY=player.feet;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);sfx('moan');
+   if(!lives){knockoutTime=0;setMode('knockout');return}invul=2.15;}
+   if(!balls.length)clearStage();
+ }
+}
+function touchesHero(b){
+ const x=clamp(b.x,player.x-heroHitHalfWidth,player.x+heroHitHalfWidth),
+       y=clamp(b.y,player.feet-heroHeight+heroHitHeadInset,player.feet-heroHitFootInset);
+ return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
+}
+// A small, overscanned harbor shift separates the scenery from the gameplay
+// canvas; the tide moves more slowly. This is layered 2D parallax, not 3D.
+let parallaxLast=null;
+function updateEnergyParallax(){
+ const x=lowGraphics||!player||mode==='ready'?0:Math.round((.5-player.x/W)*1200)/1000;
+ if(x===parallaxLast)return;parallaxLast=x;
+ const scene=$('scenery');scene.style.setProperty('--harbor-shift',x+'%');
+ scene.style.setProperty('--tide-shift',(-x*.32)+'%');
+}
+let clearAura=0;
+function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
+function clearStage(){
+ clearAura=heroAura()===4?0:heroAura();
+ shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
+ points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];setMode('clear');}
+function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+ updateEnergyParallax();drawHarborLife();
+ if(mode==='ready')return;
+ if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();}
+ if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
+ drawBricks();drawRubble();for(const r of reels)drawEnergyReel(r);
+ for(const s of shots)drawEnergyShot(s);drawEnergyImpact();
+ const warning=auraWarning(greenLeft);for(const b of balls)drawBall(b,warning);drawGulls();drawSnacks();drawSnackBreaks();drawDog();
+ drawEnergySurfaceLight();
+ for(const f of pops)drawBubblePop(f);
+ for(const p of pickups){
+   ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
+   drawCrate(p);ctx.restore();
+ }
+ const fading=clearAura&&(mode==='clear'||mode==='paused'&&pausedFrom==='clear'),opacity=fading?clearAuraOpacity():1;
+ const aura=fading?clearAura:heroAura();
+ if(aura&&opacity>0)drawShieldLayer(player,false,aura,opacity);
+ if(!aura&&breakLeft>0)drawShieldBreak(breakX,1-breakLeft/breakTime);
+ drawPlayer();drawSpeedBootFire();drawEnergyMuzzle();
+ if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
+ drawStatus();drawLostHeart();
+ ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
+
+}
+// Drive the ink from presentation time, not simulation time or the WebView's
+// CSS animation setting. Tiled highlights keep moving letters under the band
+// even at the loop boundary. Touch only visible surfaces and cap DOM paints.
+let signSweep=null,lastGlint=-Infinity;
+const notices=document.querySelector('.boost-readout');
+function paintShimmer(now,force=false){
+ if(!force&&now-lastGlint<32)return;
+ const notice=mode==='playing'&&(greenLeft>0||clockLeft>0||gullSlow>0||shotLock>0)&&!bombIn&&!bombFlash;
+ if(!signSweep&&!notice)return;lastGlint=now;
+ if(signSweep)signSweep.style.backgroundPositionX=(now%1400)*112/1400+'px';
+ if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
+}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+ // Advance physics on every refresh. Skip only presentation slots; carry the
+ // fractional deadline to target 60 FPS even on high-refresh displays.
+ if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}
+ }catch(error){recoverStage(error);}}
+resize();loadStage();setMode('ready');requestAnimationFrame(loop);

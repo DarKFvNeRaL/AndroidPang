@@ -1,0 +1,9 @@
+# Python 3.11 development dependencies for signature verification and asset generation.
+# Routine APK packaging, browser export, and preview use only the standard library.
+Pillow==13.0.0
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+scipy==1.17.1
+fonttools==4.69.1
+miniaudio==1.73
+cryptography==50.0.2
