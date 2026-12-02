@@ -9,6 +9,9 @@ let ballArt=ballTint,ballArtLit=false;
 function requestBallLit(){
  if(ballArtLit||lowGraphics||!ballLit)return;ballArtLit=true;
  ballLit.src=ballLit.dataset.src;
+ // Schedule the decode explicitly at request time instead of letting the
+ // first promoteBallLit poll completion: the countdown owns this upload.
+ if(typeof ballLit.decode==='function')ballLit.decode().catch(()=>{});
 }
 // Promote the lit sheet and rebuild every palette tile in the same countdown
 // pass, so no stage ever pays for seven 256px uploads on its first split.

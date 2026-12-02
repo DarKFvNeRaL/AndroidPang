@@ -205,8 +205,10 @@ The render buffers follow device pixel density up to 1920×1080 landscape or
 1080×1920 portrait; that is not a cap on browser/WebView compositor allocations.
 The scheduler targets 60 FPS, but stable 59–60 FPS has not been established.
 Physical Android installation, GPU performance and memory have not been tested.
-The Full-HD narrow-stage reachability probe has unresolved warnings, not proof
-that glass is unreachable.
+The Full-HD narrow-stage reachability probe runs clean at every tested width
+as of 2026-12-02; it previously warned about stages 6, 8--10 at widths
+160--402 because it did not model the post-shot mount lock, intermediate
+shaft landings or fall routes.
 
 ### Cleanup and scope
 

@@ -45,8 +45,10 @@ update an installed v1 without uninstalling it and clearing its data.
   same-pose frame. Kika remains disabled during gameplay.
 - The game targets 60 FPS but stable 59–60 FPS, physical Android installation,
   device GPU performance and memory behavior have not been established.
-  The Full-HD test's narrow-stage probe still reports warnings that need
-  review; they are not proof that glass is unreachable.
+  The Full-HD test's narrow-stage probe is clean at every tested width as of
+  2026-12-02 (it earlier warned about stages 6, 8--10 at widths 160--402
+  before the probe modelled mount-lock decay, intermediate shaft landings
+  and fall routes).
 
 The user authorized removal of superseded builds, prototypes, recovery copies
 and unused drafts from the current branch and sandbox. They are **not** kept as

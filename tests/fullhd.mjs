@@ -352,8 +352,27 @@ try {
       const limits=deck=>deck?[Math.max(15,deck.u*W-brickWidth(deck)/2),Math.min(W-15,deck.u*W+brickWidth(deck)/2)]:[15,W-15];
       for(const from of stands)for(const to of stairDecks)for(const side of to.railSides){
         const [lo,hi]=limits(from);player.x=clamp(edgeOf(to,side),lo,hi);player.deck=from;player.climb=null;player.feet=from?from.y-brickHalf:ground;
-        held.climb.add('probe');useStairs();for(let n=0;player.climb&&n<1200;n++){
-          moveOnStairs(1/120);if(player.climb?.block){
+        // A successful shot defers the next mount by .05 s of GAME time, but
+        // this probe never runs step(): without ticking the hero clock the
+        // lock from the first ladder's glass shots would block every later
+        // mount forever. Advance it the way real elapsed time would.
+        const mount=()=>{if(typeof advanceHeroEffects==='function')advanceHeroEffects(1);
+          held.climb.add('probe');useStairs();};
+        let landingHold=null;
+        const releaseLanding=()=>{if(landingHold){held[landingHold].delete('probe-land');landingHold=null;}};
+        mount();for(let n=0;player.climb&&n<1200;n++){
+          // Step onto an intermediate shaft deck exactly like a player who
+          // pushes the stick inward at that rung: leaveRung lands when the
+          // feet pass within five units of the deck top.
+          if(player.climb&&!player.climb.transfer&&!landingHold){
+            const c=player.climb,inter=stairDecks.find(p=>p!==c.deck&&p.y>c.deck.y&&
+              shaftKey(p)===shaftKey(c.deck)&&p.railSides.includes(c.side)&&
+              player.feet>(p.y-brickHalf)+.5&&player.feet<=(p.y-brickHalf)+6);
+            if(inter){landingHold=c.side<0?'right':'left';held[landingHold].add('probe-land');}
+          }
+          moveOnStairs(1/120);
+          if(landingHold&&(!player.climb||player.climb.transfer))releaseLanding();
+          if(player.climb?.block){releaseLanding();
             const barrier=player.climb.block;
             const probe=()=>{fire();const shot=shots.pop();if(!shot)return null;shot.tip=0;shot.travel=shot.originY;return arrowContact(shot);};
             const glass=hit=>hit?.kind==='brick'&&!bricks[hit.i].large;
@@ -377,11 +396,12 @@ try {
               held.climb.add('probe');hit=probe();
             }
             if(!glass(hit)){issues.push({width,stage:stage+1,issue:'blocked rung: no glass shot after retreat'});player.climb=null;break;}
-            hitBrick(hit.i);if(!player.climb)useStairs();
+            hitBrick(hit.i);if(!player.climb)mount();
           }
-        }held.climb.clear();
+        }releaseLanding();held.climb.clear();
         if(player.deck&&!stands.includes(player.deck))stands.push(player.deck);
       }
+      let fellPass=false;
       while(bricks.some(b=>!b.large)){
         let found=false;
         outer:for(const deck of stands){const [lo,hi]=limits(deck);player.deck=deck;player.climb=null;player.feet=deck?deck.y-brickHalf:ground;
@@ -401,7 +421,28 @@ try {
             if(actual?.kind!=='brick'||bricks[actual.i].large)continue;
             hitBrick(actual.i);found=true;break outer;
           }
-        }if(!found){issues.push({width,stage:stage+1,issue:'no glass firing lane found by probe',remaining:bricks.filter(b=>!b.large).length});break;}
+        }if(!found&&!fellPass){
+          // Decks with no ladder are still reachable: walk off a stand's edge,
+          // drift in the air and land with the engine's real fall physics.
+          // Sweep several drift lengths because a precise release matters.
+          fellPass=true;
+          const drifts=[];for(let d=0;d<=120;d+=4)drifts.push(d);
+          for(let grew=true;grew;){grew=false;
+            outerFall:for(const deck of [...stands]){const [lo,hi]=limits(deck);
+              for(const dir of [-1,1])for(const drift of drifts){
+                player.deck=deck;player.climb=null;player.falling=false;player.dy=0;
+                player.feet=deck?deck.y-brickHalf:ground;player.x=dir<0?lo:hi;
+                const key=dir<0?'left':'right';held[key].add('probe-fall');
+                for(let k=0;k<drift;k++){player.x=clamp(player.x+dir*playerBaseSpeed/120,15,W-15);moveOnStairs(1/120,1/120);}
+                held[key].delete('probe-fall');
+                for(let k=0;k<900&&!(!player.falling&&(player.deck||player.feet>=ground));k++)moveOnStairs(1/120,1/120);
+                if(player.deck&&!stands.includes(player.deck)){stands.push(player.deck);grew=true;break outerFall;}
+              }
+            }
+          }
+          continue; // retry the scan from the enlarged stand set
+        }
+        if(!found){issues.push({width,stage:stage+1,issue:'no glass firing lane found by probe',remaining:bricks.filter(b=>!b.large).length});break;}
       }
     }W=original;stage=0;loadStage();Math.random=random;return issues;
   });

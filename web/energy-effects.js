@@ -3,7 +3,7 @@
 'use strict';
 // Two beam finishes: the main beam burns Ferrari red, the second beam of a
 // twin pickup (the old `gold` slot flag) burns a dark pine green. Every
-// layer -- column, helix, cap, muzzle, atmospheric spill, surface light and
+// layer -- column, helix, cap, muzzle, atmospheric strip, surface light and
 // impact flash -- draws from the same palette so each beam reads as one
 // coherent light source.
 const beamPalettes={
@@ -33,6 +33,60 @@ const beamPalettes={
  },
 };
 function beamPalette(gold){return gold?beamPalettes.pine:beamPalettes.red;}
+// The palette stops never change, so every glow below is rasterized once
+// into a tiny offscreen sprite and blitted with a transform instead of
+// building and filling a fresh CanvasGradient per shot/ball/brick per
+// frame. Radial stops are proportional, so a sprite built at the glow's
+// full radius and drawn one-to-one paints the same field a live gradient
+// would; the animated muzzle and impact scale their fixed-radius sprite
+// (stops stay proportional); linear strips are constant along their
+// length, so a one-pixel source row scales exactly. Draws go through the
+// same globalAlpha and composite op the gradients did.
+const beamSprites=new Map();
+function beamSprite(key,gold,w,h,build){
+ let sprite=beamSprites.get(key);
+ if(!sprite){sprite=document.createElement('canvas');sprite.width=w;sprite.height=h;
+   build(sprite.getContext('2d'),beamPalette(gold));beamSprites.set(key,sprite);}
+ return sprite;
+}
+// Brick-spill bands must cover the brick's full perpendicular extent at
+// the current beam angle; bucket the height so the cache stays bounded.
+const brickBandHeights=[8,16,32,64,128,256];
+function brickBandSprite(gold,height){
+ return beamSprite((gold?'pine:':'red:')+'brick:'+height,gold,44,height,(g,pal)=>{
+   const gradient=g.createLinearGradient(0,height/2,44,height/2);
+   gradient.addColorStop(0,pal.brickEdge);gradient.addColorStop(.5,pal.brickMid);gradient.addColorStop(1,pal.brickEdge);
+   g.fillStyle=gradient;g.fillRect(0,0,44,height);});
+}
+// Build the fixed sprites during the countdown so the first shot of a
+// stage never pays even this small rasterization cost.
+function warmBeamSprites(){
+ for(const gold of [false,true]){
+   const pre=gold?'pine:':'red:';
+   beamSprite(pre+'strip',gold,44,1,(g,pal)=>{const gradient=g.createLinearGradient(0,0,44,0);
+     gradient.addColorStop(0,pal.stripEdge);gradient.addColorStop(.5,pal.stripMid);gradient.addColorStop(1,pal.stripEdge);
+     g.fillStyle=gradient;g.fillRect(0,0,44,1);});
+   beamSprite(pre+'cap',gold,16,16,(g,pal)=>{const gradient=g.createRadialGradient(8,8,0,8,8,8);
+     gradient.addColorStop(0,pal.cap[0]);gradient.addColorStop(.3,pal.cap[1]);gradient.addColorStop(1,pal.cap[2]);
+     g.fillStyle=gradient;g.fillRect(0,0,16,16);});
+   beamSprite(pre+'muzzle',gold,24,24,(g,pal)=>{const gradient=g.createRadialGradient(12,12,0,12,12,12);
+     gradient.addColorStop(0,pal.muzzle[0]);gradient.addColorStop(.25,pal.muzzle[1]);gradient.addColorStop(1,pal.muzzle[2]);
+     g.fillStyle=gradient;g.fillRect(0,0,24,24);});
+   beamSprite(pre+'impact',gold,48,48,(g,pal)=>{const gradient=g.createRadialGradient(24,24,0,24,24,24);
+     gradient.addColorStop(0,pal.impact[0]);gradient.addColorStop(.2,pal.impact[1]);gradient.addColorStop(1,pal.impact[2]);
+     g.fillStyle=gradient;g.fillRect(0,0,48,48);});
+   for(const height of brickBandHeights)brickBandSprite(gold,height);
+ }
+}
+function ballGlowSprite(gold,radius){
+ // One exact-size sprite per palette and ball tier: a one-to-one blit
+ // reproduces the live gradient's rasterization without rescaling.
+ const size=Math.max(8,Math.ceil(radius*2)),key=(gold?'pine:':'red:')+'ball:'+size;
+ return beamSprite(key,gold,size,size,(g,pal)=>{const c=size/2;
+   const gradient=g.createRadialGradient(c,c,0,c,c,radius);
+   gradient.addColorStop(0,pal.ballGlow[0]);gradient.addColorStop(1,pal.ballGlow[1]);
+   g.fillStyle=gradient;g.fillRect(0,0,size,size);});
+}
 function paintEnergyColumn(x,top,bottom,alpha,age,gold){
  if(bottom<=top)return;
  const pal=beamPalette(gold);
@@ -48,9 +102,11 @@ function paintEnergyColumn(x,top,bottom,alpha,age,gold){
      const y=bottom-(bottom-top)*i/Math.max(1,segments),dx=2.1*Math.sin(age*13+i*.8);
      if(i===0)ctx.moveTo(x+dx,y);else ctx.lineTo(x+dx,y);
    }ctx.stroke();}
- const cap=ctx.createRadialGradient(x,top,0,x,top,8);
- cap.addColorStop(0,pal.cap[0]);cap.addColorStop(.3,pal.cap[1]);cap.addColorStop(1,pal.cap[2]);
- ctx.fillStyle=cap;ctx.fillRect(x-8,top-8,16,16);ctx.restore();
+ const cap=beamSprite((gold?'pine:':'red:')+'cap',gold,16,16,(g,pal2)=>{
+   const gradient=g.createRadialGradient(8,8,0,8,8,8);
+   gradient.addColorStop(0,pal2.cap[0]);gradient.addColorStop(.3,pal2.cap[1]);gradient.addColorStop(1,pal2.cap[2]);
+   g.fillStyle=gradient;g.fillRect(0,0,16,16);});
+ ctx.drawImage(cap,x-8,top-8);ctx.restore();
 }
 function paintEnergyPath(path,length,alpha,age,gold){
  if(length<=0)return;
@@ -73,14 +129,18 @@ function drawEnergyMuzzle(){
      [close&&heroPaintRect?.palm?heroPaintRect.palm:origin];
    const fade=1-s.age/.12,r=hands.length===2?4+2*fade:8+3*fade;
    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade;
+   const muzzle=beamSprite((s.gold?'pine:':'red:')+'muzzle',s.gold,24,24,(g,pal2)=>{
+     const gradient=g.createRadialGradient(12,12,0,12,12,12);
+     gradient.addColorStop(0,pal2.muzzle[0]);gradient.addColorStop(.25,pal2.muzzle[1]);gradient.addColorStop(1,pal2.muzzle[2]);
+     g.fillStyle=gradient;g.fillRect(0,0,24,24);});
    for(const hand of hands){
      if(Math.hypot(hand.x-origin.x,hand.y-origin.y)>1){
        ctx.strokeStyle=pal.muzzleLink;ctx.lineWidth=hands.length===2?1:2;ctx.beginPath();
        ctx.moveTo(hand.x,hand.y);ctx.lineTo(origin.x,origin.y);ctx.stroke();
      }
-     const g=ctx.createRadialGradient(hand.x,hand.y,0,hand.x,hand.y,r);
-     g.addColorStop(0,pal.muzzle[0]);g.addColorStop(.25,pal.muzzle[1]);
-     g.addColorStop(1,pal.muzzle[2]);ctx.fillStyle=g;ctx.fillRect(hand.x-r,hand.y-r,r*2,r*2);
+     // The sprite is built at radius 12 and scaled to r; the stops stay
+     // proportional, so the painted field matches the old live gradient.
+     ctx.drawImage(muzzle,hand.x-r,hand.y-r,r*2,r*2);
    }
    ctx.restore();
  }
@@ -89,38 +149,51 @@ function drawEnergySurfaceLight(){
  if(lowGraphics||!shots.length)return;
  ctx.save();ctx.globalCompositeOperation='screen';
  for(const s of shots){
-   const pal=beamPalette(s.gold),path=energyPath(s);if(!path.length)continue;
-   // The atmospheric strip rotates with the actual beam.
+   const path=energyPath(s);if(!path.length)continue;
+   // The atmospheric strip rotates with the actual beam. It is constant
+   // across its width, so one source row scales to any length exactly.
+   const strip=beamSprite((s.gold?'pine:':'red:')+'strip',s.gold,44,1,(g,pal)=>{
+     const gradient=g.createLinearGradient(0,0,44,0);
+     gradient.addColorStop(0,pal.stripEdge);gradient.addColorStop(.5,pal.stripMid);gradient.addColorStop(1,pal.stripEdge);
+     g.fillStyle=gradient;g.fillRect(0,0,44,1);});
    ctx.save();ctx.translate(path.x,path.y);ctx.rotate(Math.atan2(path.dx,-path.dy));
-   let gradient=ctx.createLinearGradient(-22,0,22,0);
-   gradient.addColorStop(0,pal.stripEdge);gradient.addColorStop(.5,pal.stripMid);gradient.addColorStop(1,pal.stripEdge);
-   ctx.fillStyle=gradient;ctx.fillRect(-22,-path.length,44,path.length);ctx.restore();
+   ctx.drawImage(strip,-22,-path.length,44,path.length);ctx.restore();
    for(const b of balls){
      const near=beamNearest(path,b.x,b.y);
      if((near.x-b.x)**2+(near.y-b.y)**2>(b.r+14)**2)continue;
+     const radius=b.r+18,sprite=ballGlowSprite(s.gold,radius),size=sprite.width;
      ctx.save();ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.clip();
-     gradient=ctx.createRadialGradient(near.x,near.y,0,near.x,near.y,b.r+18);
-     gradient.addColorStop(0,pal.ballGlow[0]);gradient.addColorStop(1,pal.ballGlow[1]);
-     ctx.fillStyle=gradient;ctx.fillRect(b.x-b.r,b.y-b.r,2*b.r,2*b.r);ctx.restore();
+     ctx.drawImage(sprite,near.x-size/2,near.y-size/2);ctx.restore();
    }
    for(const b of bricks){
      const center=b.u*W,w=brickWidth(b),y=b.y-brickHalf,left=center-w/2;
      if(beamBoxDistance(path,left-18,y-18,left+w+18,y+24)===null)continue;
      const near=beamNearest(path,center,y+3),px=-path.dy,py=path.dx;
+     // The spill band only has to cover the brick's perpendicular extent
+     // at this beam angle; the gradient itself extends infinitely across
+     // the clip in the original, transparent past +-22 along the axis.
+     const perp=(w/2)*Math.abs(py)+3*Math.abs(px);
+     let height=brickBandHeights[brickBandHeights.length-1];
+     for(const candidate of brickBandHeights)if(candidate>=perp*2){height=candidate;break;}
+     const band=brickBandSprite(s.gold,height);
      ctx.save();ctx.beginPath();ctx.rect(left,y,w,6);ctx.clip();
-     gradient=ctx.createLinearGradient(near.x-px*22,near.y-py*22,near.x+px*22,near.y+py*22);
-     gradient.addColorStop(0,pal.brickEdge);gradient.addColorStop(.5,pal.brickMid);gradient.addColorStop(1,pal.brickEdge);
-     ctx.fillStyle=gradient;ctx.fillRect(left,y,w,6);ctx.restore();
+     ctx.translate(near.x,near.y);ctx.rotate(Math.atan2(py,px));
+     ctx.drawImage(band,-22,-height/2,44,height);ctx.restore();
    }
  }
  ctx.restore();
 }
 function drawEnergyImpact(){
- for(const f of arrowBreaks){const pal=beamPalette(f.gold),p=f.t/breakSpan;ctx.save();ctx.translate(f.x,f.y);
+ for(const f of arrowBreaks){const p=f.t/breakSpan;ctx.save();ctx.translate(f.x,f.y);
    ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.max(0,1-p);
-   const g=ctx.createRadialGradient(0,0,0,0,0,13+10*p);
-   g.addColorStop(0,pal.impact[0]);g.addColorStop(.2,pal.impact[1]);g.addColorStop(1,pal.impact[2]);
-   ctx.fillStyle=g;ctx.fillRect(-24,-24,48,48);ctx.strokeStyle=pal.impactSpokes;ctx.lineWidth=1;
+   const radius=13+10*p;
+   const sprite=beamSprite((f.gold?'pine:':'red:')+'impact',f.gold,48,48,(g,pal)=>{
+     const gradient=g.createRadialGradient(24,24,0,24,24,24);
+     gradient.addColorStop(0,pal.impact[0]);gradient.addColorStop(.2,pal.impact[1]);gradient.addColorStop(1,pal.impact[2]);
+     g.fillStyle=gradient;g.fillRect(0,0,48,48);});
+   // Built at radius 24 (half the box) so scaling to `radius` is exact.
+   ctx.drawImage(sprite,-radius,-radius,radius*2,radius*2);
+   ctx.strokeStyle=beamPalette(f.gold).impactSpokes;ctx.lineWidth=1;
    ctx.beginPath();for(let i=0;i<7;i++){const a=i*Math.PI*2/7+f.twist,r=3+p*(11+i*1.5);ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);ctx.lineTo(Math.cos(a)*(r+3),Math.sin(a)*(r+3));}ctx.stroke();ctx.restore();
  }
 }

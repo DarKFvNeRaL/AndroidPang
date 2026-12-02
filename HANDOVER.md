@@ -1,6 +1,89 @@
 # POP ATTACK — development handover
 
-## 2026-11-20 — Strict ladder entry, kiting recovery, feet-line shots and low gull dives (latest)
+## 2026-12-02 — Reachability probe routes and baked beam-glow sprites (latest)
+
+**Request:** continue from the ladder-kite baseline with the three audited
+open items: (1) investigate the `fullhd.mjs` narrow-width reachability
+warnings (stages 6, 8–10 at widths 160–402) and fix them if the
+unreachability is real; (2) act on the audited `energy-effects.js`
+per-frame gradient opportunity; (3) default-branch hygiene so clones get
+the code.
+
+**Reachability findings (`tests/fullhd.mjs`):** the glass was never
+unreachable — the probe under-modelled three real mechanics, so all 12
+cases were probe artifacts:
+
+- *Mount lock:* a successful shot defers the next `useStairs()` by .05 s
+  of game time (`heroControlLockRemaining()`), but the probe never runs
+  `step()`, so `heroShotAge` froze after the first ladder's glass shots
+  and every later tower mount silently failed (`attached:false` in the
+  trace). The probe now ticks `advanceHeroEffects(1)` before each mount,
+  exactly as elapsed time would.
+- *Intermediate shaft landings:* glass in stages 10 rests on mid-shaft
+  decks that only become stands through `leaveRung`'s inward-push landing
+  (±5 units of the deck top). The climb loop now pushes inward inside
+  that window, lands, and re-mounts for the top.
+- *Fall routes:* stages 8's glass rests on an unladderable deck. On the
+  first scan failure the probe now walks off every stand's edge, sweeps
+  0–120 ticks of air drift (`step()` applies horizontal movement while
+  falling) and lands with `moveOnStairs`' real fall physics, then retries
+  the scan. Mid-fall firing is still not modelled; no current layout
+  needs it.
+
+With `STRICT_STAGE_REACHABILITY=1` the fullhd suite now passes with **zero
+warnings** at every tested width (previously 12 unresolved cases:
+countdown of stage 6 at 160/175/186, stage 10 at 160–268, stage 8 at
+160/268/302/402).
+
+**Beam-glow sprites (`web/energy-effects.js`):** the audited "known
+remaining opportunity" — fresh `CanvasGradient`s per shot/ball/brick per
+frame in `drawEnergySurfaceLight`/`drawEnergyImpact` — is replaced by
+keyed offscreen sprites in `beamSprites`: exact-size ball glows per
+palette/tier, one-to-one cap and length-scaled constant strip, a
+proportional-radius muzzle/impact sprite, and brick spill bands bucketed
+by the brick's perpendicular extent at the current beam angle (heights
+8–256). `warmBeamSprites()` builds them during the countdown from
+`warmMaterials()` so no stage pays even the first rasterization. Palettes,
+stops, composite ops and alphas are unchanged; no gameplay or lighting
+change.
+
+**Explicit lit-atlas decode (`web/materials.js`):** `requestBallLit()`
+now kicks `ballLit.decode()` at request time instead of letting the first
+`promoteBallLit()` poll completion — the countdown owns the upload,
+closing the audited decode-scheduling item.
+
+**Checks actually run (this sandbox, SwiftShader desktop):** complete
+21-script `tests/*.mjs` sweep green against the rebuilt standalone,
+including `directional-energy` painted-path pixel asserts (beam on/off/gap
+unchanged through the sprite path), `energy-player` in all five contexts,
+`gull-ladder-character-match`, `matched-walk-shot-lock`,
+`stage-integration`, `fullhd` (clean, also under
+`STRICT_STAGE_REACHABILITY=1`), `parallax-layer` and `frame-pacing`.
+Python suites: 34 pass, 1 expected skip, 1 environment error (`os.link`
+of the v1 APK into `/tmp` crosses filesystems in this sandbox — not a
+code failure). Asset generator `--check`s green. The immutable v1 pair
+still matches its pinned SHA-256. Frame-pacing A/B on this runner sits
+inside noise (baseline over-25 ms count 154–487 across runs, sprite build
+128–355; fps 35.99–43.15), so no frame-rate claim is made beyond the
+structural removal of per-frame gradient construction; final sign-off
+needs the user's device. One pre-change `parallax-layer` run showed a
+compositor-rounding mean of 0.107/255 (max 2) above the .05 threshold —
+environment blip, not reproduced in any post-change run.
+
+**Artifacts:** none new. No signing key exists in this sandbox, so no
+signed build was produced; local outputs only (gitignored `build/`):
+`PopAttack-unsigned.apk` 54,067,981 bytes, SHA-256 `74bef1e5…`;
+`browser/PopAttack.html` and `PopAttack-browser.zip`. All previously
+delivered pairs remain byte-identical; v1 untouched and re-verified.
+
+**Remaining risks:** the repository went private again (anonymous API
+returns 404), so this commit is local — push and the default-branch
+change are pending re-access; device performance sign-off and the
+narrow-width playtest remain open; the probe still does not model
+mid-fall firing (no current layout requires it).
+
+
+## 2026-11-20 — Strict ladder entry, kiting recovery, feet-line shots and low gull dives
 
 **User decisions / acceptance criteria:** analog ladder entry requires at
 least 95% deflection within ±8° of straight up; keyboard ↑/E remains an
