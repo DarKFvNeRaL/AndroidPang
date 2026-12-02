@@ -72,7 +72,7 @@ try {
     assert.ok(Math.abs(transfer.paths[0][i].feet - transfer.paths[1][2 - i].feet) < 1e-9);
     assert.ok(Math.abs(transfer.paths[0][i].x - transfer.paths[1][2 - i].x) < 1e-9);
   }
-  assert.equal(transfer.disabled, true);
+  assert.equal(transfer.disabled, false, 'Kika is live with the v2 model');
   assert.equal(transfer.hasPainter, true);
   assert.deepEqual(errors, []);
   console.log('PASS: harbor clocks, aura contact, two music joins and bidirectional stair transfer.');

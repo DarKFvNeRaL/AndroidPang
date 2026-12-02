@@ -4,6 +4,9 @@
 // Tiny prey are eaten (8 bites per stage); when no tiny prey is left she
 // splits a bigger ball once per instance (3 per stage, her-style +150 with
 // no planned drop) before falling back to escorting beside the hero.
+// Model v2: the 2D atlas is baked from the supplied kika.glb sculpt -- same
+// 11 clips x 24 frames as the original sheet, plus a runtime jaw overlay so
+// every bite chomps in sync with the pose clock.
 let pup=null,pupWait=0,kikaBites=0,kikaSplits=0;
 const stageBiteLimit=8,stageSplitLimit=3,kikaScale=1.2;
 // One switch for the stage-clear sit. Off: she runs up and stays standing.
@@ -21,15 +24,11 @@ function barkAtGulls(){
  flock.sort((a,b)=>Math.abs(a.x-pup.x)-Math.abs(b.x-pup.x));
  for(const g of flock.slice(0,2)){g.scared=true;g.panic=0;g.fleeSide=g.x<W/2?-1:1;}
 }
-// Kika is disabled for now, at the player's request. Every entry point below is
-// a no-op, so she never spawns, never bites and never draws, and the stage-clear
-// praise pose never appears. Her logic remains here, but a visible gameplay
-// return also requires restoring her renderer; it remains a no-op here.
-// The heart-drop roll inside pop() is unavailable while she's disabled; the 1%
-// drops from ball pops and from bricks/gulls are in boosts.js and are untouched.
-// When re-enabled, the roll stays tiny-bite-only: pop() guards it with b.k===0,
-// so bigger-ball splits never spend or win the stage's heart chance.
-const DOG_ENABLED=false;
+// Kika is live again with the v2 model baked from kika.glb. Her gameplay
+// rules are the retuned set: 8 tiny bites and 3 bigger-ball splits per
+// stage, chase/escort speed 140, heart roll on tiny bites only.
+// `let` so deterministic gameplay tests can switch her off for a block.
+let DOG_ENABLED=true;
 function resetDog(){pup=null;kikaBites=0;kikaSplits=0;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
@@ -128,10 +127,7 @@ phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
  return out;
 }
-// One flat Kika atlas feeds two purposes: the fallback sprite drawn whole, and
-// the row/frame a chasing bite needs so the ball meets her projected muzzle.
-// The clip selector remains available for a future companion implementation.
-const kikaMotion=document.getElementById('kika-motions');
+// Clip selector unchanged from the original sheet: 11 rows x 24 frames.
 const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
 function kikaCell(o){let clip,t;
  if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
@@ -139,17 +135,46 @@ function kikaCell(o){let clip,t;
  else if(o.turn>.05){clip='turn';t=o.turn;}else if(o.barking){clip='bark';t=(o.time*3)%1;}
  else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
  return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
-// Kika remains disabled and has no active gameplay painter.
-function drawKikaAtlas(){}
+// v2 atlas painter. Same clip grid as the original sheet (11 rows x 24
+// frames) but baked from the glb sculpt at 160 px cells, with the lower jaw
+// as a separate runtime sprite rotated by the live gape so bites stay in
+// sync with the pose clock. Anchors below are measured from the bake.
+const KIKA2={cell:160,cols:24,img:null,jaw:null,mouth:null};
+function kika2Init(){
+ if(KIKA2.img)return;
+ KIKA2.img=document.getElementById('kika-motions-v2');
+ KIKA2.jaw=document.getElementById('kika-jaw-v2');
+ KIKA2.mouth=document.getElementById('kika-mouth-v2');
+}
+const KIKA_GROUND_ROW=151,KIKA_WORLD_W=44,
+ KIKA_LIP=[12.7,17.8],KIKA_HINGE=[11.4,16.9],KIKA_JAW_MAX=34*Math.PI/180;
+function drawKikaAtlas(o,ballDrawer){
+ kika2Init();
+ const img=KIKA2.img;if(!img||!img.naturalWidth)return;
+ const idx=kikaCell(o),col=idx%KIKA2.cols,row=(idx/KIKA2.cols)|0;
+ const w=KIKA_WORLD_W,top=-(KIKA_GROUND_ROW/160)*w,left=-w/2;
+ const blit=im=>ctx.drawImage(im,col*KIKA2.cell,row*KIKA2.cell,KIKA2.cell,KIKA2.cell,left,top,w,w);
+ blit(img);
+ const gape=o.gape||0;
+ // The dark mouth cavity sits behind the caught ball, the jaw over it.
+ if(gape>0.01&&KIKA2.mouth&&KIKA2.mouth.naturalWidth)blit(KIKA2.mouth);
+ if(ballDrawer)ballDrawer();
+ if(gape>0.005&&KIKA2.jaw&&KIKA2.jaw.naturalWidth){
+  ctx.save();ctx.translate(KIKA_HINGE[0],KIKA_HINGE[1]);ctx.rotate(gape*KIKA_JAW_MAX);
+  ctx.drawImage(KIKA2.jaw,col*KIKA2.cell,row*KIKA2.cell,KIKA2.cell,KIKA2.cell,left-KIKA_HINGE[0],top-KIKA_HINGE[1],w,w);
+  ctx.restore();
+ }
+}
 function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
- if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[pup.biteK||0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
+ const ball=o.chewing&&o.e<.34&&ballArt.naturalWidth?()=>{
+   const r=sizes[pup.biteK||0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
    // Live WebGL reports her posed jaw tip; the baked fallback has no jaw
    // transform, so aim at the muzzle instead.
-   const lip=o.lip||[21,15],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
-   const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:pup.biteK||0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
- drawKikaAtlas(o);
+   const lip=KIKA_LIP,t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
+   const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:pup.biteK||0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}:null;
+ drawKikaAtlas(o,ball);
  ctx.restore();
  if(o.barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(o.x+o.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-36);ctx.fillText('Woof!',x,ground-36);ctx.restore();}
 }

@@ -457,7 +457,9 @@ try {
     setTwinArrows(true);fire();const firstX=shots[0].x;
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x)>1e-6)throw Error('shot-lock allowed a turn-step between twin launches');
-    if(kikaMotion.naturalWidth!==1536||kikaMotion.naturalHeight!==1428)throw Error('reference dog atlas missing frames');
+    const kv2=document.getElementById('kika-motions-v2');
+    if(kv2.naturalWidth!==3840||kv2.naturalHeight!==1760)throw Error('v2 dog atlas missing frames');
+    if(document.getElementById('kika-jaw-v2').naturalWidth!==320||document.getElementById('kika-mouth-v2').naturalWidth!==320)throw Error('v2 jaw or mouth sprite missing');
     const rng=Math.random;
     try{
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){
@@ -488,12 +490,18 @@ try {
         }
         stage=9;setMode('over');activity();bite(true,0,'');bite(false,0,'life');bite(false,0,'');
       }overtime=false;pickups=[];setMode('playing');
-      // Kika's logic and art are retained but the shipped switch is off.
-      if(DOG_ENABLED)throw Error('expected disabled companion');
+      // Kika ships live on the v2 model: rescue visits spawn at any stage,
+      // the 42% visit roll only applies past stage 5 without rescue terms.
+      if(!DOG_ENABLED)throw Error('expected live companion');
       for(stage=0;stage<10;stage++){
         resetDog();pupWait=0;time=30;balls=Array.from({length:12},()=>newBall(30,80,0,1,0));
-        advanceDog(.01);if(pup)throw Error('disabled companion spawned');
+        advanceDog(.01);if(!pup)throw Error('rescue companion did not spawn');
       }
+      time=90;balls=Array.from({length:3},()=>newBall(30,80,0,1,0));
+      stage=0;resetDog();pupWait=0;advanceDog(.01);if(pup)throw Error('visit roll must not fire before stage 5');
+      stage=9;Math.random=()=>.99;resetDog();pupWait=0;advanceDog(.01);if(pup)throw Error('visit roll lost its 58% miss branch');
+      Math.random=()=>.10;resetDog();pupWait=0;advanceDog(.01);if(!pup)throw Error('visit roll lost its 42% visit branch');
+      Math.random=rng;
       if(auraWarning(1.01)||auraWarning(0)||auraWarning(.75)<.99||auraWarning(.5)>.001||auraWarning(.25)<.99)throw Error('aura warning timing');
     }finally{Math.random=rng;stage=0;loadStage();}
   });
@@ -532,6 +540,9 @@ try {
     held.descend.add('key');moveOnStairs(1);held.descend.clear();if(player.feet!==ground)throw Error('no keyboard descent');
     // The visual override follows the aura, including tiny prey, without
     // mutating its underlying red tile. The bomb has priority only over text.
+    // Kika is switched off for this deterministic contact/expiry fixture:
+    // with prey in reach she would legitimately eat the setup balls.
+    DOG_ENABLED=false;
     const prey=newBall(24,52,0,1,0);greenLeft=1;bombIn=1;
     if(visibleBallColor(prey)!==auraBallColor||prey.c!==0)throw Error('tiny aura tile');greenLeft=bombIn=0;
     if(visibleBallColor(prey)!==0)throw Error('tiny stayed green');
@@ -544,6 +555,7 @@ try {
     time=.001;shield=speedBoots=true;greenLeft=4;setTwinArrows(true);dropBoost('green',player.x,ground-12);held.right.add('test');const x=player.x;step(.01);releaseAll();
     if(mode!=='playing'||!overtime||time!==0||shield||speedBoots||greenLeft||twinArrows||pickups.length||Math.abs(player.x-x-.308)>1e-6)throw Error('overtime boost or speed leak');
     dropBoost('speed',10,10);if(pickups.length)throw Error('overtime drop');loadStage();if(overtime||greenLeft||pup)throw Error('stage reset');
+    DOG_ENABLED=true;
   });
   await p.evaluate(()=>{
     stage=0;loadStage();setMode('playing');bricks=[];balls=[newBall(40,100,1,1,2)];const b=balls[0];
@@ -581,7 +593,7 @@ try {
     if(kikaCell({sit:.4})===kikaCell({sit:1,time:.65})||kikaCell({sit:1,time:.65})===kikaCell({sit:1,time:.75}))throw Error('missing retained sit/wag sequence');
     balls=[];time=30;step(.01);if(mode!=='clear'||pup)throw Error('unexpected companion on clear');
     loadStage();setMode('playing');time=29;balls=[newBall(20,100,2,0,0)];advanceDog(.1);balls=[];step(.01);draw();
-    if(mode!=='clear'||pup)throw Error('disabled companion appeared on clear');
+    if(mode!=='clear'||!pup)throw Error('rescue companion missed the stage-clear visit');
     const say=sfx,heard=[];try{sfx=k=>heard.push(k);pup=null;shield=speedBoots=lifeGrace=true;greenLeft=breakLeft=invul=2;clearStage();
       if(shield||greenLeft||breakLeft||speedBoots||invul||lifeGrace)throw Error('clear retained equipment');
       advanceCheer(.99);draw();if(trackKey)throw Error('early clear music');
@@ -598,7 +610,8 @@ try {
     player.feet=ground-3;player.climb={deck:{u:.5,y:100,large:true,columns:1},side:1,off:-climbReach()};held.left.add('drop');moveOnStairs(.01);releaseAll();if(!player.falling||player.climb)throw Error('low stair fall');
     moveOnStairs(.2);if(player.falling||player.feet!==ground)throw Error('fall landing');
     time=30;gulls=Array.from({length:5},(_,i)=>({x:player.x+i,y:ground-10,age:1,phase:0,dx:80,vy:0,contacts:new Set()}));
-    advanceDog(.01);if(pup||gulls.some(g=>g.scared))throw Error('disabled companion scared gulls');gulls=[];
+    advanceDog(.01);if(!pup)throw Error('rescue companion missing for gull bark');
+    if(gulls.filter(g=>g.scared).length!==2)throw Error('companion bark must scare the two nearest gulls');gulls=[];
     const rng=Math.random;try{Math.random=()=>0;const g={x:player.x,y:H*.79,dropWait:0};tryGullDrop(g,.01);if(snacks.length!==1)throw Error('no lower flight drop');snacks=[];g.dropWait=0;g.y=H*.18;tryGullDrop(g,.01);if(snacks.length!==1||!snackArt.naturalWidth)throw Error('missing flight drop/art');}finally{Math.random=rng;}
     if(gullShadowArt.naturalHeight!==744)throw Error('missing shadow mips');
     const draws=[],paint=ctx.drawImage;try{ctx.drawImage=(img,...args)=>{if(img===gullShadowArt)draws.push(args[2]);};
@@ -710,7 +723,7 @@ try {
     held.descend.add('shaft');moveOnStairs(1/120);held.descend.clear();if(player.climb?.deck!==hi||player.climb?.transfer)throw Error('intermediate re-entry opened a latch');
     for(const ot of [false,true]){loadStage();setMode('playing');overtime=ot;time=20;
       balls=Array.from({length:25},()=>newBall(40,ground-9,0,0,0));advanceDog(.01);
-      if(pup||kikaBites||balls.length!==25)throw Error('disabled companion consumed balls');
+      if(!pup)throw Error('rescue companion missing on the tiny swarm');
     }
     loadStage();if(kikaBites!==0)throw Error('bite allowance not reset');shield=true;clearStage();if(clearAura!==1||clearAuraOpacity()!==1||shield)throw Error('clear shield snapshot');
     advanceCheer(.9);if(Math.abs(clearAuraOpacity()-.5)>.001)throw Error('shield fade midpoint');advanceCheer(1);if(clearAuraOpacity()!==0)throw Error('shield never faded');

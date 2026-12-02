@@ -1,6 +1,53 @@
 # POP ATTACK — development handover
 
-## 2026-12-02 — Kika dormant rules retuned: 8 bites, 3 splits, speed 140 (latest)
+## 2026-12-02 — Kika v2: glb-baked 2D model, painter live, dog re-enabled (latest)
+
+**Request (user-agreed):** keep every animation but replace the model —
+bake a 2D Kika from the supplied `kika.glb` (static AI sculpt: no rig, no
+clips, 306k verts, 2× 8192² textures, exported upside-down) and adapt it
+to the existing 11 clips; then switch her on with the new look (user
+decision: faithful texture treatment, DOG_ENABLED=true).
+
+**Bake pipeline (sandbox-only scratch, `~/kika-bake/`):** flip upright →
+pyfqmr decimate 500k→~107k tris → per-face median texture sampling with
+UV-neighbour smoothing (43,700 distinct face colors) → connectivity
+flood-fill segmentation on the ORIGINAL mesh (head+neck, muzzle jaw,
+tail, four paw-seeded legs; jaw-chest ruff reassigned to torso, far legs
+capped at the body line) → pivots from top-band centroids → 11 clips ×
+24 frames rendered at 160 px cells (320 px supersample, lambert-keyed) →
+`web/assets/kika-motions-v2.webp` (3840×1760, 1.7 MB) plus two 320 px
+overlay sprites: `kika-jaw-v2.webp` (lower jaw) and `kika-mouth-v2.webp`
+(dark cavity clipped to the head/jaw silhouette).
+
+**Painter (`web/kika-dog.js`):** `kikaCell()` clip selection unchanged;
+new `drawKikaAtlas(o,ballDrawer)` draws the atlas cell, then the mouth
+cavity, then the caught-ball shrink (callback form so the ball renders
+*between* cavity and jaw), then the lower jaw rotated about its hinge by
+the live `o.gape` (max 34°) — bites stay in perfect chomp sync without
+baked jaw frames. Measured anchors: ground row 151/160, lip [12.7,17.8],
+hinge [11.4,16.9], world width 44 units. `Woof!` text and ground shadow
+unchanged. `DOG_ENABLED` is now a `let` so tests can isolate her.
+
+**Rules live:** the retuned set — 8 tiny bites + 3 bigger-ball splits per
+stage, speed 140, tiny-only heart roll, escort fallback (next entry).
+
+**Test updates:** `kika-disabled.mjs` → **`tests/kika-live.mjs`** (rescue
+spawn, tiny bite eaten, forced heart roll wins on tiny only, split with
+children, escort fallback, atlas 3840×1760 + 320 px overlays loaded,
+painter smoke with zero page errors). `fullhd.mjs`: v2 atlas/sprite
+checks replace the 1536×1428 ones; the three disabled-era fixtures now
+assert live behavior (rescue spawns at any stage + 42%/58% visit roll
+branches, bark scares the two nearest of five gulls, the 25-tiny swarm
+spawns her) and the gold-contact/green-expiry fixture toggles
+`DOG_ENABLED=false` for determinism. `stage-integration.mjs` expects her
+enabled. Sweep: **21/21 PASS** (`parallax-layer` needed its documented
+retry — SwiftShader compositing flake, signature identical to its
+pre-change baseline failure), `STRICT_STAGE_REACHABILITY=1` clean.
+
+**Not yet built or pushed:** no APK/ZIP artifact and no push for this
+change yet; the HTML at `build/browser/` is a local test build only.
+
+## 2026-12-02 — Kika dormant rules retuned: 8 bites, 3 splits, speed 140
 
 **Request (user-agreed before implementation, no build made):** retune the
 dormant Kika rules. She remains **disabled** (`DOG_ENABLED=false`,
