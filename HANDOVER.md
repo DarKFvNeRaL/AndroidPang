@@ -17,6 +17,11 @@ code branch so the default branch carries the game.
   `442c624e66109b23a0b6483d276ddc7acda5462ef8221753e50533df55a329ad`
   (contains the standalone `PopAttack.html`, 72,778,288 B).
 
+**Downloads (public, no login):**
+
+- APK: <https://raw.githubusercontent.com/DarKFvNeRaL/AndroidPang/main/PopAttack-energy-sprite-cache-test.apk>
+- Browser zip: <https://raw.githubusercontent.com/DarKFvNeRaL/AndroidPang/main/PopAttack-energy-sprite-cache-test-browser.zip>
+
 **Signing key:** fresh RSA-2048 self-signed cert
 `CN=PopAttack signing key 2026-12-02`, valid 2026-12-02 → 2056-11-24,
 cert SHA-256 fingerprint
@@ -30,7 +35,8 @@ Future builds signed with it update this install; it still cannot update
 branch was an assets-only history with a separate root — at `52f25f3`,
 README taken from the code branch and every media asset preserved;
 `main` remains the default branch and now carries the full game code.
-This commit adds the two artifacts above.
+The artifacts landed at `9644050`; the download links above were added
+in the follow-up handover commit.
 
 ## 2026-12-02 — Reachability probe routes and baked beam-glow sprites
 
