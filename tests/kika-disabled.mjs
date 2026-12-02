@@ -23,16 +23,19 @@ try {
       resetDog(); pupWait = 0; advanceDog(1);
       attempts.push(pup === null);
     }
+    const counters = (resetDog(), [kikaBites, kikaSplits]);
     // Check the retained companion helper without enabling her.
     pup = {x: player.x, age: 1, dir: 1, facing: 1, bite: 0, bark: 0};
     const standing = dogPose();
     setMode('clear'); cheerTime = clearLeadIn + .5;
     const celebrating = dogPose();
     pup = null;
-    return {disabled, attempts, standing: [standing.x, standing.scale, standing.phase], celebrating: [celebrating.x, celebrating.scale, celebrating.phase]};
+    return {disabled, attempts, counters, limits: [stageBiteLimit, stageSplitLimit], standing: [standing.x, standing.scale, standing.phase], celebrating: [celebrating.x, celebrating.scale, celebrating.phase]};
   });
   assert.equal(result.disabled, true);
   assert.deepEqual(result.attempts, [true, true, true]);
+  assert.deepEqual(result.limits, [8, 3], 'stage caps: 8 tiny bites and 3 bigger-ball splits');
+  assert.deepEqual(result.counters, [0, 0], 'resetDog zeroes both stage counters');
   for (const value of [...result.standing, ...result.celebrating])
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
   assert.deepEqual(errors, []);

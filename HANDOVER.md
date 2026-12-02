@@ -1,6 +1,39 @@
 # POP ATTACK — development handover
 
-## 2026-12-02 — Snapped analog with latched left/right flip; 70-110° ladder cone (latest)
+## 2026-12-02 — Kika dormant rules retuned: 8 bites, 3 splits, speed 140 (latest)
+
+**Request (user-agreed before implementation, no build made):** retune the
+dormant Kika rules. She remains **disabled** (`DOG_ENABLED=false`,
+painter a no-op, `kika-disabled.mjs` still green) — these are logic-only
+edits that take effect if/when she is re-enabled.
+
+- **Tiny bites:** `stageBiteLimit` 20 → **8** per stage; still tiny balls
+  (`k=0`) only; newborn-high prey still waits to descend into
+  `kikaReach()` before she will bite.
+- **Split phase (new):** when no tiny prey is available to eat she targets
+  the nearest **bigger ball that she has not already split** (per-instance
+  `kikaSplit` flag; her split's children are new instances), max
+  `stageSplitLimit = 3` per stage. The split is her normal chomp: same
+  reach window as tiny prey (user decision), same 2 s bite lock (1 s at
+  ≥15 balls), same pounce/lift animation; `pop(eaten=true)` gives the
+  fixed +150 with no planned arrow/bomb drop and children launch upward.
+- **Escort fallback:** only when nothing is left to eat (no tiny) or pop
+  (no un-split bigger balls, or caps spent) — the existing ±24 escort with
+  reversal-turn behavior, unchanged.
+- **Speeds:** chase 162 → **140**; escort `min(162, 65+|d|·2.2)` →
+  `min(140, 65+|d|·2.2)`.
+- **Heart roll is tiny-bite-only:** `pop()` now guards the 0.05% heart
+  chance with `b.k===0`, so splits never spend or win the stage's chance
+  (user decision; separate 8+3 caps, both reset by `resetDog()`).
+- Jaw visual stores `pup.biteK` so the caught ball shrinks at its real
+  size/color for splits, not the tiny radius.
+
+**Tests:** `kika-disabled.mjs` now also asserts the caps `[8,3]` and that
+`resetDog()` zeroes both counters. Full sweep re-run: **21/21 PASS**,
+`STRICT_STAGE_REACHABILITY=1` clean. Test HTML rebuilt locally only —
+**no APK/ZIP artifact and nothing pushed** for this change yet.
+
+## 2026-12-02 — Snapped analog with latched left/right flip; 70-110° ladder cone
 
 **Request (user-agreed before implementation):** (1) the 360 analog must
 snap instead of ramp, and a left-to-right switch must snap directly across

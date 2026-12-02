@@ -1,8 +1,11 @@
 'use strict';
 // Kika, the harbor dog. Visits are rolled against active time with prey,
 // never against rendered frames; at 30 seconds rescue overrides the roll. She has no collision with hero, birds or loot.
-let pup=null,pupWait=0,kikaBites=0;
-const stageBiteLimit=20,kikaScale=1.2;
+// Tiny prey are eaten (8 bites per stage); when no tiny prey is left she
+// splits a bigger ball once per instance (3 per stage, her-style +150 with
+// no planned drop) before falling back to escorting beside the hero.
+let pup=null,pupWait=0,kikaBites=0,kikaSplits=0;
+const stageBiteLimit=8,stageSplitLimit=3,kikaScale=1.2;
 // One switch for the stage-clear sit. Off: she runs up and stays standing.
 const kikaSit=false;
 const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
@@ -24,15 +27,17 @@ function barkAtGulls(){
 // return also requires restoring her renderer; it remains a no-op here.
 // The heart-drop roll inside pop() is unavailable while she's disabled; the 1%
 // drops from ball pops and from bricks/gulls are in boosts.js and are untouched.
+// When re-enabled, the roll stays tiny-bite-only: pop() guards it with b.k===0,
+// so bigger-ball splits never spend or win the stage's heart chance.
 const DOG_ENABLED=false;
-function resetDog(){pup=null;kikaBites=0;pupWait=4+Math.random()*12;}
+function resetDog(){pup=null;kikaBites=0;kikaSplits=0;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
- let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0;for(const b of balls){if(b.k!==0||kikaBites>=stageBiteLimit)continue;tinyCount++;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
+ let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0,splitTarget=null,splitReach=null,splitDist=Infinity;for(const b of balls){const d=Math.abs(b.x-(pup?pup.x:W/2));if(b.k===0){if(kikaBites>=stageBiteLimit)continue;tinyCount++;if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}else if(!b.kikaSplit&&kikaSplits<stageSplitLimit&&d<splitDist){splitDist=d;splitTarget=b;if(ground-b.y<=kikaReach())splitReach=b;}}
  const rescue=time<=30||tinyCount>=12;
- if(!pup&&!rescue&&(stage<5||!nearest))return;
+ if(!pup&&!rescue&&(stage<5||!(nearest||splitTarget)))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
-   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteX:0,biteY:0,bark:0,barked:false};sfx('bark');}
+   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteK:0,biteX:0,biteY:0,bark:0,barked:false};sfx('bark');}
  pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();pup.age+=dt;
  // One active-time clock for the grounded snap or the airborne pounce controls
  // both the visible recoil and eligibility for another bite.
@@ -41,7 +46,7 @@ function advanceDog(dt){
  // without skipping a pose, and use that same clock for bite eligibility.
  if(pup.bite>0&&pup.biteSpan&&pup.biteSpan!==span)pup.bite*=span/pup.biteSpan;
  pup.biteSpan=span;pup.bite=Math.max(0,pup.bite-dt);if(pup.bite>1e-9)return;
- const prey=reachable||nearest;
+ const prey=reachable||nearest||splitReach||splitTarget;
  // With no prey, keep station beside the hero. At a reversal turn with
  // them instead of crossing through them to chase a fixed left offset.
  if(prey)pup.escortSide=0;
@@ -50,22 +55,24 @@ function advanceDog(dt){
  const heading=!prey&&Math.abs(d)<12?player.face:Math.abs(d)>2?Math.sign(d):pup.dir;
  pup.facing??=pup.dir;pup.dir=heading;
  pup.facing+=clamp(heading-pup.facing,-dt*6.25,dt*6.25);
- const pace=prey?162:Math.min(162,65+Math.abs(d)*2.2);
+ const pace=prey?140:Math.min(140,65+Math.abs(d)*2.2);
  const dx=Math.sign(d)*Math.min(Math.abs(d),dt*pace);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
  const speed=Math.abs(dx)/Math.max(.0001,dt),follow=1-Math.exp(-dt*12);
  pup.speed=(pup.speed||0)+(speed-(pup.speed||0))*follow;
  pup.run=(pup.run||0)+(clamp((pup.speed-78)/59,0,1)-(pup.run||0))*follow;
  pup.stride=(pup.stride||0)+Math.abs(dx)*Math.PI*2/(16+18*pup.run);
- const lift=reachable?Math.max(0,ground-reachable.y-biteHeight):0;
+ const lift=prey?Math.max(0,ground-prey.y-biteHeight):0;
  // Start farther out for higher prey: roughly three units of horizontal
  // travel per unit of rise, plus the nine units the muzzle reaches forward.
- const inRange=reachable&&(lift>0?Math.abs(reachable.x-pup.x)<=9+Math.max(56,3.2*(ground-reachable.y-27)):Math.abs(reachable.x-(pup.x+pup.dir*7))<=12);
+ // Bigger balls wait inside the same reach window as tiny prey before a split.
+ const inRange=prey&&(lift>0?Math.abs(prey.x-pup.x)<=9+Math.max(56,3.2*(ground-prey.y-27)):Math.abs(prey.x-(pup.x+pup.dir*7))<=12);
  if(inRange){
    pup.launchX=pup.x;pup.facing=pup.dir;
-   if(lift>0)pup.x+=pup.dir*Math.max(0,Math.abs(reachable.x-pup.x)-9);
+   if(lift>0)pup.x+=pup.dir*Math.max(0,Math.abs(prey.x-pup.x)-9);
 
-   pup.biteX=reachable.x;pup.biteY=reachable.y;pup.bite=span;
-   kikaBites++;pop(balls.indexOf(reachable),false,true);
+   pup.biteX=prey.x;pup.biteY=prey.y;pup.biteK=prey.k;pup.bite=span;
+   if(prey.k===0){kikaBites++;pop(balls.indexOf(prey),false,true);}
+   else{kikaSplits++;prey.kikaSplit=true;pop(balls.indexOf(prey),false,true);}
  }
 }
 // A visual-only approach: no new visit, bite, score or simulation movement.
@@ -137,11 +144,11 @@ function drawKikaAtlas(){}
 function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
- if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
+ if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[pup.biteK||0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
    // Live WebGL reports her posed jaw tip; the baked fallback has no jaw
    // transform, so aim at the muzzle instead.
    const lip=o.lip||[21,15],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
-   const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
+   const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:pup.biteK||0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
  drawKikaAtlas(o);
  ctx.restore();
  if(o.barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(o.x+o.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-36);ctx.fillText('Woof!',x,ground-36);ctx.restore();}

@@ -331,7 +331,7 @@ function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:
  const kind=dropPlan.get(++popCount);
  // The bite consumes its pop slot but never awards the planned arrow/bomb reward.
  if(eaten){
-   if(!overtime&&!kikaHeartDropped&&kikaHeartRollStage!==stage){
+   if(!overtime&&b.k===0&&!kikaHeartDropped&&kikaHeartRollStage!==stage){
      kikaHeartRollStage=stage; // A miss spends this stage’s chance, not the run’s.
      if(Math.random()<kikaHeartChance){kikaHeartDropped=true;dropBoost('life',b.x,b.y);}
    }
