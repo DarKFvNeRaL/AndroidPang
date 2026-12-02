@@ -413,7 +413,7 @@ try {
             // impact. Beam direction follows movement: deflecting the stick
             // sideways at the instant of Fire selects that diagonal lane.
             // Live shots carry their ray length in `travel`.
-            analog.x=dir;fire();const shot=shots.pop();analog.x=0;
+            analog.x=dir;analog.dirX=dir;fire();const shot=shots.pop();analog.x=0;analog.dirX=0;
             if(!shot)continue;let actual;
             const bound=(shot.originY+45)*Math.SQRT2;
             do{actual=arrowContact(shot);shot.travel+=arrowSpeed/120;}while(!actual&&shot.travel<=bound);
@@ -506,23 +506,25 @@ try {
     const base=document.querySelector('.stick-base'),firePad=document.querySelector('.fire-symbol'),baseX=base.getBoundingClientRect().x,fireX=firePad.getBoundingClientRect().x;send('pointerdown',1,210,200);
     if(Math.abs(base.offsetWidth-22)>1||Math.abs(firePad.offsetWidth-22)>1)throw Error('fixed indicator sizes');
     if(base.getBoundingClientRect().x!==baseX)throw Error('stick floated');
-    // Full 360-degree stick for aiming: beyond the 8px dead zone the exact
-    // deflection direction is kept and strength ramps to 1 over 34px. The
-    // walk, however, is constant-speed: deflections under 25% stand still,
-    // anything beyond walks at full speed toward that side.
+    // Full 360-degree snap stick for aiming: beyond the 8px dead zone the
+    // axes are the exact unit deflection at full strength, and horizontal
+    // intent is a latched sign that flips only across the center -- a held
+    // drag never stands still in a middle band, and only release recenters.
+    // The walk is constant-speed in the latched direction.
+    let dirX=0;
     for(const [dx,dy] of [[7,0],[8,0],[24,15],[96,0],[-9,0],[0,0],[26,0]]){
       send('pointermove',1,210+dx,200+dy);const before=player.x;step(.01);
       if(!stick.hidden){const r=stick.getBoundingClientRect(),strip=area.getBoundingClientRect();if(r.top<strip.top||r.bottom>strip.bottom)throw Error('stick escaped thumb strip');}
-      const len=Math.hypot(dx,dy),s=len>=8?Math.min(1,(len-8)/34):0,ex=len?dx/len*s:0,ey=len?dy/len*s:0;
-      const wx=Math.abs(ex)>=.25?Math.sign(ex):0;
-      if(Math.abs(analog.x-ex)>1e-9||Math.abs(analog.y-ey)>1e-9||Math.abs(player.x-before-wx*playerBaseSpeed*.01)>1e-7)throw Error('drag axis or walking speed: '+JSON.stringify({dx,dy,ex,ey,analog:{...analog},before,after:player.x,speed:playerBaseSpeed,overtime,gullSlow,mode}));
+      const len=Math.hypot(dx,dy),eng=len>=8,nx=eng?dx/len:0,ny=eng?dy/len:0;
+      if(eng){if(!dirX){if(Math.abs(nx)>=.25)dirX=Math.sign(nx);}else if(nx*dirX<0)dirX=Math.sign(nx);}
+      if(Math.abs(analog.x-nx)>1e-9||Math.abs(analog.y-ny)>1e-9||Math.abs(player.x-before-dirX*playerBaseSpeed*.01)>1e-7)throw Error('drag axis or walking speed: '+JSON.stringify({dx,dy,nx,ny,dirX,analog:{...analog},before,after:player.x,speed:playerBaseSpeed,overtime,gullSlow,mode}));
     }
     const right=area.getBoundingClientRect().right-50;
     send('pointerdown',9,200,200);send('pointerup',9,200,200);if(shots.length)throw Error('left tap fired');
-    send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length!==1||analog.owner!==1||Math.abs(analog.x-18/34)>1e-9)throw Error('right press failed or stole stick');shots=[];
+    send('pointerdown',8,right,200);send('pointermove',8,right-60,200);send('pointerup',8,right-60,200);if(shots.length!==1||analog.owner!==1||Math.abs(analog.x-1)>1e-9)throw Error('right press failed or stole stick');shots=[];
     send('pointerdown',2,right,200);send('pointerup',2,right,200);
     send('pointerdown',11,rect.right-1,75);if(firePad.getBoundingClientRect().x!==fireX)throw Error('fire floated');send('pointercancel',11,rect.right-1,75);
-    if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||!stick.hidden)throw Error('drag release fired');
+    if(shots.length!==1)throw Error('second finger tap must fire');shots=[];send('pointerup',1,236,200);if(shots.length||analog.x||analog.dirX||!stick.hidden)throw Error('drag release fired');
     heroShotAge=Infinity; // Begin the separate ladder-input fixture unlocked.
     player.x=edgeOf(deck,deck.railSides[0]);send('pointerdown',3,250,200);send('pointermove',3,250,150);moveOnStairs(.25);const height=player.feet;if(height!==ground-98*.25)throw Error('full deflection did not climb at full speed');
     send('pointercancel',3,250,150);moveOnStairs(.25);if(height>=ground||player.feet!==height)throw Error('analog stair hold');

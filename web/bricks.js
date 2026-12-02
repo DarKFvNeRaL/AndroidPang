@@ -218,23 +218,24 @@ function leaveRung(c,side){
  if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
-const ladderAnalogEntryStrength=.95,ladderAnalogEntryAngle=70*Math.PI/180;
+const ladderAnalogEntryAngle=20*Math.PI/180;
 function ladderAnalogUpIntent(){
- const strength=Math.hypot(analog.x,analog.y);
  // Holding fire (touch or keyboard) never starts a climb, so diagonal shots
  // beside a ladder keep their aim.
  if(firePointers.size||held.fire.size)return false;
- return analog.y<0&&strength>=ladderAnalogEntryStrength&&
-   Math.atan2(Math.abs(analog.x),-analog.y)<=ladderAnalogEntryAngle;
+ // The snapped axes are a unit vector, so entry is purely angular: within
+ // 20 degrees of straight up -- the 70-110 band on a protractor. Pushes at
+ // or below 70 degrees (shallow diagonals) aim or walk instead of climbing.
+ return analog.y<0&&Math.atan2(Math.abs(analog.x),-analog.y)<=ladderAnalogEntryAngle;
 }
 function moveOnStairs(dt,controlDt=dt){
  // Ladder speed is constant too: same 25% dead-zone direction switch as
  // ground movement, so partial stick tilt never crawls the climb.
  const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+(Math.abs(analog.y)>=.25?Math.sign(analog.y):0),-1,1):0;
  // Entry is intentionally stricter than movement after attachment: a touch
- // stick must be near-full and within 70 degrees of straight up to latch.
- // Keyboard up remains an explicit command; descending from a deck remains
- // available through the existing down control.
+ // stick must point within 20 degrees of straight up (70-110 on a
+ // protractor) to latch. Keyboard up remains an explicit command; descending
+ // from a deck remains available through the existing down control.
  if(!player.climb&&controlDt){
    if(held.climb.size&&!held.descend.size)useStairs(false,true);
    else if(held.descend.size&&!held.climb.size)useStairs(true,true);

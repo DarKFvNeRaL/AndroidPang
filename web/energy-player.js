@@ -164,7 +164,7 @@ function desiredHeroPose(){
  // Off a deck or a ladder the character flails: arms wheeling backwards,
  // legs treading. The dedicated cycle replaces the old frozen stance.
  if(playing && player.falling)return 'fall';
- const horizontal=Number(held.right.size>0)-Number(held.left.size>0)+analog.x;
+ const horizontal=Number(held.right.size>0)-Number(held.left.size>0)+analog.dirX;
  if(horizontal&&heroIntensity>.05)return player.face<0?'walk-left':'walk-right';
  return 'idle';
 }

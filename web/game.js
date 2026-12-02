@@ -309,8 +309,7 @@ function checkDisplayDensity(now){if(now<nextDensityCheck)return;nextDensityChec
 // keeps the back-facing vertical shot.
 function aimShotPose(){
  if(player.climb)return 0;
- const x=(Math.abs(analog.x)>=.25?Math.sign(analog.x):0)
-   +Number(held.right.size>0)-Number(held.left.size>0);
+ const x=analog.dirX+Number(held.right.size>0)-Number(held.left.size>0);
  return x?Math.sign(x):0;
 }
 function fire(){
@@ -399,9 +398,10 @@ function step(dt){
  // recovery ends within this tick, use the remaining fraction for movement;
  // the visual shot pose and the rest of the world continue independently.
  const controlDt=Math.max(0,dt-heroControlLockRemaining());
- // Walking speed is constant: the stick is a direction switch with a 25%
- // dead zone, not a throttle. The full analog vector still aims the beam.
- const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+(Math.abs(analog.x)>=.25?Math.sign(analog.x):0),-1,1):0;
+ // Walking speed is constant: the stick is a direction switch -- its latched
+ // sign (analog.dirX) flips only across the center, never through a stop
+ // band -- not a throttle. The full analog vector still aims the beam.
+ const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+analog.dirX,-1,1):0;
  // Any movement, climb or descent input cuts a vertical shot's pose (after the lock).
 if(controlDt&&(n||held.climb.size||held.descend.size||Math.abs(analog.y)>=.25)&&typeof heroCutUpShot==="function")heroCutUpShot();
 player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*controlDt,15,W-15);

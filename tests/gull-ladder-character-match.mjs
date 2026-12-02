@@ -89,14 +89,16 @@ try{
     const degree=a=>a*Math.PI/180;
     const results={
       horizontal:analogAttempt(1,0),
-      partialUp:analogAttempt(0,-.94),
-      // The entry cone is 70 degrees each side of straight up (140 in total).
-      diagonalWalk:analogAttempt(Math.sin(degree(20)),-Math.cos(degree(20))),
-      outsideMargin:analogAttempt(Math.sin(degree(75)),-Math.cos(degree(75))),
-      insideMargin:analogAttempt(Math.sin(degree(69)),-Math.cos(degree(69))),
+      // The entry cone is 20 degrees each side of straight up (70-110 on a
+      // protractor). The snapped axes are unit strength, so depth no longer
+      // gates entry -- the angle alone decides.
+      shallowLeft:analogAttempt(Math.sin(degree(25)),-Math.cos(degree(25))),
+      shallowRight:analogAttempt(-Math.sin(degree(25)),-Math.cos(degree(25))),
+      outsideMargin:analogAttempt(Math.sin(degree(21)),-Math.cos(degree(21))),
+      insideMargin:analogAttempt(Math.sin(degree(19)),-Math.cos(degree(19))),
       fireHeld:analogAttempt(0,-1,true),
-      nearFull:analogAttempt(0,-.95),
-      underFull:analogAttempt(0,-.949),
+      straightUp:analogAttempt(0,-1),
+      shallowTilt:analogAttempt(0,-.94),
     };
     const {top}=matchStack();player.x=edgeOf(top,1);pressed('climb','ArrowUp');
     results.keyboardUp=!!player.climb;held.climb.clear();
@@ -111,13 +113,13 @@ try{
     results.climbDelta=before-player.feet;results.stillLatched=!!player.climb;
     return results;
   });
-  assert.deepEqual({horizontal:entryGate.horizontal,partialUp:entryGate.partialUp,outsideMargin:entryGate.outsideMargin,
-    fireHeld:entryGate.fireHeld,underFull:entryGate.underFull},
-    {horizontal:false,partialUp:false,outsideMargin:false,fireHeld:false,underFull:false},
-    'sideways, partial, beyond-70-degree and fire-held pushes cannot attach');
-  assert.equal(entryGate.diagonalWalk,true,'a 20-degree near-full push attaches inside the 70-degree cone');
-  assert.equal(entryGate.insideMargin,true,'a 69-degree near-full push attaches just inside the cone');
-  assert.equal(entryGate.nearFull,true,'95% straight-up deflection attaches');
+  assert.deepEqual({horizontal:entryGate.horizontal,shallowLeft:entryGate.shallowLeft,shallowRight:entryGate.shallowRight,
+    outsideMargin:entryGate.outsideMargin,fireHeld:entryGate.fireHeld},
+    {horizontal:false,shallowLeft:false,shallowRight:false,outsideMargin:false,fireHeld:false},
+    'sideways, beyond-20-degree and fire-held pushes cannot attach');
+  assert.equal(entryGate.insideMargin,true,'a 19-degree push attaches just inside the 70-110 protractor band');
+  assert.equal(entryGate.straightUp,true,'a straight-up push attaches');
+  assert.equal(entryGate.shallowTilt,true,'strength no longer gates entry: a snapped push is unit strength');
   assert.equal(entryGate.keyboardUp,true,'keyboard up remains a deliberate entry command');
   assert.ok(entryGate.strafeLeft<0&&entryGate.strafeRight>0&&entryGate.climbDelta>0&&entryGate.stillLatched,
     'left/right strafe and normal climbing remain available after attachment');

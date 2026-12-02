@@ -152,7 +152,7 @@ try{
       // raise but holds .42 s, so its last-frame phases land later. Tick
       // plans sample: mid-raise, raised, hold frame 22, frame 23, after.
       const dir=move,plan=move?[6,6,9,2,3]:[6,6,29,5,5];
-      prepareRevision();analog.x=move;analog.y=0;fire();draw();
+      prepareRevision();analog.x=move;analog.y=0;analog.dirX=move;fire();draw();
       const initial={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored,shot:shots[0]?.dir,age:shots[0]?.age};
       releaseAll();for(let i=0;i<plan[0];i++)step(1/120);draw();const mid={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};
       for(let i=0;i<plan[1];i++)step(1/120);draw();const raised={source:heroPaintRect.source,mirrored:heroPaintRect.mirrored};

@@ -1,6 +1,55 @@
 # POP ATTACK — development handover
 
-## 2026-12-02 — Energy-sprite-cache build shipped; code merged into main (latest)
+## 2026-12-02 — Snapped analog with latched left/right flip; 70-110° ladder cone (latest)
+
+**Request (user-agreed before implementation):** (1) the 360 analog must
+snap instead of ramp, and a left-to-right switch must snap directly across
+without passing through a center stop — center only on release; (2) ladder
+climb from the stick only when pointing between 70 and 90 degrees on the
+protractor (read as 70-110 symmetric around straight up); (3) shooting
+rules reported and kept unchanged (standing = vertical two-hand shot,
+walking = 45° diagonal, latched ladder = vertical).
+
+**Snap + latch (`web/analog.js`):** past the 8 px dead zone the axes are
+now a pure unit direction at full strength (the old 34 px strength ramp is
+gone from gameplay; the visible thumb still eases with push depth via a
+display-only factor). New `analog.dirX` latches horizontal intent: it
+engages once |x| reaches the 25% direction band and afterwards flips only
+when the stick's x actually crosses the center, so a held drag never stops
+in the middle; `releaseStick()` resets it, so only release is a true
+center. Consumers: ground movement and aim (`game.js` aimShotPose/movement
+`n`), walk animation (`energy-player.js`) read `dirX`; on-ladder shuffle
+and climb/descend still read raw angular axes (a near-vertical hold must
+not shuffle, only a clear sideways tilt does).
+
+**Ladder cone (`web/bricks.js`):** `ladderAnalogUpIntent()` drops the
+strength gate (snapped pushes are always unit strength) and narrows to
+`ladderAnalogEntryAngle = 20°` from straight up — the 70-110 protractor
+band. Shallow diagonals aim or walk instead of climbing; keyboard up and
+stick-down descend are unchanged; fire-held still never latches.
+
+**Tests:** fullhd drag fixture rewritten for unit axes + latch mirror
+(walks at full speed from the first engaged pixel, flips -1→+1 across the
+center, [0,0]-dead-zone hold keeps the latch, release asserts `dirX`
+reset); two-thumb trusted-touch axis assertions now expect ±1;
+gull-ladder entry gate re-cut for the 20° cone (19° in, 21°/25° out,
+straight-up/shallow-tilt attach, fire-held and sideways rejected);
+directional-energy/energy-revisions injections set `dirX` to mirror the
+layer. Sweep: **21/21 PASS** (frame-pacing incl. `BENCH_DIAGONAL=1`),
+`STRICT_STAGE_REACHABILITY=1` fullhd clean.
+
+**Known flake (environment, not this change):** `parallax-layer.mjs`
+coin-flips in this sandbox — SwiftShader picks a compositing path
+nondeterministically, giving either ~0 or mean ≈0.1068/max 2 diff on the
+promotion screenshot pair. The byte-identical signature reproduces on a
+build **without** these edits (baseline A/B: 3/6 vs 1/6 pass interleaved),
+and matches the 2026-12-02 pre-change failure recorded earlier; passes
+reliably on real GPU machines. Do not widen the tolerance to mask it.
+
+**Not yet rebuilt:** no APK/browser artifact was cut for this change
+(build happens on request; signing key unchanged).
+
+## 2026-12-02 — Energy-sprite-cache build shipped; code merged into main
 
 **Request:** build and sign the APK from the sprite-cache work, keep the
 signing key for future builds, and push the shipped artifacts plus the

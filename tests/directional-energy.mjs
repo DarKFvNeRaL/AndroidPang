@@ -90,16 +90,20 @@ try{
   const sectors=await page.evaluate(()=>{
     const values=[];
     for(const [x,y] of [[-1,-1],[1,-1],[0,-1],[-1,0],[1,0],[0,0],[-1,1],[1,1],[0,1]]){
-      prepareDirectional();analog.x=x;analog.y=y;fire();values.push(shots[0].dir);
+      // dirX mirrors what analog.js latches: the sign of a deflection past
+      // the 25% direction band.
+      prepareDirectional();analog.x=x;analog.y=y;analog.dirX=Math.abs(x)>=.25?Math.sign(x):0;fire();values.push(shots[0].dir);
     }
     return values;
   });
-  // Movement-driven shooting: any sideways deflection past the 25% walking
-  // dead zone fires the diagonal in that direction; otherwise vertical.
+  // Movement-driven shooting: the latched sideways direction fires the
+  // diagonal in that direction; otherwise vertical.
   assert.deepEqual(sectors,[-1,1,0,-1,1,0,-1,1,0],'beam direction follows horizontal movement only');
   const boundaries=await page.evaluate(()=>{
     const at=deg=>{const a=deg*Math.PI/180;prepareDirectional();
-      analog.x=Math.sin(a);analog.y=-Math.cos(a);fire();return shots[0].dir;};
+      analog.x=Math.sin(a);analog.y=-Math.cos(a);
+      analog.dirX=Math.abs(Math.sin(a))>=.25?Math.sign(Math.sin(a)):0;
+      fire();return shots[0].dir;};
     return [at(19),at(21),at(69),at(71),at(-19),at(-21),at(-69),at(-71),at(170),at(-170)];
   });
   // sin(19 deg)=.33 already crosses the 25% walking dead zone; sin(170)=.17
@@ -122,7 +126,7 @@ try{
     // arm (+1); standing fires two-handed.
     for(const move of [-1,0,1]){
       prepareDirectional();
-      analog.x=move;analog.y=0;
+      analog.x=move;analog.y=0;analog.dirX=move;
       const feet=player.feet;fire();
       const initial={...shots[0]};draw();const first={...heroPaintRect};
       releaseAll();for(let i=0;i<12;i++)step(1/120);draw();
@@ -205,7 +209,7 @@ try{
   assert.equal(geometry.head?.kind,'brick','reinforced head clearance');
 
   const gap=await page.evaluate(()=>{
-    prepareDirectional();analog.x=1;fire();const s=shots[0];s.tip=s.originY-150;
+    prepareDirectional();analog.x=1;analog.dirX=1;fire();const s=shots[0];s.tip=s.originY-150;
     const startX=s.x;player.x=Math.min(W-15,startX+120);ballStartHold=0;
     const moving=newBall(startX-6,ground-sizes[0],0,1,0,0,1,400);
     balls=[moving,newBall(30,60,3,0,1)];const before=score;
@@ -228,7 +232,7 @@ try{
     prepareDirectional();stage=2;loadStage();setMode('playing');balls=[newBall(30,60,3,0,1)];ballStartHold=100;invul=100;
     const deck=stairDecks[0];player.x=edgeOf(deck,deck.railSides[0]);useStairs();
     held.climb.add('hold');for(let i=0;i<35;i++)step(1/120);held.climb.clear();draw();
-    analog.x=-1;analog.y=-1;shots=[];reels=[];fire();draw();
+    analog.x=-1;analog.y=-1;analog.dirX=-1;shots=[];reels=[];fire();draw();
     const result={on:!!player.climb,dir:shots[0]?.dir,source:heroPaintRect.source,origin:shots[0]?.originY,
       expected:player.feet};
     shots=[];reels=[];player.climb.transfer={t:0};fire();result.duringTransfer=shots.length;
@@ -282,8 +286,8 @@ try{
   assert.equal(groundLane.unchanged,false,'each ground shot reaches a breakable course');
 
   const twin=await page.evaluate(()=>{
-    prepareDirectional();setTwinArrows(true);analog.x=-1;analog.y=-1;fire();
-    analog.x=1;fire();const first=shots.map(s=>({dir:s.dir,gold:s.gold}));
+    prepareDirectional();setTwinArrows(true);analog.x=-1;analog.y=-1;analog.dirX=-1;fire();
+    analog.x=1;analog.dirX=1;fire();const first=shots.map(s=>({dir:s.dir,gold:s.gold}));
     const path=energyPath(shots[0]),near=beamPoint(path,0);
     balls=[{x:near.x,y:near.y,r:5,k:0,c:0},newBall(30,60,3,0,1)];
     // Hit only the first beam's origin; leave the second in flight.
