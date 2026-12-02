@@ -36,9 +36,12 @@ OUT_W, OUT_H = W * RES, H * RES
 YY, XX = np.mgrid[:OUT_H, :OUT_W].astype(np.float32)
 
 
-def keyed(name, collar=False):
+def keyed(name, collar=False, rgb=None):
     """Chroma key to premultiplied RGBA, keeping the old source file intact."""
-    rgb = np.asarray(Image.open(SRC / name).convert('RGB'), dtype=np.float32).copy()
+    if rgb is None:
+        rgb = np.asarray(Image.open(SRC / name).convert('RGB'), dtype=np.float32).copy()
+    else:
+        rgb = rgb.astype(np.float32).copy()
     if collar:
         # The rear draft invented a green neck lining, the same color as the
         # key. Paint just that enclosed detail dark red before removing green.
@@ -64,6 +67,56 @@ def keyed(name, collar=False):
     clean[:, :, 1][edge] = np.minimum(clean[:, :, 1][edge],
                                       np.maximum(clean[:, :, 0][edge], clean[:, :, 2][edge]) + 8)
     return np.dstack((clean * a[..., None], a * 255)).round().astype('uint8')
+
+
+def raise_arms_inward(name='shoot-up-key.png', phi=30.0):
+    """Swing the drawn raised forearms and gloves inward about the elbows.
+
+    Approved up-shot pose: hands move closer over the head and the forearms
+    cross in front of the hair. Only the forearm/glove polygon rotates; the
+    elbow stays on the sleeve top, so no body pixels are deformed. Returns
+    the RGB key plus the rotated glove marker positions in source space.
+    """
+    im = np.asarray(Image.open(SRC / name).convert('RGB'), dtype=np.float32).copy()
+    h, w = im.shape[:2]
+    bg = np.array([22, 200, 78], np.float32)
+    elbow_y = 415
+    left = [(150, 160), (312, 160), (312, 330), (282, 330), (282, elbow_y),
+            (203, elbow_y), (203, 330), (150, 330)]
+    right = [(800 - x, y) for x, y in left]
+    result = im.copy()
+    layers = []
+    for poly, piv, sgn in [(left, (250.0, 415.0), 1), (right, (550.0, 415.0), -1)]:
+        m = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(m, [np.array(poly, np.int32)], 255)
+        dist = np.linalg.norm(im - bg, axis=2)
+        alpha = np.clip((dist - 40) / 40, 0, 1) * (m > 0)
+        layer = np.dstack([im, alpha * 255]).astype(np.float32)
+        t = math.radians(sgn * phi)
+        R = np.array([[math.cos(t), -math.sin(t)], [math.sin(t), math.cos(t)]])
+        pv = np.array(piv)
+        M = np.zeros((2, 3), np.float32)
+        M[:, :2] = R
+        M[:, 2] = pv - R @ pv
+        layers.append((m, layer, M, R, pv))
+    for m, _, _, _, _ in layers:
+        result[m > 0] = bg
+    for m, layer, M, _, _ in layers:
+        rot = cv2.warpAffine(layer, M, (w, h), flags=cv2.INTER_CUBIC,
+                             borderMode=cv2.BORDER_CONSTANT)
+        a = rot[..., 3:4] / 255
+        result = rot[..., :3] * a + result * (1 - a)
+    # Glove markers: the original hand points carried through the same rotation.
+    markers = []
+    for (x, y), (_, _, _, R, pv) in zip([(215, 235), (585, 235)], layers):
+        q = R @ (np.array([x, y], float) - pv) + pv
+        markers.append((round(float(q[0]), 2), round(float(q[1]), 2)))
+    return np.clip(result, 0, 255), markers
+
+
+def shoot_up_key():
+    rgb, markers = raise_arms_inward()
+    return keyed(None, rgb=rgb), markers
 
 
 def screen(point, root, scale):
@@ -520,7 +573,7 @@ def build():
     # The raised-arms key is used as drawn. The old taper warp (raise_two_arms)
     # pinched the gloves together and folded the forearms at the elbows; the
     # straight arms with open hands match the supplied raised-arms reference.
-    both = keyed('shoot-up-key.png')
+    both, up_hands = shoot_up_key()
     # Diagonal shooting restored (user-confirmed): the one-arm moving shot
     # uses the authored diagonal key as-is (~59 degrees above level), its
     # arm pointing along the 45-degree beam. raise_diagonal_arm (the 86-deg
@@ -528,7 +581,7 @@ def build():
     # the horizontal cycle is still not baked or shipped.
     diagonal, diag_palm = keyed('shoot-diagonal-key.png'), (680.0, 365.0)
     for name, src, palm, hands in [
-        ('shoot-up', both, (400,210), [(215,235),(585,235)]),
+        ('shoot-up', both, (400,210), up_hands),
         ('shoot-diagonal', diagonal, diag_palm, [diag_palm]),
     ]:
         frames, data = [], []
