@@ -1,5 +1,5 @@
-// Focused regressions for the standing-head gull limit and unsnapped ladder
-// entry. Accepts an HTTP URL, standalone HTML, or extracted APK assets/index.
+// Focused regressions for near-ground gulls and deliberate ladder entry.
+// Accepts an HTTP URL, standalone HTML, or extracted APK assets/index.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {pathToFileURL} from 'node:url';
@@ -80,6 +80,45 @@ try{
   }
   assert.deepEqual(entries.outside,[false,false,false,false],'do not grab beyond the painted frame');
 
+  const entryGate=await page.evaluate(()=>{
+    const analogAttempt=(x,y)=>{
+      const {top}=matchStack();player.x=edgeOf(top,1);player.feet=ground;
+      analog.x=x;analog.y=y;moveOnStairs(1/120);
+      return !!player.climb;
+    };
+    const degree=a=>a*Math.PI/180;
+    const results={
+      horizontal:analogAttempt(1,0),
+      partialUp:analogAttempt(0,-.94),
+      diagonalWalk:analogAttempt(Math.sin(degree(20)),-Math.cos(degree(20))),
+      outsideMargin:analogAttempt(Math.sin(degree(9)),-Math.cos(degree(9))),
+      insideMargin:analogAttempt(Math.sin(degree(7)),-Math.cos(degree(7))),
+      nearFull:analogAttempt(0,-.95),
+      underFull:analogAttempt(0,-.949),
+    };
+    const {top}=matchStack();player.x=edgeOf(top,1);pressed('climb','ArrowUp');
+    results.keyboardUp=!!player.climb;held.climb.clear();
+    const stack=matchStack(),rail=edgeOf(stack.top,1),strafeOffsets=[];
+    for(const side of [-1,1]){
+      player.x=rail;player.feet=ground;player.climb={deck:stack.top,side:1,off:0};
+      held[side<0?'left':'right'].add('strafe');moveOnStairs(.1);strafeOffsets.push(player.climb?.off);
+      held[side<0?'left':'right'].clear();
+    }
+    const before=player.feet;held.climb.add('up');moveOnStairs(.1);held.climb.clear();
+    results.strafeLeft=strafeOffsets[0];results.strafeRight=strafeOffsets[1];
+    results.climbDelta=before-player.feet;results.stillLatched=!!player.climb;
+    return results;
+  });
+  assert.deepEqual({horizontal:entryGate.horizontal,partialUp:entryGate.partialUp,diagonalWalk:entryGate.diagonalWalk,
+    outsideMargin:entryGate.outsideMargin,underFull:entryGate.underFull},
+    {horizontal:false,partialUp:false,diagonalWalk:false,outsideMargin:false,underFull:false},
+    'walking past a ladder or partial/diagonal stick tilt cannot attach');
+  assert.equal(entryGate.insideMargin,true,'full upward push inside the angle margin attaches');
+  assert.equal(entryGate.nearFull,true,'95% straight-up deflection attaches');
+  assert.equal(entryGate.keyboardUp,true,'keyboard up remains a deliberate entry command');
+  assert.ok(entryGate.strafeLeft<0&&entryGate.strafeRight>0&&entryGate.climbDelta>0&&entryGate.stillLatched,
+    'left/right strafe and normal climbing remain available after attachment');
+
   const transfers=await page.evaluate(()=>{
     const out=[];
     for(const side of [-1,1])for(const off of [-18,0,18]){
@@ -127,13 +166,14 @@ try{
       gullTime=1;const g=bird(fixed-15,{dropWait:0});gulls=[g];balls=[{x:g.x,y:g.y,r:8,dx:47}];
       deflectBalls();const deflected=balls[0].dx;tryGullDrop(g,.01);
       const drop=snacks[0]&&{kind:snacks[0].kind,y:snacks[0].y};
-      return {spawned,flight,overshoot,frightened,fixed,climbingLimit,deflected,drop};
+      return {spawned,flight,overshoot,frightened,fixed,climbingLimit,deflected,drop,ground};
     }finally{Math.random=random;}
   });
-  assert.ok(gull.spawned.y+gull.spawned.radius<gull.spawned.head,'full banked gull sprite spawns above standing head');
-  near(gull.spawned.y,gull.spawned.limit,'lowest spawn is clamped');near(gull.spawned.base,gull.spawned.limit,'spawn baseline is clamped');
+  near(gull.spawned.limit,gull.ground-14,'low-dive limit returns to 14 units above the quay');
+  near(gull.spawned.y,gull.spawned.base,'bird still spawns at its selected altitude');
   assert.ok(gull.flight.sawDive&&gull.flight.sawRecovery,'dives and recovery remain visible');
-  assert.ok(gull.flight.max<=gull.fixed+1e-7,'no dive crosses the limit');
+  assert.ok(gull.flight.max>=gull.fixed-1e-7,'a dive reaches the near-ground lane');
+  assert.ok(gull.flight.max<=gull.fixed+1e-7,'ground safety limit prevents clipping below the lane');
   near(gull.overshoot.y,gull.fixed,'overshoot clamps at the boundary');assert.ok(gull.overshoot.vy<0,'overshoot banks up');
   assert.ok(gull.frightened<gull.fixed);near(gull.climbingLimit,gull.fixed,'limit does not track the climbing player');
   assert.equal(gull.deflected,-47,'ball deflection retained');assert.equal(gull.drop.kind,3);assert.ok(gull.drop.y<=gull.fixed,'drops still originate at the bird');
@@ -146,7 +186,7 @@ try{
       prepareMatch();analog.x=dir;analog.y=dir?-1:0;fire();const shot=shots[0];
       shot.travel=(shot.originY+300)/(dir?beamDiagonalUnit:1);
       const path=energyPath(shot);
-      const y=gullLowestCenter()-12,d=(shot.originY-y)/(-path.dy),point=beamPoint(path,d);
+      const y=Math.min(gullLowestCenter()-12,shot.originY-12),d=(shot.originY-y)/(-path.dy),point=beamPoint(path,d);
       gulls=[{age:.2,dropWait:50,x:point.x,y:point.y,base:point.y,dx:80,vy:0,target:point.y,steer:10,swell:0,frequency:1,phase:0,contacts:new Set()}];
       balls=[newBall(30,60,3,0,1)];const contact=arrowContact(shots[0]),before=score;step(.001);
       result.push({dir,contact:contact?.kind,remaining:gulls.length,earned:score-before,feathers:feathers.length});
@@ -155,7 +195,7 @@ try{
   });
   for(const hit of hits){assert.equal(hit.contact,'gull');assert.equal(hit.remaining,0);assert.equal(hit.earned,150);assert.ok(hit.feathers>=7);}
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${scenario}: head-safe spawn/dives, gull hits/drops/ball deflection, full-width ladder entry, deck re-entry and top transfers`);
+  console.log(`PASS ${scenario}: near-ground gull dives/hits/drops, strict ladder entry, strafe, deck re-entry and top transfers`);
   await context.close();
  }
 }finally{await browser.close();}

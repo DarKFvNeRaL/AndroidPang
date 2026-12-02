@@ -12,8 +12,8 @@ import threading
 
 ROOT = Path(__file__).resolve().parent.parent
 APK_NAME = 'PopAttackV1.apk'
-PREVIOUS_NAME = 'PopAttack-leadarm-test.apk'
-TEST_NAME = 'PopAttack-diagshot-test.apk'
+PREVIOUS_NAME = 'PopAttack-diagshot-test.apk'
+TEST_NAME = 'PopAttack-ladder-kite-test.apk'
 # Preserve the old preview download URLs without retaining a second v1 file.
 # Each named test build keeps serving its own immutable bytes; the generic
 # test-apk alias always points at the current test build.
@@ -23,6 +23,7 @@ ALIASES = {
     'apk': APK_NAME,
     'download': APK_NAME,
     PREVIOUS_NAME: PREVIOUS_NAME,
+    'PopAttack-leadarm-test.apk': 'PopAttack-leadarm-test.apk',
     'PopAttack-beam-overhaul-test.apk': 'PopAttack-beam-overhaul-test.apk',
     'PopAttack-fullhd-perf-test.apk': 'PopAttack-fullhd-perf-test.apk',
     'PopAttack-hd720-horizontal-test.apk': 'PopAttack-hd720-horizontal-test.apk',

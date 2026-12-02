@@ -3,7 +3,13 @@
 // the axes; fire fingers have no motion, duration or release gesture.
 const analog={x:0,y:0,owner:null,startX:0,startY:0},firePointers=new Set(),stick=document.getElementById('stick');
 const stickDeadZone=8,stickTravel=34; // CSS pixels
-function releaseStick(){analog.owner=null;analog.x=analog.y=0;stick.hidden=true;}
+function releaseStick(){
+ analog.owner=null;analog.x=analog.y=0;
+ // Clear the visible thumb as well as the input vector so the next touch and
+ // a release-then-fire sequence both start from a true neutral position.
+ if(stick.firstElementChild)stick.firstElementChild.style.transform='translate(0px, 0px)';
+ stick.hidden=true;
+}
 function clearAnalog(){releaseStick();firePointers.clear();document.getElementById('cabinet').classList.remove('fire-held');}
 function bindAnalog(area){
  area.addEventListener('contextmenu',e=>{if(mode==='playing')e.preventDefault();});
@@ -26,9 +32,8 @@ function bindAnalog(area){
    // replaced by a continuous radial response: beyond the dead zone the
    // deflection direction is preserved exactly and its magnitude ramps to
    // full strength over stickTravel CSS pixels. Consumers receive fractional
-   // axes -- walking and climbing speed scale with the deflection -- while
-   // discrete decisions (aiming, ladder attachment, rung shuffles) apply
-   // their own thresholds so a slightly diagonal walk stays a walk.
+   // axes; movement applies its own direction dead zone, while aiming and
+   // deliberate ladder entry use stricter thresholds.
    const length=Math.hypot(dx,dy),engaged=length>=stickDeadZone;
    const strength=engaged?Math.min(1,(length-stickDeadZone)/stickTravel):0;
    analog.x=engaged?dx/length*strength:0;

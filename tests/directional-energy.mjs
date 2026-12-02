@@ -49,7 +49,9 @@ try{
     send('pointermove',1,moveX-35,cy-35);const changed={dir:shots[0].dir,axis:analog.x};
     const start={...energyPath(shots[0])};for(let i=0;i<12;i++)step(1/120);
     const after=energyPath(shots[0]);send('pointerup',2,fireX,cy);send('pointerup',1,moveX-35,cy-35);
-    return {first,changed,start,after,empty:firePointers.size,owner:analog.owner};
+    const neutral={x:analog.x,y:analog.y,owner:analog.owner,hidden:stick.hidden,thumb:stick.firstElementChild.style.transform};
+    shots=[];reels=[];fire();const neutralFire={dir:shots[0].dir,originY:shots[0].originY,feet:player.feet};
+    return {first,changed,start,after,neutral,neutralFire,empty:firePointers.size,owner:analog.owner};
   });
   // Movement-driven shooting: the rightward drag walks right, so the fire
   // launches the up-right diagonal; moving the stick afterwards cannot
@@ -62,6 +64,10 @@ try{
   assert.ok(Math.abs(touch.after.length-32.14)<1e-5,'same 321.4-unit/s travel at 45 degrees');
   assert.ok(Math.abs((touch.after.endX-touch.start.x)+(touch.after.endY-touch.start.y))<1e-5,'45-degree up-right ray');
   assert.equal(touch.empty,0);assert.equal(touch.owner,null);
+  assert.deepEqual(touch.neutral,{x:0,y:0,owner:null,hidden:true,thumb:'translate(0px, 0px)'},
+    'lifting the movement finger immediately neutralizes both axes and visibly recenters the thumb');
+  assert.equal(touch.neutralFire.dir,0,'a fire after releasing movement aims vertical');
+  assert.equal(touch.neutralFire.originY,touch.neutralFire.feet,'vertical shot begins at the feet line');
 
   // Exercise trusted Chromium multi-touch and pointer capture in both layouts.
   const cdp=await context.newCDPSession(page);
@@ -77,7 +83,7 @@ try{
       `trusted diagonal touch axes, including reversed layout: ${JSON.stringify(observed)}`);
     assert.deepEqual([observed.dir,observed.fire],[reversed?-1:1,1],'trusted touch fire follows the walking direction');
     await sendTouch('touchEnd',[]);
-    assert.deepEqual(await page.evaluate(()=>[analog.owner,firePointers.size]),[null,0]);
+    assert.deepEqual(await page.evaluate(()=>[analog.owner,firePointers.size,analog.x,analog.y]),[null,0,0,0]);
   }
   await page.evaluate(()=>{reverseControls=false;touchLayout();});
 
@@ -117,10 +123,10 @@ try{
     for(const move of [-1,0,1]){
       prepareDirectional();
       analog.x=move;analog.y=0;
-      fire();
+      const feet=player.feet;fire();
       const initial={...shots[0]};draw();const first={...heroPaintRect};
       releaseAll();for(let i=0;i<12;i++)step(1/120);draw();
-      results.push({dir:move,initial,first,after:{...heroPaintRect},shot:{...shots[0]}});
+      results.push({dir:move,feet,initial,first,after:{...heroPaintRect},shot:{...shots[0]}});
     }
     return results;
   });
@@ -128,23 +134,26 @@ try{
   for(const item of poses){
     assert.equal(item.initial.age,0,'beam launches immediately');
     assert.equal(item.initial.dir,item.dir,'the beam follows the walking direction');
-    assert.equal(item.initial.tip,item.initial.originY,'beam starts at its visible muzzle');
+    assert.equal(item.initial.tip,item.initial.originY,'beam begins at its fixed base');
     // Diagonal and horizontal show their raised/level-palm pose at once on
     // the fixed body pivot; only the two-handed vertical shot keeps the
     // brief raise transition.
     assert.equal(item.first.source,item.dir?shotSource(item.dir):'matched-raise-both','direction-specific raise starts immediately');
     assert.equal(item.first.mirrored,item.dir<0);
     if(item.dir){
-      // The near-vertical 86-degree raise keeps the palm close to overhead,
-      // so the lateral offset is small but still on the raised-arm side.
-      assert.ok(Math.sign(item.dir)*(item.initial.x-item.first.x)>5,'beam origin sits at the raised palm, not the body center');
-      assert.ok(Math.abs(item.first.palm.x-item.shot.x)<.2,'palm and fixed beam coincide at launch');
+      // The authored ~59-degree arm and diagonal ray share the leading palm.
+      assert.ok(Math.sign(item.dir)*(item.initial.x-item.first.x)>5,'diagonal origin sits at the leading palm, not the body center');
+      assert.ok(Math.abs(item.first.palm.x-item.shot.x)<.2,'diagonal palm and fixed beam coincide at launch');
+    }else{
+      assert.equal(item.initial.originY,item.feet,'vertical beam starts on the local floor line');
     }
     assert.equal(item.after.source,shotSource(item.dir));
     assert.equal(item.after.mirrored,item.dir<0);
     assert.equal(item.after.shotDirection,item.dir);
-    assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.3,'active palm stays at the fixed launch point');
-    assert.ok(Math.abs(item.after.palm.y-item.shot.originY)<.6,'palm recoil stays near muzzle');
+    if(item.dir){
+      assert.ok(Math.abs(item.after.palm.x-item.shot.x)<.3,'active diagonal palm stays at the fixed launch point');
+      assert.ok(Math.abs(item.after.palm.y-item.shot.originY)<.6,'diagonal palm recoil stays near muzzle');
+    }else assert.equal(item.shot.originY,item.feet,'vertical origin stays on the feet line');
   }
   const gait=await page.evaluate(()=>{
     prepareDirectional();const start=player.x;held.right.add('walk');for(let i=0;i<60;i++)step(1/120);draw();
@@ -196,7 +205,7 @@ try{
   assert.equal(geometry.head?.kind,'brick','reinforced head clearance');
 
   const gap=await page.evaluate(()=>{
-    prepareDirectional();fire();const s=shots[0];s.tip=s.originY-150;
+    prepareDirectional();analog.x=1;fire();const s=shots[0];s.tip=s.originY-150;
     const startX=s.x;player.x=Math.min(W-15,startX+120);ballStartHold=0;
     const moving=newBall(startX-6,ground-sizes[0],0,1,0,0,1,400);
     balls=[moving,newBall(30,60,3,0,1)];const before=score;
@@ -206,7 +215,7 @@ try{
       minimumClearance=Math.min(minimumClearance,moving.y-moving.r-s.originY);
     }
     const passed={crossed,alive:balls.includes(moving),score:score-before,minimumClearance,shots:shots.length};
-    // The gap does not disable the normal player hitbox.
+    // Diagonal palm beams retain a clear lower gap; it does not disable the normal player hitbox.
     shots=[];reels=[];balls=[newBall(player.x,ground-sizes[0],0,0,0),newBall(30,60,3,0,1)];
     invul=0;shield=false;greenLeft=0;ballStartHold=100;const oldLives=lives;step(1/120);
     return {passed,oldLives,lives};
@@ -221,7 +230,7 @@ try{
     held.climb.add('hold');for(let i=0;i<35;i++)step(1/120);held.climb.clear();draw();
     analog.x=-1;analog.y=-1;shots=[];reels=[];fire();draw();
     const result={on:!!player.climb,dir:shots[0]?.dir,source:heroPaintRect.source,origin:shots[0]?.originY,
-      expected:energyBeamBottom(player.feet-1)};
+      expected:player.feet};
     shots=[];reels=[];player.climb.transfer={t:0};fire();result.duringTransfer=shots.length;
     player.climb.transfer=null;return result;
   });
@@ -234,15 +243,13 @@ try{
     bricks=[deck,obstacle];player.x=rail;player.feet=ground-42;player.deck=null;
     player.climb={deck,side,off:0};held.climb.add('block');moveOnStairs(1/120);
     const blocked=player.climb?.block===obstacle;shots=[];reels=[];fire();
-    const upper=shots.pop();upper.tip=0;upper.travel=upper.originY;const first=arrowContact(upper);
-    held.climb.clear();held.descend.add('retreat');
-    for(let i=0;i<80&&player.climb&&energyBeamBottom(player.feet-1)<obstacle.y-brickHalf+6.1;i++)moveOnStairs(1/120);
-    held.descend.clear();shots=[];reels=[];fire();const lower=shots.pop();lower.tip=0;lower.travel=lower.originY;const second=arrowContact(lower);
-    return {blocked,firstIsObstacle:first?.kind==='brick'&&bricks[first.i]===obstacle,
-      secondIsObstacle:second?.kind==='brick'&&bricks[second.i]===obstacle,onLadder:!!player.climb};
+    const shot=shots.pop();shot.tip=0;shot.travel=shot.originY;const hit=arrowContact(shot);
+    return {blocked,origin:shot.originY,feet:player.feet,gapFromGround:ground-player.feet,
+      hitsObstacle:hit?.kind==='brick'&&bricks[hit.i]===obstacle,onLadder:!!player.climb};
   });
-  assert.deepEqual(blockedLadder,{blocked:true,firstIsObstacle:false,secondIsObstacle:true,onLadder:true},
-    'retreat below glass that is initially below the visible ladder muzzle');
+  assert.equal(blockedLadder.blocked,true);assert.equal(blockedLadder.origin,blockedLadder.feet);
+  assert.equal(blockedLadder.gapFromGround,42);assert.equal(blockedLadder.hitsObstacle,true);
+  assert.equal(blockedLadder.onLadder,true,'vertical ladder beam starts at the rung/feet line and reaches glass above');
 
   // At a narrow stage-five stacked landing the clear shaft no longer acts as
   // solid timber. The separate ground-side firing lane still clears glass.

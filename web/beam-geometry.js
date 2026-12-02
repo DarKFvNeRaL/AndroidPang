@@ -3,7 +3,7 @@
    its tip advances along that ray at arrowSpeed, independently of the hero. */
 'use strict';
 const beamDiagonalUnit=Math.SQRT1_2;
-// Kept for legacy/test records and the back-facing ladder pose.
+// Legacy fallback for records without an explicit launch origin.
 function energyBeamBottom(base){return base-(590-111)*heroUnit;}
 function energyPath(shot){
  // dir 0 = vertical, +-1 = 45-degree diagonal, +-2 = shoulder horizontal.

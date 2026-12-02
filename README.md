@@ -22,25 +22,38 @@ request, the APK was later renamed from
 See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
 [handover](HANDOVER.md) for scope and validation.
 
-The current separately named test build is the **diagonal shot** pass
-(user-confirmed): the beam direction now follows movement — standing still
-fires the vertical two-handed shot (0.42 s), while walking fires a
-45-degree diagonal beam in the walking direction (0.21 s) from the leading
-one-arm pose, whose art was re-baked back to its authored ~59-degree
-diagonal angle so the arm points along the beam. No new animations; the
-86-degree near-vertical variant and the horizontal cycle remain unshipped:
+The current separately named test build is the **ladder, kiting and
+low-gull** pass: analog ladder entry now requires a near-full straight-up
+push (≥95% strength, within ±8°); the post-shot movement lock is 0.05 s
+instead of .21/.42 s, while the shot poses keep their visual durations;
+touch release snaps the control back to neutral; every vertical beam starts
+at the player's local feet/rung line; gulls can dive to within 14 units of
+the quay. The 45° diagonal remains movement-driven and still launches from
+the leading palm.
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttack-ladder-kite-test.apk` | 54,214,973 bytes | `09555016a0856d77aae5280d5bf2028338b958b00ef5fd0cc58c1c8ccc8a0ded` |
+| `PopAttack-ladder-kite-test-browser.zip` | 54,680,387 bytes | `ca70a8bee673282f20c1852236875d7bdf15716ce35751131bc4df03479d6686` |
+
+The previous separately named test build is the **diagonal shot** pass
+(user-confirmed): the beam direction follows movement — standing still
+fires the vertical two-handed shot, while walking fires a 45-degree
+diagonal beam in the walking direction from the leading one-arm pose, whose
+art is baked to its authored ~59-degree diagonal angle so the arm points
+along the beam. Its original .21/.42 s input locks are superseded by the
+shorter recovery in the current pass. No new animations; the 86-degree
+near-vertical variant and horizontal cycle remain unshipped:
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
 | `PopAttack-diagshot-test.apk` | 54,214,636 bytes | `4b9b11394e3ba3b211e7432a75d80521fcd6dbc59af03613a565a7ddc344cfae` |
 | `PopAttack-diagshot-test-browser.zip` | 54,680,032 bytes | `98c1010526cc19bf9986a0adabf2500a673df048953f83af017373587d71f30d` |
 
-The previous separately named test build is the **leading-arm** correction
-pass: the one-arm moving shot now raises the arm on the side the character
-is walking toward, as seen by the player (moving left raises the
-viewer-left arm, moving right the viewer-right arm) — the previous build
-had it inverted. The beam still fires vertically from the raised palm;
-nothing else changed:
+An earlier separately named test build is the **leading-arm** correction
+pass: it established the viewer-leading one-arm animation (left walking raises
+the viewer-left arm; right walking raises viewer-right). That build still
+used vertical beams from the raised palm; it remains unchanged:
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
@@ -162,25 +175,23 @@ the Full HD performance pass — the former 2× upscale was decode/upload cost
 without visible benefit at gameplay size. Its distance-driven cycle is 81.9 world units, about
 0.665 s at the 123.2-unit/s base speed; speed boots retain their 154-unit/s
 speed. Since the vertical-only pass the walk's arm swing is damped 20 % by a
-baked optical-flow warp (no other frames are optically warped). Shots fire
-immediately and pause controlled movement for the shot's hold — 0.21 s for
-the moving one-arm shot, 0.42 s for the standing two-handed and ladder
-shots — while gravity, collisions and the game continue. Beam direction
-follows movement only: standing (or on a ladder) fires vertical, walking
-fires the 45° diagonal in the walking direction. A moving shot raises the
-leading arm — the arm on the side he is walking toward, from the player's
-view (the authored ~59° diagonal pose) — and launches the diagonal from
-that raised palm with the body and feet anchored — the character never
-shifts sideways to center the beam — and the beam stays on its launch ray
-afterwards. The idle-to-walk turn takes 0.14 s
-(1.5× faster) without changing walking speed or other transitions. The
-foreground gull limit uses the standing hero's head height, not a climbing
-pose. Ladder entry preserves x within the 36-unit frame; once attached,
-strafing is limited to the painted, leaning rail span at the current height,
-and an attachment that began in the tile's transparent margin glides onto the
-rails at shuffle speed instead of snapping. Intermediate-deck side exits and
-top transfers remain supported. Climb/descent movement speed is unchanged, but
-the rung-stride animation plays at half its former visual cadence.
+baked optical-flow warp (no other frames are optically warped). Shots launch
+immediately; controlled movement pauses for only 0.05 s, while the visual
+shot pose continues for .21 s (one-arm) or .42 s (two-hand). Gravity,
+collisions and the rest of the game continue throughout. Beam direction
+follows movement only: standing still (or on a ladder) fires vertical,
+walking fires the 45° diagonal in the walking direction. Vertical beams
+start at the player's feet/surface line; diagonals still launch from the
+leading palm. The body stays anchored and each beam remains on its launch ray.
+The idle-to-walk turn takes 0.14 s (1.5× faster) without changing walking
+speed or other transitions. Foreground gulls can dive down to a center 14
+units above the quay, independent of the player's height. Analog ladder
+entry requires near-full straight-up deflection (≥95%, within ±8°); the
+keyboard up command remains direct. Once attached, normal up/down climbing
+and left/right rung strafing remain available. The touch stick axes and thumb
+snap neutral on release. Intermediate-deck side exits and top transfers remain
+supported. Climb/descent movement speed is unchanged, but the rung-stride
+animation plays at half its former visual cadence.
 
 The front-facing idle, shots, rear climb/descent and transitions are provisional
 best-effort matches, not exact unseen views of a complete model. Foot locking,
@@ -394,8 +405,9 @@ The cast shadow pools under the actual boot span of the current frame with a
 small contact-occlusion ellipse per boot, and standing poses add a faint
 quay reflection. Collision dimensions in
 `web/game.js` remain `heroHeight=57.2`, half-width `11.88`, head inset `5.5`
-and foot inset `2.2`. Pickups, aura and damage feedback remain; beam origins
-now use the selected hand landmark or the existing ladder muzzle.
+and foot inset `2.2`. Pickups, aura and damage feedback remain; diagonal
+beam origins use the leading-hand landmark, while every vertical beam starts
+at the player's local feet/rung line.
 
 `ball-preview.webp` is the half-size title/menu sheet; the full material atlas
 is loaded during the countdown. Tap the right half of the screen or press Space

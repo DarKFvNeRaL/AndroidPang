@@ -1,5 +1,5 @@
-/* Weaponless energy character. Direction-specific poses share their launch
-   landmarks with the beam; successful shots briefly pause controlled movement. */
+/* Weaponless energy character. Diagonal poses share their launch landmarks
+   with the beam; vertical beams launch from the player's feet line. */
 'use strict';
 let heroPaintRect = null;
 const heroCellWidth=384, heroCellHeight=640, heroFloor=590, heroPaintHeight=70;
@@ -8,12 +8,11 @@ const heroUnit=heroPaintHeight/heroCellHeight, heroPaintWidth=heroCellWidth*hero
 // 24 supplied poses take twice the previous distance per cycle; speed stays
 // intact. Small rigid registration shifts help, but cannot fully lock the feet.
 const heroWalkStride=energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit, heroClimbStride=40;
-// Controlled movement pauses for half the original .42 seconds. Climb stride
-// is doubled only for the artwork: the actual climb speed remains unchanged.
-// The two-hand vertical shot now holds for .42 s (user-picked — the full
-// baked raise/fire/settle plays through); the one-arm moving shot keeps
-// the snappier .21 s so running fire never feels sluggish.
+// The visual shot pose keeps its authored timing (.42 s two-hand / .21 s
+// one-arm). Input recovery is separate: the user chose a 50 ms movement lock
+// so kiting resumes quickly without shortening either animation.
 const heroShotDurationBoth=.42, heroShotDurationSingle=.21;
+const heroControlLockDuration=.05;
 const heroIdleWalkTurnDuration=.14, heroBreathSeconds=3;
 function heroShotDuration(){return heroShotDirection?heroShotDurationSingle:heroShotDurationBoth;}
 const heroMod=(n,d)=>((n%d)+d)%d;
@@ -104,10 +103,14 @@ function resetHeroMotionIfNeeded(){
  heroShotAge=heroHitAge=heroLandingAge=Infinity;heroMoving=false;
  heroLadderDirection='climb';heroShotDirection=0;heroPose='idle';heroTransition=null;
 }
-// Shared by the pose and game controls. Resetting for a replacement player
-// prevents a shot in the prior stage from locking the new character.
+// Pose playback and movement recovery are deliberately independent. Resetting
+// for a replacement player prevents a prior-stage shot from locking the new
+// character or carrying its visual age into the next stage.
 function heroShotRemaining(){
  resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration()-heroShotAge);
+}
+function heroControlLockRemaining(){
+ resetHeroMotionIfNeeded();return Math.max(0,heroControlLockDuration-heroShotAge);
 }
 function shotPose(direction){
  // Movement-driven shooting: +-1 is the one-arm diagonal raise pointing
@@ -131,13 +134,11 @@ function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=f
  if(!clearing&&player.falling)rotate((player.face<0?-1:1)*.09);
  return {x:player.x+x,y:player.feet+y};
 }
-function heroShotOrigin(direction,climbing){
- if(climbing)return {x:player.x,y:energyBeamBottom(player.feet-1)};
- const name=direction?'matched-shoot-diagonal':'matched-shoot-up';
- const palm=energyState(name).frameData[0].palm;
- if(!direction)return {x:player.x,y:player.feet+(palm[1]-heroFloor)*heroUnit};
- // Do not move the character to the beam. Mirror the actual raised-palm
- // landmark around the fixed body pivot and latch the ray there on Fire.
+function heroShotOrigin(direction){
+ // Every vertical ray begins at the local floor line: ground, deck, or rung.
+ // Diagonals keep their fixed leading-palm origin and do not move the body.
+ if(!direction)return {x:player.x,y:player.feet};
+ const name='matched-shoot-diagonal',palm=energyState(name).frameData[0].palm;
  return heroWorldPoint((palm[0]-192)*heroUnit,(palm[1]-heroFloor)*heroUnit,
    {mirror:direction<0,name});
 }

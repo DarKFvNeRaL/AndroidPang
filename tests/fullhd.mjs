@@ -95,7 +95,7 @@ try {
     unpress('fire','test');pressed('fire','test');if(shots.length)throw Error('press during retract');
     advance(90);if(shots.length||reels.length)throw Error('held/queued shot');
     unpress('fire','test');pressed('fire','test');if(shots.length!==1)throw Error('fresh press failed');
-    // Place the target on the visible muzzle, not in the now-clear floor gap.
+    // Place the target just above the vertical feet-line launch point.
     const target=newBall(shots[0].x,shots[0].originY-4,1,0,0);balls=[target];advance(1);
     fire();if(shots.length||!reels.length)throw Error('hit must lock until retract finishes');
     unpress('fire','test');advance(18);
@@ -308,7 +308,7 @@ try {
     const victim={u:deck.u,y:deck.y-60,large:false,columns:1};bricks=[deck,victim];
     player.x=deck.u*W;player.face=1;fire();const shot=shots[0];shot.tip=victim.y-4;shot.travel=shot.originY-shot.tip;
     if(bricks[arrowContact(shot).i]!==victim)throw Error('cannot fire at glass above deck');shots=[];
-    // Keep the test brick above a deck-standing hero's visible muzzle.
+    // Keep the test brick above the deck-standing hero; its feet-line ray reaches it.
     const sideBrick={u:edgeOf(deck,1)/W,y:deck.y-80,large:false,columns:1};
     bricks=[deck,sideBrick];planStairs();const range=brickWidth(sideBrick)/2+1;for(const delta of [-range+.01,0,range-.01]){
       const x=sideBrick.u*W+delta;if(bricks[arrowContact({x,tip:sideBrick.y,base:ground}).i]!== (Math.abs(x-deck.u*W)<=brickWidth(deck)/2+4.2?deck:sideBrick))throw Error('stair hatch passed arrow');
@@ -353,12 +353,12 @@ try {
             const glass=hit=>hit?.kind==='brick'&&!bricks[hit.i].large;
             let hit=probe();
             if(!glass(hit)){
-              // A visible-only beam can begin above a low glass barrier. Try
-              // the real down control until the muzzle is below the barrier,
+              // A feet-line beam can begin above a low glass barrier. Try
+              // the real down control until the player is below the barrier,
               // then fire upward; never invent an invisible floor extension.
               held.climb.delete('probe');held.descend.add('probe-retreat');
               for(let k=0;k<120&&
-                  (player.climb?.transfer||energyBeamBottom(player.feet-1)<barrier.y-brickHalf+6.1);k++)moveOnStairs(1/120);
+                  (player.climb?.transfer||player.feet<barrier.y-brickHalf+6.1);k++)moveOnStairs(1/120);
               held.descend.delete('probe-retreat');
               // A transfer can re-center him on the rung. Shuffle toward the
               // actual glass until the visible vertical beam reaches its edge.
@@ -561,9 +561,9 @@ try {
       if(poop!==103||fruit!==(ot?0:103))throw Error('flying loot normal/overtime');}
     }finally{overtime=false;Math.random=rng;}
     bricks=[];balls=[newBall(30,120,2,0,1)]; // Isolate snack shots from the rolled course.
-    const checkScore=(n,f)=>{const old=score;f();if(score-old!==n)throw Error('snack score '+n);};
-    for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-80,vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<15&&shots.length;i++)step(1/120);});if(snacks.length)throw Error('airborne hit');}
-    if(snackBreaks.length!==4)throw Error('missing shot fragments');drawSnackBreaks();advanceSnackBreaks(.56);if(snackBreaks.length)throw Error('stale fragments');
+    const checkScore=(n,f)=>{const old=score;f();if(score-old!==n)throw Error('snack score '+n+' got '+(score-old));};
+    for(const kind of [0,1,2,3]){snackBreaks=[];snacks=[{kind,x:player.x,y:ground-66,vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<40&&shots.length;i++)step(1/120);});if(snacks.length||snackBreaks.length!==1)throw Error('airborne hit or missing shot fragment '+kind);}
+    drawSnackBreaks();advanceSnackBreaks(.56);if(snackBreaks.length)throw Error('stale fragments');
     for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-snackRadius,age:2,vy:0}];if(arrowContact({x:player.x,tip:0})?.kind==='snack')throw Error('shot grounded item');checkScore(kind===3?0:75,collectSnacks);}
     shots=[];reels=[];fire();if(shotLock!==2||shots.length)throw Error('not jammed');setMode('paused');step(1);if(shotLock!==2)throw Error('pause consumed jam');setMode('playing');moveSnacks(1.99);fire();if(shots.length)throw Error('short jam');moveSnacks(.011);fire();if(shots.length!==1)throw Error('jam failed to expire');
     snacks=[{kind:3,x:30,y:100,vy:0,age:0}];moveSnacks(4.99);if(!snacks.length)throw Error('early expiry');moveSnacks(.01);if(snacks.length)throw Error('late expiry');

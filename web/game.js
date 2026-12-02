@@ -319,9 +319,9 @@ function fire(){
  if(shotLock>0){sfx('error');return;}
  if(shots.length+reels.length>=(twinArrows?2:1))return;
  const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
- const pose=aimShotPose(),origin=heroShotOrigin(pose,!!player.climb);
- // The pose doubles as the beam direction: 0 vertical, +-1 the 45-degree
- // diagonal in the walking direction, launched from the raised palm.
+ const pose=aimShotPose(),origin=heroShotOrigin(pose);
+ // The pose doubles as beam direction: vertical shots start at the feet line;
+ // walking diagonals keep their raised-leading-palm origin.
  shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0});
  player.heroShotAt=tick; // The beam has already launched at this fixed origin.
  if(typeof heroReactShot==='function')heroReactShot(pose);
@@ -395,10 +395,10 @@ function step(dt){
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
  greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);
  const oldHeroX=player.x,oldHeroFeet=player.feet,wasHeroClimbing=!!player.climb,wasHeroFalling=!!player.falling;
- // A successful shot locks only player-controlled movement for its pose. If
- // the lock ends within this tick, use the remaining fraction for movement;
- // gravity, collisions, projectiles and the rest of the world still get dt.
- const controlDt=Math.max(0,dt-heroShotRemaining());
+ // A successful shot locks only player-controlled movement for 50 ms. If
+ // recovery ends within this tick, use the remaining fraction for movement;
+ // the visual shot pose and the rest of the world continue independently.
+ const controlDt=Math.max(0,dt-heroControlLockRemaining());
  // Walking speed is constant: the stick is a direction switch with a 25%
  // dead zone, not a throttle. The full analog vector still aims the beam.
  const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+(Math.abs(analog.x)>=.25?Math.sign(analog.x):0),-1,1):0;

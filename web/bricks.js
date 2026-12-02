@@ -170,7 +170,7 @@ function stairGlass(c,from,to,down){
 function useStairs(down=false,controlAllowed=false){
  // A climb button may call this directly between ticks. Defer attachment
  // until the successful-shot control lock ends; the held input is retained.
- if(mode!=='playing'||player.climb||(!controlAllowed&&typeof heroShotRemaining==='function'&&heroShotRemaining()>0))return;
+ if(mode!=='playing'||player.climb||(!controlAllowed&&typeof heroControlLockRemaining==='function'&&heroControlLockRemaining()>0))return;
  let best=null,distance=climbReach();
  for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
    for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
@@ -210,14 +210,26 @@ function leaveRung(c,side){
  if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
+const ladderAnalogEntryStrength=.95,ladderAnalogEntryAngle=8*Math.PI/180;
+function ladderAnalogUpIntent(){
+ const strength=Math.hypot(analog.x,analog.y);
+ return analog.y<0&&strength>=ladderAnalogEntryStrength&&
+   Math.atan2(Math.abs(analog.x),-analog.y)<=ladderAnalogEntryAngle;
+}
 function moveOnStairs(dt,controlDt=dt){
  // Ladder speed is constant too: same 25% dead-zone direction switch as
  // ground movement, so partial stick tilt never crawls the climb.
  const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+(Math.abs(analog.y)>=.25?Math.sign(analog.y):0),-1,1):0;
- // The 360-degree stick reports fractional axes; grabbing a ladder stays a
- // deliberate act, so require a clear vertical push before attaching while
- // letting the fractional value scale the climb speed once latched.
- if(Math.abs(vertical)>=.35&&!player.climb)useStairs(vertical>0,true);
+ // Entry is intentionally stricter than movement after attachment: a touch
+ // stick must be near-full and within 8 degrees of straight up to latch.
+ // Keyboard up remains an explicit command; descending from a deck remains
+ // available through the existing down control.
+ if(!player.climb&&controlDt){
+   if(held.climb.size&&!held.descend.size)useStairs(false,true);
+   else if(held.descend.size&&!held.climb.size)useStairs(true,true);
+   else if(ladderAnalogUpIntent())useStairs(false,true);
+   else if(analog.y>=.25)useStairs(true,true);
+ }
  if(player.climb?.transfer){if(controlDt)moveTransfer(player.climb,controlDt);else player.moving=false;return;}
  // A held rung is a stable support. Do not resnap its offset or consume
  // sideways/up/down controls during a shot, but keep the falling path below
@@ -561,9 +573,9 @@ function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll)
  ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=face<0?'#2b83bb':'#88d7f1';ctx.fill(f.shape);
  ctx.strokeStyle=light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
  if(light<.26){ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.moveTo(0,-2.2);ctx.lineTo(0,2.2);ctx.stroke();}ctx.restore();}}
-// Resolve the first obstruction measured from the visible muzzle, not from
-// the floor. This works for all three finite paths and prevents shooting
-// through a nearer reinforced deck, ball, gull, snack or glass brick.
+// Resolve the first obstruction measured from the shot's fixed launch point.
+// A vertical feet-line shot from a deck starts tangent to its support surface;
+// ignore that one launch deck, but keep every obstruction farther up the ray.
 function arrowContact(s){
  const path=energyPath(s);let best=null;
  function check(kind,i,distance,reinforced=false){
@@ -580,6 +592,8 @@ function arrowContact(s){
                                                             p.x+snackRadius+1,p.y+snackRadius));
  });
  bricks.forEach((p,i)=>{
+   if(s.dir===0&&Number.isFinite(s.originY)&&p===player.deck&&
+      Math.abs(s.originY-player.feet)<1e-6)return;
    const width=brickWidth(p),trim=p.large?deckTrim(p):null,edge=p.u*W-width/2;
    const left=edge+(trim?.dx||0),right=left+(trim?.width??width),margin=p.large?4.2:1,top=p.y-brickHalf;
    // Only an intermediate deck has a trimmed opening. The untrimmed top

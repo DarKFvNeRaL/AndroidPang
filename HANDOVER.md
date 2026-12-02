@@ -1,6 +1,62 @@
 # POP ATTACK — development handover
 
-## 2026-12-01 — Diagonal shot test build (latest)
+## 2026-11-20 — Strict ladder entry, kiting recovery, feet-line shots and low gull dives (latest)
+
+**User decisions / acceptance criteria:** analog ladder entry requires at
+least 95% deflection within ±8° of straight up; keyboard ↑/E remains an
+explicit entry command. Once attached, ordinary up/down climbing and
+left/right rung movement remain. Movement recovers 0.05 s after a successful
+shot; the visible one-arm / two-hand pose durations stay .21 / .42 s. The
+user selected immediate recenter on lift/release (not a drag-back snap). All
+vertical beams, including ladder shots, originate at the local feet/rung
+line; the diagonal continues from its existing leading palm. Gulls may dive
+back toward the quay, as in the pre-`52a2a92` behavior.
+
+**Changes:**
+
+- `web/bricks.js`: added `ladderAnalogUpIntent()` (strength ≥.95, angle ≤8°)
+  for analog attachment; partial up, diagonal, and horizontal walking no
+  longer latch accidentally. The stricter gate applies only to attachment;
+  keyboard commands and down-from-deck descent remain direct. Existing
+  post-attach vertical climb and left/right rail strafe are unchanged.
+- `web/energy-player.js` / `web/game.js`: separated `heroControlLockRemaining`
+  (.05 s) from visual `heroShotRemaining` (.21/.42 s). Each tick uses the
+  post-lock fraction for movement; the beam and world continue as before.
+- `web/analog.js`: pointer-up/cancel/lost-capture still zero both input axes
+  immediately and now also puts the visible thumb back at neutral. Fire after
+  release therefore samples vertical direction, not a stale lateral vector.
+- Vertical `heroShotOrigin()` now returns `{x: player.x, y: player.feet}` for
+  standing, deck and ladder shots. Diagonal origin is unchanged. `arrowContact`
+  ignores only the supporting deck at a vertical launch point exactly on its
+  top, so the upward ray does not immediately collide with the platform it
+  starts from.
+- `web/play-gulls.js`: restored a near-ground dive lane with `gullLowestCenter`
+  at `ground - 14`, independent of hero height; the existing floor safety
+  clamp still prevents dives below that lane.
+- Updated the in-game ladder instructions and README behavior/build notes.
+
+**Validation:** `directional-energy.mjs` (Normal/Low: release-to-vertical,
+feet-line origins, unchanged diagonal palm/rays), `energy-player.mjs` (Normal,
+Low, no-WebGL, worker-blocked and worker-failure),
+`matched-walk-shot-lock.mjs` (Normal/Low: 50 ms lock/resume and ladder input),
+`gull-ladder-character-match.mjs` (Normal/Low: strict angle/strength gate,
+keyboard entry, climb/strafe, near-ground dive), `energy-revisions.mjs`
+(Normal/Low), `stage-integration.mjs`, `fullhd.mjs`, and `test_energy_assets`
+all pass; the complete 20-script `tests/*.mjs` browser sweep is green.
+`fullhd.mjs` still reports its known limited synthetic reachability warnings
+at widths 160–402 (stages 6, 8–10); landscape phone widths are clean.
+APK extraction smoke (`directional-energy`, `energy-player`) passes; packaged
+assets, build safety and download-server suites: 15 tests, 1 expected skip.
+The APK v2 signature verifies with the existing test certificate.
+
+**New separately named artifacts (all previous builds remain untouched):**
+
+- `PopAttack-ladder-kite-test.apk`: 54,214,973 bytes, SHA-256
+  `09555016a0856d77aae5280d5bf2028338b958b00ef5fd0cc58c1c8ccc8a0ded`
+- `PopAttack-ladder-kite-test-browser.zip`: 54,680,387 bytes, SHA-256
+  `ca70a8bee673282f20c1852236875d7bdf15716ce35751131bc4df03479d6686`
+
+## 2026-12-01 — Diagonal shot test build (previous)
 
 **Request (user-confirmed 4-point plan):** walking fires a 45-degree
 diagonal beam in the walking direction; standing still fires vertical;

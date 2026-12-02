@@ -149,11 +149,11 @@ try{
   // from the raised leading (viewer-right) palm, unmirrored one-arm pose.
   assert.equal(shot.first.shot.dir,1,'walking fire launches the diagonal in the walking direction');
   assert.ok(shot.first.shot.x>shot.first.x,'one-arm launch leads the body on the walking side');
-  close(shot.first.shot.tip,shot.first.shot.originY,'beam starts at the visible palm');
+  close(shot.first.shot.tip,shot.first.shot.originY,'diagonal beam begins at the visible palm');
   assert.equal(shot.first.rect.source,'matched-shoot-diagonal');assert.ok(shot.first.rect.palm);
   assert.equal(shot.first.rect.mirrored,false);
   assert.equal(shot.after.source,'matched-shoot-diagonal','one-arm pose holds without a cross-fade');
-  close(shot.x,shot.first.x,'shot pauses controlled walking');
+  close(shot.x,shot.first.x+123.2*.05,'movement resumes after the 50 ms shot-recovery lock');
   const pause=await page.evaluate(()=>{
     const before={age:heroShotAge,distance:heroWalkDistance};setMode('paused');
     for(let i=0;i<60;i++)step(1/120);draw();return {before,after:{age:heroShotAge,distance:heroWalkDistance}};

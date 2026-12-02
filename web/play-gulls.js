@@ -4,11 +4,11 @@
 let gulls=[],gullTime=0,nextGull=0,feathers=[],gullSlow=0;
 let nextHeroGullTouch=0;
 const firstGullTime=10,visitTime=8;
-// The sprite is painted in a 36x36 square and can bank as it flies. Reserve
-// its entire rotated square (not just the collision ellipse) above the head of
-// a standing hero. This is deliberately independent of a climbing hero.
+// The sprite is painted in a 36x36 square and can bank as it flies. Restore
+// the earlier low-dive lane: gull centers may approach the quay to within
+// 14 world units, independent of whether the hero is standing or climbing.
 const gullPaintRadius=18*Math.SQRT2;
-function gullLowestCenter(){return ground-heroHeight-gullPaintRadius-1;}
+function gullLowestCenter(){return ground-14;}
 function resetGulls(){nextHeroGullTouch=0;snacks=[];snackBreaks=[];shotLock=0;gulls=[];feathers=[];gullTime=0;gullSlow=0;nextGull=firstGullTime;}
 function gullLimit(){return stage<4?2:stage<7?4:5;}
 function deferGull(){nextGull=Math.max(nextGull,gullTime+3+Math.random()*3);}
