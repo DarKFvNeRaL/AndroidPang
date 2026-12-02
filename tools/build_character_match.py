@@ -517,7 +517,10 @@ def build():
 
     # Both attacks share the new idle's painted head, clothes, foot placement,
     # and color. Approximate palms anchor the existing fixed beam and sparks.
-    both = raise_two_arms(keyed('shoot-up-key.png'), idle)
+    # The raised-arms key is used as drawn. The old taper warp (raise_two_arms)
+    # pinched the gloves together and folded the forearms at the elbows; the
+    # straight arms with open hands match the supplied raised-arms reference.
+    both = keyed('shoot-up-key.png')
     # Diagonal shooting restored (user-confirmed): the one-arm moving shot
     # uses the authored diagonal key as-is (~59 degrees above level), its
     # arm pointing along the 45-degree beam. raise_diagonal_arm (the 86-deg
@@ -525,7 +528,7 @@ def build():
     # the horizontal cycle is still not baked or shipped.
     diagonal, diag_palm = keyed('shoot-diagonal-key.png'), (680.0, 365.0)
     for name, src, palm, hands in [
-        ('shoot-up', both, (400,210), [(309,210),(491,210)]),
+        ('shoot-up', both, (400,210), [(215,235),(585,235)]),
         ('shoot-diagonal', diagonal, diag_palm, [diag_palm]),
     ]:
         frames, data = [], []

@@ -4203,3 +4203,11 @@ with frame-strip review. These need art work and are not in this build.
 Reachability probe warnings remain limited and inconclusive (stages 6, 8, 10).
 Preview: `build/preview/{before,after}/PopAttack.html`, served on port 8093;
 static PNGs in `build/preview/static/`.
+
+Update: the up-shot now uses the raised-arms key as drawn (`tools/build_character_match.py`),
+replacing the taper warp that pinched the gloves and folded the forearms. Regenerated
+`shoot-up` atlases (normal and low) and `web/energy-motion-data.js`; other states are unchanged.
+Review image: `previews/upshot-compare.png`. Still open: the latch rebake. A candidate
+(reach overhead, hold, drop onto the lip) is in `previews/latch-candidate-compare.png`
+and has not been integrated. It doesn't yet show a convincing grip on the lip; new drawn
+rear frames would be needed. Lean-back was tested as a rigid tilt and rejected as unconvincing.
