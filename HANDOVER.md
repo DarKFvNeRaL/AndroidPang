@@ -46,8 +46,22 @@ build **without** these edits (baseline A/B: 3/6 vs 1/6 pass interleaved),
 and matches the 2026-12-02 pre-change failure recorded earlier; passes
 reliably on real GPU machines. Do not widen the tolerance to mask it.
 
-**Not yet rebuilt:** no APK/browser artifact was cut for this change
-(build happens on request; signing key unchanged).
+**Artifacts (repo root, distinct names):**
+
+- `PopAttack-analog-snap-test.apk` — 54,069,731 B, SHA-256
+  `424297297ba7e710e7d87ec98ef79aa238a1b019f3005d972bf0ad20a8e2a9b4`.
+  Signed with APK Signature Scheme v2 (RSASSA-PKCS1-v1_5/SHA-256) using
+  the kept 2026-12-02 key (`CN=PopAttack signing key 2026-12-02`);
+  `--verify` passes. Installs update the
+  `PopAttack-energy-sprite-cache-test` build (same key), still not V1.
+- `PopAttack-analog-snap-test-browser.zip` — 54,533,263 B, SHA-256
+  `9c32963d76fd3374f115454c21f493ddb71e942549291a0b3380025df79ec16f`
+  (standalone `PopAttack.html`, 72,778,740 B).
+
+**Downloads (public, no login):**
+
+- APK: <https://raw.githubusercontent.com/DarKFvNeRaL/AndroidPang/main/PopAttack-analog-snap-test.apk>
+- Browser zip: <https://raw.githubusercontent.com/DarKFvNeRaL/AndroidPang/main/PopAttack-analog-snap-test-browser.zip>
 
 ## 2026-12-02 — Energy-sprite-cache build shipped; code merged into main
 
