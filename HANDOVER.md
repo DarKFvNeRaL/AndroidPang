@@ -4179,3 +4179,27 @@ cut into an atlas and the game has no shoot-up art at all.
 - **Pinned base:** the playable source/build snapshot is `809c472603913aa608d10a1d9dc506c96db1e010`, with the packaged artifacts committed at `0d6c69d560de6b37d664ec6872bcd8de30f2b662`. `DEVELOPMENT_BASELINE.md` records the paths, sizes, SHA-256 values, rebuild pointers and preservation rules. The accepted files and gameplay code were not modified or rebuilt for this designation. Three previously untracked energy-pose exploration images were preserved in commit `373db6b`; they are reference candidates, not inputs to the current generator or changes to the accepted runtime. Prior builds, references, history and local recovery archive remain untouched.
 - **Checks this turn:** the 12 build-safety, packaged-assets and signing tests passed against the accepted APK and browser build; the tracked APK and ZIP passed archive CRC checks and retained their documented SHA-256 values. The APK's v2 signature was reverified with `apksigtool`. The previous detailed gameplay/shader checks remain recorded above; no new physical Android testing occurred.
 - **Still open:** the user expects further improvement, so preserve the visual direction without asserting that foot locking, ladder grips, transitions, original character resolution, Normal-mode performance, or Android installation/performance are fully solved. The previous SwiftShader Normal/Low results and file-origin packaging constraints remain relevant. The private test signing key is temporary and is not backed up to Git; it must be preserved securely outside the repository if future APKs need in-place upgrades. Never commit a key.
+
+## In progress: ladder entry, shot cut, top-deck clearance, control bar
+
+Request: ±70° ladder entry (ignored while fire is held); strafe range −5% per
+side; a vertical up-shot's pose cut by the next movement input after the 50 ms
+lock, with a 25 ms transition; top decks that clipped the standing hero's head
+lowered; control bar 15% taller. Previews: live (before/after) and static PNGs.
+
+Changed: `web/bricks.js` (entry cone, fire guard, strafe inset, deck clearance
+guard, decks on stages 5, 6, 8, 9 and 10 moved down), `web/energy-player.js` and
+`web/game.js` (25 ms shot cut), `web/style.css` (bar height), `web/index.html`
+(help text), tests. New test: `tests/ladder-shot-clearance.mjs`.
+
+Checks run on the standalone build: gull-ladder-character-match,
+directional-energy (fixture adjusted for the moved stage-5 clay),
+matched-walk-shot-lock, energy-player, stage-integration, fullhd (playfield
+invariant replaces the fixed 1025 px canvas height), ladder-shot-clearance.
+Before-build check fails at stage 5 (head clearance −30.75), as intended.
+
+Not done: the reference-style up-shot pose (new key art) and the latch rebake
+with frame-strip review. These need art work and are not in this build.
+Reachability probe warnings remain limited and inconclusive (stages 6, 8, 10).
+Preview: `build/preview/{before,after}/PopAttack.html`, served on port 8093;
+static PNGs in `build/preview/static/`.

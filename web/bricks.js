@@ -19,12 +19,12 @@ const layouts=[
  [[.30,186,96,false],[.72,150,96,false]                           ], // 2  two islands
  [[.50,232,96,true],[.50,104,96,false]                            ], // 3  first ladder
  [[.24,196,96,true],[.76,120,96,false]                            ], // 4  two towers
- [[.50,222,96,true],[.50,124,96,false],[.50,52,76,false]          ], // 5  stacked
- [[.26,196,96,true],[.74,150,96,true],[.50,86,96,false]           ], // 6  two ladders
+ [[.50,222,96,true],[.50,124,96,false],[.50,95,76,false]          ], // 5  stacked
+ [[.26,196,96,true],[.74,150,96,true],[.50,95,96,false]           ], // 6  two ladders
  [[.22,214,96,true],[.78,118,96,true]                             ], // 7  wide pair
- [[.26,232,108,true],[.74,86,108,true],[.50,158,76,false]           ], // 8  tall pair
- [[.20,206,96,true],[.50,124,108,true],[.80,74,96,true]            ], // 9  three
- [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,52,70,false] ] // 10
+ [[.26,232,108,true],[.74,95,108,true],[.50,158,76,false]           ], // 8  tall pair
+ [[.20,206,96,true],[.50,124,108,true],[.80,95,96,true]            ], // 9  three
+ [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,95,70,false] ] // 10
 ];
 const brickHalf=2.55;
 const ladderHalf=8,transferRise=29,transferTime=.6;
@@ -50,6 +50,10 @@ function buildBricks(){
  const PITCH=39;
  plan.forEach(([u,lift,width,wantsLadder])=>{
    const center=mirror?1-u:u;
+   // No deck may place the standing hero's head above the playfield. A deck's
+   // top sits 23 units above its lift, so keep 12 units of clearance over the
+   // head: the lowest lift that does so is 95.
+   lift=Math.max(lift,heroHeight+brickHalf+12+23);
    // A tower: an unbreakable deck with a ladder at each end, and breakable
    // clay stacked outside the ladder rails. `width` is the tower's half-spread
    // in view pixels. Clay inside the shaft would stop the climb halfway up
@@ -142,8 +146,12 @@ function ladderOffsets(deck,side,feet=player.feet){
  // Include the projecting tread lip on the inside and the receding rail
  // sidewall on the outside, clipped to the tile. These are the outermost
  // painted pixels at this height; the rails lean and taper with t.
- return {left:Math.max(-18,ladderFront(side,t,-1)-.35-ladderDepth),
-         right:Math.min(18,ladderFront(side,t,1)+1.9+ladderDepth)};
+ const left=Math.max(-18,ladderFront(side,t,-1)-.35-ladderDepth),
+       right=Math.min(18,ladderFront(side,t,1)+1.9+ladderDepth),
+       // Strafe range trimmed 5% at each end (10% in total), so the hero stays
+       // inside the painted rails instead of riding their outer edge.
+       inset=(right-left)*.05;
+ return {left:left+inset,right:right-inset};
 }
 // A forgiving entry may attach up to the 18-unit tile edge, but an attached
 // character belongs on the painted rails: glide at shuffle speed instead of
@@ -210,9 +218,12 @@ function leaveRung(c,side){
  if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
-const ladderAnalogEntryStrength=.95,ladderAnalogEntryAngle=8*Math.PI/180;
+const ladderAnalogEntryStrength=.95,ladderAnalogEntryAngle=70*Math.PI/180;
 function ladderAnalogUpIntent(){
  const strength=Math.hypot(analog.x,analog.y);
+ // Holding fire (touch or keyboard) never starts a climb, so diagonal shots
+ // beside a ladder keep their aim.
+ if(firePointers.size||held.fire.size)return false;
  return analog.y<0&&strength>=ladderAnalogEntryStrength&&
    Math.atan2(Math.abs(analog.x),-analog.y)<=ladderAnalogEntryAngle;
 }
@@ -221,7 +232,7 @@ function moveOnStairs(dt,controlDt=dt){
  // ground movement, so partial stick tilt never crawls the climb.
  const vertical=controlDt?clamp(Number(held.descend.size>0)-Number(held.climb.size>0)+(Math.abs(analog.y)>=.25?Math.sign(analog.y):0),-1,1):0;
  // Entry is intentionally stricter than movement after attachment: a touch
- // stick must be near-full and within 8 degrees of straight up to latch.
+ // stick must be near-full and within 70 degrees of straight up to latch.
  // Keyboard up remains an explicit command; descending from a deck remains
  // available through the existing down control.
  if(!player.climb&&controlDt){

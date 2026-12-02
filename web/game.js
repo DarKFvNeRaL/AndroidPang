@@ -402,7 +402,9 @@ function step(dt){
  // Walking speed is constant: the stick is a direction switch with a 25%
  // dead zone, not a throttle. The full analog vector still aims the beam.
  const n=controlDt?clamp(Number(held.right.size>0)-Number(held.left.size>0)+(Math.abs(analog.x)>=.25?Math.sign(analog.x):0),-1,1):0;
- player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*controlDt,15,W-15);
+ // Any movement, climb or descent input cuts a vertical shot's pose (after the lock).
+if(controlDt&&(n||held.climb.size||held.descend.size||Math.abs(analog.y)>=.25)&&typeof heroCutUpShot==="function")heroCutUpShot();
+player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clamp(player.x+n*(speedBoots?playerBoostSpeed:playerBaseSpeed)*(overtime?.25:1)*(gullSlow>0?.5:1)*controlDt,15,W-15);
  player.moving=(nextX!==player.x)||!!player.climb;player.x=nextX;moveOnStairs(dt,controlDt);
  if(typeof advanceHeroMotion==='function')advanceHeroMotion(dt,oldHeroX,oldHeroFeet,wasHeroClimbing,wasHeroFalling);
  advanceBomb(dt);updatePickup(dt);

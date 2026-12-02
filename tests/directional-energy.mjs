@@ -259,7 +259,9 @@ try{
       W=175;Math.random=()=>.999;stage=4;loadStage();setMode('playing');
       balls=[newBall(30,50,3,0,1)];ballStartHold=1000;invul=1000;gulls=[];snacks=[];
       const deck=bricks.find(b=>b.large&&b.y===101);
-      const target=bricks.find(b=>!b.large&&Math.abs(b.y-100.3)<.001&&b.u*W>W/2);
+      // The stage-five top deck moved down to clear the hero's head, so the clay
+      // beside this landing shifted too: take the right-lane course nearest it.
+      const target=bricks.filter(b=>!b.large&&b.u*W>W/2).sort((a,b)=>Math.abs(a.y-deck.y)-Math.abs(b.y-deck.y))[0];
       if(!deck||!target)throw Error('missing stacked-landing test fixture');
       player.x=target.u*W-brickWidth(target)/2;player.feet=160.9;player.deck=null;
       player.climb={deck,side:1,off:0};fire();const ladderShot=shots.pop();ladderShot.tip=0;ladderShot.travel=ladderShot.originY;

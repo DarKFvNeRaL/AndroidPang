@@ -77,10 +77,16 @@ try {
       mode,
     })),
   );
-  assert.deepEqual(
-    await p.evaluate(() => [canvas.width, canvas.height]),
-    [1920, 1025],
-  );
+  // The control bar is 15% taller, so the playfield is a little shorter; the
+  // invariant is that it fills the room above the bar without running under it.
+  const layout=await p.evaluate(() => {
+    const f = document.querySelector('#cabinet .field').getBoundingClientRect();
+    const c = document.querySelector('#cabinet .controls').getBoundingClientRect();
+    return {w: canvas.width, h: canvas.height, overlap: f.bottom - c.top};
+  });
+  assert.equal(layout.w, 1920);
+  assert.ok(layout.h >= 1025 - 80 && layout.h <= 1025, `playfield height ${layout.h}`);
+  assert.ok(layout.overlap <= 0.5, `playfield runs under the control bar by ${layout.overlap}px`);
   await p.keyboard.up("ArrowLeft");
   await p.keyboard.up("Space");
   // Every launch requires a fresh press and an empty flight AND reel lane.

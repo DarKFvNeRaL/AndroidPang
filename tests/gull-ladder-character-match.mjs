@@ -81,18 +81,20 @@ try{
   assert.deepEqual(entries.outside,[false,false,false,false],'do not grab beyond the painted frame');
 
   const entryGate=await page.evaluate(()=>{
-    const analogAttempt=(x,y)=>{
+    const analogAttempt=(x,y,fire=false)=>{
       const {top}=matchStack();player.x=edgeOf(top,1);player.feet=ground;
-      analog.x=x;analog.y=y;moveOnStairs(1/120);
+      analog.x=x;analog.y=y;if(fire)held.fire.add('fire');moveOnStairs(1/120);held.fire.clear();
       return !!player.climb;
     };
     const degree=a=>a*Math.PI/180;
     const results={
       horizontal:analogAttempt(1,0),
       partialUp:analogAttempt(0,-.94),
+      // The entry cone is 70 degrees each side of straight up (140 in total).
       diagonalWalk:analogAttempt(Math.sin(degree(20)),-Math.cos(degree(20))),
-      outsideMargin:analogAttempt(Math.sin(degree(9)),-Math.cos(degree(9))),
-      insideMargin:analogAttempt(Math.sin(degree(7)),-Math.cos(degree(7))),
+      outsideMargin:analogAttempt(Math.sin(degree(75)),-Math.cos(degree(75))),
+      insideMargin:analogAttempt(Math.sin(degree(69)),-Math.cos(degree(69))),
+      fireHeld:analogAttempt(0,-1,true),
       nearFull:analogAttempt(0,-.95),
       underFull:analogAttempt(0,-.949),
     };
@@ -109,11 +111,12 @@ try{
     results.climbDelta=before-player.feet;results.stillLatched=!!player.climb;
     return results;
   });
-  assert.deepEqual({horizontal:entryGate.horizontal,partialUp:entryGate.partialUp,diagonalWalk:entryGate.diagonalWalk,
-    outsideMargin:entryGate.outsideMargin,underFull:entryGate.underFull},
-    {horizontal:false,partialUp:false,diagonalWalk:false,outsideMargin:false,underFull:false},
-    'walking past a ladder or partial/diagonal stick tilt cannot attach');
-  assert.equal(entryGate.insideMargin,true,'full upward push inside the angle margin attaches');
+  assert.deepEqual({horizontal:entryGate.horizontal,partialUp:entryGate.partialUp,outsideMargin:entryGate.outsideMargin,
+    fireHeld:entryGate.fireHeld,underFull:entryGate.underFull},
+    {horizontal:false,partialUp:false,outsideMargin:false,fireHeld:false,underFull:false},
+    'sideways, partial, beyond-70-degree and fire-held pushes cannot attach');
+  assert.equal(entryGate.diagonalWalk,true,'a 20-degree near-full push attaches inside the 70-degree cone');
+  assert.equal(entryGate.insideMargin,true,'a 69-degree near-full push attaches just inside the cone');
   assert.equal(entryGate.nearFull,true,'95% straight-up deflection attaches');
   assert.equal(entryGate.keyboardUp,true,'keyboard up remains a deliberate entry command');
   assert.ok(entryGate.strafeLeft<0&&entryGate.strafeRight>0&&entryGate.climbDelta>0&&entryGate.stillLatched,

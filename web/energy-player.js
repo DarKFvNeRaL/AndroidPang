@@ -13,6 +13,11 @@ const heroWalkStride=energyMeta.states['walk-matched'].cadenceDistancePerCycle*h
 // so kiting resumes quickly without shortening either animation.
 const heroShotDurationBoth=.42, heroShotDurationSingle=.21;
 const heroControlLockDuration=.05;
+// A vertical shot holds its authored pose only until the next movement, climb
+// or descent input, after the 50 ms recovery. That input cuts the pose with
+// a short 25 ms transition instead of finishing the .42 s hold.
+const heroShotCutDuration=.025;
+let heroCutting=false;
 const heroIdleWalkTurnDuration=.14, heroBreathSeconds=3;
 function heroShotDuration(){return heroShotDirection?heroShotDurationSingle:heroShotDurationBoth;}
 const heroMod=(n,d)=>((n%d)+d)%d;
@@ -134,6 +139,11 @@ function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=f
  if(!clearing&&player.falling)rotate((player.face<0?-1:1)*.09);
  return {x:player.x+x,y:player.feet+y};
 }
+function heroCutUpShot(){
+ resetHeroMotionIfNeeded();
+ if(heroShotDirection||player.climb||heroShotAge<heroControlLockDuration||heroShotAge>=heroShotDuration())return;
+ heroShotAge=heroShotDuration();heroCutting=true;
+}
 function heroShotOrigin(direction){
  // Every vertical ray begins at the local floor line: ground, deck, or rung.
  // Diagonals keep their fixed leading-palm origin and do not move the body.
@@ -191,7 +201,8 @@ function heroRoute(from,to){
 function requestHeroPose(next){
  // Releasing horizontal movement faces the idle drawing on the very next
  // paint. desiredHeroPose gives an active shot or ladder priority over this.
- if(next==='idle'){heroPose='idle';heroTransition=null;return;}
+ // A cut shot blends to idle over its short transition instead.
+ if(next==='idle'&&!heroCutting){heroPose='idle';heroTransition=null;return;}
  // The hatch mount starts on the same paint as the transfer; its own
  // scrubbed frames carry all the motion, so no cross-fade route is needed.
  if(next.startsWith('hatch-')){if(heroPose!==next){heroPose=next;heroTransition=null;}return;}
@@ -208,9 +219,10 @@ function requestHeroPose(next){
  // Directional key poses reduce the size of the view changes without
  // ghosting or crushing the silhouette. They remain provisional still keys,
  // not hand-drawn in-betweens or fully foot-locked turns.
- const duration=current==='idle'&&next.startsWith('walk-')?heroIdleWalkTurnDuration:
+ const cut=heroCutting;heroCutting=false;
+ const duration=cut?heroShotCutDuration:current==='idle'&&next.startsWith('walk-')?heroIdleWalkTurnDuration:
    current.startsWith('shoot-')?.18:.21;
- heroTransition={from:current,to:next,elapsed:0,duration,route:heroRoute(current,next)};
+ heroTransition={from:current,to:next,elapsed:0,duration,route:cut?[current,next]:heroRoute(current,next)};
 }
 function advanceHeroEffects(dt){
  resetHeroMotionIfNeeded();heroClock+=dt;heroShotAge+=dt;heroHitAge+=dt;heroLandingAge+=dt;
