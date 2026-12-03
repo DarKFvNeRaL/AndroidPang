@@ -4684,3 +4684,9 @@ clips inherit); yaw sweep -14/-12/+12/+14 rendered and -12 chosen (true
 profile, muzzle on travel line). No game-code changes beyond the atlas swap.
 Sweep green x3 (kika-live 358 px incl. clear-wag guard). Artifacts:
 PopAttack-kika3d-test3.apk + -browser.zip.
+
+## 2026-12-03 - Kika art v3.2: full half-face profile (user: "literally see a complete half")
+PROFILE_YAW -12 -> -32 deg; yaw sweep -20/-26/-32 rendered, -32 chosen (far-side
+muzzle front and second smile line fully gone, single eye, continuous nose ->
+forehead silhouette). Atlas-only change; no game code. Sweep green x3.
+Artifacts: PopAttack-kika3d-test4.apk + -browser.zip.
