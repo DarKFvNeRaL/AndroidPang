@@ -105,6 +105,17 @@ try {
     const cctx = crop.getContext('2d'); cctx.imageSmoothingEnabled = false;
     cctx.drawImage(ctx.canvas, rx, Math.round((ground - 58) * sy), rw, Math.round(62 * sy), 0, 0, 160, 140);
     out.proof = crop.toDataURL('image/png');
+    // stage-clear liveliness guard: after the approach she must keep moving
+    // (wag loop), not freeze into a statue (user regression, art v2 round).
+    balls = []; pickups = []; shots = []; pops = []; player.x = 60;
+    resetDog(); pupWait = 0; advanceDog(1);
+    pup.x = player.x - 60; pup.dir = -1; pup.facing = -1; pup.bark = 0; pup.bite = 0; pup.biteSpan = chompDuration;
+    setMode('clear'); cheerTime = clearLeadIn + 3;
+    const arriveA = kikaCell(dogPose());
+    cheerTime = clearLeadIn + 4;
+    const arriveB = kikaCell(dogPose());
+    out.clearCellsDiffer = arriveA !== arriveB;
+    out.clearCells = [arriveA, arriveB];
     return out;
   });
   assert.equal(result.enabled, true, 'DOG_ENABLED is on');
@@ -120,7 +131,8 @@ try {
   for (const value of [...result.standing, ...result.celebrating])
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
   assert.deepEqual(errors, [], `no page errors: ${JSON.stringify(errors)}`);
-  console.log('PASS: Kika original animation live -- spawn, bite, split, escort, tiny-only heart, body paints ' + result.bodyPixels + ' px.');
+  assert.equal(result.clearCellsDiffer, true, `stage-clear must animate after arrival (cells ${JSON.stringify(result.clearCells)})`);
+  console.log('PASS: Kika original animation live -- spawn, bite, split, escort, tiny-only heart, clear-mode wag, body paints ' + result.bodyPixels + ' px.');
   writeFileSync('proof-kika-original.png', Buffer.from(result.proof.split(',')[1], 'base64'));
 } finally {
   await browser.close();

@@ -4653,3 +4653,25 @@ too. Revert b6e302f restored the baseline; this round rebuilds her from source.
   v2-signed verify OK) + PopAttack-kika3d-test-browser.zip (56,488,143 B,
   sha256 a4e69083...7ae07f). Supersedes PopAttack-kika-classic-test.* as the
   shipping build; baseline tag kika-classic-baseline remains the rollback.
+
+## 2026-12-03 - Kika art v3: title-look transfer + stage-clear fix (user approved)
+User: "copy the exact color, texture and shading from kika in the initial screen"
+(title art) and reported the stage-end statue freeze. v2's chocolate/black-face
+paint was wrong (saddle rule keyed on height hit the head; Filmic + harsh sun
+crushed it).
+- LOOK TRANSFER: title-still sampled per region (flank 187,128,71 / muzzle
+  191,133,74 / ears 140,82,42 / chest 186,121,56); posmap axes decoded
+  empirically (ch0=length 0 nose->1 tail via eye landmarks at .04-.13, ch1=
+  height, ch2=depth); paint v6 (paint_v6.py): golden grade sat*2.2+.22
+  L*1.0+.01, saddle sbox(.30,.37,.70,.80 len)x(.48,.56,.80,.88 hgt) HARD
+  len>.26 face guard, ears head-top, tail tip = tail zone's own bright fur,
+  eyes amber w/ glint restricted to the eye UV window (4 clusters).
+- RENDER: Standard view transform, sun 1.0 @28deg, fill 60, world amb .55 —
+  flank rgb 155,112,71 vs title 145,103,68 (match). Islands rasterized from
+  UV/IDX -> islands.npy (45% coverage).
+- STAGE-CLEAR FIX: approach keeps run; after arrival she now plays the
+  re-authored lively wag (circular tail swoosh from the classic row + body
+  bounce + head tilt + alternating paw lift) instead of slow run-in-place.
+  kika-live now asserts cells change across 1s after arrival (guard).
+- Sweep: stage-integration PASS, kika-live PASS (362 px, clear wag), fullhd
+  PASS. Artifacts: PopAttack-kika3d-test2.apk + -browser.zip (distinct names).

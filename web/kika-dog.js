@@ -118,13 +118,17 @@ function dogPose(){
  const high=chewing&&pup.biteY<ground-biteHeight,jump=high?smooth(e/.18)*(1-smooth((e-.26)/.2)):0;
  const longCatch=high&&Math.abs(pup.x-(pup.launchX??pup.x))>=30;
  const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
+ // After the approach completes she keeps living: a wag loop instead of a
+ // slow run-in-place that read as a frozen statue (user report, stage end).
+ const arrived=approach?approach.grow>=1:false;
+ const wagState=approach&&arrived&&!(chewing)?1.5:0;
  const grown=kikaScale;
  const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
  const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),// Her stride falls back to a real number, never null: a null handed to the
 // shader becomes NaN and draws nothing.
 phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,
-   run:approach?1-sit:pup.run||0,move:chewing?0:approach?1-sit:clamp((pup.speed||0)/32,0,1),sit,jump,bite,gape,aim,
+   run:approach&&!arrived?1:pup.run||0,move:chewing?0:approach&&!arrived?1:clamp(wagState?0:(pup.speed||0)/32,0,1),sit:wagState||sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
  return out;
 }
