@@ -147,7 +147,7 @@ function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[pup.biteK||0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
    // Live WebGL reports her posed jaw tip; the baked fallback has no jaw
    // transform, so aim at the muzzle instead.
-   const lip=o.lip||[21,15],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
+   const lip=o.lip||[10.8,-17.5],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
    const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:pup.biteK||0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
  drawKikaAtlas(o);
  ctx.restore();

@@ -26,7 +26,7 @@ rejected v2 glb-bake (`a2160f6`). Behavior rules are the user-approved retune
 | Painter | `drawKikaAtlas(o)` = flat atlas blit. `o.light`/`o.sky`/`o.slope` are computed in `dogPose()` but **unused** by this flat painter (kept from the shader era) |
 | Atlas preload | `<img hidden id="kika-motions">` in `web/index.html` |
 | Unused leftovers | `kika-motions-v2.webp`, `kika-jaw-v2.webp`, `kika-mouth-v2.webp` are preloaded and shipped but **nothing draws them** |
-| Bite lip anchor | fallback `o.lip = [21,15]` (muzzle tip in atlas-local units) — no jaw overlay |
+| Bite lip anchor | fallback `o.lip = [10.8,-17.5]` (v7 muzzle measured from the new atlas) — no jaw overlay |
 
 ## 2. Runtime state & lifecycle
 

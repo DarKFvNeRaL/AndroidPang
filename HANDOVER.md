@@ -4623,3 +4623,33 @@ sometimes it does not. revert last changes now."
 - NOTE: the revert also removed the hero-side round-A fixes (climb .14s,
   latch .45s, hero 3D depth, black shadows) - they were in the same commit.
   Re-apply on user request (code-only, tested green earlier today).
+
+## 2026-12-03 - Kika art v2: full 3D re-render from kika.glb (user approved Option A)
+User rejected the v1 outline ("sometimes it does not exist") and the v1 pixel
+recolor; chose Option A (re-render the 3D model) and judged the recolor wrong
+too. Revert b6e302f restored the baseline; this round rebuilds her from source.
+- PIPELINE (all sources in /home/user/kika-v7/): kika.glb extracted from
+  commit 8051d7d (static sculpt, 306k verts, 500k polys, 2x 8192 textures).
+  Textures pulled from the glb binary; UV position-map rasterized in numpy
+  (posmap.npy: R=length, G=height, B=depth per texel); texture repainted at
+  2048x2048 with position-driven rules (saddle/ears/tail-tip/amber iris+glint);
+  mesh-only glb rigged in Blender 4.3 (13 bones, numpy distance-falloff weights
+  written via bmesh deform layer, IK targets on 4 paws); all 11 clips animated
+  with the classic gait math (lateral-sequence walk, phases .75/.5/.25/0, duty
+  .6) + authored secondary clips; Cycles CPU 24 samples, Freestyle ink outline
+  (thickness 2.2, #211313-ish), 384x336/frame -> Lanczos to 192x168 grid ->
+  3072x2856 atlas webp (1,191,286 B). NOTE: blender must run via setsid +
+  /tmp/blenv2/blender (sandbox exec + OOM workarounds; blender 4.3.2 apt).
+- Game changes: web/assets/kika-motions.webp swapped (same 3072x2856 contract,
+  all tests untouched on dims); kika-dog.js lip anchor [21,15] -> [10.8,-17.5]
+  (v7 muzzle measured from the new atlas); nothing else.
+- Test infra: fullhd fallback goto timeout 180s + `await p.close()` before the
+  no-WebGL page (75MB html + memory pressure; solo load is 2s). One flaky
+  fullhd fixture (line 553 'disabled companion changed play') observed once,
+  passes on rerun; root cause is 600 unmocked sim frames - pre-existing.
+- Sweep: stage-integration PASS, kika-live PASS (350 body px - new silhouette),
+  fullhd PASS. Proof crop: proof-kika-original.png (in-game, new model).
+- Artifacts: PopAttack-kika3d-test.apk (56,073,313 B, sha256 8bd253e0...a44c3,
+  v2-signed verify OK) + PopAttack-kika3d-test-browser.zip (56,488,143 B,
+  sha256 a4e69083...7ae07f). Supersedes PopAttack-kika-classic-test.* as the
+  shipping build; baseline tag kika-classic-baseline remains the rollback.

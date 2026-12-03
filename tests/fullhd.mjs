@@ -838,12 +838,13 @@ try {
   assert.equal(await p.locator('.tide').isVisible(), true);
   assert.deepEqual(errors, []);
   // The 2D game and controls must also work when WebGL is unavailable.
+  await p.close(); // free the first page.s decoded assets before loading again
   const fallback=await browser.newPage();await fallback.addInitScript(()=>{
     const real=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:real.call(this,k,...a);};
   });
   const fallbackErrors=[];fallback.on('pageerror',e=>fallbackErrors.push(e.message));
-  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'PopAttack.html')).href);
+  await fallback.goto(pathToFileURL(resolve(process.argv[2] || 'PopAttack.html')).href, {timeout: 180000});
   await fallback.evaluate(()=>{worldTime=worldDuration;});
   await fallback.waitForTimeout(600);await fallback.click('#primary');
   await fallback.waitForFunction(()=>mode==='countdown'||mode==='playing');
