@@ -28,7 +28,9 @@ function barkAtGulls(){
 // rules are the retuned set: 8 tiny bites and 3 bigger-ball splits per
 // stage, chase/escort speed 140, heart roll on tiny bites only.
 // `let` so deterministic gameplay tests can switch her off for a block.
-let DOG_ENABLED=true;
+// DISABLED per user request (2026-12-03): revert Kika to her disabled state.
+// Re-enable by flipping this to true. Rules/anchors/assets untouched.
+let DOG_ENABLED=false;
 function resetDog(){pup=null;kikaBites=0;kikaSplits=0;pupWait=4+Math.random()*12;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}

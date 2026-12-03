@@ -4489,3 +4489,22 @@ Review image: `previews/upshot-compare.png`. Still open: the latch rebake. A can
 (reach overhead, hold, drop onto the lip) is in `previews/latch-candidate-compare.png`
 and has not been integrated. It doesn't yet show a convincing grip on the lip; new drawn
 rear frames would be needed. Lean-back was tested as a rigid tilt and rejected as unconvincing.
+
+## 2026-12-03 - Kika reverted to disabled in game
+User request: "revert kika to where it was when she was disabled in game".
+`web/kika-dog.js`: `DOG_ENABLED` flipped `true` -> `false` (the v2 rules,
+anchors, atlases and `web/assets/kika-motions-v2.webp` are untouched, so
+flipping the flag back re-enables her exactly as shipped in `cd35476`).
+- `advanceDog` early-returns while the flag is off: she never spawns.
+- Tests updated to the disabled contract, with enabled-behavior suites
+  guarded so re-enabling restores them verbatim:
+  `tests/kika-live.mjs` (asserts off, no spawn), `tests/stage-integration.mjs`
+  (asserts disabled), `tests/fullhd.mjs` (live-companion/visit-roll fixtures
+  skipped while off).
+- Verified: stage-integration PASS, kika-live PASS, fullhd PASS
+  (chromium-1255, no-sandbox).
+- Note: the shipped `PopAttack-kika-v2-test.apk` / browser zip at repo root
+  are the OLD enabled build from `cd35476`; rebuilding/signing artifacts with
+  the dog disabled was NOT requested and remains pending user ask.
+- v4/v5/v6 dog rig experiments live outside the repo in `~/kika-v4`,
+  `~/kika-v5` (atlas bakes, contact sheets); nothing from them is wired in.

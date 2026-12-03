@@ -492,7 +492,9 @@ try {
       }overtime=false;pickups=[];setMode('playing');
       // Kika ships live on the v2 model: rescue visits spawn at any stage,
       // the 42% visit roll only applies past stage 5 without rescue terms.
-      if(!DOG_ENABLED)throw Error('expected live companion');
+      // Kika is disabled in game (reverted 2026-12-03): the live-companion
+      // and visit-roll fixtures run only when she is re-enabled.
+      if(DOG_ENABLED){
       for(stage=0;stage<10;stage++){
         resetDog();pupWait=0;time=30;balls=Array.from({length:12},()=>newBall(30,80,0,1,0));
         advanceDog(.01);if(!pup)throw Error('rescue companion did not spawn');
@@ -502,6 +504,7 @@ try {
       stage=9;Math.random=()=>.99;resetDog();pupWait=0;advanceDog(.01);if(pup)throw Error('visit roll lost its 58% miss branch');
       Math.random=()=>.10;resetDog();pupWait=0;advanceDog(.01);if(!pup)throw Error('visit roll lost its 42% visit branch');
       Math.random=rng;
+      }
       if(auraWarning(1.01)||auraWarning(0)||auraWarning(.75)<.99||auraWarning(.5)>.001||auraWarning(.25)<.99)throw Error('aura warning timing');
     }finally{Math.random=rng;stage=0;loadStage();}
   });
