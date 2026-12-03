@@ -18,7 +18,7 @@ rejected v2 glb-bake (`a2160f6`). Behavior rules are the user-approved retune
 
 | Item | Value |
 |---|---|
-| Atlas file | `web/assets/kika-motions.webp` — 3072×2856 px (16 cols × 192 px, 17 rows × 168 px, 264 cells). **ART v3 (current): title-look 3D re-render** — palette+shading copied numerically from `title-kika-still.webp` (golden 33° coat, saddle mid-back→haunch only with a hard face guard on the length axis, brown ears, dark tail tip, amber eyes; Standard view transform, uniform soft light). Wag re-authored from the classic row's circular tail swoosh + bounce + paw lifts. Rig/outline pipeline as v2. Pipeline + sources in `/home/user/kika-v7/` |
+| Atlas file | `web/assets/kika-motions.webp` — 3072×2856 px (16 cols × 192 px, 17 rows × 168 px, 264 cells). **ART v3.2 (current): title-look 3D re-render** — head at −32° full half-face profile; palette/shading copied numerically from the title art; Freestyle geometric ink; wag re-authored from the classic swoosh. Ships frozen in `PopAttackV2.apk` (untouchable baseline)|
 | Clips | 11 rows × 24 frames: `idle, walk, run, turn, sitDown, wag, bark, lowCatch, highCatch, chew, shortHop` (row order = `kikaClips` array) |
 | Draw call | `ctx.drawImage(kikaMotion, col*192, row*168, 192, 168, -28, -37, 56, 42)` inside a `ctx.scale(dir*1.2, 1.2)` frame → body ≈ 67×50 world px, anchored so her paws sit on `ground` |
 | Scale | `kikaScale = 1.2` (const `grown`) |

@@ -4690,3 +4690,17 @@ PROFILE_YAW -12 -> -32 deg; yaw sweep -20/-26/-32 rendered, -32 chosen (far-side
 muzzle front and second smile line fully gone, single eye, continuous nose ->
 forehead silhouette). Atlas-only change; no game code. Sweep green x3.
 Artifacts: PopAttack-kika3d-test4.apk + -browser.zip.
+
+## 2026-12-03 - PopAttackV2: FROZEN SHIPPING BASELINE (untouchable, user-directed)
+PopAttackV2.apk (56,117,437 B, sha256 3fa96640b620eff87ec13f3d0a06ba55519f63b9f72f78687a50e5930e6972a0,
+v2-signed, verification passed) + PopAttackV2-browser.zip (56,537,438 B, sha256
+d2a0d22f04453ae1cf1fe1c8a31d95c146f07f8a088c3cc7e2248d981c713d15). Bytes are
+IDENTICAL to PopAttack-kika3d-test4.* (verified by hash) — the art-v3.2 build
+(title-look Kika, half-face profile -32deg, stage-clear wag). Git tag
+`PopAttackV2` marks this commit. UNTOUCHABLE from here on: never modify,
+rename, rebuild or delete these two files; any future change ships as NEW
+artifacts with distinct names (same rule as kika-classic-baseline).
+NOTE: the local workspace restored from an old snapshot mid-session (git dir
+and GH token lost; old tree preserved at /home/user/AndroidPang-old). Repo
+state was recovered by re-cloning from GitHub at 7324a61; hashes above prove
+artifact integrity end-to-end.
