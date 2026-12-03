@@ -220,7 +220,10 @@ function requestHeroPose(next){
  // ghosting or crushing the silhouette. They remain provisional still keys,
  // not hand-drawn in-betweens or fully foot-locked turns.
  const cut=heroCutting;heroCutting=false;
- const duration=cut?heroShotCutDuration:current==='idle'&&next.startsWith('walk-')?heroIdleWalkTurnDuration:
+ // Ladder grabs face away from the camera through a still back key, so a
+ // snappier transition reads as a faster turn-in (+50% per user request).
+ const intoRear=next==='climb'||next==='descend';
+ const duration=cut?heroShotCutDuration:intoRear?.14:current==='idle'&&next.startsWith('walk-')?heroIdleWalkTurnDuration:
    current.startsWith('shoot-')?.18:.21;
  heroTransition={from:current,to:next,elapsed:0,duration,route:cut?[current,next]:heroRoute(current,next)};
 }
@@ -347,7 +350,7 @@ function drawPlayerShadow(){
  const key=energyStateKey(name)+':'+sample.frame;
  if(key!==heroShadowKey){
    heroShadowContext.clearRect(0,0,384,640);drawRawEnergy(heroShadowContext,name,sample.frame);
-   heroShadowContext.globalCompositeOperation='source-in';heroShadowContext.fillStyle='#111523';
+   heroShadowContext.globalCompositeOperation='source-in';heroShadowContext.fillStyle='#000000';
    heroShadowContext.fillRect(0,0,384,640);heroShadowContext.globalCompositeOperation='source-over';heroShadowKey=key;
  }
  const slope=groundSlope(player.x);

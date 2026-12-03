@@ -27,7 +27,7 @@ const layouts=[
  [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,95,70,false] ] // 10
 ];
 const brickHalf=2.55;
-const ladderHalf=8,transferRise=29,transferTime=.6;
+const ladderHalf=8,transferRise=29,transferTime=.6,transferTimeUp=.45;
 // Rung heights above the quay, from one rule shared by the ladder art and the
 // climb. The art used to bolt a tread every 10px for h+4px, so a stray tread
 // poked out under the quay and the rails ran 9px through the floor; and the
@@ -199,7 +199,7 @@ function useStairs(down=false,controlAllowed=false){
 // Both directions share the same hand-over-lip path. The last rung is
 // below the surface; the leading boot lands slightly inboard of the shaft.
 function moveTransfer(c,dt){
- const a=c.transfer;a.t=Math.min(1,a.t+dt/transferTime);
+ const a=c.transfer;a.t=Math.min(1,a.t+dt/(a.down?transferTime:transferTimeUp));
  const p=a.down?1-a.t:a.t,e=p*p*(3-2*p),shaftX=edgeOf(c.deck,c.side)+(c.off||0);
  player.x=shaftX+(a.deckX-shaftX)*e;
  player.feet=c.deck.y-brickHalf+a.rise*(1-e);player.face=-c.side;player.moving=true;
@@ -385,9 +385,9 @@ function drawStructureShadows(){if(!bricks.length)return;
          tile=surface(Math.min(maxRenderLong,Math.ceil(W*k)),Math.min(maxRenderShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
    for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
      if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
-       g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
+       g.fillStyle='#0000006b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
-     g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
+     g.fillStyle='#0000003f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#00000040';g.fillRect(x+dx-w*.5,dy-.65,w,2);
    }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
  }ctx.drawImage(structureShade.tile,0,ground-1,W,36);
 }

@@ -149,6 +149,10 @@ function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
    // transform, so aim at the muzzle instead.
    const lip=o.lip||[21,15],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
    const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:pup.biteK||0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
+ // Pounce frames read with ~10% shorter legs: a paw-anchored vertical squash
+ // on the catch phase, eased back out as the chew pose takes over (user
+ // request). The ball overlay above stays unsquashed so catches stay true.
+ if(o.chewing){const cl=x=>x<0?0:x>1?1:x;ctx.scale(1,1-.10*(1-cl((o.e-.46)/.08)));}
  drawKikaAtlas(o);
  ctx.restore();
  if(o.barking){ctx.save();ctx.font='bold italic 8px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#4a322b';ctx.fillStyle='#fff5c0';ctx.lineWidth=1.8;const x=clamp(o.x+o.dir*13,14,W-14);ctx.strokeText('Woof!',x,ground-36);ctx.fillText('Woof!',x,ground-36);ctx.restore();}

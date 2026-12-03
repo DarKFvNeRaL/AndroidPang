@@ -59,7 +59,7 @@ const EnergyLighting = (() => {
          vec3 normal=normalize(vec3(xy,sqrt(max(.04,1.0-dot(xy,xy)))));
          float diffuse=max(dot(normal,u_sun),0.0);
          float ao=mix(1.0,matInfo.b,.65);
-         vec3 rgb=albedo.rgb*(.73*ao + .27*diffuse*u_sky);
+         vec3 rgb=albedo.rgb*(.64*ao + .36*diffuse*u_sky);
          // Golden buckles and trims are shinier than cloth; dark warm hair
          // has a gentler highlight. This is a color-based material estimate.
          float gold=smoothstep(.10,.30,min(albedo.r,albedo.g)-albedo.b)
@@ -70,11 +70,11 @@ const EnergyLighting = (() => {
          float silver=(1.0-smoothstep(.035,.14,range))*smoothstep(.35,.65,albedo.r)*.55;
          float metal=max(gold,silver);
          float spec=pow(max(dot(normal,u_half),0.0),22.0);
-         rgb+=u_sky*spec*(.035+.22*metal+.08*hair);
+         rgb+=u_sky*spec*(.035+.28*metal+.08*hair);
          // A soft rim keyed off the sun side lifts the silhouette from the
          // background, approximating back-scatter around the painted edge.
          float rim=pow(1.0-normal.z,2.4)*max(dot(normal.xy,u_sun.xy),0.0);
-         rgb+=u_sky*rim*.14;
+         rgb+=u_sky*rim*.22;
          // No per-pixel point-light math is needed when no beam is active.
          if(u_energy!=0.0){
            vec2 p=vec2(v_uv.x,1.0-v_uv.y);

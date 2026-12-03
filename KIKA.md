@@ -18,7 +18,7 @@ rejected v2 glb-bake (`a2160f6`). Behavior rules are the user-approved retune
 
 | Item | Value |
 |---|---|
-| Atlas file | `web/assets/kika-motions.webp` — 3072×2856 px (16 cols × 192 px, 17 rows × 168 px, 264 cells) |
+| Atlas file | `web/assets/kika-motions.webp` — 3072×2856 px (16 cols × 192 px, 17 rows × 168 px, 264 cells). **ART v1.1 (post-baseline):** real-Kika recolor (dark chocolate saddle + ears, black-tipped tail, amber eyes with glint) + hero-ink silhouette outline + unsharp pass; grid/draw contract unchanged |
 | Clips | 11 rows × 24 frames: `idle, walk, run, turn, sitDown, wag, bark, lowCatch, highCatch, chew, shortHop` (row order = `kikaClips` array) |
 | Draw call | `ctx.drawImage(kikaMotion, col*192, row*168, 192, 168, -28, -37, 56, 42)` inside a `ctx.scale(dir*1.2, 1.2)` frame → body ≈ 67×50 world px, anchored so her paws sit on `ground` |
 | Scale | `kikaScale = 1.2` (const `grown`) |
@@ -111,6 +111,11 @@ rejected v2 glb-bake (`a2160f6`). Behavior rules are the user-approved retune
 Frame index = `clipRow*24 + floor(t*24)` clamped 0–23. Cell = 192×168 px.
 
 ## 12. Pose dynamics (how the clip is played)
+
+- **Pounce squash (art v1.1):** during the catch phase (`chewing && e < .46`) the
+  whole sprite draws with `ctx.scale(1, 1-.10*(1-clamp((e-.46)/.08)))` — legs read
+  ~10% shorter, easing back to full height as `chew` takes over. Paw-anchored;
+  the ball-in-mouth overlay is drawn before the squash so catch positions stay true.
 
 - **Pounce clock** `pouncePoseTime`: travel portion stretches with run distance (peak at `.23 + clamp((run-30)/450, 0, .26)`), while the catch/hold phases stay on the fixed 2 s (or 1 s) bite lock — the snap always lands at the pose apex.
 - **Aerial lift** `chompLift`: parabola `height*4t(1-t)` peaking at `t = .46` s of flight, `height = ground - biteY - 30` — she meets airborne prey at its apex; low prey stays planted.
