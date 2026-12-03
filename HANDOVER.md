@@ -4675,3 +4675,12 @@ crushed it).
   kika-live now asserts cells change across 1s after arrival (guard).
 - Sweep: stage-integration PASS, kika-live PASS (362 px, clear wag), fullhd
   PASS. Artifacts: PopAttack-kika3d-test2.apk + -browser.zip (distinct names).
+
+## 2026-12-03 - Kika art v3.1: profile head (user: "she looks turned to her left")
+Mesh-midline probe showed the sculpt is geometrically straight (<3 deg); the
+turn was optical (portrait-style head features from the title sculpt). Fix:
+PROFILE_YAW=-12deg on the neck bone rest orientation in bake_atlas.py (all
+clips inherit); yaw sweep -14/-12/+12/+14 rendered and -12 chosen (true
+profile, muzzle on travel line). No game-code changes beyond the atlas swap.
+Sweep green x3 (kika-live 358 px incl. clear-wag guard). Artifacts:
+PopAttack-kika3d-test3.apk + -browser.zip.
