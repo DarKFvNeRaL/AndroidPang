@@ -4734,3 +4734,19 @@ recolor window = 14 (encoder jitter at window edge); head/chest crops
 pixel-identical. Suites x3 PASS. PopAttackV3-candidate.apk rebuilt WITH the
 black tail for the user's V3 freeze decision (58060149 B, sha b1b06164...).
 PopAttackV2 pair untouched (hashes verified).
+
+## 2026-12-03c - PopAttackV3 frozen (USER-DIRECTED untouchable)
+User verdict on the black-tail test build: "make this the final V3 untouchable
+build". Procedure identical to the PopAttackV2 freeze: PopAttackV3.apk = exact
+bytes of the verified black-tail candidate (cmp-identical, signature verify
+passed); PopAttackV3-browser.zip = the matching single-file browser build
+(PopAttack.html 78,659,290 B, SD+HD black-tail atlases inlined).
+- PopAttackV3.apk        58,060,149 B  sha256 b1b0616476f84031cc01d0ee5d286d62dadc294eacf46fca9c699418cf7f69c8
+- PopAttackV3-browser.zip 58,481,960 B sha256 3f8ddc5c21d44e11726e824f7a53d62256b4a63a36c092cfae6fa851ac841005
+Annotated tag `PopAttackV3` on the freeze commit. The PopAttackV3 pair is
+UNTOUCHABLE from now on - never modify/rename/rebuild/delete; future changes
+ship under NEW artifact names. PopAttackV2 pair remains untouched (hashes
+re-verified this round). Provenance recap: black tail = texture-only recolor
+(recolor_tail_v1.py) of the same 264 renders; atlases repacked with original
+encoder settings; suites x3 PASS; head/chest pixel-identical vs prior build;
+PopAttackV3-candidate.apk retired (bytes live on as PopAttackV3.apk).

@@ -176,3 +176,12 @@ v2 glb-bake atlas + jaw/mouth overlays (`a2160f6`) — user: "kika is still brok
 The v3 puppet, v4 fill-layer, and v5 liquify atlas attempts were also rejected; the
 v5/v6 IK re-rig (`~/kika-v5`) was abandoned before approval. The current classic
 painter + original atlas is the only user-approved look.
+
+## 2026-12-03 - art v3.3 (frozen as PopAttackV3)
+Black tail tip added per user reference image: pure per-frame TEXTURE recolor
+(kika-v7/recolor_tail_v1.py) of the existing 264 renders - no rebake, no
+re-render, rig/animation identical. Cream tail-tip fur keyed (L>0.50,
+sat<0.62, tail zone x<0.5/y<0.7), darkened to near-black with luminance
+feathering; stable 457-773 changed px/frame (no flicker). Both SD and HD
+atlases repacked (kika-v7/pack_atlases.py, bare quality=92 - the original
+encoder settings). Frozen: PopAttackV3.apk / PopAttackV3-browser.zip + tag.
