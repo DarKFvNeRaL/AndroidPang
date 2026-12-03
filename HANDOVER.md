@@ -4704,3 +4704,15 @@ NOTE: the local workspace restored from an old snapshot mid-session (git dir
 and GH token lost; old tree preserved at /home/user/AndroidPang-old). Repo
 state was recovered by re-cloning from GitHub at 7324a61; hashes above prove
 artifact integrity end-to-end.
+
+## 2026-12-03 - PopAttackV2-HD: high-resolution Kika atlas (identical animations)
+User request: upscale Kika's frames without changing any animation. No new
+renders and no animation changes: the pipeline's native 384x336 renders (the
+same ones the shipped SD atlas was downscaled from) were packed 1:1 into
+web/assets/kika-motions-hd.webp (6144x5712, 16x384/17x336 grid, 2,170,546 B).
+Verification: HD cells downscaled match SD cells (alpha exactly equal, RGB
+delta ~3 = double webp roundtrip only). Runtime: kika-dog.js probes
+MAX_TEXTURE_SIZE once; >=6144 -> lazy-loads the HD atlas + uses 384x336 cells,
+else keeps SD (never decoded on capped devices). kika-live asserts HD selected
+(6144x5712, cell 384). Sweep green x3. Artifacts: PopAttackV2-HD.apk +
+-browser.zip (distinct names; PopAttackV2 stays frozen).

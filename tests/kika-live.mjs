@@ -71,6 +71,7 @@ try {
     pup = null;
     out.standing = [standing.x, standing.scale, standing.phase];
     out.celebrating = [celebrating.x, celebrating.scale, celebrating.phase];
+    out.hd = (()=>{try{const g=document.createElement('canvas').getContext('webgl');const hd=document.getElementById('kika-motions-hd');return{maxTex:g?g.getParameter(g.MAX_TEXTURE_SIZE):0,w:hd?hd.naturalWidth:0,h:hd?hd.naturalHeight:0,cell:kikaCellW}}catch(e){return {maxTex:0,w:0,h:0,cell:kikaCellW}}})();
     out.atlas = {
       w: document.getElementById('kika-motions').naturalWidth,
       h: document.getElementById('kika-motions').naturalHeight,
@@ -127,6 +128,7 @@ try {
   assert.equal(result.split, true, 'bigger ball splits with children spawned');
   assert.equal(result.escort, true, 'she escorts beside the hero when nothing is left');
   assert.deepEqual(result.atlas, {w: 3072, h: 2856}, 'original dog atlas (kika-motions.webp 3072x2856, 16x192/17x168 grid) is loaded');
+  assert.ok(result.hd && result.hd.w === 6144 && result.hd.h === 5712 && result.hd.cell === 384, `HD atlas must be decoded and selected on GPUs with a 6144px texture limit: ${JSON.stringify(result.hd || null)}`);
   assert.ok(result.bodyPixels > 200, `her body must actually paint (shadow-only regression): ${result.bodyPixels} px`);
   for (const value of [...result.standing, ...result.celebrating])
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');

@@ -135,7 +135,22 @@ phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,
 // One flat Kika atlas feeds two purposes: the fallback sprite drawn whole, and
 // the row/frame a chasing bite needs so the ball meets her projected muzzle.
 // The clip selector remains available for a future companion implementation.
-const kikaMotion=document.getElementById('kika-motions');
+let kikaMotion=document.getElementById('kika-motions');
+// HD atlas upgrade: when the GPU can texture 6144px, swap in the 384x336-cell
+// atlas (identical frames, 2x linear detail). The SD atlas stays the instant
+// fallback and the only decode on devices with a 4096px texture cap.
+let kikaCellW=192,kikaCellH=168;
+(function(){
+ try{
+  const gl=document.createElement('canvas').getContext('webgl');
+  const maxTex=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):4096;
+  const hd=document.getElementById('kika-motions-hd');
+  if(!hd||maxTex<6144)return;
+  if(hd.dataset.src&&!hd.getAttribute('src'))hd.src=hd.dataset.src;
+  const upgrade=()=>{kikaMotion=hd;kikaCellW=384;kikaCellH=336;};
+  if(hd.complete&&hd.naturalWidth)upgrade();else hd.addEventListener('load',upgrade,{once:true});
+ }catch(e){}
+})();
 const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
 function kikaCell(o){let clip,t;
  if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
@@ -144,7 +159,7 @@ function kikaCell(o){let clip,t;
  else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
  return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
 function drawKikaAtlas(o){if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
- ctx.drawImage(kikaMotion,i%16*192,Math.floor(i/16)*168,192,168,-28,-37,56,42);}
+ ctx.drawImage(kikaMotion,i%16*kikaCellW,Math.floor(i/16)*kikaCellH,kikaCellW,kikaCellH,-28,-37,56,42);}
 function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
