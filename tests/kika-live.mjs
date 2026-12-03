@@ -71,10 +71,8 @@ try {
     out.standing = [standing.x, standing.scale, standing.phase];
     out.celebrating = [celebrating.x, celebrating.scale, celebrating.phase];
     out.atlas = {
-      w: document.getElementById('kika-motions-v2').naturalWidth,
-      h: document.getElementById('kika-motions-v2').naturalHeight,
-      jaw: document.getElementById('kika-jaw-v2').naturalWidth,
-      mouth: document.getElementById('kika-mouth-v2').naturalWidth,
+      w: document.getElementById('kika-motions').naturalWidth,
+      h: document.getElementById('kika-motions').naturalHeight,
     };
     // painter smoke: a full frame with Kika present must not throw
     time = 20; balls = [newBall(40, ground - 8, 0, 1, 0)];
@@ -89,11 +87,11 @@ try {
   assert.equal(result.heartSplit, true, 'bigger-ball split never drops the heart');
   assert.equal(result.split, true, 'bigger ball splits with children spawned');
   assert.equal(result.escort, true, 'she escorts beside the hero when nothing is left');
-  assert.deepEqual(result.atlas, {w: 3840, h: 1760, jaw: 320, mouth: 320}, 'v2 atlas and jaw/mouth sprites are loaded');
+  assert.deepEqual(result.atlas, {w: 1536, h: 1428}, 'original dog atlas (kika-motions.webp) is loaded');
   for (const value of [...result.standing, ...result.celebrating])
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
   assert.deepEqual(errors, [], `no page errors: ${JSON.stringify(errors)}`);
-  console.log('PASS: Kika v2 live -- spawn, bite, split, escort, tiny-only heart, painter smoke.');
+  console.log('PASS: Kika original animation live -- spawn, bite, split, escort, tiny-only heart, painter smoke.');
 } finally {
   await browser.close();
 }

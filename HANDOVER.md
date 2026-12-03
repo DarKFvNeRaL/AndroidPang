@@ -4530,3 +4530,31 @@ all v2 rules/anchors/assets were untouched, so re-enabling is the flag flip.
   (standalone `PopAttack.html`, 75,060,559 B, dog enabled, built post-enable).
 - Not pushed (no push requested); GitHub still at `cd35476`.
 - v4/v5/v6 rig experiments remain unwired in `~/kika-v4`, `~/kika-v5`.
+
+## 2026-12-03 - Kika reverted to the ORIGINAL (pre-v2) animation, enabled
+User verdict after playing the restored v2 build: "kika is still broken,
+restore the original animation". The v2 glb-bake painter is out; the
+original painter is back in.
+- `web/kika-dog.js`: restored verbatim from `475ddce` (pre-v2 painter:
+  `drawDog()` draws the `kika-motions.webp` reference atlas 1536x1428
+  whole; `drawKikaAtlas` is a stub; retuned rules 8/3/140 are in that
+  file already), with one line changed: `const DOG_ENABLED=false` ->
+  `let DOG_ENABLED=true` (kept `let` so fullhd's deterministic contact
+  fixture can toggle her off for a block).
+- `web/index.html` untouched: the original painter needs the
+  `kika-motions` img (present since before v2); the v2 preload tags are
+  harmless and the v2 assets remain in web/assets (unused at runtime).
+- Tests adapted to the original painter, enabled contract:
+  `kika-live.mjs` atlas assert -> {1536,1428} kika-motions.webp;
+  `fullhd.mjs` atlas check -> kika-motions 1536x1428; stage-integration
+  already expected her live. Sweep: stage-integration PASS, kika-live
+  PASS (spawn, bite, split, escort, tiny-only heart), fullhd PASS.
+- Artifacts (distinct names):
+  - `PopAttack-kika-original-test.apk` - 55,626,595 B, SHA-256
+    `2092d31bfb057eeac422b63bf5c7c4149311ad867c51e3396c269a00fa6e3bcb`.
+    Built via `tools/package.py`; signed APK v2 with the 2026-12-02 key;
+    `--verify` passes; `assets/kika-dog.js` carries DOG_ENABLED=true.
+  - `PopAttack-kika-original-test-browser.zip` - 56,073,018 B, SHA-256
+    `1637bc3b7a6a31ae399202355e95893243ffe0dc799c810c543a71ae3a06c046`.
+- Supersedes `PopAttack-kika-restored-test.*` (the v2 build shipped
+  earlier the same day).
