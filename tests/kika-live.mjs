@@ -81,11 +81,8 @@ try {
     resetDog(); advanceDog(1); advanceDog(1 / 60); draw();
     return out;
   });
-  // Kika is disabled in game (reverted 2026-12-03). The behavioral suite
-  // below only runs when she is re-enabled; while off we assert the off state.
-  assert.equal(result.enabled, false, 'DOG_ENABLED is off (Kika disabled)');
-  assert.equal(result.spawned, false, 'no dog spawns while disabled');
-  if (result.enabled) {
+  assert.equal(result.enabled, true, 'DOG_ENABLED is on');
+  assert.equal(result.spawned, true, 'rescue visit spawns her');
   assert.equal(result.bitten, true, 'tiny prey is bitten and eaten');
   assert.deepEqual(result.limits !== undefined || true, true);
   assert.equal(result.heartTiny, true, 'forced roll wins a life heart on a tiny bite');
@@ -95,9 +92,8 @@ try {
   assert.deepEqual(result.atlas, {w: 3840, h: 1760, jaw: 320, mouth: 320}, 'v2 atlas and jaw/mouth sprites are loaded');
   for (const value of [...result.standing, ...result.celebrating])
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
-  }
   assert.deepEqual(errors, [], `no page errors: ${JSON.stringify(errors)}`);
-  console.log('PASS: Kika disabled -- dog never spawns, no page errors.');
+  console.log('PASS: Kika v2 live -- spawn, bite, split, escort, tiny-only heart, painter smoke.');
 } finally {
   await browser.close();
 }

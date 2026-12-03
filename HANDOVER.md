@@ -4508,3 +4508,25 @@ flipping the flag back re-enables her exactly as shipped in `cd35476`).
   the dog disabled was NOT requested and remains pending user ask.
 - v4/v5/v6 dog rig experiments live outside the repo in `~/kika-v4`,
   `~/kika-v5` (atlas bakes, contact sheets); nothing from them is wired in.
+
+## 2026-12-03 - Kika re-enabled; fresh APK + browser zip shipped
+User request: "if kika is completely restored, enable her and create the APK
+and browser version". She was disabled earlier the same day (commit f397e4e);
+all v2 rules/anchors/assets were untouched, so re-enabling is the flag flip.
+- `web/kika-dog.js`: `DOG_ENABLED` back to `true` (disable comment removed).
+- Tests restored verbatim to the `cd35476` enabled contract
+  (`git checkout cd35476 -- tests/`); the disabled-era test edits are gone.
+- Sweep: stage-integration PASS, kika-live PASS (spawn, bite, split, escort,
+  tiny-only heart), fullhd PASS (chromium-1255, no-sandbox).
+- `PopAttack-kika-restored-test.apk` - 55,626,992 B, SHA-256
+  `a2762304b4f672df1819b34524018cb3a28b80d179a3fea82810ce05573cb266`.
+  Built with the canonical `tools/package.py` (v1 shell verified, menu-audio
+  dex, canvas-embed index); signed APK Signature Scheme v2
+  (RSASSA-PKCS1-v1_5/SHA-256) with the kept 2026-12-02 key; `--verify`
+  passes. `assets/kika-dog.js` inside carries `DOG_ENABLED=true`.
+  Updates the `PopAttack-kika-v2-test` install (same key), still not V1.
+- `PopAttack-kika-restored-test-browser.zip` - 56,073,376 B, SHA-256
+  `3894ec6c2f881a72822542c9faa3dc4570db33532861c2513ea447d41ebf1693`
+  (standalone `PopAttack.html`, 75,060,559 B, dog enabled, built post-enable).
+- Not pushed (no push requested); GitHub still at `cd35476`.
+- v4/v5/v6 rig experiments remain unwired in `~/kika-v4`, `~/kika-v5`.
