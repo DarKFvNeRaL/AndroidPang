@@ -4604,3 +4604,22 @@ the new starting point".
   points, test guards, rejection history). Any future Kika work must treat
   this document + `web/kika-dog.js` @ `7f7d990` as the immutable reference.
 - No game files changed in this commit (docs only).
+
+## 2026-12-03 - REVERTED: Kika art round (user rejected the outline)
+User verdict: "the kika outline is very bad, sometimes the outline exists
+sometimes it does not. revert last changes now."
+- Reverted both art-round commits (f034ef6, b38af00); main tree is again
+  byte-identical to fe034fb (kika-classic-baseline + KIKA.md spec).
+- Sweep on reverted state: stage-integration PASS, kika-live PASS (405 px
+  baseline), fullhd PASS. Classic build files (PopAttack-kika-classic-test.*)
+  are the current shipped artifacts on main again.
+- ROOT CAUSE of the outline failure (do not retry this approach): the stroke
+  was a per-frame 4-px dilation of the alpha>128 body on 192x168 cells,
+  downscaled 3.4x with NEAREST. Each frame's anti-aliased edge alpha differs,
+  sparse fur/extremities get patchy dilation -> stroke coverage varies per
+  frame/pose ("sometimes exists, sometimes not"). Pixel-statistics editing of
+  rendered frames has hit its quality ceiling (3 rejected recolor iterations
+  before the gate-passed v5; outline failed in play).
+- NOTE: the revert also removed the hero-side round-A fixes (climb .14s,
+  latch .45s, hero 3D depth, black shadows) - they were in the same commit.
+  Re-apply on user request (code-only, tested green earlier today).
