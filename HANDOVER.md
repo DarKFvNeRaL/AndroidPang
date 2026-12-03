@@ -4716,3 +4716,21 @@ MAX_TEXTURE_SIZE once; >=6144 -> lazy-loads the HD atlas + uses 384x336 cells,
 else keeps SD (never decoded on capped devices). kika-live asserts HD selected
 (6144x5712, cell 384). Sweep green x3. Artifacts: PopAttackV2-HD.apk +
 -browser.zip (distinct names; PopAttackV2 stays frozen).
+
+## 2026-12-03b - Black tail tip (texture-only recolor, no rebake)
+User request: visible black tail tip (reference image) WITHOUT rebaking the
+model or animations. Implementation: pure per-frame texture recolor
+(kika-v7/recolor_tail_v1.py): keys the bright cream tail-tip fur (L>0.50,
+sat<0.62) within the tail zone (x<0.5, y<0.7 of the frame), darkens to
+near-black (24,21,20) with luminance feathering (gaussian sigma 1.2, boost 1.6).
+Applied to the SAME 264 native 384x336 renders - no re-render, rig/animation
+untouched. Stability: changed-pixel count 457-773 per frame, no outliers
+(no flicker). Packed by kika-v7/pack_atlases.py into kika-motions.webp
+(1,228,272 B) + kika-motions-hd.webp (2,153,290 B) with the ORIGINAL encoder
+settings (bare quality=92; note: method=6 was a wrong guess that produced
+global RGB drift vs HEAD - size-matching against HEAD caught it). Proof:
+new-vs-HEAD webp per-cell diff = alpha 0 exact; worst delta outside the tail
+recolor window = 14 (encoder jitter at window edge); head/chest crops
+pixel-identical. Suites x3 PASS. PopAttackV3-candidate.apk rebuilt WITH the
+black tail for the user's V3 freeze decision (58060149 B, sha b1b06164...).
+PopAttackV2 pair untouched (hashes verified).
