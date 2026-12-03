@@ -4591,3 +4591,16 @@ painter was already an empty stub there (`drawKikaAtlas(){}`) - gutted in
   passes; embedded kika-dog.js has DOG_ENABLED=true + painter; embedded
   atlas byte-identical to the 423526ef original.
 - Supersedes `PopAttack-kika-original-test.*` (the shadow-only build).
+
+## 2026-12-03 - BASELINE DECLARED: kika-classic-baseline (user directive)
+The user declared the `PopAttack-kika-classic-test` build the new UNTOUCHABLE
+starting point: "lets make the latest build our new UNTOUCHABLE build! this is
+the new starting point".
+- Git tag `kika-classic-baseline` -> commit `7f7d990` (the exact shipped build).
+- `KIKA.md` added at repo root: the complete spec of her rules, animations and
+  conditions in this build (assets/grid/draw identity, spawn/rescue logic,
+  bite+split rules, heart roll, escort, bark/gull scare, clear celebration,
+  clip-selection table, pose dynamics, full constants table, integration
+  points, test guards, rejection history). Any future Kika work must treat
+  this document + `web/kika-dog.js` @ `7f7d990` as the immutable reference.
+- No game files changed in this commit (docs only).
