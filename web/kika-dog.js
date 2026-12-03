@@ -139,8 +139,8 @@ function kikaCell(o){let clip,t;
  else if(o.turn>.05){clip='turn';t=o.turn;}else if(o.barking){clip='bark';t=(o.time*3)%1;}
  else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
  return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
-// Kika remains disabled and has no active gameplay painter.
-function drawKikaAtlas(){}
+function drawKikaAtlas(o){if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
+ ctx.drawImage(kikaMotion,i%16*192,Math.floor(i/16)*168,192,168,-28,-37,56,42);}
 function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);

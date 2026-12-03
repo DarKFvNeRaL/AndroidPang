@@ -458,7 +458,7 @@ try {
     held.left.add('aim-test');step(1/120);releaseAll();fire();
     if(shots.length!==2||shots[1].x!==player.x||Math.abs(firstX-shots[1].x)>1e-6)throw Error('shot-lock allowed a turn-step between twin launches');
     const kmo=document.getElementById('kika-motions');
-    if(kmo.naturalWidth!==1536||kmo.naturalHeight!==1428)throw Error('reference dog atlas missing frames');
+    if(kmo.naturalWidth!==3072||kmo.naturalHeight!==2856)throw Error('reference dog atlas missing frames');
     const rng=Math.random;
     try{
       for(stage=0;stage<10;stage++)for(const source of ['brick','gull']){

@@ -4558,3 +4558,36 @@ original painter is back in.
     `1637bc3b7a6a31ae399202355e95893243ffe0dc799c810c543a71ae3a06c046`.
 - Supersedes `PopAttack-kika-restored-test.*` (the v2 build shipped
   earlier the same day).
+
+## 2026-12-03 - Shadow-only fix: Kika's TRUE original painter + matching atlas restored
+User report on the previous build: "there's only a shadow...". Root cause:
+"restore the original animation" had restored `475ddce`, but her in-game
+painter was already an empty stub there (`drawKikaAtlas(){}`) - gutted in
+`b5aa4bbf` (11-27 "Remove character assets"). Only her ground shadow drew.
+- True original painter restored from the `cf11dfb4`/`423526ef` era:
+  `drawKikaAtlas(o){...ctx.drawImage(kikaMotion,i%16*192,Math.floor(i/16)
+  *168,192,168,-28,-37,56,42);}` - grid 16 cols x 192 px, 17 rows x 168 px.
+- Matching ATLAS restored: the HEAD `kika-motions.webp` (1536x1428, HD-720
+  pass `645b33e8` on 12-01) does NOT fit that grid; replaced in web/assets
+  with the old 3072x2856 atlas (2,138,658 B, sha256 9b993732...de0689) -
+  byte-identical inside the APK. Retuned logic (8/3/140) kept intact.
+- `prepareKika`/`drawDogPraise` (removed 11-27 with their call sites) are
+  NOT revived; painter has no other dependencies. `o.lip` falls back to the
+  original [21,15] muzzle offset. v2 assets remain unused in web/assets.
+- Test infra fixes (the earlier "0 px" readings were test bugs, not game
+  bugs): the page has TWO canvases - decorative #water-light and the real
+  #game; kika-live now pixel-diffs the #game canvas in playing mode
+  (device scale via ctx.canvas.width/W) with hero/occluders moved away.
+  NEW shadow-only regression guard: body-pixel diff must exceed 200
+  (measured 405 px); proof crop written to proof-kika-original.png.
+  fullhd atlas assert -> 3072x2856. Sweep: stage-integration PASS,
+  kika-live PASS (405 px), fullhd PASS.
+- Artifacts (distinct names): `PopAttack-kika-classic-test.apk`
+  57,542,862 B zip / APK 57,082,989 B - APK SHA-256
+  `2144f4321af820302869a4996d5a92ceeb20dde503a7ce1afbe451d62c04f2da`,
+  zip SHA-256
+  `d6f113b1cccf86e2899428b573435c0b6552293d901d9048554b7be37a67668f`.
+  Built via tools/package.py, signed v2 with the 2026-12-02 key, --verify
+  passes; embedded kika-dog.js has DOG_ENABLED=true + painter; embedded
+  atlas byte-identical to the 423526ef original.
+- Supersedes `PopAttack-kika-original-test.*` (the shadow-only build).

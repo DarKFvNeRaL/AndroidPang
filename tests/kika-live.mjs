@@ -1,7 +1,8 @@
-// Kika is live with the v2 glb-baked model: rescue spawn, 8 tiny bites,
+// Kika is live with her original animation: rescue spawn, 8 tiny bites,
 // 3 bigger-ball splits, escort fallback, tiny-only heart roll, finite poses.
 import {chromium} from 'playwright-core';
 import {pathToFileURL} from 'node:url';
+import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -77,6 +78,33 @@ try {
     // painter smoke: a full frame with Kika present must not throw
     time = 20; balls = [newBall(40, ground - 8, 0, 1, 0)];
     resetDog(); advanceDog(1); advanceDog(1 / 60); draw();
+    // shadow-only regression guard: on the real #game canvas, in playing
+    // mode, count pixels that change in the body band above ground (the
+    // ground shadow lives in the last few world pixels and is excluded)
+    setMode('playing');
+    balls = []; pickups = []; shots = []; pops = []; player.x = 60;
+    resetDog(); pupWait = 0; advanceDog(1);
+    pup.x = 200; pup.dir = 1; pup.facing = 1; pup.bark = 0;
+    advanceDog(1 / 60);
+    draw();
+    const sx = ctx.canvas.width / W, sy = ctx.canvas.height / H;
+    const pose = dogPose();
+    const rx = Math.round((pose.x - 40) * sx), ry = Math.round((ground - 50) * sy);
+    const rw = Math.round(80 * sx), rh = Math.round(44 * sy);
+    const withDog = ctx.getImageData(rx, ry, rw, rh).data;
+    DOG_ENABLED = false; draw();
+    const withoutDog = ctx.getImageData(rx, ry, rw, rh).data;
+    DOG_ENABLED = true;
+    let diff = 0;
+    for (let i = 0; i < withDog.length; i += 4)
+      if (Math.abs(withDog[i] - withoutDog[i]) > 8 || Math.abs(withDog[i + 1] - withoutDog[i + 1]) > 8 || Math.abs(withDog[i + 2] - withoutDog[i + 2]) > 8) diff++;
+    out.bodyPixels = diff;
+    // proof crop for the user: her escort frame at 2x, from the #game canvas
+    draw();
+    const crop = document.createElement('canvas'); crop.width = 160; crop.height = 140;
+    const cctx = crop.getContext('2d'); cctx.imageSmoothingEnabled = false;
+    cctx.drawImage(ctx.canvas, rx, Math.round((ground - 58) * sy), rw, Math.round(62 * sy), 0, 0, 160, 140);
+    out.proof = crop.toDataURL('image/png');
     return out;
   });
   assert.equal(result.enabled, true, 'DOG_ENABLED is on');
@@ -87,11 +115,13 @@ try {
   assert.equal(result.heartSplit, true, 'bigger-ball split never drops the heart');
   assert.equal(result.split, true, 'bigger ball splits with children spawned');
   assert.equal(result.escort, true, 'she escorts beside the hero when nothing is left');
-  assert.deepEqual(result.atlas, {w: 1536, h: 1428}, 'original dog atlas (kika-motions.webp) is loaded');
+  assert.deepEqual(result.atlas, {w: 3072, h: 2856}, 'original dog atlas (kika-motions.webp 3072x2856, 16x192/17x168 grid) is loaded');
+  assert.ok(result.bodyPixels > 200, `her body must actually paint (shadow-only regression): ${result.bodyPixels} px`);
   for (const value of [...result.standing, ...result.celebrating])
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
   assert.deepEqual(errors, [], `no page errors: ${JSON.stringify(errors)}`);
-  console.log('PASS: Kika original animation live -- spawn, bite, split, escort, tiny-only heart, painter smoke.');
+  console.log('PASS: Kika original animation live -- spawn, bite, split, escort, tiny-only heart, body paints ' + result.bodyPixels + ' px.');
+  writeFileSync('proof-kika-original.png', Buffer.from(result.proof.split(',')[1], 'base64'));
 } finally {
   await browser.close();
 }
