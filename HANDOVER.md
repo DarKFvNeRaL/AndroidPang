@@ -44,8 +44,22 @@ enabled. Sweep: **21/21 PASS** (`parallax-layer` needed its documented
 retry — SwiftShader compositing flake, signature identical to its
 pre-change baseline failure), `STRICT_STAGE_REACHABILITY=1` clean.
 
-**Not yet built or pushed:** no APK/ZIP artifact and no push for this
-change yet; the HTML at `build/browser/` is a local test build only.
+**Shipped build (repo root, distinct names):**
+
+- `PopAttack-kika-v2-test.apk` — 55,626,982 B, SHA-256
+  `3e987f9d0b61f381d554da0686a1642c7b8097ece9b5ec37f3eaa3e2410e89e3`.
+  Signed with APK Signature Scheme v2 (RSASSA-PKCS1-v1_5/SHA-256) using
+  the kept 2026-12-02 key; `--verify` passes. Updates the
+  `PopAttack-analog-snap-test` and `PopAttack-energy-sprite-cache-test`
+  installs (same key), still not V1.
+- `PopAttack-kika-v2-test-browser.zip` — 56,073,363 B, SHA-256
+  `08dfd4eeca8d911555f15da4f8a1220ea37fb5347b60ea33d7a1af6878ad5c31`
+  (standalone `PopAttack.html` with the v2 atlas embedded).
+
+**Downloads (public, no login):**
+
+- APK: <https://raw.githubusercontent.com/DarKFvNeRaL/AndroidPang/main/PopAttack-kika-v2-test.apk>
+- Browser zip: <https://raw.githubusercontent.com/DarKFvNeRaL/AndroidPang/main/PopAttack-kika-v2-test-browser.zip>
 
 ## 2026-12-02 — Kika dormant rules retuned: 8 bites, 3 splits, speed 140
 
