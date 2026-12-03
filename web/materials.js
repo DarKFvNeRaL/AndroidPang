@@ -122,7 +122,7 @@ function drawBall(b,warning) {
 // Cache the penumbra texture; changing altitude only changes its projection.
 const penumbra=surface(96,96), pg=penumbra.getContext('2d');
 const fade=pg.createRadialGradient(48,48,0,48,48,48);
-fade.addColorStop(0,'#000000');fade.addColorStop(.47,'#000000ce');fade.addColorStop(1,'#00000000');
+fade.addColorStop(0,'#252137');fade.addColorStop(.47,'#29243cce');fade.addColorStop(1,'#31294700');
 pg.fillStyle=fade;pg.fillRect(0,0,96,96);
 // Flat quay receiver. Both coordinates of the current sun/moon matter:
 // a low dusk light gives a longer cast, directed away from its screen X.

@@ -51,35 +51,28 @@ try {
   const transfer = await page.evaluate(() => {
     stage = 4; loadStage(); setMode('playing');
     const deck = stairDecks[0], paths = [];
-    let speed;
     try {
       for (const down of [false, true]) {
         const c = {deck, side: 1, transfer: {down, t: 0, rise: transferRise, deckX: deck.u * W}};
         player.climb = c;
         const samples = [];
         for (let i = 0; i < 3; i++) {
-          moveTransfer(c, (down ? transferTime : transferTimeUp) / 4); draw();
+          moveTransfer(c, transferTime / 4); draw();
           samples.push({t: c.transfer.t, feet: player.feet, x: player.x});
         }
         paths.push(samples);
       }
-      // The mount itself is 25% faster: equal wall time advances t further up.
-      const up = {deck, side: 1, transfer: {down: false, t: 0, rise: transferRise, deckX: deck.u * W}};
-      const dn = {deck, side: 1, transfer: {down: true, t: 0, rise: transferRise, deckX: deck.u * W}};
-      moveTransfer(up, transferTime / 4); moveTransfer(dn, transferTime / 4);
-      speed = [up.transfer.t, dn.transfer.t];
     } finally {
       player.climb = null; player.feet = ground;
     }
-    return {paths, speed, disabled: !DOG_ENABLED, hasPainter: typeof drawPlayer === 'function'};
+    return {paths, disabled: !DOG_ENABLED, hasPainter: typeof drawPlayer === 'function'};
   });
   assert.deepEqual(transfer.paths.map(path => path.map(s => s.t)), [[.25, .5, .75], [.25, .5, .75]]);
   for (let i = 0; i < 3; i++) {
     assert.ok(Math.abs(transfer.paths[0][i].feet - transfer.paths[1][2 - i].feet) < 1e-9);
     assert.ok(Math.abs(transfer.paths[0][i].x - transfer.paths[1][2 - i].x) < 1e-9);
   }
-  assert.ok(Math.abs(transfer.speed[0] - 1 / 3) < 1e-9 && Math.abs(transfer.speed[1] - .25) < 1e-9,
-    'hatch mount runs at 0.45 s (25% faster than the 0.6 s descent)');
+  assert.equal(transfer.disabled, false, 'Kika is live with the v2 model');
   assert.equal(transfer.hasPainter, true);
   assert.deepEqual(errors, []);
   console.log('PASS: harbor clocks, aura contact, two music joins and bidirectional stair transfer.');

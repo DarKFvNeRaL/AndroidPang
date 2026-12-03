@@ -115,11 +115,11 @@ function energySoftwareWorker(){
            silver=(1-smooth(.035,.14,range))*smooth(.35,.65,r)*.55,
            metal=Math.max(gold,silver),sd=Math.max(nx*hx+ny*hy+nz*hz,0),
            s2=sd*sd,s4=s2*s2,s8=s4*s4,s16=s8*s8,spec=s16*s4*s2,
-           shine=.035+.28*metal+.08*hair,
-           rim=Math.pow(1-nz,2.4)*Math.max(nx*sx+ny*sy,0)*.22;
-    let red=r*(.64*ao+.36*diffuse*sky[0])+sky[0]*(spec*shine+rim),
-        gr=green*(.64*ao+.36*diffuse*sky[1])+sky[1]*(spec*shine+rim),
-        blue=b*(.64*ao+.36*diffuse*sky[2])+sky[2]*(spec*shine+rim);
+           shine=.035+.22*metal+.08*hair,
+           rim=Math.pow(1-nz,2.4)*Math.max(nx*sx+ny*sy,0)*.14;
+     let red=r*(.73*ao+.27*diffuse*sky[0])+sky[0]*(spec*shine+rim),
+         gr=green*(.73*ao+.27*diffuse*sky[1])+sky[1]*(spec*shine+rim),
+         blue=b*(.73*ao+.27*diffuse*sky[2])+sky[2]*(spec*shine+rim);
      if(energy){
        const dx=(point[0]-(x+cropX+.5)/width)*1.25,dy=point[1]-(y+cropY+.5)/height,
              falloff=Math.exp(-Math.sqrt(dx*dx+dy*dy)*4.3),rayNorm=1/Math.sqrt(dx*dx+dy*dy+.38*.38),
