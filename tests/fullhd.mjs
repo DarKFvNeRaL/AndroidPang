@@ -38,7 +38,7 @@ try {
   await p.evaluate(()=>optionList.scrollTop=0);await p.mouse.move(rail.x-18,rail.y+50);await p.mouse.wheel(0,150);await p.waitForTimeout(70);assert.equal(await p.evaluate(()=>optionList.scrollTop),0);
   await p.mouse.click(rail.x+rail.width/2,rail.y+rail.height-4);assert(await p.evaluate(()=>optionList.scrollTop>50));await p.setViewportSize({width:1920,height:1080});
   await p.click('#options-done');await p.click('#primary');
-  await p.evaluate(()=>{
+  await p.evaluate(()=>{ DOG_STAGE1_INSTANT=false;
     if(mode!=='world')throw Error('missing Earth briefing');requestAdvance();worldTime=0;advanceWorld(5);if(mode!=='world')throw Error('briefing ended early');advanceWorld(1);
     if(mode!=='countdown')throw Error('missing stage countdown');const frozen=time;step(.5);
     window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));advanceCountdown(.8);

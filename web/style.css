@@ -306,3 +306,7 @@ body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[dat
 /* A native looping glint, independent of RAF and mask layer lifetime on
    repeated hide/show of the pause overlay (including paused countdown/clear). */
 .field[data-mode="paused"] #headline::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(assets/pause-glint.webp) center/contain no-repeat}
+
+/* User request 2026-12-05: remove the day description at the bottom.
+   The node stays in the DOM (game.js writes it, tests read it) - hidden. */
+.location{display:none}

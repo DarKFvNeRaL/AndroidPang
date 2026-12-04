@@ -4,7 +4,10 @@
 // Tiny prey are eaten (8 bites per stage); when no tiny prey is left she
 // splits a bigger ball once per instance (3 per stage, her-style +150 with
 // no planned drop) before falling back to escorting beside the hero.
-let pup=null,pupWait=0,kikaBites=0,kikaSplits=0;
+let pup=null,pupWait=0,kikaBites=0,kikaSplits=0,pupEarly=false;
+// TEMP RULE master switch (user request 2026-12-05). Deterministic gameplay
+// sims (tests) turn this off; the game never touches it.
+let DOG_STAGE1_INSTANT=true;
 const stageBiteLimit=8,stageSplitLimit=3,kikaScale=1.2;
 // One switch for the stage-clear sit. Off: she runs up and stays standing.
 const kikaSit=false;
@@ -30,14 +33,19 @@ function barkAtGulls(){
 // When re-enabled, the roll stays tiny-bite-only: pop() guards it with b.k===0,
 // so bigger-ball splits never spend or win the stage's heart chance.
 let DOG_ENABLED=true;
-function resetDog(){pup=null;kikaBites=0;kikaSplits=0;pupWait=4+Math.random()*12;}
+function resetDog(){pup=null;kikaBites=0;kikaSplits=0;
+ // TEMP RULE (user request 2026-12-05): stage 1 gets her right at the start.
+ // pupEarly bypasses the rescue/stage<5 gate and the 42% abort ONCE; after her
+ // first despawn the normal schedule resumes (pupEarly=false).
+ pupEarly=stage===0&&DOG_STAGE1_INSTANT!==false;
+ pupWait=stage===0?.4+Math.random()*.4:4+Math.random()*12;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
  let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0,splitTarget=null,splitReach=null,splitDist=Infinity;for(const b of balls){const d=Math.abs(b.x-(pup?pup.x:W/2));if(b.k===0){if(kikaBites>=stageBiteLimit)continue;tinyCount++;if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}else if(!b.kikaSplit&&kikaSplits<stageSplitLimit&&d<splitDist){splitDist=d;splitTarget=b;if(ground-b.y<=kikaReach())splitReach=b;}}
  const rescue=time<=30||tinyCount>=12;
- if(!pup&&!rescue&&(stage<5||!(nearest||splitTarget)))return;
- if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
-   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteK:0,biteX:0,biteY:0,bark:0,barked:false};sfx('bark');}
+ if(!pup&&!rescue&&!pupEarly&&(stage<5||!(nearest||splitTarget)))return;
+ if(!pup){if(!rescue&&!pupEarly){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
+   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteK:0,biteX:0,biteY:0,bark:0,barked:false};sfx('bark');pupEarly=false;}
  pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();pup.age+=dt;
  // One active-time clock for the grounded snap or the airborne pounce controls
  // both the visible recoil and eligibility for another bite.
@@ -123,11 +131,12 @@ function dogPose(){
  const arrived=approach?approach.grow>=1:false;
  const wagState=approach&&arrived&&!(chewing)?1.5:0;
  const grown=kikaScale;
- const lift=chewing?chompLift(e):0,x=chewing?pounceX(e):approach?approach.x:pup.x;
+ const arcLift=approach&&!arrived?Math.min(34,Math.abs(approach.x-pup.x)*.18)*4*approach.grow*(1-approach.grow):0;
+ const lift=chewing?chompLift(e):arcLift,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
  const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),// Her stride falls back to a real number, never null: a null handed to the
 // shader becomes NaN and draws nothing.
-phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,
+phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,approachPounce:approach&&!arrived?approach.grow:0,
    run:approach&&!arrived?1:pup.run||0,move:chewing?0:approach&&!arrived?1:clamp(wagState?0:(pup.speed||0)/32,0,1),sit:wagState||sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
  return out;
@@ -151,14 +160,42 @@ let kikaCellW=192,kikaCellH=168;
   if(hd.complete&&hd.naturalWidth)upgrade();else hd.addEventListener('load',upgrade,{once:true});
  }catch(e){}
 })();
+let kikaMotionY=document.getElementById('kika-motions-y'),kikaYCellW=192,kikaYCellH=168;
+(function(){try{
+  const gl=document.createElement('canvas').getContext('webgl');
+  const maxTex=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):4096;
+  const hdy=document.getElementById('kika-motions-hd-y');
+  if(!hdy||maxTex<6144)return;
+  if(hdy.dataset.src&&!hdy.getAttribute('src'))hdy.src=hdy.dataset.src;
+  const up=()=>{kikaMotionY=hdy;kikaYCellW=384;kikaYCellH=336;};
+  if(hdy.complete&&hdy.naturalWidth)up();else hdy.addEventListener('load',up,{once:true});
+ }catch(e){}})();
+// V5 companion atlas: idle/walk/run/pounce/leap/bite/turn/bark on the new
+// model (cells 264-384 in kika-motions-y[.hd].webp). Chew is retired: the
+// ball pops at touch, the biteN snap plays once and she stands ready.
 const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
+const kikaYClips=['idleN','walkN','runN','pounceN','leapN','biteN','turnN','barkN'];
+const kikaYLen=[21,20,22,20,20,6,6,6];
+const kikaYBase=kikaYClips.map((c,i)=>264+kikaYLen.slice(0,i).reduce((a,b)=>a+b,0));
 function kikaCell(o){let clip,t;
  if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
  else if(o.sit>0){clip=o.sit<1?'sitDown':'wag';t=o.sit<1?o.sit:(o.time*1.45)%1;}
  else if(o.turn>.05){clip='turn';t=o.turn;}else if(o.barking){clip='bark';t=(o.time*3)%1;}
  else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
  return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
-function drawKikaAtlas(o){if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
+function kikaCellY(o){let clip,t;
+ if(o.chewing){if(o.e<.23){clip=o.high?'pounceN':'biteN';t=o.e/.23;}else{clip='idleN';t=(o.time*.45)%1;}}
+ else if(o.approachPounce){clip='leapN';t=o.approachPounce;}
+ else if(o.sit>0){clip='idleN';t=(o.time*.45)%1;}
+ else if(o.turn>.05){clip='turnN';t=Math.min(o.turn,1);}
+ else if(o.barking){clip='barkN';t=(o.time*3)%1;}
+ else {clip=o.move<.15?'idleN':o.run>.5?'runN':'walkN';t=clip==='idleN'?(o.time*.45)%1:(o.phase/(2*Math.PI))%1;}
+ const ci=kikaYClips.indexOf(clip),len=kikaYLen[ci];
+ return kikaYBase[ci]+Math.min(len-1,Math.max(0,Math.floor(t*len)));}
+function drawKikaAtlas(o){
+ if(kikaMotionY&&kikaMotionY.naturalWidth){const i=kikaCellY(o),j=i-264;
+  ctx.drawImage(kikaMotionY,j%16*kikaYCellW,Math.floor(j/16)*kikaYCellH,kikaYCellW,kikaYCellH,-28,-37,56,42);return;}
+ if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
  ctx.drawImage(kikaMotion,i%16*kikaCellW,Math.floor(i/16)*kikaCellH,kikaCellW,kikaCellH,-28,-37,56,42);}
 function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);

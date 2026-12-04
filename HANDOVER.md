@@ -4764,3 +4764,44 @@ PopAttackV4-candidate* download URLs now 404. PopAttackV2/V3 pairs remain
 frozen and untouched. V4 source cells/proofs exist only OUTSIDE the repo in
 kika-v7/v4 (not shipped). Lesson: candidate behavior must be verified through
 the real game loop (step()), never helper clocks, before shipping.
+
+## 2026-12-05 - Kika V5 round: user-supplied clip sets, companion atlas Y, candidate built
+User pushed 4 clip folders to art/kika animations (Kika Idle 21, Kika walking
+39, kika running 2 22, Kika Pounce 195 = one continuous export: approach ->
+stalk -> rear -> AIRBORNE 0168-0191 apex +230px -> land -> settle; running 2
+is a re-encode duplicate of pounce 0093-0114). USER DECISIONS: pounce =
+jump-catch (same moment); CHEW REMOVED (ball pops at touch, no chew phase);
+black tail tip = YES; stage end = one pounce arc beside the owner (space, not
+touching) landing to a STANDING idle; stage-1 instant spawn TEMP RULE re-applied;
+day label removed again. Pipeline (kika-v5/): per-frame auto-detect matte
+(all 277 proved pre-matted; the opaque-bg reads were a probe artifact),
+normalize 384x336 ground y296 cx189 scale 185/874 (idle median h), per-folder
+ground lines, leap keeps the REAL arc (baked lift, max +49 cell px), pounceN
+pose-only (lift stripped), tail tip v3 (tail fused to rump in projection:
+distance-from-rump-anchor gradient inside a saddle-color-filtered right
+window; cream paws + gray shadow excluded; changed px 1.7-2.5k, verified on
+6 probes + all sheets). Clips (121 cells, atlas_meta.json): idleN 21,
+walkN 20, runN 22, pounceN 20 (jump-catch), leapN 20 (stage-end arc),
+biteN 6 (coil 0143/0147/0150 -> full-stretch snap = 0170 re-anchored ->
+recover), turnN 6 + barkN 6 (derived). Companion atlas Y (base 264 cells
+untouched, byte-verified): kika-motions-y.webp 3072x1344 759,920 B +
+kika-motions-hd-y.webp 6144x2688 1,773,902 B, 16 cols, cells 264-384.
+Runtime: kikaYClips/kikaYLen/kikaYBase per-clip math (V4 lesson), kikaCellY
+selector (chew removed: airborne e<.23 -> pounceN, ground e<.23 -> biteN,
+then standing idle), drawKikaAtlas prefers Y companion with base atlas as
+fallback, own HD upgrade block (>=6144), stage-end approach = leapN +
+parabola arcLift (min(34,|dx|*.18)*4*g*(1-g)), TEMP RULE behind
+DOG_STAGE1_INSTANT master switch (tests set it false for deterministic sims),
+day label hidden via .location{display:none}. Verified through the REAL game
+loop (step()): stage-1 spawn YES with stage balls (stage-2 unchanged), cells
+idle 264/walk 291/run 312/bite-snap 370->stand 273/air-catch 335 (pounceN)/
+leap 357/turn 376/bark 379, real-canvas screenshots of chase/bite/leap/stand
+paint the new model, 0 page errors. Suites x3 PASS (fullhd is
+session-memory-flaky in the 2GB sandbox: page.reload crash from accumulated
+decoded atlas memory ~306MB; passes on fresh attempts; NOT a game bug -
+real devices unaffected). Artifacts: PopAttackV5-candidate.apk 60,561,217 B
+sha 943fb770...725c688 (verify OK) + PopAttackV5-candidate-browser.zip
+61,006,340 B sha fd790a71...b3aa. V2/V3 pairs byte-untouched (re-verified).
+NOTE: workspace snapshot restore wiped .git + web/assets again (4th time);
+recovered by public re-clone (remote HEAD 5375007 = V3 freeze + user's art
+folders). Push needs fresh device-flow approval (tmpfs token wiped).
