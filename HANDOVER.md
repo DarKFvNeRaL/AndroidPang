@@ -4750,3 +4750,17 @@ re-verified this round). Provenance recap: black tail = texture-only recolor
 (recolor_tail_v1.py) of the same 264 renders; atlases repacked with original
 encoder settings; suites x3 PASS; head/chest pixel-identical vs prior build;
 PopAttackV3-candidate.apk retired (bytes live on as PopAttackV3.apk).
+
+## 2026-12-05 - V4 Kika round REJECTED by user; main restored to PopAttackV3
+User verdict on the V4 candidates: "this build sucks completely. Kika is not
+good." The entire V4 round is retired. main was reset to the V3 freeze
+b65bb0d (runtime, atlases and artifacts byte-identical to PopAttackV3 -
+sha256 re-verified: APK b1b06164..., zip 3f8ddc5c..., atlas sha16
+d3460d4a5aa12b7c / e6115f708a78fd24) with this docs entry on top, then
+force-pushed. Retired commits (local reflog only, not on remote): 1680da2
+(PopAttackV4-candidate) and 6e13da2 (candidate2 + fix round: invisibility
+fix, stage-end sit/wag, stage-1 spawn, day-label removal). All
+PopAttackV4-candidate* download URLs now 404. PopAttackV2/V3 pairs remain
+frozen and untouched. V4 source cells/proofs exist only OUTSIDE the repo in
+kika-v7/v4 (not shipped). Lesson: candidate behavior must be verified through
+the real game loop (step()), never helper clocks, before shipping.
