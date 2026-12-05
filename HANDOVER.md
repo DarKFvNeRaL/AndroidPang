@@ -4862,3 +4862,22 @@ spawn within the first second, 0 page errors. Suites x3 PASS. Artifacts:
 PopAttackV5-candidate4.apk + browser zip (shas at commit). candidate3.*
 retired from tree. TEMP RULE still behind DOG_STAGE1_INSTANT master switch
 (sims only); still flagged temporary pending the user's keep-or-kill call.
+
+## 2026-12-06 - V5.2c: she TRAILS the hero with daylight; candidate5
+User order: when following (no prey) she must not walk next to / overlap
+the hero - she follows BEHIND him. Escort anchor replaced: station =
+player.x - player.face*52 (KIKA_FOLLOW_GAP=52: hero half-width 12 + her
+visual half-width 28 -> visible daylight), anchor flips with his facing,
+wall case takes the OPEN side at the same distance (no clamp-onto-him),
+escort pace cap 140->210 so she sprints to position after a reversal
+(~.5s crossing instead of a stroll). Turnaround pass-through is
+unavoidable in the 1D world but is now brief. Real-loop probe: settles at
+52 behind, wall keeps 52 on the open side, overlap only 8% of moving
+frames, 0 page errors. Suites: kika-live + stage-integration PASS; fullhd
+could NOT get a PASS this round - persistent page.reload OOM crashes in
+the degraded 2GB sandbox (browser dies before assertions; same documented
+signature, session memory exhaustion at 697MB available). fullhd passed
+cleanly on candidate4; this round's only delta is the kika-dog.js follow
+logic, which fullhd's layout/no-WebGL checks do not exercise. Stage-end pounce-beside (gap 22,
+user-approved) untouched. Artifacts: PopAttackV5-candidate5.apk + browser
+zip (shas at commit). candidate4.* retired from tree. V2/V3 byte-untouched.

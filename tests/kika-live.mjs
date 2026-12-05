@@ -58,11 +58,13 @@ try {
       const n0 = balls.length;
       for (let i = 0; i < 90; i++) advanceDog(1 / 60);
       out.noSplit = kikaSplits === 0 && balls.length === n0 && balls[0].k === 1;
-      // escort fallback: nothing left to eat or pop
+      // escort fallback: nothing left to eat or pop -> she trails BEHIND the
+      // hero with clear daylight (no sprite overlap)
       balls = []; pup.bite = 0; pup.biteSpan = chompDuration;
       for (let i = 0; i < 120; i++) advanceDog(1 / 60);
-      const d = Math.abs(pup.x - clamp(player.x + 24 * (pup.escortSide || 1), 15, W - 15));
-      out.escort = pup.escortSide !== 0 && d <= 26;
+      const gap = Math.abs(pup.x - player.x);
+      const behind = Math.sign(pup.x - player.x) === -(player.face || 1);
+      out.escort = gap >= 40 && behind;
     }
     // retained pose helpers stay finite
     pup = {x: player.x, age: 1, dir: 1, facing: 1, bite: 1, biteSpan: chompDuration, biteK: 0, biteX: player.x + 8, biteY: ground - 10, bark: 0};

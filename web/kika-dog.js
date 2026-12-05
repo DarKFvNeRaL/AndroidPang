@@ -17,6 +17,9 @@ const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at 
 // air-caught inside biteHeight+KIKO_MAX_LEAP; bigger balls are NEVER caught
 // mid-air - she waits for the dropdown to her standing head height.
 const KIKA_MAX_LEAP=43, kikaReach=()=>biteHeight+KIKA_MAX_LEAP;
+// Follow distance: she trails the hero KIKA_FOLLOW_GAP behind his back
+// (hero half-width 12 + her visual half-width 28 -> visible daylight).
+const KIKA_FOLLOW_GAP=52;
 // Pounce envelope, measured from the user's reference drawing (the green
 // swash): tip reaches ~55.5px forward of her center, apex ~40.5px above
 // ground (apex cap KIKA_MAX_LEAP=43 covers the hand-drawn tolerance).
@@ -65,15 +68,18 @@ function advanceDog(dt){
  if(pup.bite>0&&pup.biteSpan&&pup.biteSpan!==span)pup.bite*=span/pup.biteSpan;
  pup.biteSpan=span;pup.bite=Math.max(0,pup.bite-dt);if(pup.bite>1e-9)return;
  const prey=reachable||nearest;
- // With no prey, keep station beside the hero. At a reversal turn with
- // them instead of crossing through them to chase a fixed left offset.
- if(prey)pup.escortSide=0;
- else pup.escortSide ||= Math.sign(pup.x-player.x)||-player.face;
- const d=(prey?prey.x:clamp(player.x+24*pup.escortSide,15,W-15))-pup.x;
+ // With no prey she TRAILS the hero: her station is KIKA_FOLLOW_GAP behind
+ // his back (user request 2026-12-06 - no overlapping sprites). The anchor
+ // flips with his facing, so at every reversal she hurries around to his
+ // new back. At a wall there is no space behind him, so she takes the open
+ // side at the same distance instead of clamping onto his position.
+ let ax=player.x-player.face*KIKA_FOLLOW_GAP;
+ if(ax<15||ax>W-15)ax=player.x+player.face*KIKA_FOLLOW_GAP;
+ const d=(prey?prey.x:clamp(ax,15,W-15))-pup.x;
  const heading=!prey&&Math.abs(d)<12?player.face:Math.abs(d)>2?Math.sign(d):pup.dir;
  pup.facing??=pup.dir;pup.dir=heading;
  pup.facing+=clamp(heading-pup.facing,-dt*6.25,dt*6.25);
- const pace=prey?140:Math.min(140,65+Math.abs(d)*2.2);
+ const pace=prey?140:Math.min(210,65+Math.abs(d)*2.2); // sprint to catch up when out of position
  const dx=Math.sign(d)*Math.min(Math.abs(d),dt*pace);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
  const speed=Math.abs(dx)/Math.max(.0001,dt),follow=1-Math.exp(-dt*12);
  pup.speed=(pup.speed||0)+(speed-(pup.speed||0))*follow;
@@ -83,7 +89,7 @@ function advanceDog(dt){
  // V5.2: the launch gate carries BOTH limits. Vertical: prey may be
  // air-caught inside biteHeight+KIKA_MAX_LEAP (75% of the hero's height).
  // Horizontal: the pounce travels at most KIKA_POUNCE_RANGE (the user's
- // drawn swash); farther prey means she RUNS closer first. Bigger balls
+// drawn swash); farther prey means she RUNS closer first. Bigger balls
  // never appear here at all - she cannot split them anymore (user policy).
  const vy=prey?ground-prey.y:0;
  const inRange=prey&&vy<=kikaReach()
