@@ -4950,3 +4950,19 @@ fragment" - REAL consequence of Marcos +10%: his palm/beam origin moved up
 with the sprite (correct behavior), but the fullhd fixture spawned test
 snacks at the old hero-relative height ground-66. Fixture now derives the
 height from HERO_SCALE (ground-Math.round(66*HERO_SCALE)). fullhd PASS.
+
+## 2026-12-07 - V1 FREEZE: candidate8 becomes the new untouchable PopAttackV1; all prior versions deleted (user order)
+User verdict on candidate8: "This is great. This will be the new V1
+untouchable. Delete all previous versions. this build is now the main one
+to continue development." Confirmed scope via explicit approval question:
+EVERYTHING gone (original V1, V2, V2-HD, V3 pairs, all V5 candidates) and
+the new build takes the NAME PopAttackV1 (the original V1 name is
+REASSIGNED by user order - the previous PopAttackV1.apk is deleted from
+the tree; all deleted artifacts remain recoverable from git history:
+V3 at b65bb0d, pre-wipe tree at a04b7d9). New baseline pair:
+PopAttackV1.apk 64,016,569 B sha ecf4f1a38e40ccf7191378d916257a7a6e527899b7de21136d3edadd59fc2b27
+PopAttackV1-browser.zip 64,493,559 B sha 2ed27007f9ccc8f473dcb953ddc9428dc7094ef2408714d36a1d61758e41a8ba
+(= candidate8 byte-identical, v2-signed, verification passed). Remote tags
+PopAttackV2/PopAttackV3 deleted per the same order. From this commit the
+development baseline is PopAttackV1; AGENTS.md immutable-pair rules apply
+to THIS pair going forward. Kika black tail tip remains a parked task.
