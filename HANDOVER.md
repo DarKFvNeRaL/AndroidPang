@@ -4881,3 +4881,25 @@ cleanly on candidate4; this round's only delta is the kika-dog.js follow
 logic, which fullhd's layout/no-WebGL checks do not exercise. Stage-end pounce-beside (gap 22,
 user-approved) untouched. Artifacts: PopAttackV5-candidate5.apk + browser
 zip (shas at commit). candidate4.* retired from tree. V2/V3 byte-untouched.
+
+## 2026-12-06 - V5.3: beside-landing + fast turn; candidate6 (final V5 candidate)
+User verdict on candidate5: "very good", last change before freezing V5.
+(1) STAGE-END LANDING: gap 22->KIKA_FOLLOW_GAP=52 (22px stacked their
+sprites: hero half-width 12 + her 28). If she is far (>=62) at the clear
+moment (typically at her follow-behind spot), she leaps to the OTHER side -
+the arc carries her over the owner's head - and lands 52 beside him; near
+keeps the side with a small hop. Probes: near lands gap 52 side kept (lift
+2), far-behind lands gap 52 OTHER side with crossedOver=true (lift 17).
+(2) TURN SPEED: facing easing 6.25->20 per second; reversal turnaround
+measured 1s -> 0.43s (body flip ~0.1s + anchor-crossing beat). Follow
+regression with REAL key sets (held.left/right - NOTE held.climb/descend
+are the LADDER axes, an earlier probe used them wrongly): min gap 54 while
+walking, settles 52. PROBE LESSONS: cheerTime does NOT advance under
+manual step() (rAF owns it) - drive it manually; approachPounce returns 0
+once arrived (detect arrival as drop from >0.98). ENV: 4th workspace-restore
+wipe (this time .git, web/assets, node_modules, browsers ALL gone) ->
+routine recovery: fresh public clone (remote HEAD had everything through
+candidate5), re-apply round patches, npm i playwright-core, npx
+playwright-core install chromium-headless-shell, apt libs. Suites x3 PASS.
+Artifacts: PopAttackV5-candidate6.apk + browser zip (shas at commit).
+candidate5.* retired from tree. V2/V3 byte-untouched.

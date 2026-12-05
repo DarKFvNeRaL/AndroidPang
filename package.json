@@ -4,6 +4,6 @@
   "private": true,
   "description": "Development dependencies for POP ATTACK browser regression tests",
   "devDependencies": {
-    "playwright-core": "1.65.1"
+    "playwright-core": "^1.65.1"
   }
 }

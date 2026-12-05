@@ -78,7 +78,7 @@ function advanceDog(dt){
  const d=(prey?prey.x:clamp(ax,15,W-15))-pup.x;
  const heading=!prey&&Math.abs(d)<12?player.face:Math.abs(d)>2?Math.sign(d):pup.dir;
  pup.facing??=pup.dir;pup.dir=heading;
- pup.facing+=clamp(heading-pup.facing,-dt*6.25,dt*6.25);
+ pup.facing+=clamp(heading-pup.facing,-dt*20,dt*20); // V5.3: flip in ~0.1s - no moonwalk on reversals
  const pace=prey?140:Math.min(210,65+Math.abs(d)*2.2); // sprint to catch up when out of position
  const dx=Math.sign(d)*Math.min(Math.abs(d),dt*pace);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
  const speed=Math.abs(dx)/Math.max(.0001,dt),follow=1-Math.exp(-dt*12);
@@ -105,11 +105,18 @@ function advanceDog(dt){
 }
 // A visual-only approach: no new visit, bite, score or simulation movement.
 function clearDogPose(t){
+ // V5.3: she lands BESIDE the owner with real daylight (gap = the follow
+ // distance; 22px stacked their sprites). If the clear moment catches her
+ // far away at her follow-behind spot, she leaps to the OTHER side - the
+ // arc carries her over the owner's head - so she never ends up parked
+ // behind or in front of him.
  const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
- const gap=22,margin=22*1.55;
+ const gap=KIKA_FOLLOW_GAP,margin=gap*1.55;
+ const far=Math.abs(pup.x-player.x)>=gap+10;
+ const landSide=far?-side:side;
  // Pick a side with room for the final pose so growth can't flip her path.
- const room=side>0?W-player.x:player.x;
- const target=player.x+(room<2*margin?-side:side)*gap;
+ const room=landSide>0?W-player.x:player.x;
+ const target=player.x+(room<2*margin?-landSide:landSide)*gap;
  const dx=clamp(target,gap,W-gap)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
  const p=Math.min(1,t/duration),travel=p*(2-p);
  return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),grow:travel,
