@@ -4850,3 +4850,15 @@ artifacts): 8/8 tiny popped with burst (max travel 47<=56, max vy 64<=73),
 page errors. Suites x3 PASS. Artifacts: PopAttackV5-candidate3.apk +
 browser zip (shas at commit). candidate2.* retired from tree. V2/V3
 byte-untouched.
+
+## 2026-12-06 - V5.2b: instant spawn expanded to ALL stages; candidate4
+User order: while Kika is under test she must appear at the start of every
+stage, not just stage 1. pupEarly=DOG_STAGE1_INSTANT!==false (no stage
+condition), pupWait=.4+random*.4 for every stage load. Semantics unchanged
+otherwise: the bypass (42% abort + rescue/stage<5 gate) fires ONCE per stage;
+after her first despawn mid-stage the normal V3 schedule resumes (rescue
+inside first 30 s, then 4-12 s + 42% roll). Real-loop probe: stages 1-5 all
+spawn within the first second, 0 page errors. Suites x3 PASS. Artifacts:
+PopAttackV5-candidate4.apk + browser zip (shas at commit). candidate3.*
+retired from tree. TEMP RULE still behind DOG_STAGE1_INSTANT master switch
+(sims only); still flagged temporary pending the user's keep-or-kill call.

@@ -43,11 +43,12 @@ function barkAtGulls(){
 // so bigger-ball splits never spend or win the stage's heart chance.
 let DOG_ENABLED=true;
 function resetDog(){pup=null;kikaBites=0;kikaSplits=0;
- // TEMP RULE (user request 2026-12-05): stage 1 gets her right at the start.
- // pupEarly bypasses the rescue/stage<5 gate and the 42% abort ONCE; after her
- // first despawn the normal schedule resumes (pupEarly=false).
- pupEarly=stage===0&&DOG_STAGE1_INSTANT!==false;
- pupWait=stage===0?.4+Math.random()*.4:4+Math.random()*12;}
+ // TEMP RULE (user request 2026-12-06, expanded from stage-1-only): she is
+ // there right at the start of EVERY stage while Kika is under test.
+ // pupEarly bypasses the rescue/stage<5 gate and the 42% abort ONCE per
+ // stage; after her first despawn the normal schedule resumes (pupEarly=false).
+ pupEarly=DOG_STAGE1_INSTANT!==false;
+ pupWait=.4+Math.random()*.4;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
  let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity;for(const b of balls){if(b.k!==0)continue;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
