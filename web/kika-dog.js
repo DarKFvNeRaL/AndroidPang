@@ -12,9 +12,14 @@ const stageBiteLimit=8,stageSplitLimit=3,kikaScale=1.2;
 // One switch for the stage-clear sit. Off: she runs up and stays standing.
 const kikaSit=false;
 const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
+// Pounce ceiling (user request 2026-12-05): she may never leap higher than
+// 75% of the HERO's height (heroHeight 57.2 -> 42.9 -> 43px). Tiny balls are
+// air-caught inside biteHeight+KIKO_MAX_LEAP; bigger balls are NEVER caught
+// mid-air - she waits for the dropdown to her standing head height.
+const KIKA_MAX_LEAP=43, kikaReach=()=>biteHeight+KIKA_MAX_LEAP;
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
-const kikaReach=()=>reboundHeight[0]+sizes[0];
+
 // One warning to a flock of five on-screen gameplay gulls per visit.
 function barkAtGulls(){
  if(pup.barked||gulls.length<5)return;
@@ -41,7 +46,7 @@ function resetDog(){pup=null;kikaBites=0;kikaSplits=0;
  pupWait=stage===0?.4+Math.random()*.4:4+Math.random()*12;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
- let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0,splitTarget=null,splitReach=null,splitDist=Infinity;for(const b of balls){const d=Math.abs(b.x-(pup?pup.x:W/2));if(b.k===0){if(kikaBites>=stageBiteLimit)continue;tinyCount++;if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}else if(!b.kikaSplit&&kikaSplits<stageSplitLimit&&d<splitDist){splitDist=d;splitTarget=b;if(ground-b.y<=kikaReach())splitReach=b;}}
+ let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity,tinyCount=0,splitTarget=null,splitReach=null,splitDist=Infinity;for(const b of balls){const d=Math.abs(b.x-(pup?pup.x:W/2));if(b.k===0){if(kikaBites>=stageBiteLimit)continue;tinyCount++;if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}else if(!b.kikaSplit&&kikaSplits<stageSplitLimit&&d<splitDist){splitDist=d;splitTarget=b;if(ground-b.y<=biteHeight)splitReach=b;}}
  const rescue=time<=30||tinyCount>=12;
  if(!pup&&!rescue&&!pupEarly&&(stage<5||!(nearest||splitTarget)))return;
  if(!pup){if(!rescue&&!pupEarly){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
@@ -99,7 +104,7 @@ function clearDogPose(t){
 function chompLift(elapsed){
  // Airborne catches meet the same jaw snap at its apex. Low prey keeps
  // the original planted bite. One parabola, no extra collision or score.
- const height=Math.max(0,ground-pup.biteY-biteHeight),t=clamp(elapsed/.46,0,1);
+ const height=Math.min(KIKA_MAX_LEAP,Math.max(0,ground-pup.biteY-biteHeight)),t=clamp(elapsed/.46,0,1);
  return height*4*t*(1-t);
 }
 // Keep the snap at the apex, even on a longer flight. Only stretch the
@@ -194,6 +199,9 @@ function kikaCellY(o){let clip,t;
  return kikaYBase[ci]+Math.min(len-1,Math.max(0,Math.floor(t*len)));}
 function drawKikaAtlas(o){
  if(kikaMotionY&&kikaMotionY.naturalWidth){const i=kikaCellY(o),j=i-264;
+  // The V5 art is authored facing LEFT; the sprite transform expects
+  // right-facing art, so the companion draw mirrors it.
+  ctx.scale(-1,1);
   ctx.drawImage(kikaMotionY,j%16*kikaYCellW,Math.floor(j/16)*kikaYCellH,kikaYCellW,kikaYCellH,-28,-37,56,42);return;}
  if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
  ctx.drawImage(kikaMotion,i%16*kikaCellW,Math.floor(i/16)*kikaCellH,kikaCellW,kikaCellH,-28,-37,56,42);}
@@ -203,7 +211,7 @@ function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
  if(o.chewing&&o.e<.34&&ballArt.naturalWidth){const r=sizes[pup.biteK||0]/o.scale*(1-clamp((o.e-.23)/.11,0,1));ctx.globalAlpha=ballOpacity;
    // Live WebGL reports her posed jaw tip; the baked fallback has no jaw
    // transform, so aim at the muzzle instead.
-   const lip=o.lip||[10.8,-17.5],t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
+   const lip=o.lip||(kikaMotionY&&kikaMotionY.naturalWidth?[-10.8,-17.5]:[10.8,-17.5]),t=clamp((o.e-.155)/.105,0,1),ease=t*t*(3-2*t);
    const x=(pup.biteX-o.x)*o.dir/o.scale*(1-ease)+lip[0]*ease,y=(pup.biteY-ground+o.lift)/o.scale*(1-ease)+lip[1]*ease;ctx.drawImage(ballTile(visibleBallColor({k:pup.biteK||0}),0),x-r,y-r,2*r,2*r);ctx.globalAlpha=1;}
  drawKikaAtlas(o);
  ctx.restore();

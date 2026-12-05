@@ -4805,3 +4805,25 @@ sha 943fb770...725c688 (verify OK) + PopAttackV5-candidate-browser.zip
 NOTE: workspace snapshot restore wiped .git + web/assets again (4th time);
 recovered by public re-clone (remote HEAD 5375007 = V3 freeze + user's art
 folders). Push needs fresh device-flow approval (tmpfs token wiped).
+
+## 2026-12-05 - V5.1 fix round: direction mirror + pounce ceiling; candidate2
+User verdicts on V5 candidate: "great" but (1) animations inverted L/R, (2)
+pounce range ridiculously high+long; she must never jump higher than 75% of
+the character's height and must NOT air-catch bigger balls (wait for the
+dropdown). ROOT CAUSE (1): the V5 art is authored facing LEFT while the V3
+cells the sprite transform was built for faced RIGHT -> every direction
+mirrored. Fix: the companion draw path mirrors (ctx.scale(-1,1) in
+drawKikaAtlas Y branch) and the ball-meets-mouth lip anchor flips to
+[-10.8,-17.5] on the new model; V3 fallback untouched. Proven with
+dir-left/dir-right screenshots through the real draw math. FIX (2):
+KIKA_MAX_LEAP=43 (heroHeight 57.2 * .75, user chose hero-relative),
+kikaReach()=biteHeight+43=73 (was reboundHeight[0]+sizes[0]=130!),
+split targets gated to standing biteHeight=30 (never mid-air), chompLift
+clamped to 43 as defense. Real-loop probes: tiny@55 CAUGHT, tiny@80 waited,
+split@24 bit after approach, split@45 chased-and-waited below (V3 escort
+design). Suites: kika-live + stage-integration PASS; fullhd remains
+session-memory-flaky in the 2GB sandbox (page.reload crash; passes on fresh
+attempts; documented last round). Artifacts: PopAttackV5-candidate2.apk
+60,561,529 B sha 2a8edbf5...ec46f12 (verify OK) + browser zip 61,006,520 B
+sha 6114d6a9...539197c6. Round-1 PopAttackV5-candidate.* RETIRED (removed
+from tree; superseded). V2/V3 byte-untouched.
