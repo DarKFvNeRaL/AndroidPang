@@ -4919,3 +4919,34 @@ ball's top-of-arc (66 apex + ~5 radius = 71/2, user-chosen definition);
 air-catch reach biteHeight+35=65 (tiny@60 caught, tiny@68 only after the
 dropdown). Suites x3 PASS. Artifacts: PopAttackV5-candidate7.apk + browser
 zip (shas at commit). candidate6.* retired from tree. V2/V3 byte-untouched.
+
+## 2026-12-07 - V5.4.1: original tails restored (tail-tip task parked), Marcos +10%; candidate8
+User verdict: everything else PERFECT; two last changes. (1) TAIL: after
+several iterative recipes (geodesic band, skeleton endpoint, radial, disc
+union - each had coverage or leak flaws, user rejected all) the user chose
+"ignore the black tip tail for now. Use the original PNGs on git". REBUILD
+performed: 277 original frames re-downloaded from art/kika animations,
+stage_a matte re-run on LOCAL files (stats JSONs survived, deterministic),
+stage_b -> clean cells, stage_c recipes -> 121 cells (no tail paint).
+Packing revelation: shipping pipeline packs cells with BLACK under
+transparent pixels (alpha=0 RGB 0,0,0) - naive LANCZOS-from-RGBA packs
+white-under-transparent -> every silhouette edge differs. FINAL METHOD:
+surgical in-place edit of the SHIPPED atlases - repaint ONLY the old-paint
+mask (mx<110,spread<45,al>25 inside tail window x>0.58*span, y<bottom-14,
+dilated 1) with colors from rebuilt cells; SD 40,965 px, HD 180,018 px;
+verified vs git-shipped atlas: 33,275 visible px changed, ALL in tail
+region, 0 alpha changes, everything else byte-identical. TAIL-TIP BLACK =
+PARKED future task (needs the user's direct guidance on placement).
+(2) MARCOS +10%: HERO_SCALE=1.1 in game.js (heroHeight 62.92,
+hitHalfWidth 13.068, insets scaled), sprite ctx.scale(HERO_SCALE,HERO_SCALE)
+at the feet anchor, heroWorldPoint maps palm through the same scale,
+reflection scaled, aura rings (hl, w in boosts.js drawShieldLayer) x1.1.
+Probes: HERO_SCALE 1.1/height 62.92/halfwidth 13.068, tailDarkPx 47 (was
+thousands), 0 page errors, real-canvas screenshot OK. Suites x3 PASS.
+Artifacts: PopAttackV5-candidate8.apk + browser zip (shas at commit).
+candidate7.* retired from tree. V2/V3 byte-untouched.
+ADDENDUM: fullhd initially failed with "airborne hit or missing shot
+fragment" - REAL consequence of Marcos +10%: his palm/beam origin moved up
+with the sprite (correct behavior), but the fullhd fixture spawned test
+snacks at the old hero-relative height ground-66. Fixture now derives the
+height from HERO_SCALE (ground-Math.round(66*HERO_SCALE)). fullhd PASS.

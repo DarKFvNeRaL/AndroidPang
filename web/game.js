@@ -162,7 +162,7 @@ const clockSeconds=3;
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 // Preserve the existing player collision bounds and projectile/pickup anchors.
 // The 2D artwork is visual only and does not change these gameplay dimensions.
-const heroHeight=57.2, heroHitHalfWidth=11.88, heroHitHeadInset=5.5, heroHitFootInset=2.2;
+const HERO_SCALE=1.1, heroHeight=57.2*HERO_SCALE, heroHitHalfWidth=11.88*HERO_SCALE, heroHitHeadInset=5.5*HERO_SCALE, heroHitFootInset=2.2*HERO_SCALE; // V5.4.1: Marcos +10%
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.

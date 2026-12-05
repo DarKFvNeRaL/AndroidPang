@@ -623,7 +623,7 @@ try {
     }finally{overtime=false;Math.random=rng;}
     bricks=[];balls=[newBall(30,120,2,0,1)]; // Isolate snack shots from the rolled course.
     const checkScore=(n,f)=>{const old=score;f();if(score-old!==n)throw Error('snack score '+n+' got '+(score-old));};
-    for(const kind of [0,1,2,3]){snackBreaks=[];snacks=[{kind,x:player.x,y:ground-66,vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<40&&shots.length;i++)step(1/120);});if(snacks.length||snackBreaks.length!==1)throw Error('airborne hit or missing shot fragment '+kind);}
+    for(const kind of [0,1,2,3]){snackBreaks=[];snacks=[{kind,x:player.x,y:ground-Math.round(66*HERO_SCALE),vy:0,age:0}];shots=[];reels=[];fire();checkScore(kind===3?1000:75,()=>{for(let i=0;i<40&&shots.length;i++)step(1/120);});if(snacks.length||snackBreaks.length!==1)throw Error('airborne hit or missing shot fragment '+kind);}
     drawSnackBreaks();advanceSnackBreaks(.56);if(snackBreaks.length)throw Error('stale fragments');
     for(const kind of [0,1,2,3]){snacks=[{kind,x:player.x,y:ground-snackRadius,age:2,vy:0}];if(arrowContact({x:player.x,tip:0})?.kind==='snack')throw Error('shot grounded item');checkScore(kind===3?0:75,collectSnacks);}
     shots=[];reels=[];fire();if(shotLock!==2||shots.length)throw Error('not jammed');setMode('paused');step(1);if(shotLock!==2)throw Error('pause consumed jam');setMode('playing');moveSnacks(1.99);fire();if(shots.length)throw Error('short jam');moveSnacks(.011);fire();if(shots.length!==1)throw Error('jam failed to expire');

@@ -72,8 +72,8 @@ function auraHalves(icon,sx,sy,sw,sh,dx,dy,dw,dh,alpha,t){
 function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===4?goldIcon:aura===3?greenIcon:aura===2?orangeAuraIcon:auraIcon;
  if(!icon.naturalWidth)return;
- const hl=(54+1.2*Math.sin(tick*7))*1.075;
- const w=47+1.4*Math.sin(tick*9);
+ const hl=(54+1.2*Math.sin(tick*7))*1.075*HERO_SCALE; // V5.4.1: Marcos +10%
+ const w=(47+1.4*Math.sin(tick*9))*HERO_SCALE;
  // User-requested trim: every aura except the bolted gold flame reads 15%
  // smaller around the same anchored feet point. Contact and immunity use
  // the hero hitbox, so this is purely visual.

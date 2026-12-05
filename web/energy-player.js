@@ -126,6 +126,7 @@ function shotPose(direction){
 // a diagonal muzzle starts at the painted palm even while falling or reacting
 // to a hit. This is also used for the diagnostic hand/glow landmarks.
 function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=false}={}){
+ x*=HERO_SCALE;y*=HERO_SCALE; // V5.4.1
  x*=mirror?-width:width;
  if(!clearing&&!climbing&&name!=='walk-matched'&&heroLandingAge<.32){
    const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);x*=1+squash*.35;y*=1-squash;
@@ -370,7 +371,7 @@ function drawPlayerReflection(surface,images,state,sample,mirror,width,shiftX,cl
  if(Math.abs(player.feet-ground)>.5)return;
  const band=15;
  ctx.save();ctx.beginPath();ctx.rect(player.x-heroPaintWidth,ground+1,heroPaintWidth*2,band);ctx.clip();
- ctx.translate(player.x,ground+1.5);ctx.scale((mirror?-1:1)*width,-.45);
+ ctx.translate(player.x,ground+1.5);ctx.scale((mirror?-1:1)*width*HERO_SCALE,-.45*HERO_SCALE);
  ctx.globalAlpha=.12;ctx.imageSmoothingEnabled=true;
  if(surface)ctx.drawImage(surface,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
  else{
@@ -403,7 +404,7 @@ function drawPlayer(){
  // Capture the complete sprite transform only while the boots are active, so
  // the flames follow actual pose, mirroring, falls, hits and landing squash.
  const beforeBootTransform=speedBoots&&!clearing&&typeof ctx.getTransform==='function'?ctx.getTransform():null;
- ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(player.x,player.feet);
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(player.x,player.feet);ctx.scale(HERO_SCALE,HERO_SCALE); // V5.4.1: Marcos +10%
  if(falling&&!clearing)ctx.rotate((player.face<0?-1:1)*.09);
  if(hit&&!clearing){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
    ctx.translate(side*2.2*strength,0);ctx.rotate(side*.16*strength);if(Math.floor(heroHitAge*16)%2)ctx.globalAlpha=.65;}
