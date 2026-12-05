@@ -4827,3 +4827,26 @@ attempts; documented last round). Artifacts: PopAttackV5-candidate2.apk
 60,561,529 B sha 2a8edbf5...ec46f12 (verify OK) + browser zip 61,006,520 B
 sha 6114d6a9...539197c6. Round-1 PopAttackV5-candidate.* RETIRED (removed
 from tree; superseded). V2/V3 byte-untouched.
+
+## 2026-12-06 - V5.2: swash-measured envelope, tiny-pops-only policy, burst fix; candidate3
+User provided a reference screenshot with a hand-drawn green swash = Kika's
+intended pounce envelope (initially mistaken for a shield glow; user
+clarified). Measured against the hero's known 57.2 game px (82 img px in the
+shot, scale .698): apex 40.5, tip 55.5 forward of her center. Changes:
+KIKA_POUNCE_RANGE 50->56 (launch gate: |ballX-pupX|<=56 AND vy<=kikaReach
+(=73)); bite initiation now carries the vertical gate it never had (root
+cause of half-screen air-splits: 9+max(56,3.2*h) horizontal window +
+teleporting launch, and no vy check at all). USER POLICY: she NEVER splits
+big balls - selection loop skips k>0 entirely (caps stageBiteLimit=8 /
+stageSplitLimit=3 deleted as obsolete; kikaBites/kikaSplits remain as inert
+counters). FLICKER root cause: pop(eaten=true) skipped the pops[] burst
+(V3 design) so the chew-era ghost overlay was the only visible cue; overlay
+deleted (chew gone) AND pop() now always pushes the burst - she pops like a
+beam hit. Test policy updated (noSplit assert: bouncing k=1 survives 90
+frames untouched). Real-loop battery (fresh stage per run - NOTE: popping
+the last ball enters clear mode, earlier battery results were probe
+artifacts): 8/8 tiny popped with burst (max travel 47<=56, max vy 64<=73),
+4/4 big balls survived with 0 bites, mixed field takes tiny leaves big, 0
+page errors. Suites x3 PASS. Artifacts: PopAttackV5-candidate3.apk +
+browser zip (shas at commit). candidate2.* retired from tree. V2/V3
+byte-untouched.

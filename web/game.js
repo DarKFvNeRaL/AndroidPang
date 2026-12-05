@@ -327,7 +327,10 @@ function fire(){
  sfx('bow');
 }
 function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
-function pop(i,pulse=false,eaten=false){const b=balls[i];if(!eaten)pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[80,120,170,250][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
+function pop(i,pulse=false,eaten=false){const b=balls[i];
+ // V5.2: Kika's bites get the same pop burst as beam hits (the chew-era
+ // ghost overlay that replaced it is gone). She pops and it disappears.
+ pops.push({x:b.x,y:b.y,r:b.r,k:b.k,c:pulse&&greenLeft<=0?0:visibleBallColor(b),angle:Math.random()*Math.PI*2,age:0});const value=eaten?150:[80,120,170,250][b.k];if(!pulse){labels.push({x:b.x,y:b.y,t:.65,text:`+${value}`});points(value);sfx('balloon');}
  const kind=dropPlan.get(++popCount);
  // The bite consumes its pop slot but never awards the planned arrow/bomb reward.
  if(eaten){

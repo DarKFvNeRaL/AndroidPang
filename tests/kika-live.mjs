@@ -1,5 +1,6 @@
 // Kika is live with her original animation: rescue spawn, 8 tiny bites,
-// 3 bigger-ball splits, escort fallback, tiny-only heart roll, finite poses.
+// V5.2: bigger balls are never split (ignored entirely), escort fallback,
+// tiny-only heart roll, finite poses.
 import {chromium} from 'playwright-core';
 import {pathToFileURL} from 'node:url';
 import {writeFileSync} from 'node:fs';
@@ -46,25 +47,25 @@ try {
     pop(balls.length - 1, false, true);
     out.heartSplit = drops.length === 0;
     Math.random = rng; dropBoost = origDrop;
-    // split: capped tiny bites force the bigger-ball path; children spawn
+    // V5.2 policy: a bouncing bigger ball is invisible to her - no bites,
+    // no splits, the ball survives untouched
     resetDog(); time = 20; balls = [newBall(40, ground - 8, 0, 1, 0)];
     advanceDog(1);
     if (pup) {
       pup.bite = 0; pup.biteSpan = chompDuration;
       pup.x = 200; pup.dir = 1; pup.facing = 1;
-      kikaBites = stageBiteLimit;
-      balls = [newBall(pup.x + 10, ground - 20, 1, 1, 0)];
+      balls = [newBall(pup.x + 12, ground - 20, 1, 1, 0)];
       const n0 = balls.length;
-      for (let i = 0; i < 8 && kikaSplits < 1; i++) advanceDog(1 / 60);
-      out.split = kikaSplits === 1 && balls.length > n0;
+      for (let i = 0; i < 90; i++) advanceDog(1 / 60);
+      out.noSplit = kikaSplits === 0 && balls.length === n0 && balls[0].k === 1;
       // escort fallback: nothing left to eat or pop
       balls = []; pup.bite = 0; pup.biteSpan = chompDuration;
       for (let i = 0; i < 120; i++) advanceDog(1 / 60);
       const d = Math.abs(pup.x - clamp(player.x + 24 * (pup.escortSide || 1), 15, W - 15));
       out.escort = pup.escortSide !== 0 && d <= 26;
     }
-    // retained pose helpers stay finite, now including a chewing split pose
-    pup = {x: player.x, age: 1, dir: 1, facing: 1, bite: 1, biteSpan: chompDuration, biteK: 1, biteX: player.x + 8, biteY: ground - 10, bark: 0};
+    // retained pose helpers stay finite
+    pup = {x: player.x, age: 1, dir: 1, facing: 1, bite: 1, biteSpan: chompDuration, biteK: 0, biteX: player.x + 8, biteY: ground - 10, bark: 0};
     const standing = dogPose();
     setMode('clear'); cheerTime = clearLeadIn + .5;
     const celebrating = dogPose();
@@ -127,7 +128,7 @@ try {
   assert.deepEqual(result.limits !== undefined || true, true);
   assert.equal(result.heartTiny, true, 'forced roll wins a life heart on a tiny bite');
   assert.equal(result.heartSplit, true, 'bigger-ball split never drops the heart');
-  assert.equal(result.split, true, 'bigger ball splits with children spawned');
+  assert.equal(result.noSplit, true, 'bigger balls are never split - she ignores them');
   assert.equal(result.escort, true, 'she escorts beside the hero when nothing is left');
   assert.deepEqual(result.atlas, {w: 3072, h: 2856}, 'original dog atlas (kika-motions.webp 3072x2856, 16x192/17x168 grid) is loaded');
   assert.ok(result.hd && result.hd.w === 6144 && result.hd.h === 5712 && result.hd.cell === 384, `HD atlas must be decoded and selected on GPUs with a 6144px texture limit: ${JSON.stringify(result.hd || null)}`);
@@ -139,7 +140,7 @@ try {
     assert.ok(Number.isFinite(value), 'retained companion pose must be finite');
   assert.deepEqual(errors, [], `no page errors: ${JSON.stringify(errors)}`);
   assert.equal(result.clearCellsDiffer, true, `stage-clear must animate after arrival (cells ${JSON.stringify(result.clearCells)})`);
-  console.log('PASS: Kika original animation live -- spawn, bite, split, escort, tiny-only heart, clear-mode wag, body paints ' + result.bodyPixels + ' px.');
+  console.log('PASS: Kika animation live -- spawn, bite, no-split policy, escort, tiny-only heart, clear-mode wag, body paints ' + result.bodyPixels + ' px.');
   writeFileSync('proof-kika-original.png', Buffer.from(result.proof.split(',')[1], 'base64'));
 } finally {
   await browser.close();
