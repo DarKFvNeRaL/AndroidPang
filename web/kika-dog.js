@@ -12,17 +12,16 @@ const kikaScale=1.2;
 // One switch for the stage-clear sit. Off: she runs up and stays standing.
 const kikaSit=false;
 const chompDuration=2, biteHeight=30; // Taller shoulders meet airborne prey at a higher apex.
-// Pounce ceiling (user request 2026-12-05): she may never leap higher than
-// 75% of the HERO's height (heroHeight 57.2 -> 42.9 -> 43px). Tiny balls are
-// air-caught inside biteHeight+KIKO_MAX_LEAP; bigger balls are NEVER caught
-// mid-air - she waits for the dropdown to her standing head height.
-const KIKA_MAX_LEAP=43, kikaReach=()=>biteHeight+KIKA_MAX_LEAP;
+// Pounce ceiling (user request 2026-12-06): half of a tiny ball's top-of-arc
+// height (apex 66 + ball radius ~5 = 71 -> 35px). Tiny balls are air-caught
+// inside biteHeight+KIKA_MAX_LEAP=65; anything higher waits for the dropdown.
+const KIKA_MAX_LEAP=35, kikaReach=()=>biteHeight+KIKA_MAX_LEAP;
 // Follow distance: she trails the hero KIKA_FOLLOW_GAP behind his back
 // (hero half-width 12 + her visual half-width 28 -> visible daylight).
 const KIKA_FOLLOW_GAP=52;
 // Pounce envelope, measured from the user's reference drawing (the green
 // swash): tip reaches ~55.5px forward of her center, apex ~40.5px above
-// ground (apex cap KIKA_MAX_LEAP=43 covers the hand-drawn tolerance).
+// ground; the leap cap is set by the tiny-ball rule, not the drawing.
 const KIKA_POUNCE_RANGE=56;
 // A split can create a tiny ball high above its own natural arc. Let it
 // descend into reach; don't grow a stage-height head to catch it at birth.
@@ -81,10 +80,10 @@ function advanceDog(dt){
  pup.facing+=clamp(heading-pup.facing,-dt*20,dt*20); // V5.3: flip in ~0.1s - no moonwalk on reversals
  const pace=prey?140:Math.min(210,65+Math.abs(d)*2.2); // sprint to catch up when out of position
  const dx=Math.sign(d)*Math.min(Math.abs(d),dt*pace);pup.x+=dx;pup.t+=Math.abs(dx)*.58;
- const speed=Math.abs(dx)/Math.max(.0001,dt),follow=1-Math.exp(-dt*12);
+ const speed=Math.abs(dx)/Math.max(.0001,dt),follow=1-Math.exp(-dt*18); // V5.4: crisper visual decay -> snappier idle snap
  pup.speed=(pup.speed||0)+(speed-(pup.speed||0))*follow;
  pup.run=(pup.run||0)+(clamp((pup.speed-78)/59,0,1)-(pup.run||0))*follow;
- pup.stride=(pup.stride||0)+Math.abs(dx)*Math.PI*2/(16+18*pup.run);
+ pup.stride=(pup.stride||0)+Math.abs(dx)*Math.PI*2/(26+8*pup.run); // V5.4: walk cycle 26px (calmer legs), full run 34px unchanged
  const lift=prey?Math.max(0,ground-prey.y-biteHeight):0;
  // V5.2: the launch gate carries BOTH limits. Vertical: prey may be
  // air-caught inside biteHeight+KIKA_MAX_LEAP (75% of the hero's height).
@@ -105,15 +104,13 @@ function advanceDog(dt){
 }
 // A visual-only approach: no new visit, bite, score or simulation movement.
 function clearDogPose(t){
- // V5.3: she lands BESIDE the owner with real daylight (gap = the follow
- // distance; 22px stacked their sprites). If the clear moment catches her
- // far away at her follow-behind spot, she leaps to the OTHER side - the
- // arc carries her over the owner's head - so she never ends up parked
- // behind or in front of him.
+ // V5.4: she lands BESIDE the owner on the side she already is (user
+ // request: left of him -> lands on his left, vice versa - no crossing
+ // over), with real daylight (gap = the follow distance; 22px stacked
+ // their sprites).
  const side=pup.x===player.x?(player.x<W/2?1:-1):Math.sign(pup.x-player.x);
  const gap=KIKA_FOLLOW_GAP,margin=gap*1.55;
- const far=Math.abs(pup.x-player.x)>=gap+10;
- const landSide=far?-side:side;
+ const landSide=side;
  // Pick a side with room for the final pose so growth can't flip her path.
  const room=landSide>0?W-player.x:player.x;
  const target=player.x+(room<2*margin?-landSide:landSide)*gap;
@@ -152,7 +149,7 @@ function dogPose(){
  const gape=chewing?(e<.23?smooth(e/.18):e<.36?1-smooth((e-.23)/.13):e<1.32?(e<.84?.60:.35)*Math.sin(Math.PI*(e-.36)/.48)**2:0):barking?.4+.4*Math.sin(pup.bark*26):.05;
  const high=chewing&&pup.biteY<ground-biteHeight,jump=high?smooth(e/.18)*(1-smooth((e-.26)/.2)):0;
  const longCatch=high&&Math.abs(pup.x-(pup.launchX??pup.x))>=30;
- const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(sit?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1;
+ const facing=pup.facing??pup.dir,dir=chewing?pup.dir:approach?(approach.grow>=1?Math.sign(player.x-approach.x)||pup.dir:approach.dir):Math.sign(facing)||1; // V5.4: on arrival she faces her owner
  // After the approach completes she keeps living: a wag loop instead of a
  // slow run-in-place that read as a frozen statue (user report, stage end).
  const arrived=approach?approach.grow>=1:false;
@@ -216,7 +213,7 @@ function kikaCellY(o){let clip,t;
  else if(o.sit>0){clip='idleN';t=(o.time*.45)%1;}
  else if(o.turn>.05){clip='turnN';t=Math.min(o.turn,1);}
  else if(o.barking){clip='barkN';t=(o.time*3)%1;}
- else {clip=o.move<.15?'idleN':o.run>.5?'runN':'walkN';t=clip==='idleN'?(o.time*.45)%1:(o.phase/(2*Math.PI))%1;}
+ else {clip=o.move<.25?'idleN':o.run>.5?'runN':'walkN';t=clip==='idleN'?(o.time*.45)%1:(o.phase/(2*Math.PI))%1;}
  const ci=kikaYClips.indexOf(clip),len=kikaYLen[ci];
  return kikaYBase[ci]+Math.min(len-1,Math.max(0,Math.floor(t*len)));}
 function drawKikaAtlas(o){

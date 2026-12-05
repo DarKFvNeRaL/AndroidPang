@@ -4903,3 +4903,19 @@ candidate5), re-apply round patches, npm i playwright-core, npx
 playwright-core install chromium-headless-shell, apt libs. Suites x3 PASS.
 Artifacts: PopAttackV5-candidate6.apk + browser zip (shas at commit).
 candidate5.* retired from tree. V2/V3 byte-untouched.
+
+## 2026-12-06 - V5.4: own-side landing + face owner, calm walk, idle snap, 35px cap; candidate7
+User's four final requests before freezing V5. (1) STAGE-END: she lands
+BESIDE the owner on the side she ALREADY is (left of him -> his left, vice
+versa; V5.3's cross-over jump removed), 52px daylight, and FACES HIM on
+arrival (dir = sign(player.x - approach.x) once grow>=1). Probes: start
+left -> lands left, faces owner; start right -> lands right, faces owner;
+gap 52 both. (2) WALK: stride cycle 16+18*run -> 26+8*run (walk 26px/cycle,
+full run 34px unchanged) - walking legs visibly calmer (measured ~28px at
+run .51 during accel). (3) IDLE SNAP: visual speed decay 12->18/s + idle
+cutoff move<.25 (=8px/s): snaps to idleN the same frame motion ends
+(0 frames measured). (4) JUMP CAP: KIKA_MAX_LEAP 43->35 = half of a tiny
+ball's top-of-arc (66 apex + ~5 radius = 71/2, user-chosen definition);
+air-catch reach biteHeight+35=65 (tiny@60 caught, tiny@68 only after the
+dropdown). Suites x3 PASS. Artifacts: PopAttackV5-candidate7.apk + browser
+zip (shas at commit). candidate6.* retired from tree. V2/V3 byte-untouched.
