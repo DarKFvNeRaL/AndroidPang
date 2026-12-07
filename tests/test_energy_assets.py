@@ -1,10 +1,10 @@
 """Current energy-character atlas integrity; not a visual-quality test.
 
-Every state ships twice at half the logical density (the user-approved 720p
-art pass: scale 0.5 of the 384 x 640 coordinate space, lossless WebP): a
-48-frame variant for Normal graphics and a 24-frame `-low` variant for Low
-graphics and the software lighting fallback. Shot and still poses keep their
-frame counts; the 12-frame hatch mount passes through both variants.
+PopAttackV2NewModels: Marcos is built by tools/build_marcos.py from the user's
+clean PNG sets (art/hero animations). Every state ships twice at half the
+logical density (scale 0.5 of the 384 x 640 coordinate space, lossless WebP):
+the full clip for Normal graphics and a `-low` variant (every other frame of
+clips with 24+ frames) for Low graphics and the software lighting fallback.
 """
 from pathlib import Path
 import json
@@ -15,16 +15,12 @@ from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
-MATCHED = ROOT / 'art/energy-character/matched-walk'
-CHARACTER = ROOT / 'art/energy-character/character-match'
-CYCLES = {
-    'walk-matched': MATCHED / 'walk-matched.webp',
-    **{f'matched-{name}': CHARACTER / f'{name}.webp' for name in
-       ('idle', 'fall', 'climb', 'descend', 'shoot-up', 'shoot-diagonal')},
-}
-STILLS = {'matched-turn-front', 'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid'}
-SHORT = {'matched-hatch': 12}  # scrubbed by the transfer; same frames in both variants
-BASES = set(CYCLES) | STILLS | set(SHORT)
+# Frame counts of the supplied clips (after the user's duplicate removal).
+FRAMES = {'matched-idle': 58, 'walk-matched': 33, 'matched-shoot-up': 11,
+          'matched-shoot-diagonal': 14, 'matched-climb': 47, 'matched-fall': 5,
+          'matched-land': 25}
+LOOPS = {'matched-idle', 'walk-matched', 'matched-climb'}
+BASES = set(FRAMES)
 
 
 def metadata():
@@ -55,21 +51,15 @@ class EnergyAssetsTest(unittest.TestCase):
             self.assertEqual(full['crop'], low['crop'], base)
             self.assertEqual(full['crop'][2] % 2, 0, base)
             self.assertEqual(full['crop'][3] % 2, 0, base)
-            if base in CYCLES:
-                self.assertEqual(full['frameCount'], 48, base)
-                self.assertEqual(low['frameCount'], 24, base)
-                self.assertEqual(full['columns'], 8, base)
-                self.assertEqual(low['columns'], 4, base)
-            elif base in SHORT:
-                self.assertEqual(full['frameCount'], SHORT[base], base)
-                self.assertEqual(low['frameCount'], SHORT[base], base)
-            else:
-                self.assertEqual((full['frameCount'], low['frameCount']), (1, 1), base)
+            n = FRAMES[base]
+            self.assertEqual(full['frameCount'], n, base)
+            self.assertEqual(low['frameCount'], math.ceil(n / 2) if n >= 24 else n, base)
+            self.assertEqual(full['loop'], base in LOOPS, base)
             self.assertEqual(len(full['frameData']), full['frameCount'], base)
             self.assertEqual(len(low['frameData']), low['frameCount'], base)
-            # The low set holds exactly the even (original-keyed) frames of
-            # a 48-frame cycle; shorter sequences pass through whole.
-            step = 2 if full['frameCount'] >= 48 else 1
+            # The low set holds exactly the even frames of a long clip;
+            # shorter clips pass through whole.
+            step = 2 if n >= 24 else 1
             self.assertEqual(low['frameData'], full['frameData'][::step], base)
 
     def test_atlas_dimensions_match_their_grids(self):
@@ -89,30 +79,26 @@ class EnergyAssetsTest(unittest.TestCase):
                 self.assertEqual((mw, mh), (w//2, h//2), name)
                 self.assertEqual(material.size, (columns*mw, rows*mh), name)
 
-    def test_shots_carry_palms_and_hands(self):
+    def test_shots_carry_palms(self):
         states = metadata()['states']
         for name in ('matched-shoot-up', 'matched-shoot-diagonal',
                      'matched-shoot-up-low', 'matched-shoot-diagonal-low'):
-            self.assertTrue(all(frame['palm'] and frame['hands'] for frame in states[name]['frameData']))
-        self.assertEqual(len(states['matched-shoot-up']['frameData'][0]['hands']), 2)
+            self.assertTrue(all(len(frame['palm']) == 2 for frame in states[name]['frameData']), name)
+        # The diagonal beam starts at the raised hand of the final frame:
+        # right of the body pivot and well above the feet.
+        palm = states['matched-shoot-diagonal']['frameData'][-1]['palm']
+        self.assertGreater(palm[0], 192 + 60)
+        self.assertLess(palm[1], 300)
 
     def test_matched_walk_keeps_supplied_frames_and_cadence(self):
         state = metadata()['states']['walk-matched']
-        self.assertEqual(state['frameCount'], 48)
-        self.assertEqual(state['rootMotionPerCycle'], [0, 0])
-        self.assertAlmostEqual(state['cadenceDistancePerCycle'], 748.8)
-        # Even frames are the 24 supplied drawings; odd frames are baked
-        # optical-flow in-betweens referencing their neighbours.
-        self.assertEqual([f['sourceFrame'] for f in state['frameData'][::2]], list(range(1, 25)))
-        for i, frame in enumerate(state['frameData'][1::2]):
-            self.assertIsNone(frame['sourceFrame'])
-            self.assertEqual(frame['inBetweenOf'], [i+1, i % 24 + 2 if i < 23 else 1])
-        self.assertTrue(all(abs(f['registrationShift']) <= 8 for f in state['frameData'][::2]))
-        # The original opaque chroma-green boot gap stays removed.
-        with Image.open(CYCLES['walk-matched']).convert('RGBA') as sheet:
-            red, green, blue, alpha = sheet.split()
-            excess = ImageChops.subtract(green, ImageChops.lighter(red, blue))
-            self.assertLessEqual(ImageChops.multiply(excess, alpha).getextrema()[1], 25)
+        self.assertEqual(state['frameCount'], 33)
+        # One cycle covers the measured planted-sole travel (731 source px at
+        # the walk set's scale), so the feet do not slide.
+        self.assertAlmostEqual(state['cadenceDistancePerCycle'], 343.43, places=1)
+        sources = [f['sourceFrame'] for f in state['frameData']]
+        self.assertEqual((sources[0], sources[-1]), (106, 146))
+        self.assertEqual(sources, sorted(sources))
 
     def test_boot_anchors_exist_for_every_current_frame(self):
         for name, state in metadata()['states'].items():
@@ -121,19 +107,19 @@ class EnergyAssetsTest(unittest.TestCase):
                 self.assertTrue(all(len(point) == 2 and 0 <= point[0] <= 384 and 0 <= point[1] <= 640
                                     for point in frame['boots']), name)
 
-    def test_rear_spacing_matches_agreed_percentages(self):
-        # Hands 20% closer, boots 30% wider than the original rear drawing.
+    def test_climb_is_a_closed_loop_of_supplied_frames(self):
         state = metadata()['states']['matched-climb']
-        contacts = state['frameData'][0]['contacts']
-        back_scale = 452 / 850
-        arm_in = (694-330)*.20/2*back_scale
-        leg_out = (564-460)*.30/2*back_scale
-        base_hands = (694-330)*back_scale
-        base_feet = (564-460)*back_scale
-        hands = contacts['rightHand']['point'][0] - contacts['leftHand']['point'][0]
-        feet = contacts['rightFoot']['point'][0] - contacts['leftFoot']['point'][0]
-        self.assertAlmostEqual(hands, base_hands - 2*arm_in, delta=.1)
-        self.assertAlmostEqual(feet, base_feet + 2*leg_out, delta=.1)
+        sources = [f['sourceFrame'] for f in state['frameData']]
+        self.assertEqual((len(sources), sources[0], sources[-1]), (47, 26, 83))
+        self.assertTrue(state['loop'])
+
+    def test_fall_and_landing_use_the_falling_set(self):
+        states = metadata()['states']
+        self.assertEqual([f['sourceFrame'] for f in states['matched-fall']['frameData']],
+                         [410, 411, 412, 414, 415])
+        land = [f['sourceFrame'] for f in states['matched-land']['frameData']]
+        self.assertEqual((land[0], land[-1]), (416, 446))
+        self.assertFalse(states['matched-fall']['loop'])
 
     def test_each_crop_has_a_transparent_border_for_worker_sampling(self):
         for name, state in metadata()['states'].items():

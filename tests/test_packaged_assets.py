@@ -18,7 +18,7 @@ WEB = ROOT / 'web'
 APK = Path(os.environ.get('APK_UNDER_TEST', ROOT / 'build/PopAttack-unsigned.apk'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from web_assets import CRATE_ICON_SOURCES, embed_canvas_sources
-from version1 import V1_APK
+from version2 import V2_APK
 
 
 class References(HTMLParser):
@@ -68,7 +68,7 @@ class PackagedAssetsTest(unittest.TestCase):
         # Cleanup must not change any packaged gameplay, style, audio or art.
         # Only metadata entries for inactive old poses may be removed.
         embedded_index, sources = embed_canvas_sources(WEB)
-        with ZipFile(V1_APK) as apk:
+        with ZipFile(V2_APK) as apk:
             self.assertEqual((ROOT / 'android/menu-audio.dex').read_bytes(), apk.read('classes.dex'))
             names = {n.removeprefix('assets/') for n in apk.namelist() if n.startswith('assets/')}
             self.assertEqual(names, web_references() - sources)
@@ -93,9 +93,8 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
     def test_energy_character_and_original_title_are_packaged(self):
-        states = ('walk-matched', 'matched-idle', 'matched-climb', 'matched-descend',
-                  'matched-shoot-up', 'matched-shoot-diagonal', 'matched-turn-front',
-                  'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid')
+        states = ('walk-matched', 'matched-idle', 'matched-climb', 'matched-fall', 'matched-land',
+                  'matched-shoot-up', 'matched-shoot-diagonal')
         required = {'assets/energy-player.js', 'assets/energy-lighting.js',
                     'assets/energy-software-worker.js', 'assets/energy-software.js',
                     'assets/beam-geometry.js', 'assets/energy-effects.js', 'assets/energy-motion-data.js',

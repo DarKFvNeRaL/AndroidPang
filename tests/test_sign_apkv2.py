@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import sign_apkv2
-from tools.version1 import V1_APK, V1_BROWSER
+from tools.version2 import V2_APK, V2_BROWSER
 
 
 def take(data, offset=0):
@@ -21,18 +21,18 @@ def take(data, offset=0):
 
 class V2SignerTest(unittest.TestCase):
     def test_refuses_to_overwrite_version_one(self):
-        for artifact in (V1_APK, V1_BROWSER):
-            with self.subTest(name=artifact.name), self.assertRaisesRegex(SystemExit, 'protected version 1'):
+        for artifact in (V2_APK, V2_BROWSER):
+            with self.subTest(name=artifact.name), self.assertRaisesRegex(SystemExit, 'protected version 2'):
                 # The guard runs before reading the input or the signing key.
                 sign_apkv2.sign('missing-input', artifact, 'key', 'cert')
 
     def test_version_one_signature_matches_public_certificate(self):
         root = Path(__file__).resolve().parents[1]
-        cert = root / 'android/version1-cert.der'  # Public certificate only; never the private key.
+        cert = root / 'android/version2-cert.der'  # Public certificate only; never the private key.
         self.assertEqual(hashlib.sha256(cert.read_bytes()).hexdigest(),
-                         '78fb04883e76e13daae37b06641e9ee7d586d9b700af7d8fa71ea7b70f853cbc')
+                         'bbe95a4992caa6aa9bc8342bfb0f0e6a086269531c2a312180cf9030f987b25c')
         with contextlib.redirect_stdout(io.StringIO()):
-            sign_apkv2.verify(V1_APK, cert)
+            sign_apkv2.verify(V2_APK, cert)
 
     def test_v2_only_has_no_stripping_protection_attribute(self):
         signed_messages = []

@@ -11,7 +11,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import native_shell
-import version1
+import version2
 
 
 class NativeShellTest(unittest.TestCase):
@@ -31,19 +31,19 @@ class NativeShellTest(unittest.TestCase):
                 for name, digest in expected.items():
                     self.assertEqual(hashlib.sha256(zf.read(name)).hexdigest(), digest, name)
 
-    def test_missing_or_modified_v1_stops_build(self):
+    def test_missing_or_modified_v2_stops_build(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / 'v1.apk'
             for contents in (None, b'not the protected version one'):
                 if contents is not None:
                     bad.write_bytes(contents)
-                with patch.object(version1, 'V1_APK', bad), self.assertRaisesRegex(SystemExit, 'missing or has changed'):
-                    version1.verify_v1_apk()
+                with patch.object(version2, 'V2_APK', bad), self.assertRaisesRegex(SystemExit, 'missing or has changed'):
+                    version2.verify_v2_apk()
 
-    def test_new_package_uses_v1_shell_and_current_native_dex(self):
+    def test_new_package_uses_v2_shell_and_current_native_dex(self):
         subprocess.run([sys.executable, str(ROOT / 'tools/package.py')], check=True,
                        capture_output=True, text=True)
-        with ZipFile(version1.V1_APK) as v1, ZipFile(ROOT / 'build/PopAttack-unsigned.apk') as rebuilt:
+        with ZipFile(version2.V2_APK) as v1, ZipFile(ROOT / 'build/PopAttack-unsigned.apk') as rebuilt:
             names = [name for name in v1.namelist() if not name.startswith(('assets/', 'META-INF/'))]
             self.assertEqual(set(names), {'AndroidManifest.xml', 'classes.dex',
                                           'res/drawable/pop_icon.xml', 'resources.arsc'})
@@ -51,7 +51,7 @@ class NativeShellTest(unittest.TestCase):
                 expected = (ROOT / 'android/menu-audio.dex').read_bytes() if name == 'classes.dex' else v1.read(name)
                 self.assertEqual(rebuilt.read(name), expected, name)
             self.assertIsNone(rebuilt.testzip())
-        self.assertEqual(version1.digest(version1.V1_APK), version1.V1_APK_SHA256)
+        self.assertEqual(version2.digest(version2.V2_APK), version2.V2_APK_SHA256)
 
 
 if __name__ == '__main__':

@@ -4,23 +4,25 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-The user designated the delivered energy-character game as **version 1**.
-These two tracked artifacts must remain byte-for-byte unchanged throughout
-future development: do not overwrite, re-sign, rename or remove them without
-an explicit user request. Future builds must have distinct names.
+**Official release: version 2 — `PopAttackV2NewModels` (2026-12-07).** The
+user designated this build untouchable and had version 1 deleted from `main`.
+Do not overwrite, re-sign, rename or remove these files without an explicit
+user request; future builds must have distinct names.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttackV1.apk` | 49,465,169 bytes | `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124` |
-| `PopAttack-energy-gull-ladder-match-test-browser.zip` | 49,974,487 bytes | `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165` |
+| `PopAttackV2NewModels.apk` | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
+| `PopAttackV2NewModels-browser.zip` | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
 
-The APK is v2 signed. The matching browser ZIP contains one offline
-`PopAttack.html`; extract it and open it in a browser. The pair was first
-committed at `51150640a3a6753d68f6a167ec8b8f46cc9bc414`; at the user's
-request, the APK was later renamed from
-`PopAttack-energy-gull-ladder-match-test.apk` without changing its bytes.
-See [DEVELOPMENT_BASELINE.md](DEVELOPMENT_BASELINE.md) and the latest
-[handover](HANDOVER.md) for scope and validation.
+The APK is v2-signed with a new key (certificate `android/version2-cert.der`),
+so it does not update a v1 install: uninstall v1 first. The browser ZIP holds
+one offline `PopAttack.html`; extract it and open it in a browser. What V2
+contains (new Marcos animations from `art/hero animations`, timing and speed
+rules, Kika shadow clean-up) and its known issues are in the latest
+[handover](HANDOVER.md) entry. Everything below this block predates V2 and is
+kept as history; where it mentions v1 artifacts, read v2.
+
+### Older notes (pre-V2)
 
 The current separately named test build is the **ladder, kiting and
 low-gull** pass: analog ladder entry now requires a near-full straight-up

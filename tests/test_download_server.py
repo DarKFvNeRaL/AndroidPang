@@ -53,10 +53,10 @@ class DownloadServerTest(unittest.TestCase):
         return urlopen(Request(self.url + path, method=method), timeout=5)
 
     def test_aliases_and_head_serve_the_same_current_bytes(self):
-        self.assertEqual(server_module.APK_NAME, 'PopAttackV1.apk')
+        self.assertEqual(server_module.APK_NAME, 'PopAttackV2NewModels.apk')
         cases = [('/apk', self.content, server_module.APK_NAME),
                  ('/download?x=1', self.content, server_module.APK_NAME),
-                 ('/PopAttackV1.apk', self.content, server_module.APK_NAME),
+                 ('/PopAttackV2NewModels.apk', self.content, server_module.APK_NAME),
                  ('/PopAttack-energy-gull-ladder-match-test.apk', self.content, server_module.APK_NAME),
                  ('/' + server_module.PREVIOUS_NAME, self.previous_content, server_module.PREVIOUS_NAME),
                  ('/' + server_module.TEST_NAME, self.test_content, server_module.TEST_NAME),
@@ -77,8 +77,8 @@ class DownloadServerTest(unittest.TestCase):
             with self.get('/') as response:
                 return response.read().decode()
         first = index()
-        self.assertIn('href="/PopAttackV1.apk"', first)
-        self.assertIn('Download PopAttackV1.apk', first)
+        self.assertIn('href="/PopAttackV2NewModels.apk"', first)
+        self.assertIn('Download PopAttackV2NewModels.apk', first)
         self.assertIn('href="/' + server_module.TEST_NAME + '"', first)
         self.assertIn(hashlib.sha256(self.content).hexdigest()[:16], first)
         self.assertIn(hashlib.sha256(self.test_content).hexdigest()[:16], first)
@@ -102,7 +102,7 @@ class DownloadServerTest(unittest.TestCase):
             self.assertEqual(missing.exception.code, 404)
         server_module.TEST_APK.unlink()
         with self.get('/') as response:
-            self.assertIn('PopAttackV1.apk', response.read().decode())
+            self.assertIn('PopAttackV2NewModels.apk', response.read().decode())
         with self.assertRaises(HTTPError) as unavailable:
             self.get('/test-apk')
         self.assertEqual(unavailable.exception.code, 503)

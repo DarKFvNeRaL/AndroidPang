@@ -11,47 +11,47 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from web_assets import embed_canvas_sources, referenced_files
-from version1 import (V1_APK, V1_APK_SHA256, V1_BROWSER, V1_BROWSER_SHA256,
-                      digest, refuse_v1_output, verify_v1_apk)
+from version2 import (V2_APK, V2_APK_SHA256, V2_BROWSER, V2_BROWSER_SHA256,
+                      digest, refuse_v2_output, verify_v2_apk)
 
 class BuildSafetyTest(unittest.TestCase):
-    def test_v1_artifacts_are_unchanged(self):
-        self.assertEqual(V1_APK.name, 'PopAttackV1.apk')
-        self.assertEqual(digest(V1_APK), V1_APK_SHA256)
-        self.assertEqual(digest(V1_BROWSER), V1_BROWSER_SHA256)
-        verify_v1_apk()
-        with ZipFile(V1_APK) as apk, ZipFile(V1_BROWSER) as browser:
+    def test_v2_artifacts_are_unchanged(self):
+        self.assertEqual(V2_APK.name, 'PopAttackV2NewModels.apk')
+        self.assertEqual(digest(V2_APK), V2_APK_SHA256)
+        self.assertEqual(digest(V2_BROWSER), V2_BROWSER_SHA256)
+        verify_v2_apk()
+        with ZipFile(V2_APK) as apk, ZipFile(V2_BROWSER) as browser:
             self.assertIsNone(apk.testzip())
             self.assertEqual(browser.namelist(), ['PopAttack.html'])
             self.assertIsNone(browser.testzip())
 
-    def test_v1_output_guard_rejects_direct_and_symlink_destinations(self):
-        for artifact in (V1_APK, V1_BROWSER):
-            with self.subTest(artifact=artifact), self.assertRaisesRegex(SystemExit, 'protected version 1'):
-                refuse_v1_output(artifact)
+    def test_v2_output_guard_rejects_direct_and_symlink_destinations(self):
+        for artifact in (V2_APK, V2_BROWSER):
+            with self.subTest(artifact=artifact), self.assertRaisesRegex(SystemExit, 'protected version 2'):
+                refuse_v2_output(artifact)
         with tempfile.TemporaryDirectory() as tmp:
             alias = Path(tmp) / 'alias'
-            alias.symlink_to(V1_APK)
-            with self.assertRaisesRegex(SystemExit, 'protected version 1'):
-                refuse_v1_output(alias)
+            alias.symlink_to(V2_APK)
+            with self.assertRaisesRegex(SystemExit, 'protected version 2'):
+                refuse_v2_output(alias)
             alias.unlink()
-            os.link(V1_APK, alias)
-            with self.assertRaisesRegex(SystemExit, 'protected version 1'):
-                refuse_v1_output(alias)
+            os.link(V2_APK, alias)
+            with self.assertRaisesRegex(SystemExit, 'protected version 2'):
+                refuse_v2_output(alias)
 
-    def test_standalone_refuses_root_and_v1_symlink(self):
-        before = digest(V1_BROWSER)
+    def test_standalone_refuses_root_and_v2_symlink(self):
+        before = digest(V2_BROWSER)
         run = subprocess.run([sys.executable, str(ROOT / 'tools/standalone.py'),
                               '--output-dir', str(ROOT)], capture_output=True, text=True)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn('repository root', run.stderr)
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / 'PopAttack-browser.zip').symlink_to(V1_BROWSER)
+            (Path(tmp) / 'PopAttack-browser.zip').symlink_to(V2_BROWSER)
             run = subprocess.run([sys.executable, str(ROOT / 'tools/standalone.py'),
                                   '--output-dir', tmp], capture_output=True, text=True)
             self.assertNotEqual(run.returncode, 0)
-            self.assertIn('protected version 1', run.stderr)
-        self.assertEqual(digest(V1_BROWSER), before)
+            self.assertIn('protected version 2', run.stderr)
+        self.assertEqual(digest(V2_BROWSER), before)
 
     def test_unreferenced_local_files_are_not_package_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,9 +105,8 @@ class BuildSafetyTest(unittest.TestCase):
             self.assertEqual(html, (out / 'PopAttack.html').read_bytes())
             for text in (b'walkingmarcostest', b'sculpt-play', b'WalkingModel', b'MarcosModel'):
                 self.assertNotIn(text.lower(), html.lower())
-            states = ('walk-matched', 'matched-idle', 'matched-climb', 'matched-descend',
-                      'matched-shoot-up', 'matched-shoot-diagonal', 'matched-turn-front',
-                      'matched-turn-back', 'matched-raise-both', 'matched-ladder-mid')
+            states = ('walk-matched', 'matched-idle', 'matched-climb', 'matched-fall',
+                      'matched-land', 'matched-shoot-up', 'matched-shoot-diagonal')
             names = tuple('hero-energy-' + state + suffix + '.webp'
                           for state in states for suffix in ('', '-material', '-flow'))
             names += ('title-marcos-wave.webp', 'title-marcos-still.webp')

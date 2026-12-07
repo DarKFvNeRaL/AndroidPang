@@ -1,10 +1,15 @@
-"""Build a new unsigned APK from the immutable v1 shell and editable web game."""
+"""Build a new unsigned APK from the immutable v2 shell and editable web game.
+
+The Android shell (manifest, resources, icon) comes from the protected
+PopAttackV2NewModels.apk. `--shell PATH --shell-sha256 HEX` builds from another
+verified APK instead; it was used once to build v2 itself from the v1 shell."""
+import argparse
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
 
 from web_assets import embed_canvas_sources, referenced_files
-from version1 import V1_APK, refuse_v1_output, verify_v1_apk
+from version2 import V2_APK, refuse_v2_output, verify_v2_apk
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -24,14 +29,21 @@ def add(archive, name, data, compression):
 
 
 if __name__ == '__main__':
-    # V1 is read-only: validate its signed bytes first and never use either v1
-    # deliverable as an output, including through an existing symlink.
-    verify_v1_apk()
-    refuse_v1_output(OUT)
+    # V2 is read-only: validate the shell's signed bytes first and never use
+    # either v2 deliverable as an output, including through an existing symlink.
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--shell', type=Path, help='verified APK to take the Android shell from (default: v2)')
+    parser.add_argument('--shell-sha256', help='required SHA-256 of --shell')
+    args = parser.parse_args()
+    if args.shell and not args.shell_sha256:
+        parser.error('--shell needs --shell-sha256')
+    shell = args.shell or V2_APK
+    verify_v2_apk(shell, args.shell_sha256)
+    refuse_v2_output(OUT)
     OUT.parent.mkdir(exist_ok=True)
     assets = referenced_files(WEB)
     embedded_index, embedded_sources = embed_canvas_sources(WEB, assets)
-    with ZipFile(V1_APK) as original, ZipFile(OUT, 'w') as out:
+    with ZipFile(shell) as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
                 data = (ROOT / 'android/menu-audio.dex').read_bytes() if item.filename == 'classes.dex' else original.read(item)

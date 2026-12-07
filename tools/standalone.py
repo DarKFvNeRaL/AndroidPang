@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from web_assets import referenced_files
-from version1 import refuse_v1_output
+from version2 import refuse_v2_output
 
 root = Path(__file__).resolve().parents[1]
 web = root / 'web'
@@ -19,7 +19,7 @@ zip_path = output / 'PopAttack-browser.zip'
 if output.resolve() == root.resolve():
     parser.error('choose a build directory rather than the repository root')
 for destination in (html_path, zip_path):
-    refuse_v1_output(destination)
+    refuse_v2_output(destination)
 referenced_files(web)  # Validate all offline resources before writing anything.
 output.mkdir(parents=True, exist_ok=True)
 html = (web / 'index.html').read_text(encoding='utf-8')

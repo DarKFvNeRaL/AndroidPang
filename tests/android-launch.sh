@@ -2,7 +2,7 @@
 # Non-destructive cold launch smoke test on one connected test device.
 set -eu
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-apk=${1:-"$root/PopAttackV1.apk"}
+apk=${1:-"$root/PopAttackV2NewModels.apk"}
 if [[ ! -f "$apk" ]]; then
   echo "APK not found: $apk" >&2
   exit 1

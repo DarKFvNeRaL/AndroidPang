@@ -218,6 +218,8 @@ function leaveRung(c,side){
  if(landing){player.deck=landing;player.feet=landing.y-brickHalf;player.falling=false;}
  else{player.deck=null;player.falling=true;player.dropStart=player.feet+1e-3;}
 }
+// New Marcos test build: climbing 15% slower (was 98 units/s).
+const ladderClimbSpeed=83.3;
 const ladderAnalogEntryAngle=20*Math.PI/180;
 function ladderAnalogUpIntent(){
  // Holding fire (touch or keyboard) never starts a climb, so diagonal shots
@@ -274,7 +276,7 @@ function moveOnStairs(dt,controlDt=dt){
      const stepped=Math.abs((c.moving||0)-(player.feet||0))>.01;
      c.moving=player.feet;player.moving=stepped||!!side;
      return;}
-   const {deck,side:rail}=player.climb;const speed=98*(overtime?.25:1)*(gullSlow>0?.5:1);
+   const {deck,side:rail}=player.climb;const speed=ladderClimbSpeed*(overtime?.25:1)*(gullSlow>0?.5:1);
    // A held left/right shifts across the rung even mid-climb, so he can line a
    // foot up with a rung instead of being locked to the rail centre.
    const shuffle=held.left.size>0?-1:held.right.size>0?1:Math.abs(analog.x)>=.25?Math.sign(analog.x):0;

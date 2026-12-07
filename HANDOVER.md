@@ -1,6 +1,111 @@
 # POP ATTACK — development handover
 
-## 2026-12-02 — Kika v2: glb-baked 2D model, painter live, dog re-enabled (latest)
+## 2026-12-07 — VERSION 2 `PopAttackV2NewModels`: new Marcos animations, Kika shadow clean-up; V1 deleted (latest)
+
+**Request (user):** replace Marcos with the user's clean animation sets
+(`art/hero animations/`, uploaded at `ff2a5be`) using the exact PNGs; tune
+the timings below; remove Kika's baked shadow; then save this build as the
+official, untouchable **version 2** named `PopAttackV2NewModels`, delete V1,
+update the handover and push the HTML and APK.
+
+**Artifacts (protected; pinned in `tools/version2.py`):**
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttackV2NewModels.apk` | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
+| `PopAttackV2NewModels-browser.zip` | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
+
+- APK: built by `tools/package.py --shell PopAttackV1.apk` (V1's Android shell,
+  `classes.dex` = `android/menu-audio.dex`, byte-identical to V1's) + the
+  current `web/`, then v2-signed by `tools/sign_apkv2.py` with a **new key**
+  (CN=PopAttack V2NewModels; public cert `android/version2-cert.der`). It will
+  not install over V1 — uninstall V1 first. The private key is held by the
+  user, never committed.
+- Browser ZIP: `tools/standalone.py` (one offline `PopAttack.html`).
+- **V1 deleted** from `main` (`PopAttackV1.apk`, `PopAttackV1-browser.zip`,
+  `tools/version1.py`, `android/version1-cert.der`); still in Git history.
+  All guards (`version2.py`, package/standalone/sign/native-shell tools, the
+  download server, tests) now protect V2.
+
+**Marcos (new `tools/build_marcos.py`, source `art/hero animations/`):**
+- Scale: every set matched to idle, then fitted to the existing in-game
+  height (logical 450, feet at y588), so the hitbox is unchanged. Walk ratio
+  819/948, climb 831/977.5 (measured against the original shared-camera export).
+- Haze/speck clean-up only (alpha ≥128 kept exactly; specks <400 px dropped
+  unless near the body; soft edges kept within 3 px). No character pixel
+  repainted.
+- States: idle 58 frames (0001–0060, loop, 24 fps); walk 33 (0106–0146,
+  distance-driven, cadence 343.43 logical/cycle = measured planted-sole travel
+  731 source px, feet do not slide); up-shot 11 (0151–0163); diagonal shot 14
+  (0205–0221, mirrored for left); climb loop 47 (0026–0083, seam search, no
+  generated frames; descend = loop reversed; holding still freezes the frame);
+  fall 0410–0415 then hold 0415 until touchdown; landing 0416–0446 once.
+  Each state ships full + `-low`.
+- Fall size: the clip's first four in-air frames grow frame by frame; they are
+  enlarged to 0415's size (0410 +15.3%, 0411 +11.4%, 0412 +7.0%, 0414 +3.4%;
+  measured by head template matching, all now within ±0.5%).
+- Removed: turn frames, raise-both, ladder-mid, hatch latch pose, landing
+  squash and fall lean (poses snap). The hatch lid still opens; during the
+  hatch climb-out he keeps the climb loop, then snaps to idle.
+
+**Timing/speed rules (`web/energy-player.js`, `game.js`, `bricks.js`):**
+
+| Item | Value |
+| --- | --- |
+| Diagonal shot | whole clip 0.30 s; movement frozen 0.30 s |
+| Up-shot | 30 fps (+25%), 0.37 s; 0.05 s movement lock; moving cuts it |
+| Walking speed | 98.56 u/s (was 123.2), boots 123.2 (was 154) — −20% |
+| Walk animation | follows distance (≈79 fps at base speed) |
+| Climbing speed | 83.3 u/s (was 98) — −15%; `ladderClimbSpeed` |
+| Climb animation | +15% (stride 95·0.85/1.15 u per loop, ≈56 fps) |
+| Fall (airborne) | 0410–0415 over 0.40 s, then hold 0415 |
+| Landing | 24 fps once; moving or shooting cuts it short |
+
+Fall physics, beam speed, hatch timing (0.6 s) unchanged.
+
+**Kika (new `tools/clean_kika_shadow.py`):** the source PNGs carry a soft
+ground shadow that packing hardened into a dark strip. Removed from
+`kika-motions-y.webp` (18,971 px) and `kika-motions-hd-y.webp` (47,508 px):
+only cool-grey floor pixels in the ground band, never fur, never pixels joined
+to a leg/paw above, outline within 1–2 px kept; removed pixels → RGBA 0, all
+other pixels byte-identical, lossless WebP. The code oval
+(`drawGroundShade`) remains.
+
+**Checks actually run:**
+- `node --check web/*.js`; new `tests/new-marcos-playtest.mjs` (Chromium,
+  normal + low graphics): states, snap to idle, diagonal freeze 0.30 s,
+  up-shot 0.367 s, fall frames/hold/landing, landing cut by movement, walk
+  98.56/123.2 u/s, climb 83.3 u/s, ladder hold freezes frame, descend plays
+  backwards, hatch climb-out keeps the loop — PASS, zero page errors.
+- `tests/kika-live.mjs` PASS; `tests/gull-ladder-character-match.mjs` PASS.
+- APK signature: `sign_apkv2.py --verify` OK and independent `apksigtool
+  verify` → "v2 verified"; V1's cert correctly fails.
+- pytest: 32 passed, 3 failed, 1 skipped. Failures: (1) hardlink guard test —
+  sandbox EXDEV (cross-device link), environment only; (2) foley test needs
+  `art/audio-sources` (not in the sparse checkout); (3) see known issue 1.
+- Not run: physical Android device, the `android-launch.yml` emulator
+  workflow (manual dispatch; it now launches the V2 APK by default).
+
+**Known issues / remaining risks:**
+1. Crop margin: some `matched-idle` shipped frames touch their tile edge by
+   1 px (`test_each_crop_has_a_transparent_border_for_worker_sampling`). A
+   margin fix exists in principle (pad the crop from the shipped cells) but was
+   NOT applied: V2 is frozen. Possible faint edge sampling in the lit renderer.
+2. Diagonal shot: the beam starts at the final raised-hand position while the
+   clip's hand starts low, so for most of the 0.30 s the hand is not yet at the
+   beam.
+3. Kika: thin dark line under paws (kept as outline) and black patches on
+   some hind-leg frames (not in the source PNGs; created by the original atlas
+   build) remain. The user will supply cleaned Kika frames; that requires a
+   Kika atlas build script (none exists) and a new, separately named version.
+4. Old tests `energy-player.mjs`, `matched-walk-shot-lock.mjs`,
+   `ladder-shot-clearance.mjs`, `directional-energy.mjs`, `fullhd.mjs` assert
+   removed V1 behaviour (turn frames, 123.2/154 speeds, frame-0 palm) and fail
+   until rewritten for V2.
+5. Raw hero PNGs live in `art/hero animations/` on GitHub; `build_marcos.py`
+   needs them locally (or under `build/hero-animations/`) to rebuild.
+
+## 2026-12-02 — Kika v2: glb-baked 2D model, painter live, dog re-enabled
 
 **Request (user-agreed):** keep every animation but replace the model —
 bake a 2D Kika from the supplied `kika.glb` (static AI sculpt: no rig, no

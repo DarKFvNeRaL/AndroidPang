@@ -11,7 +11,7 @@ import socketserver
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
-APK_NAME = 'PopAttackV1.apk'
+APK_NAME = 'PopAttackV2NewModels.apk'
 PREVIOUS_NAME = 'PopAttack-diagshot-test.apk'
 TEST_NAME = 'PopAttack-ladder-kite-test.apk'
 # Preserve the old preview download URLs without retaining a second v1 file.

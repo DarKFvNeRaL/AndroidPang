@@ -15,7 +15,7 @@ outside the repository (it will not update an installation signed with v1):
         -out "$keydir/cert.pem" -days 30 -subj "/CN=PopAttack local smoke test"
 
 `--verify --cert CERT` checks an existing APK instead of writing one. The v1
-public certificate is android/version1-cert.der. It can verify, not sign. Never
+public certificate is android/version2-cert.der. It can verify, not sign. Never
 commit any private key or keystore; a different signing key cannot update v1.
 """
 import argparse
@@ -26,9 +26,9 @@ import tempfile
 from pathlib import Path
 
 try:  # Support both `python tools/sign_apkv2.py` and package imports in tests.
-    from .version1 import refuse_v1_output
+    from .version2 import refuse_v2_output
 except ImportError:
-    from version1 import refuse_v1_output
+    from version2 import refuse_v2_output
 
 APK_SIG_BLOCK_MAGIC = b'APK Sig Block 42'
 V2_BLOCK_ID = 0x7109871a
@@ -171,7 +171,7 @@ def cert_to_der(cert_path):
 def sign(apk, out, key, cert, passphrase=''):
     root = Path(__file__).resolve().parents[1]
     destination = Path(out).resolve()
-    refuse_v1_output(destination)
+    refuse_v2_output(destination)
     # Never overwrite an existing root-level APK. Disposable test outputs under
     # build/ may be regenerated, but v1 is protected even if absent or linked.
     if destination.parent == root and destination.suffix.lower() == '.apk' and destination.exists():

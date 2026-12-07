@@ -7,18 +7,38 @@ const heroUnit=heroPaintHeight/heroCellHeight, heroPaintWidth=heroCellWidth*hero
 // Cadence follows real distance, not the drawing's claimed root motion. The
 // 24 supplied poses take twice the previous distance per cycle; speed stays
 // intact. Small rigid registration shifts help, but cannot fully lock the feet.
-const heroWalkStride=energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit, heroClimbStride=40;
+// New Marcos (2026-12-06): the walk treads in place; one cycle covers the
+// distance its planted sole travels, so the feet do not slide. HERO_SCALE
+// (game.js, loaded later) is applied lazily.
+function heroWalkStrideNow(){return energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit*(typeof HERO_SCALE==='number'?HERO_SCALE:1);}
+// One climbing loop per heroClimbStride units of ladder travel. The supplied
+// climb treads in place without fixed hand grips, so there is no hand lock to
+// measure. Originally 95 units at 98 u/s (~2x authored); the test build climbs
+// 15% slower (83.3 u/s) with the animation 15% faster: 95*.85/1.15 units.
+const heroClimbStride=95*.85/1.15;
+const heroFps=energyMeta.fps||24;
 // The visual shot pose keeps its authored timing (.42 s two-hand / .21 s
 // one-arm). Input recovery is separate: the user chose a 50 ms movement lock
 // so kiting resumes quickly without shortening either animation.
-const heroShotDurationBoth=.42, heroShotDurationSingle=.21;
+// New Marcos: both shot clips play at their authored 24 fps. The diagonal
+// shot freezes the character for its whole length (user rule); the vertical
+// shot keeps the 50 ms movement lock and can still be cut by movement.
+// The vertical shot clip plays 25% faster than authored (30 fps, ~0.37 s).
+const heroUpShotSpeed=1.25;
+const heroShotDurationBoth=energyMeta.states['matched-shoot-up'].frameCount/(heroFps*heroUpShotSpeed);
+// The whole diagonal clip lasts 0.30 s (14 frames, ~46.7 fps); the movement
+// freeze lasts the same time.
+const heroShotDurationSingle=.30;
+// The in-air fall frames (0410-0415) take 0.40 s, then 0415 holds.
+const heroFallPlaySeconds=.40;
+const heroLandDuration=energyMeta.states['matched-land'].frameCount/heroFps;
 const heroControlLockDuration=.05;
 // A vertical shot holds its authored pose only until the next movement, climb
 // or descent input, after the 50 ms recovery. That input cuts the pose with
 // a short 25 ms transition instead of finishing the .42 s hold.
 const heroShotCutDuration=.025;
 let heroCutting=false;
-const heroIdleWalkTurnDuration=.14, heroBreathSeconds=3;
+const heroIdleWalkTurnDuration=0;
 function heroShotDuration(){return heroShotDirection?heroShotDurationSingle:heroShotDurationBoth;}
 const heroMod=(n,d)=>((n%d)+d)%d;
 const heroApproach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
@@ -91,10 +111,10 @@ function warmEnergyAssets(){
  // Decide the lighting backend before any variant-dependent decode starts,
  // so a software rasterizer warms the low set instead of the full one.
  if(!bootLow)try{EnergyLighting.probe();}catch{}
- const queue=['matched-idle','walk-matched','matched-fall','matched-shoot-up','matched-shoot-diagonal','matched-raise-both','matched-turn-front','matched-climb','matched-descend','matched-turn-back','matched-ladder-mid','matched-hatch'],warmJobs=[];
+ const queue=['matched-idle','walk-matched','matched-shoot-up','matched-shoot-diagonal','matched-climb','matched-fall','matched-land'],warmJobs=[];
  async function worker(){while(queue.length){
    const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
-   if(!bootLow&&loaded.every(Boolean)&&['matched-idle','walk-matched','matched-shoot-up','matched-shoot-diagonal','matched-raise-both','matched-turn-front'].includes(name))
+   if(!bootLow&&loaded.every(Boolean)&&['matched-idle','walk-matched','matched-shoot-up','matched-shoot-diagonal'].includes(name))
      warmJobs.push(EnergyLighting.prefetch(energyStateKey(name),energyImages(name)).catch(()=>false));
  }}
  // Prefetch is asynchronous and never blocks gameplay. Tests can await the
@@ -115,7 +135,8 @@ function heroShotRemaining(){
  resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration()-heroShotAge);
 }
 function heroControlLockRemaining(){
- resetHeroMotionIfNeeded();return Math.max(0,heroControlLockDuration-heroShotAge);
+ resetHeroMotionIfNeeded();
+ return Math.max(0,(heroShotDirection?heroShotDurationSingle:heroControlLockDuration)-heroShotAge);
 }
 function shotPose(direction){
  // Movement-driven shooting: +-1 is the one-arm diagonal raise pointing
@@ -128,16 +149,10 @@ function shotPose(direction){
 function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=false}={}){
  x*=HERO_SCALE;y*=HERO_SCALE; // V5.4.1
  x*=mirror?-width:width;
- if(!clearing&&!climbing&&name!=='walk-matched'&&heroLandingAge<.32){
-   const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);x*=1+squash*.35;y*=1-squash;
- }
  if(clearing&&cheerTime<1.5)y-=1.8*Math.abs(Math.sin(cheerTime*7));
  const rotate=a=>{const c=Math.cos(a),s=Math.sin(a),nx=c*x-s*y;y=s*x+c*y;x=nx;};
  if(!clearing&&heroHitAge<.42){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
    rotate(side*.16*strength);x+=side*2.2*strength;}
- // The dedicated fall cycle animates the limbs; only a slight steady body
- // lean remains (the old sinusoidal wobble fought the baked flail rhythm).
- if(!clearing&&player.falling)rotate((player.face<0?-1:1)*.09);
  return {x:player.x+x,y:player.feet+y};
 }
 function heroCutUpShot(){
@@ -149,16 +164,13 @@ function heroShotOrigin(direction){
  // Every vertical ray begins at the local floor line: ground, deck, or rung.
  // Diagonals keep their fixed leading-palm origin and do not move the body.
  if(!direction)return {x:player.x,y:player.feet};
- const name='matched-shoot-diagonal',palm=energyState(name).frameData[0].palm;
+ const name='matched-shoot-diagonal',data=energyState(name).frameData,palm=data[data.length-1].palm;
  return heroWorldPoint((palm[0]-192)*heroUnit,(palm[1]-heroFloor)*heroUnit,
    {mirror:direction<0,name});
 }
 function desiredHeroPose(){
- // Mounting the top hatch plays the dedicated latch-opening sequence: one
- // arm swings the painted panel open while the other pushes off the lip.
- // Climbing down through the hatch keeps the regular descent pose.
- if(player.climb?.transfer&&!player.climb.transfer.down)
-   return player.climb.side<0?'hatch-left':'hatch-right';
+ // The hatch climb-out has no character animation: the climbing loop keeps
+ // playing while the engine moves him onto the deck (the lid still opens).
  if(player.climb)return heroLadderDirection;
  const playing=mode==='playing'||mode==='paused'&&pausedFrom==='playing';
  if(playing && heroShotAge<heroShotDuration())return shotPose(heroShotDirection);
@@ -166,64 +178,29 @@ function desiredHeroPose(){
  // legs treading. The dedicated cycle replaces the old frozen stance.
  if(playing && player.falling)return 'fall';
  const horizontal=Number(held.right.size>0)-Number(held.left.size>0)+analog.dirX;
+ // Landing plays once after touchdown; moving (or shooting) cuts it short.
+ if(heroLandingAge<heroLandDuration){
+   if(horizontal||heroMoving)heroLandingAge=Infinity;
+   else if(playing)return 'land';
+ }
  if(horizontal&&heroIntensity>.05)return player.face<0?'walk-left':'walk-right';
  return 'idle';
 }
 function poseName(pose){
  if(pose.startsWith('walk-'))return 'walk-matched';
- if(pose.startsWith('front-'))return 'matched-turn-front';
- if(pose.startsWith('back-'))return 'matched-turn-back';
  if(pose==='shoot-left'||pose==='shoot-right')return 'matched-shoot-diagonal';
  if(pose==='shoot-up')return 'matched-shoot-up';
- if(pose==='hatch-left'||pose==='hatch-right')return 'matched-hatch';
- if(pose==='raise-both')return 'matched-raise-both';
- if(['idle','fall','climb','descend','ladder-mid'].includes(pose))return 'matched-'+pose;
+ // Climbing down plays the same loop backwards: its frame follows ladder
+ // height, which decreases on the way down.
+ if(pose==='climb'||pose==='descend')return 'matched-climb';
+ if(['idle','fall','land'].includes(pose))return 'matched-'+pose;
  return pose;
 }
 function poseMirrored(pose){return pose.endsWith('-left')&&/^(walk|front|back|shoot|attack-mid|raise-diagonal|hatch)-/.test(pose);}
-function heroRoute(from,to){
- const rear=p=>p==='climb'||p==='descend'||p.startsWith('hatch-'),walk=p=>p.startsWith('walk-'),shot=p=>p.startsWith('shoot-');
- const dir=p=>p.endsWith('-left')?'left':p.endsWith('-right')?'right':player.face<0?'left':'right';
- const front=p=>'front-'+dir(p),back=p=>'back-'+dir(p);
- if(shot(from)){
-   const mid=from==='shoot-up'?'raise-both':front(from);
-   return walk(to)?[from,mid,front(to),to]:[from,mid,to];
- }
- if(rear(from)&&rear(to))return [from,'ladder-mid',to];
- if(walk(from)&&walk(to))return [from,front(from),'idle',front(to),to];
- if(walk(from)&&to==='idle')return [from,front(from),to];
- if(from==='idle'&&walk(to))return [from,front(to),to];
- if(walk(from)&&rear(to))return [from,back(from),to];
- if(rear(from)&&walk(to))return [from,back(to),to];
- if(from==='idle'&&rear(to))return [from,front(from),back(from),to];
- if(rear(from)&&to==='idle')return [from,back(to),front(to),to];
- return [from,to];
-}
 function requestHeroPose(next){
- // Releasing horizontal movement faces the idle drawing on the very next
- // paint. desiredHeroPose gives an active shot or ladder priority over this.
- // A cut shot blends to idle over its short transition instead.
- if(next==='idle'&&!heroCutting){heroPose='idle';heroTransition=null;return;}
- // The hatch mount starts on the same paint as the transfer; its own
- // scrubbed frames carry all the motion, so no cross-fade route is needed.
- if(next.startsWith('hatch-')){if(heroPose!==next){heroPose=next;heroTransition=null;}return;}
- if(heroTransition && next===heroTransition.to)return;
- if(heroTransition && next===heroTransition.from){
-   const old=heroTransition;
-   heroTransition={from:old.to,to:old.from,duration:old.duration,elapsed:old.duration-old.elapsed,
-                   route:old.route.slice().reverse()};
-   return;
- }
- const current=heroTransition?(heroTransition.elapsed<heroTransition.duration/2?heroTransition.from:heroTransition.to):heroPose;
- if(next===current){heroPose=current;heroTransition=null;return;}
- heroPose=current;
- // Directional key poses reduce the size of the view changes without
- // ghosting or crushing the silhouette. They remain provisional still keys,
- // not hand-drawn in-betweens or fully foot-locked turns.
- const cut=heroCutting;heroCutting=false;
- const duration=cut?heroShotCutDuration:current==='idle'&&next.startsWith('walk-')?heroIdleWalkTurnDuration:
-   current.startsWith('shoot-')?.18:.21;
- heroTransition={from:current,to:next,elapsed:0,duration,route:cut?[current,next]:heroRoute(current,next)};
+ // New Marcos: no turning or in-between poses. The drawing snaps straight to
+ // the requested pose on the next paint.
+ heroCutting=false;heroPose=next;heroTransition=null;
 }
 function advanceHeroEffects(dt){
  resetHeroMotionIfNeeded();heroClock+=dt;heroShotAge+=dt;heroHitAge+=dt;heroLandingAge+=dt;
@@ -231,15 +208,10 @@ function advanceHeroEffects(dt){
 }
 function heroReactShot(direction=0){
  resetHeroMotionIfNeeded();heroShotAge=0;heroShotDirection=direction;
- // The beam has already launched. A diagonal starts in its raised-hand pose
- // on the same paint, with the body pivot fixed. The two-handed vertical raise
- // and back-facing ladder shot keep their existing transitions.
- if(!player.climb){
-   const target=shotPose(direction);
-   if(direction){heroPose=target;heroTransition=null;}
-   else{heroPose='raise-both';
-     heroTransition={from:'raise-both',to:target,elapsed:0,duration:.135,route:['raise-both',target]};}
- }
+ // The beam has already launched; the shot clip starts on the same paint.
+ // Shooting also cuts a landing short.
+ heroLandingAge=Infinity;
+ if(!player.climb){heroPose=shotPose(direction);heroTransition=null;}
 }
 function heroReactHit(){resetHeroMotionIfNeeded();heroHitAge=0;}
 function advanceHeroMotion(dt,oldX,oldFeet,wasClimbing,wasFalling){
@@ -247,7 +219,7 @@ function advanceHeroMotion(dt,oldX,oldFeet,wasClimbing,wasFalling){
  const climbing=!!player.climb,falling=!!player.falling;
  const onFoot=!climbing&&!wasClimbing&&!falling&&!wasFalling;
  const distance=Math.abs(player.x-oldX);heroMoving=onFoot&&distance>1e-7;
- if(heroMoving)heroWalkDistance=heroMod(heroWalkDistance+distance,heroWalkStride);
+ if(heroMoving)heroWalkDistance=heroMod(heroWalkDistance+distance,heroWalkStrideNow());
  heroIntensity=heroMoving?heroApproach(heroIntensity,1,dt/.18):0;
  if(climbing||wasClimbing){
    heroClimbDistance=ground-player.feet;
@@ -258,36 +230,21 @@ function advanceHeroMotion(dt,oldX,oldFeet,wasClimbing,wasFalling){
  else{if(wasFalling&&!climbing&&player.feet>=oldFeet)heroLandingAge=0;heroFallTime=0;}
  requestHeroPose(desiredHeroPose());
 }
-function heroVisual(){
- if(!heroTransition)return {pose:heroPose,width:1,transition:1};
- const t=Math.min(1,heroTransition.elapsed/heroTransition.duration),e=heroEase(t);
- const route=heroTransition.route,at=Math.min(route.length-1,Math.floor(t*route.length)),pose=route[at];
- const rear=['climb','descend'];
- const sameView=rear.includes(heroTransition.from)&&rear.includes(heroTransition.to);
- // The supplied walk drawings must keep their proportions even while turning.
- return {pose,width:sameView||pose.startsWith('walk-')?1:.94+.06*Math.abs(1-2*e),transition:t};
-}
+function heroVisual(){return {pose:heroPose,width:1,transition:1};}
 function heroSample(name,state){
- // Frame counts differ per variant (48 baked frames normally, 24 in the low
- // set), so every cycle is expressed as a phase of the active frame count.
- const n=(state||energyState(name)).frameCount;let f=0;
- if(name==='matched-idle')f=heroMod(heroClock/heroBreathSeconds*n,n);
- else if(name==='matched-fall')f=heroMod(heroFallTime/.92*n,n);
- else if(name==='walk-matched')f=heroMod(heroWalkDistance/heroWalkStride*n,n);
+ // Frame counts differ per variant (the `-low` set keeps every other frame of
+ // the longer clips), so loops are phases of the active frame count and the
+ // one-shot clips use the variant's own frame rate.
+ const st=state||energyState(name),n=st.frameCount,fps=st.fps||heroFps;let f=0;
+ const once=(age,rate=fps)=>Math.min(n-1,Math.max(0,age)*rate);
+ if(name==='matched-idle')f=heroMod(heroClock*fps,n);
+ else if(name==='walk-matched')f=heroMod(heroWalkDistance/heroWalkStrideNow()*n,n);
  else if(name==='matched-climb')f=heroMod(heroClimbDistance/heroClimbStride*n,n);
- else if(name==='matched-descend')f=heroMod(-heroClimbDistance/heroClimbStride*n,n);
- else if(name==='matched-shoot-up'||name==='matched-shoot-diagonal'){
-   // Preserve the original timing proportions in the shorter shot pose; the
-   // last two frames still receive a visible hold at a 30 Hz frame rate.
-   const phase=heroShotAge/heroShotDuration(),finalStart=.34/.42,lastStart=.38/.42;
-   f=phase>=lastStart?n-1:phase>=finalStart?n-2:Math.max(0,phase*(n-2)/finalStart);
- }
- else if(name==='matched-hatch'){
-   // The hatch mount is scrubbed by the actual transfer progress so the
-   // hands stay glued to the deck lip along the engine's eased path.
-   const t=player.climb?.transfer&&!player.climb.transfer.down?player.climb.transfer.t:1;
-   f=Math.min(n-1,t*(n-1));
- }
+ else if(name==='matched-shoot-up')f=once(heroShotAge,fps*heroUpShotSpeed);
+ else if(name==='matched-shoot-diagonal')f=once(heroShotAge,n/heroShotDurationSingle);
+ // Falling plays 0410-0415 once and holds 0415 until touchdown.
+ else if(name==='matched-fall')f=once(heroFallTime,n/heroFallPlaySeconds);
+ else if(name==='matched-land')f=once(heroLandingAge);
  return {frame:Math.floor(f),fraction:f-Math.floor(f)};
 }
 function drawRawEnergy(g,name,frame){
@@ -353,7 +310,7 @@ function drawPlayerShadow(){
  }
  const slope=groundSlope(player.x);
  const palm=state.frameData[sample.frame]?.palm;
- const shiftX=name==='matched-shoot-up'&&palm?(192-palm[0])*heroUnit:0;
+ const shiftX=0;
  ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,.13,0,0);
  ctx.scale(sign*visual.width,1);ctx.globalAlpha=.13*(1-f)**2;
  // Three small offsets soften the silhouette without a full-screen blur pass.
@@ -405,16 +362,13 @@ function drawPlayer(){
  // the flames follow actual pose, mirroring, falls, hits and landing squash.
  const beforeBootTransform=speedBoots&&!clearing&&typeof ctx.getTransform==='function'?ctx.getTransform():null;
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(player.x,player.feet);ctx.scale(HERO_SCALE,HERO_SCALE); // V5.4.1: Marcos +10%
- if(falling&&!clearing)ctx.rotate((player.face<0?-1:1)*.09);
  if(hit&&!clearing){const strength=Math.exp(-heroHitAge*6),side=player.heroHitSide||1;
    ctx.translate(side*2.2*strength,0);ctx.rotate(side*.16*strength);if(Math.floor(heroHitAge*16)%2)ctx.globalAlpha=.65;}
  if(clearing&&cheerTime<1.5)ctx.translate(0,-1.8*Math.abs(Math.sin(cheerTime*7)));
- if(!clearing&&!climbing&&name!=='walk-matched'&&heroLandingAge<.32){const squash=.11*Math.sin(Math.PI*heroLandingAge/.32);ctx.scale(1+squash*.35,1-squash);}
  ctx.scale((mirror?-1:1)*visual.width,1);
- // Only the two-handed vertical pose centers its midpoint. A diagonal keeps
- // the same body/feet pivot as the other poses; its beam starts at the hand.
+ // Every pose keeps the same body/feet pivot (no recentring of the drawing).
  const palm=state.frameData[sample.frame]?.palm;
- const shiftX=name==='matched-shoot-up'&&palm?(192-palm[0])*heroUnit:0;
+ const shiftX=0;
  let boots=null;
  if(beforeBootTransform){
    const data=state.frameData[sample.frame],now=ctx.getTransform();

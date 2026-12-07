@@ -1,12 +1,14 @@
-Read the current-state section of `README.md` and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
+Read the current-state section of `README.md` (the V2 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
 
 The user prefers fast implementation and only the checks needed to ship safely.
 
-## Immutable version 1
+## Immutable version 2 — PopAttackV2NewModels
 
-- The user approved the delivered energy-character build as **version 1**, which must remain byte-for-byte untouched throughout development. At the user's explicit request, its signed APK was renamed to `PopAttackV1.apk` (SHA-256 `abfc58f89225686b3223bdacece6e864526073fc014f3d2daa628cf259887124`); the matching offline browser ZIP is `PopAttack-energy-gull-ladder-match-test-browser.zip` (SHA-256 `7fec6ec2c0477c73ecb1ec19cb9839ba41d9d63ec36888aa8d71820fbed12165`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later releases.
-- `tools/version1.py` verifies the pinned APK and blocks output to either v1 file, including links. `tools/package.py` reads the protected v1 Android shell and generates a separate unsigned APK under `build/`. `android/base-shell.dex` is the unpatched native source input; `tools/native_shell.py` reconstructs the optional dex-generation input without an old APK. `android/version1-cert.der` is the public verification certificate, not the signing key. Preserve these dependencies.
-- The user authorized deleting older distributable builds and unused work from this branch and local checkout, including the untracked recovery snapshot and unused drafts. Keep the active game, assets and sources needed to build and maintain v1, and the user's 24-frame walk. Deletion from the current branch does not purge earlier Git history or other branches; do not rewrite history or touch other branches.
+- On 2026-12-07 the user designated the new-models build as the official, untouchable **version 2** and asked for version 1 to be deleted. Version 1 (`PopAttackV1.apk`, `PopAttackV1-browser.zip`) is removed from `main` (it remains in Git history only).
+- Protected artifacts, byte-for-byte: `PopAttackV2NewModels.apk` (55,920,785 bytes, SHA-256 `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a`) and `PopAttackV2NewModels-browser.zip` (56,402,088 bytes, SHA-256 `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later releases.
+- `tools/version2.py` verifies the pinned APK and blocks output to either v2 file, including links. `tools/package.py` reads the protected v2 Android shell and writes a separate unsigned APK under `build/` (`--shell/--shell-sha256` was used once to build v2 from the v1 shell). `android/base-shell.dex` is the unpatched native source input; `tools/native_shell.py` reconstructs the optional dex-generation input. `android/version2-cert.der` (SHA-256 `bbe95a4992caa6aa9bc8342bfb0f0e6a086269531c2a312180cf9030f987b25c`) is the public verification certificate, not the signing key.
+- V2 is signed with a **new key** (not v1's): it cannot install as an update over v1 — uninstall v1 first. The private key is held by the user outside the repository. Never commit any key.
+- The user authorized deleting older distributable builds and unused work from this branch; do not rewrite history or touch other branches.
 
 ## Current game behavior
 

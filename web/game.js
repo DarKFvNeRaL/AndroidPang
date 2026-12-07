@@ -166,7 +166,9 @@ const HERO_SCALE=1.1, heroHeight=57.2*HERO_SCALE, heroHitHalfWidth=11.88*HERO_SC
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
-const playerBaseSpeed=123.2, playerBoostSpeed=154, pickupGroundSeconds=5;
+// New Marcos test build: walking 20% slower (was 123.2 / 154); the walk
+// animation follows the distance walked, so it slows by the same 20%.
+const playerBaseSpeed=98.56, playerBoostSpeed=123.2, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
 const speedAuraIcon=$('speed-aura-icon'), auraIcon=$('aura-icon'), breakTime=.54;
 let greenCycle=0; // A fresh green pickup opens a new contact-split window.
