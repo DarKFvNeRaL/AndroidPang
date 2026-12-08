@@ -119,7 +119,9 @@ SETS = {
                          # measured by multi-scale masked template matching
                          # of the 0415 head. Each is enlarged by 1/value so
                          # all falling frames match 0415 (user rule).
-                         head_scale={410: .8675, 411: .8975, 412: .935, 414: .9675}),
+                         # tweak1: the user asked for these four frames 10% larger still.
+                         # tweak1: user asked for 0415 (the held frame) 15% larger as well.
+                         head_scale={410: .8675 / 1.1, 411: .8975 / 1.1, 412: .935 / 1.1, 414: .9675 / 1.1, 415: 1 / 1.15}),
     'matched-land': dict(folder='clean falling', ratio=1.0, center=960.0, floor=1020,
                          first=416, last=446),
 }

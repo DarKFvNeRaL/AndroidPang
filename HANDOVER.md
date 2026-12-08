@@ -1,6 +1,98 @@
 # POP ATTACK — development handover
 
-## 2026-12-07 — VERSION 2 `PopAttackV2NewModels`: new Marcos animations, Kika shadow clean-up; V1 deleted (latest)
+## 2026-12-08 — VERSION 3 `PopAttackV3official`: Marcos tweaks + Kika from the clean frames (latest)
+
+**Request (user):** on top of V2, (tweak1) resize/re-time Marcos, add the
+stage-1 ladder, recast his shadow and light the diagonal shot; (tweak2) replace
+Kika's idle/walk/run/pounce with the clean sets the user pushed at `840294d`
+(`art/kika animations/clean …`), using every frame exactly as supplied; then
+save the result as the new official, untouchable **version 3**, update the
+handover and push the APK and HTML. **V2 is kept** (not deleted) and stays
+untouchable too.
+
+**Artifacts (protected; pinned in `tools/version2.py`):**
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttackV3official.apk` | 55,721,619 bytes | `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5` |
+| `PopAttackV3official-browser.zip` | 56,200,655 bytes | `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3` |
+
+- APK: `tools/package.py` (default verified V2 shell, `classes.dex` =
+  `android/menu-audio.dex`) + V3 `web/`, signed by `tools/sign_apkv2.py` with
+  the **V2 key** (verifies against `android/version2-cert.der`), so it
+  installs as an update over V2. Versus the V2 APK only these entries differ:
+  `index.html`, `game.js`, `energy-player.js`, `energy-motion-data.js`,
+  `bricks.js`, `kika-dog.js`, `assets/kika-motions{,-hd}-y.webp` (manifest,
+  resources and dex identical).
+- Browser ZIP: `tools/standalone.py` (one offline `PopAttack.html`).
+- `refuse_v2_output` now also blocks writes to both V3 files (V2 still pinned,
+  still the packaging shell).
+
+**Marcos (tweak1; `web/game.js`, `energy-player.js`, `energy-motion-data.js`,
+`bricks.js`, `tools/build_marcos.py`):**
+
+| Item | V3 value (V2) |
+| --- | --- |
+| Drawing size | `HERO_SCALE` 1.265 (+15%) |
+| Hitbox | `HERO_HIT_SCALE` 1.21 (+10%): height 69.2, half-width 14.4 |
+| Walk | 83.776 u/s, boots 104.72 (98.56 / 123.2) — −15% |
+| Fall frames | 0410–0414 ×1.10, 0415 ×1.155 (fall atlases rebuilt) |
+| Stage 1 | ladder added (`temporaryRule2` in `bricks.js`) |
+| Shadow | floor reflection removed; silhouette shadow cast south (sun on his back) |
+| Brick shadows | breakable bricks cast none; only unbreakable decks + ladder rails |
+| Diagonal shot light | `heroDiagonalLight=1`: same strength/point as the up-shot, centred above his head; muzzle flash and beams unchanged from V2 |
+
+Climb 83.3 u/s, up-shot 0.367 s, diagonal 0.30 s + 0.30 s freeze, landing,
+hatch (no push pose) unchanged. Rejected and not shipped: hatch "option B"
+(push pose/dust/lid bounce/clack), muzzle-on-hand flash, any in-between/blend
+smoothing.
+
+**Kika (tweak2; new `tools/build_kika.py`, `web/kika-dog.js` one line):**
+- Companion atlas Y rebuilt (same 3072×1344 / HD 6144×2688, 16 cols):
+  idleN 17, walkN 31, runN 17, pounceN 20 from the clean folders; leapN 20,
+  biteN 6, turnN 6, barkN 6 kept (every visible pixel identical).
+  `kikaYLen=[17,31,17,20,20,6,6,6]` (123 of 128 cells; cells 264–386).
+  Speed unchanged: walk/run cells follow her stride phase, idle the fixed
+  clock (`floor(t*len)`), so more frames = smoother, not faster.
+- Placement reproduces the V5 pipeline, fitted against the old cells: scale
+  185/874, not mirrored (runtime mirrors), solid-body centre x=189, ground
+  offsets idle 81.2 / walk 82.4 / run 84.4, pounce pose-only (lowest paw on
+  y≈295.3). Resample = premultiplied bicubic straight from 1920×1080; base
+  atlas = per-cell Lanczos half of HD; lossless WebP.
+- Pixels used exactly as supplied: **no black tail tip** (user choice), no
+  shadow pass. Only the standing haze rule: alpha<128 pixels more than 4 src
+  px from any solid pixel are cleared; solid pixels never touched.
+
+**Checks actually run (on the committed tree):**
+- `node --check web/*.js`; `tests/kika-live.mjs` PASS (body paints 376 px);
+  `tests/new-marcos-playtest.mjs` PASS (up-shot 0.367 s, diagonal 0.30+0.30 s,
+  0415 at 0.325 s, walk 83.78/104.72, climb 83.30);
+  `tests/gull-ladder-character-match.mjs` PASS normal + low.
+- In-page `kikaCellY` sweep: every new cell reached (idle 264–280, walk
+  281–311, run 312–328, pounce 329–348, leap 349–368, bite 369–374, turn
+  375–380, bark 381–386), HD-Y selected, 0 page errors.
+- Atlas checks: no new cell touches its cell border (min margin 38 HD px);
+  new centres/ground lines match the old cells within ~1 HD px.
+- pytest: build_safety 7/7 (with `TMPDIR` on the repo disk; the hardlink case
+  hits EXDEV across filesystems otherwise), sign_apkv2, packaged_assets,
+  android_launch, download_server, native_shell all PASS. APK signature
+  verified; APK/HTML contents checked against `web/`.
+
+**Known issues / risks:**
+- Clean walking frame 21 carried a full-canvas faint haze (removed by the haze
+  rule) and still has a ~228 HD-px dark ground smudge under the paws (left as
+  supplied; the only frame with any).
+- Kika's outline is ~0.5 HD px tighter than V2 (the old sources had a soft
+  halo the clean frames removed).
+- `tools/clean_kika_shadow.py` still lists the V5 clip lengths; do not run it
+  on the V3 atlas without updating `LENS`.
+- `.serve/serve.py` still offers the V2 APK name for local downloads.
+- Still from V2: idle crop 1-px edge, diagonal beam origin starts late, five
+  old JS tests assert V1 behaviour. Player shadows do not follow HERO_SCALE
+  and landing frames 0416+ are not enlarged (both raised, undecided).
+- Not verified on a physical Android device.
+
+## 2026-12-07 — VERSION 2 `PopAttackV2NewModels`: new Marcos animations, Kika shadow clean-up; V1 deleted
 
 **Request (user):** replace Marcos with the user's clean animation sets
 (`art/hero animations/`, uploaded at `ff2a5be`) using the exact PNGs; tune

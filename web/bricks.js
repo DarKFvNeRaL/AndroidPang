@@ -42,6 +42,9 @@ function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Ma
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
 // Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
 const temporaryRule1=true;
+// Temporary rule number 2 (tweak1): stage one's tower gets a ladder. Switch
+// off to restore the authored ground-only stage one.
+const temporaryRule2=true;
 function buildBricks(){
  bricks=[];rubble=[];const plan=layouts[Math.min(layouts.length-1,stage)];
  const mirror=Math.random()<.5;
@@ -49,6 +52,7 @@ function buildBricks(){
  // so a layout means the same thing at any aspect ratio.
  const PITCH=39;
  plan.forEach(([u,lift,width,wantsLadder])=>{
+   if(temporaryRule2&&stage===0)wantsLadder=true;
    const center=mirror?1-u:u;
    // No deck may place the standing hero's head above the playfield. A deck's
    // top sits 23 units above its lift, so keep 12 units of clearance over the
@@ -389,6 +393,9 @@ function drawStructureShadows(){if(!bricks.length)return;
      if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
+     // tweak1: breakable bricks cast no shadow; only the unbreakable decks
+     // (and the ladder rails above) do.
+     if(!p.large)continue;
      g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
    }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
  }ctx.drawImage(structureShade.tile,0,ground-1,W,36);

@@ -71,7 +71,7 @@ try{for(const low of [false,true]){
  assert.ok(Math.abs(r.freeze-.30)<1e-9&&Math.abs(r.diagEnd-.30)<.01,'diagonal lasts 0.30 s, freeze matches');
  assert.ok(Math.abs(r.upEnd-11/30)<.01,'up-shot 25% faster');
  assert.ok(Math.abs(r.fallHold-.32)<.01,'5 fall frames over 0.40 s (last frame starts at 0.32 s)');
- assert.ok(Math.abs(r.walkSpeed-98.56)<.01&&Math.abs(r.bootSpeed-123.2)<.01,'walk speeds -20%');
+ assert.ok(Math.abs(r.walkSpeed-83.776)<.01&&Math.abs(r.bootSpeed-104.72)<.01,'walk speeds tweak1');
  assert.ok(Math.abs(r.climbSpeed-83.3)<.01,'climb speed -15%');
  assert.ok(r.idle.every(o=>o.s==='matched-idle'+L));
  assert.ok(r.walk.slice(15).every(o=>o.s==='walk-matched'+L));

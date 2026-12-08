@@ -1,6 +1,13 @@
-Read the current-state section of `README.md` (the V2 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
+Read the current-state section of `README.md` (the V3 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
 
 The user prefers fast implementation and only the checks needed to ship safely.
+
+## Immutable version 3 — PopAttackV3official (current official release)
+
+- On 2026-12-08 the user designated this build the new official, untouchable **version 3**. Version 2 is NOT deleted and stays untouchable as well.
+- Protected artifacts, byte-for-byte: `PopAttackV3official.apk` (55,721,619 bytes, SHA-256 `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5`) and `PopAttackV3official-browser.zip` (56,200,655 bytes, SHA-256 `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later builds (e.g. `PopAttackV3-tweak1`).
+- `tools/version2.py` pins the V3 hashes and its `refuse_v2_output` guard blocks output to the V2 and V3 files (including links). Builds still take the Android shell from the verified V2 APK. V3 is signed with the same key as V2 (`android/version2-cert.der`), so it updates a V2 install.
+- The user does not want new APKs unless asked; get agreement on a simple phased plan before acting and do only what was asked.
 
 ## Immutable version 2 — PopAttackV2NewModels
 

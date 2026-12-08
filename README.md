@@ -4,23 +4,28 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**Official release: version 2 — `PopAttackV2NewModels` (2026-12-07).** The
-user designated this build untouchable and had version 1 deleted from `main`.
-Do not overwrite, re-sign, rename or remove these files without an explicit
+**Official release: version 3 — `PopAttackV3official` (2026-12-08).** The
+user designated this build the new official, untouchable release. Version 2
+(`PopAttackV2NewModels`) stays in `main` and stays untouchable too. Do not
+overwrite, re-sign, rename or remove any of these files without an explicit
 user request; future builds must have distinct names.
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| `PopAttackV2NewModels.apk` | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
-| `PopAttackV2NewModels-browser.zip` | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
+| `PopAttackV3official.apk` | 55,721,619 bytes | `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5` |
+| `PopAttackV3official-browser.zip` | 56,200,655 bytes | `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3` |
+| `PopAttackV2NewModels.apk` (V2) | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
+| `PopAttackV2NewModels-browser.zip` (V2) | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
 
-The APK is v2-signed with a new key (certificate `android/version2-cert.der`),
-so it does not update a v1 install: uninstall v1 first. The browser ZIP holds
-one offline `PopAttack.html`; extract it and open it in a browser. What V2
-contains (new Marcos animations from `art/hero animations`, timing and speed
-rules, Kika shadow clean-up) and its known issues are in the latest
-[handover](HANDOVER.md) entry. Everything below this block predates V2 and is
-kept as history; where it mentions v1 artifacts, read v2.
+V3 is built from the V2 Android shell and signed with the **same key** as V2
+(certificate `android/version2-cert.der`), so it installs as an update over V2
+(keeps high scores). V1 installs still need uninstalling first. The browser
+ZIP holds one offline `PopAttack.html`; extract it and open it in a browser.
+V3 = V2 + Marcos tweaks (size, speed, fall frames, south shadow, diagonal-shot
+light, stage-1 ladder) + Kika rebuilt from the user's clean frames; details
+and known issues are in the latest [handover](HANDOVER.md) entry. Everything
+below this block predates V2 and is kept as history; where it mentions v1
+artifacts, read v3.
 
 ### Older notes (pre-V2)
 

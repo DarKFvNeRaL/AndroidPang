@@ -162,13 +162,16 @@ const clockSeconds=3;
 function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
 // Preserve the existing player collision bounds and projectile/pickup anchors.
 // The 2D artwork is visual only and does not change these gameplay dimensions.
-const HERO_SCALE=1.1, heroHeight=57.2*HERO_SCALE, heroHitHalfWidth=11.88*HERO_SCALE, heroHitHeadInset=5.5*HERO_SCALE, heroHitFootInset=2.2*HERO_SCALE; // V5.4.1: Marcos +10%
+// PopAttackV2NewModels-tweak1: the drawing is 15% bigger (1.1 -> 1.265) and the
+// hitbox 10% bigger (1.1 -> 1.21). HERO_SCALE drives the drawing, shadow, walk
+// stride and auras; HERO_HIT_SCALE drives every body-extent / collision value.
+const HERO_SCALE=1.265, HERO_HIT_SCALE=1.21, heroHeight=57.2*HERO_HIT_SCALE, heroHitHalfWidth=11.88*HERO_HIT_SCALE, heroHitHeadInset=5.5*HERO_HIT_SCALE, heroHitFootInset=2.2*HERO_HIT_SCALE;
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
-// New Marcos test build: walking 20% slower (was 123.2 / 154); the walk
-// animation follows the distance walked, so it slows by the same 20%.
-const playerBaseSpeed=98.56, playerBoostSpeed=123.2, pickupGroundSeconds=5;
+// Walking: V2 was 20% slower than V1 (123.2 / 154 -> 98.56 / 123.2); tweak1 is
+// another 15% slower. The walk animation follows the distance walked.
+const playerBaseSpeed=83.776, playerBoostSpeed=104.72, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
 const speedAuraIcon=$('speed-aura-icon'), auraIcon=$('aura-icon'), breakTime=.54;
 let greenCycle=0; // A fresh green pickup opens a new contact-split window.
@@ -323,7 +326,8 @@ function fire(){
  const pose=aimShotPose(),origin=heroShotOrigin(pose);
  // The pose doubles as beam direction: vertical shots start at the feet line;
  // walking diagonals keep their raised-leading-palm origin.
- shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0});
+ // heroX: where Marcos stood when he fired (tweak1 diagonal light, below).
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0,heroX:player.x});
  player.heroShotAt=tick; // The beam has already launched at this fixed origin.
  if(typeof heroReactShot==='function')heroReactShot(pose);
  sfx('bow');

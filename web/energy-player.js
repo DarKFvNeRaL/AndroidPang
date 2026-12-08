@@ -261,6 +261,8 @@ const heroBeamTints={
 // Reused output object: this runs every frame, so it must not allocate.
 // The stage sky tint is parsed once per stage key, not per frame.
 const heroLightScratch={sun:[0,0,.9],sky:[1,1,1],point:[.5,.19],strength:0,tint:null};
+// tweak1: the diagonal shot's red light on Marcos, relative to the up-shot's.
+const heroDiagonalLight=1;
 let heroSkyKey='';
 function energyLightParameters(pose){
  const direction=poseMirrored(pose)?-1:1,key=stages[stage],sun=key.light;
@@ -271,11 +273,17 @@ function energyLightParameters(pose){
    heroSkyKey=key.sky;
    for(let i=0;i<3;i++)out.sky[i]=.78+.22*(parseInt(key.sky.slice(1+2*i,3+2*i),16)/255);
  }
- let strength=heroShotAge<.22?Math.exp(-heroShotAge*5)*.85:0,lightX=player.x,gold=false;
- if(strength>0){const latest=shots[shots.length-1];gold=!!latest?.gold;}
+ // tweak1: a diagonal beam lights Marcos exactly like an up-shot (same
+ // strength via heroDiagonalLight, same spot centred above his head). Its beam
+ // starts at the raised palm, beside him, so everything is measured from where
+ // he stood when firing (shot.heroX). The up-shot path is unchanged.
+ const isDiagonal=shot=>shot&&(shot.dir===1||shot.dir===-1);
+ let strength=heroShotAge<.22?Math.exp(-heroShotAge*5)*.85*(heroShotDirection?heroDiagonalLight:1):0,lightX=player.x,gold=false,source=null;
+ if(strength>0){const latest=shots[shots.length-1];gold=!!latest?.gold;source=latest||null;}
  for(const shot of shots){
-   const proximity=Math.exp(-Math.abs(shot.x-player.x)/20)*.68;
-   if(proximity>strength){strength=proximity;lightX=shot.x;gold=!!shot.gold;}
+   const proximity=isDiagonal(shot)?Math.exp(-Math.abs((shot.heroX??shot.x)-player.x)/20)*.68*heroDiagonalLight
+                                    :Math.exp(-Math.abs(shot.x-player.x)/20)*.68;
+   if(proximity>strength){strength=proximity;lightX=isDiagonal(shot)?shot.heroX??shot.x:shot.x;gold=!!shot.gold;source=shot;}
  }
  out.point[0]=Math.max(0,Math.min(1,.5+(lightX-player.x)/(heroUnit*384)*direction));
  out.strength=strength;
@@ -311,7 +319,10 @@ function drawPlayerShadow(){
  const slope=groundSlope(player.x);
  const palm=state.frameData[sample.frame]?.palm;
  const shiftX=0;
- ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,.13,0,0);
+ // tweak1: the sun is behind Marcos, so the silhouette is cast south (down
+ // the screen, toward the viewer), matching the deck and rail shadows. The
+ // negative vertical factor flips it from the old northward cast.
+ ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,-.13,0,0);
  ctx.scale(sign*visual.width,1);ctx.globalAlpha=.13*(1-f)**2;
  // Three small offsets soften the silhouette without a full-screen blur pass.
  ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX-1.1,-590*heroUnit,heroPaintWidth,heroPaintHeight);
@@ -319,25 +330,7 @@ function drawPlayerShadow(){
  ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX+1.1,-590*heroUnit,heroPaintWidth,heroPaintHeight);
  ctx.restore();
 }
-// A faint, vertically compressed mirror of the lit sprite on the quay stone.
-// It only appears while the boots are on the ground line: decks, ladders and
-// midair have no polished surface beneath them. The short clip band stands in
-// for a fade without a per-frame gradient mask pass.
-function drawPlayerReflection(surface,images,state,sample,mirror,width,shiftX,clearing){
- if(lowGraphics||clearing||player.climb||player.falling)return;
- if(Math.abs(player.feet-ground)>.5)return;
- const band=15;
- ctx.save();ctx.beginPath();ctx.rect(player.x-heroPaintWidth,ground+1,heroPaintWidth*2,band);ctx.clip();
- ctx.translate(player.x,ground+1.5);ctx.scale((mirror?-1:1)*width*HERO_SCALE,-.45*HERO_SCALE);
- ctx.globalAlpha=.12;ctx.imageSmoothingEnabled=true;
- if(surface)ctx.drawImage(surface,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
- else{
-   const [x,y,w,h]=state.crop,s=state.scale||1,columns=state.columns||4;
-   ctx.drawImage(images[0],sample.frame%columns*w*s,Math.floor(sample.frame/columns)*h*s,w*s,h*s,
-     (x-192)*heroUnit+shiftX,(y-590)*heroUnit,w*heroUnit,h*heroUnit);
- }
- ctx.restore();
-}
+// tweak1: the floor reflection was removed at the user's request.
 function drawPlayer(){
  resetHeroMotionIfNeeded();
  const clearing=mode==='clear'||mode==='won'||mode==='paused'&&pausedFrom==='clear';
@@ -392,7 +385,6 @@ function drawPlayer(){
      (x-192)*heroUnit+shiftX,(y-590)*heroUnit,w*heroUnit,h*heroUnit);
  }
  ctx.restore();
- drawPlayerReflection(surface,images,state,sample,mirror,visual.width,shiftX,clearing);
  const ladderPalm=climbing&&state.frameData[sample.frame]?.contacts?.rightHand?.point;
  const hand=palm||ladderPalm,pointOptions={mirror,width:visual.width,name,climbing,clearing};
  const worldPoint=p=>heroWorldPoint((p[0]-192)*heroUnit+shiftX,(p[1]-heroFloor)*heroUnit,pointOptions);

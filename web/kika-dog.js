@@ -199,7 +199,7 @@ let kikaMotionY=document.getElementById('kika-motions-y'),kikaYCellW=192,kikaYCe
 // ball pops at touch, the biteN snap plays once and she stands ready.
 const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
 const kikaYClips=['idleN','walkN','runN','pounceN','leapN','biteN','turnN','barkN'];
-const kikaYLen=[21,20,22,20,20,6,6,6];
+const kikaYLen=[17,31,17,20,20,6,6,6];
 const kikaYBase=kikaYClips.map((c,i)=>264+kikaYLen.slice(0,i).reduce((a,b)=>a+b,0));
 function kikaCell(o){let clip,t;
  if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
