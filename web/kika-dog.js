@@ -165,48 +165,17 @@ phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,approachPounce:app
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
  return out;
 }
-// One flat Kika atlas feeds two purposes: the fallback sprite drawn whole, and
-// the row/frame a chasing bite needs so the ball meets her projected muzzle.
-// The clip selector remains available for a future companion implementation.
-let kikaMotion=document.getElementById('kika-motions');
-// HD atlas upgrade: when the GPU can texture 6144px, swap in the 384x336-cell
-// atlas (identical frames, 2x linear detail). The SD atlas stays the instant
-// fallback and the only decode on devices with a 4096px texture cap.
-let kikaCellW=192,kikaCellH=168;
-(function(){
- try{
-  const gl=document.createElement('canvas').getContext('webgl');
-  const maxTex=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):4096;
-  const hd=document.getElementById('kika-motions-hd');
-  if(!hd||maxTex<6144)return;
-  if(hd.dataset.src&&!hd.getAttribute('src'))hd.src=hd.dataset.src;
-  const upgrade=()=>{kikaMotion=hd;kikaCellW=384;kikaCellH=336;};
-  if(hd.complete&&hd.naturalWidth)upgrade();else hd.addEventListener('load',upgrade,{once:true});
- }catch(e){}
-})();
-let kikaMotionY=document.getElementById('kika-motions-y'),kikaYCellW=192,kikaYCellH=168;
-(function(){try{
-  const gl=document.createElement('canvas').getContext('webgl');
-  const maxTex=gl?gl.getParameter(gl.MAX_TEXTURE_SIZE):4096;
-  const hdy=document.getElementById('kika-motions-hd-y');
-  if(!hdy||maxTex<6144)return;
-  if(hdy.dataset.src&&!hdy.getAttribute('src'))hdy.src=hdy.dataset.src;
-  const up=()=>{kikaMotionY=hdy;kikaYCellW=384;kikaYCellH=336;};
-  if(hdy.complete&&hdy.naturalWidth)up();else hdy.addEventListener('load',up,{once:true});
- }catch(e){}})();
+// Kika's atlas: 192x168 cells, 16 columns. The 2x HD atlas was dropped: at
+// her largest on-screen size (~181x135 px) the two differ by 0.68% on
+// average, and the HD one cost 66 MB of decoded memory plus a ~1.5 s stall
+// the first time she was drawn. tools/build_kika.py keeps the HD source.
+const kikaMotionY=document.getElementById('kika-motions-y'),kikaYCellW=192,kikaYCellH=168;
 // V5 companion atlas: idle/walk/run/pounce/leap/bite/turn/bark on the new
-// model (cells 264-384 in kika-motions-y[.hd].webp). Chew is retired: the
+// model (cells 264-386 in kika-motions-y.webp). Chew is retired: the
 // ball pops at touch, the biteN snap plays once and she stands ready.
-const kikaClips=['idle','walk','run','turn','sitDown','wag','bark','lowCatch','highCatch','chew','shortHop'];
 const kikaYClips=['idleN','walkN','runN','pounceN','leapN','biteN','turnN','barkN'];
 const kikaYLen=[17,31,17,20,20,6,6,6];
 const kikaYBase=kikaYClips.map((c,i)=>264+kikaYLen.slice(0,i).reduce((a,b)=>a+b,0));
-function kikaCell(o){let clip,t;
- if(o.chewing){clip=o.e<.46?(o.high?(o.longCatch?'highCatch':'shortHop'):'lowCatch'):'chew';t=o.e<.46?o.e/.46:(o.e-.46)/1.54;}
- else if(o.sit>0){clip=o.sit<1?'sitDown':'wag';t=o.sit<1?o.sit:(o.time*1.45)%1;}
- else if(o.turn>.05){clip='turn';t=o.turn;}else if(o.barking){clip='bark';t=(o.time*3)%1;}
- else {clip=o.move<.15?'idle':o.run>.5?'run':'walk';t=clip==='idle'?(o.time*.7)%1:(o.phase/(2*Math.PI))%1;}
- return kikaClips.indexOf(clip)*24+Math.min(23,Math.max(0,Math.floor(t*24)));}
 function kikaCellY(o){let clip,t;
  if(o.chewing){if(o.e<.23){clip=o.high?'pounceN':'biteN';t=o.e/.23;}else{clip='idleN';t=(o.time*.45)%1;}}
  else if(o.approachPounce){clip='leapN';t=o.approachPounce;}
@@ -222,10 +191,37 @@ function drawKikaAtlas(o){
   // right-facing art, so the companion draw mirrors it.
   ctx.scale(-1,1);
   ctx.drawImage(kikaMotionY,j%16*kikaYCellW,Math.floor(j/16)*kikaYCellH,kikaYCellW,kikaYCellH,-28,-37,56,42);return;}
- if(!kikaMotion.naturalWidth)return;const i=kikaCell(o);
- ctx.drawImage(kikaMotion,i%16*kikaCellW,Math.floor(i/16)*kikaCellH,kikaCellW,kikaCellH,-28,-37,56,42);}
+}
+// tweak3 (user): Kika casts a real silhouette (her current atlas cell filled
+// with the shadow colour, rebuilt only when the cell changes) with the same
+// sun direction and slope as Marcos, plus a small blob under each paw that
+// touches the floor (positions measured from the art: kika-paw-data.js), all
+// together at 80%. Full graphics only, like Marcos's shadow.
+const kikaShadowCanvas=document.createElement('canvas');kikaShadowCanvas.width=96;kikaShadowCanvas.height=84;
+const kikaShadowContext=kikaShadowCanvas.getContext('2d');let kikaShadowKey='';
+const KIKA_FLOOR=148/168;
+// tweak5 (user): no paw blobs, and the silhouette must meet her paws. Far-side
+// paws stand up to 6 art rows above the floor row (depth), so each cell's
+// silhouette is anchored at its highest planted paw instead of one fixed row
+// below the floor: (floor - that paw's bottom) as a fraction of the cell.
+const kikaContactRise=kikaPaws.map(paws=>{let top=KIKA_FLOOR;
+ for(const [,,by] of paws)if((KIKA_FLOOR-by)*168<=6)top=Math.min(top,by);return KIKA_FLOOR-top;});
+function drawDogShadow(){
+ if(!DOG_ENABLED||!pup||lowGraphics||!(kikaMotionY&&kikaMotionY.naturalWidth))return;
+ const o=dogPose(),j=kikaCellY(o)-264,key=j+':'+kikaYCellW;
+ if(key!==kikaShadowKey){const g=kikaShadowContext;g.clearRect(0,0,96,84);
+   g.drawImage(kikaMotionY,j%16*kikaYCellW,Math.floor(j/16)*kikaYCellH,kikaYCellW,kikaYCellH,0,0,96,84);
+   g.globalCompositeOperation='source-in';g.fillStyle=SHADOW_COLOR;g.fillRect(0,0,96,84);g.globalCompositeOperation='source-over';kikaShadowKey=key;}
+ const h=Math.max(0,o.lift),f=shadowFraction(h),slope=groundSlope(o.x);
+ const rise=(kikaContactRise[j]||0)*42*o.scale; // highest planted paw, in field units
+ const castX=o.x+slope*h,castY=ground-rise+4*f,face=-o.dir*o.scale; // art faces left: mirror once more
+ const shear=slope*1.5*37*o.scale,reach=30*o.scale+2;
+ drawCastShadow(castX-reach+Math.min(0,shear),ground-3,2*reach+Math.abs(shear),11+4*f,(1-f)**2,g=>{
+   g.save();g.translate(castX,castY);g.transform(1,0,-slope*1.5,-.13,0,0);g.scale(face,o.scale);
+   g.drawImage(kikaShadowCanvas,-28,-37,56,42);g.restore();
+ });
+}
 function drawDog(){if(!DOG_ENABLED||!pup)return;const o=dogPose();
- drawGroundShade(o.x,o.lift,12*o.scale,2.4*o.scale,.58);
  ctx.save();ctx.translate(o.x,ground-o.lift);ctx.scale(o.dir*o.scale,o.scale);
  drawKikaAtlas(o);
  ctx.restore();

@@ -20,6 +20,7 @@ const EnergyLighting = (() => {
  let attempted=false,draws=0,error='',renderer='',software=null,softwareError='',softwareDisabled=false;
  output.addEventListener('webglcontextlost',event=>{
    event.preventDefault();program=null;lastKey=lastFlowKey=lastRender='';lastParams.fill(NaN);
+   if(typeof EnergyBasis!=='undefined')EnergyBasis.lost();
    error=software?'WebGL context lost; software lighting remains active':'WebGL context lost';
  });
  output.addEventListener('webglcontextrestored',()=>{
@@ -112,7 +113,9 @@ const EnergyLighting = (() => {
        gl.uniform1i(gl.getUniformLocation(program,['u_color','u_material','u_flow'][i]),i);
      }
      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-     lastKey=lastFlowKey=lastRender='';lastParams.fill(NaN);error='';return true;
+     lastKey=lastFlowKey=lastRender='';lastParams.fill(NaN);error='';
+     if(typeof EnergyBasis!=='undefined')EnergyBasis.attach(gl);
+     return true;
    }catch(e){error=String(e?.message||e);program=null;return false;}
  }
  function init(){
@@ -181,7 +184,14 @@ const EnergyLighting = (() => {
      if(same&&p[14]===energyPoint[0]&&p[15]===energyPoint[1])return output;
      p[0]=fraction;p[13]=energy;p[14]=energyPoint[0];p[15]=energyPoint[1];
      for(let i=0;i<3;i++){p[1+i]=sun[i];p[4+i]=sky[i];p[7+i]=glow[i];p[10+i]=glint[i];}
-     if(key!==lastKey){upload(state,frame,images,0);upload(state,frame,images,1);lastKey=key;}
+     if(key!==lastKey){
+       // tweak4: resident Basis textures replace the staging-canvas upload.
+       const basis=typeof EnergyBasis!=='undefined'?EnergyBasis.textures(name,frame):null;
+       if(basis){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,basis[0]);
+         gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,basis[1]);}
+       else{upload(state,frame,images,0);upload(state,frame,images,1);
+         if(typeof EnergyBasis!=='undefined')EnergyBasis.prepare(name);}
+       lastKey=key;}
      if(fraction>0&&key!==lastFlowKey){upload(state,frame,images,2);lastFlowKey=key;}
      const inv=1/Math.hypot(...sun),sx=sun[0]*inv,sy=sun[1]*inv,sz=sun[2]*inv,
            half=1/Math.hypot(sx,sy,sz+1);
@@ -206,7 +216,9 @@ const EnergyLighting = (() => {
  // before any decode or warmup begins.
  function probe(){return init();}
  function softwareActive(){return !!software;}
- return {render,prefetch,probe,softwareActive,
+ // The GPU shader (not the software worker) is active: Basis textures apply.
+ function gpuActive(){return !!program&&!software;}
+ return {render,prefetch,probe,softwareActive,gpuActive,
    info:()=>({available:!!program||!!software,attempted,error,draws,renderer,
    backend:software?'software-worker':program?'webgl':'unavailable',softwareError,software:software?.info()||null})};
 })();

@@ -167,10 +167,12 @@ try{
   assert.equal(left.walking.source,'walk-matched');assert.equal(left.walking.mirrored,true);
   assert.equal(left.stopped.source,'matched-idle','release faces idle without waiting for another step');
   const parallax=await page.evaluate(()=>{
-    player.x=15;draw();const left=$('scenery').style.getPropertyValue('--harbor-shift');
-    player.x=W-15;draw();return [left,$('scenery').style.getPropertyValue('--harbor-shift')];
+    // tweak4: parallax writes the harbor transform directly (no CSS variable).
+    const view=document.querySelector('.harbor-view');
+    player.x=15;draw();const left=view.style.transform;
+    player.x=W-15;draw();return [left,view.style.transform];
   });
-  if(low)assert.deepEqual(parallax,['0%','0%']);else assert.notEqual(...parallax,'parallax responds to movement');
+  if(low)assert.deepEqual(parallax,['','']);else assert.notEqual(...parallax,'parallax responds to movement');
   const up=await page.evaluate(()=>{
     stage=2;loadStage();setMode('playing');ballStartHold=100;invul=120;balls=[newBall(30,60,3,0,1)];
     const d=stairDecks[0];player.x=edgeOf(d,d.railSides[0]);useStairs();const initial=player.feet;

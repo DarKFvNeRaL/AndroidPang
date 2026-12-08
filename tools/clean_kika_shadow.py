@@ -33,10 +33,10 @@ WEB = Path(__file__).resolve().parents[1] / 'web'
 # 0..120 of a 16-column grid (kika-dog.js kikaYLen).
 ATLASES = [
     ('assets/kika-motions-y.webp', 192, 168, 1),
-    ('assets/kika-motions-hd-y.webp', 384, 336, 2),
+    ('../tools/kika-source/kika-motions-hd-y.webp', 384, 336, 2),  # HD master (not shipped)
 ]
 CLIPS = ['idleN', 'walkN', 'runN', 'pounceN', 'leapN', 'biteN', 'turnN', 'barkN']
-LENS = [21, 20, 22, 20, 20, 6, 6, 6]
+LENS = [17, 31, 17, 20, 20, 6, 6, 6]
 BAND = .075  # fraction of the cell height above the lowest solid row
 
 

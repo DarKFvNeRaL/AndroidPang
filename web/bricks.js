@@ -379,11 +379,13 @@ function ladderMaterial(h,side){
  }
  ladderTiles.set(key,tile);return tile;
 }
-function drawStairs(){for(const p of stairDecks){if(!p.railTop)continue;const h=ground-p.y;for(const side of p.railSides){const tile=ladderMaterial(h,side);ctx.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
+function drawStairs(g=ctx){for(const p of stairDecks){if(!p.railTop)continue;const h=ground-p.y;for(const side of p.railSides){const tile=ladderMaterial(h,side);g.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
 // Static geometry projects onto a narrow strip of quay. Rebuild only when
 // the stage, viewport, or surviving brick set changes, never per actor.
 let structureShade=null;
-function drawStructureShadows(){if(!bricks.length)return;
+function drawStructureShadows(g=ctx){if(!bricks.length)return;
+ // tweak4: while the static layer is in use the shade is painted into it.
+ if(g===ctx&&brickLayerActive())return;
  if(!structureShade||structureShade.map!==bricks||structureShade.n!==bricks.length||structureShade.decks!==stairDecks||structureShade.w!==W||structureShade.stage!==stage){
    // Never bake a larger-than-Full-HD backing surface. This cache is a wide,
    // horizontal strip even when the playfield itself is in portrait.
@@ -398,7 +400,7 @@ function drawStructureShadows(){if(!bricks.length)return;
      if(!p.large)continue;
      g.fillStyle='#211a303f';g.fillRect(x+dx-w*.53,dy-1.4,w*1.06,3.8);g.fillStyle='#20192840';g.fillRect(x+dx-w*.5,dy-.65,w,2);
    }structureShade={map:bricks,n:bricks.length,decks:stairDecks,w:W,stage,tile};
- }ctx.drawImage(structureShade.tile,0,ground-1,W,36);
+ }g.drawImage(structureShade.tile,0,ground-1,W,36);
 }
 // Preserve the map on narrow screens: if an opening bubble overlaps a ledge,
 // find the closest safe starting point rather than deleting a brick.
@@ -412,8 +414,9 @@ function clearSpawn(b){
 // True inside a drawn ladder's lane. The art is 36px wide on each side of the
 // deck centre, and the rails lean 1.3..5.3px further out at the bottom.
 function inLadderLane(x){
- for(const p of stairDecks)if(p.railTop)for(const side of p.railSides)
-   if(Math.abs(x-edgeOf(p,side))<24)return true;
+ // tweak4: indexed loops (same order and result, no iterators on this hot path).
+ for(let i=0;i<stairDecks.length;i++){const p=stairDecks[i];if(!p.railTop)continue;const sides=p.railSides;
+   for(let j=0;j<sides.length;j++)if(Math.abs(x-edgeOf(p,sides[j]))<24)return true;}
  return false;
 }
 function bounceOnBricks(b){
@@ -526,9 +529,11 @@ let brickWarmStage=-1,brickWarmAt=0,brickWarmShadows=false,brickWarmComposited=f
 // countdown, rather than inventing a separate warm-up path that could drift from
 // what play actually does.
 function warmBrickPaint(){
- if(!brickWarmShadows){drawStructureShadows();brickWarmShadows=true;}
+ if(!brickWarmShadows){drawStructureShadows(briefScratch);brickWarmShadows=true;}
  if(!brickWarmComposited){for(const p of bricks){const w=brickWidth(p);
-   if(!p.face){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}}brickWarmComposited=true;}
+   if(!p.face){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}}
+   // tweak4: bake the static layer here too, so play starts with it ready.
+   if(brickLayerActive())ensureBrickLayer();brickWarmComposited=true;}
 }
 function warmBrickFaces(){
  if(stage!==brickWarmStage){brickWarmStage=stage;brickWarmAt=0;brickWarmShadows=brickWarmComposited=false;}
@@ -561,15 +566,42 @@ function deckTrim(p){
  const width=full-(left?cut:0)-(right?cut:0);
  return {width,start:left?cut/full:0,end:right?1-cut/full:1,dx:left?cut:0};
 }
-function drawBricks(){for(const large of [true,false]){if(!large)drawStairs();for(const p of bricks){if(p.large!==large)continue;
+// tweak4 (user): the static structure (deck faces, ladders, breakable bricks
+// and, outside Low graphics, the structure shadow) is painted once into one
+// layer with the main canvas's own pixel grid and transform, then blitted
+// 1:1 each frame: one drawImage instead of one per brick, ladder and shade.
+// It is rebuilt only when the surviving brick set, stage, size, resolution or
+// graphics mode changes; while the hatch lid animates, it all draws live.
+let brickLayer=null;
+function brickLayerActive(){return !!bricks.length&&!player?.climb?.transfer;}
+function drawBricks(){
+ if(!brickLayerActive()){drawBrickSet(ctx);return;}
+ ensureBrickLayer();
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(brickLayer.tile,0,brickLayer.r0);ctx.restore();
+}
+function ensureBrickLayer(){
+ const cw=canvas.width,ch=canvas.height;
+ if(!brickLayer||brickLayer.map!==bricks||brickLayer.n!==bricks.length||brickLayer.decks!==stairDecks||brickLayer.stage!==stage||
+    brickLayer.W!==W||brickLayer.H!==H||brickLayer.ground!==ground||brickLayer.cw!==cw||brickLayer.ch!==ch||brickLayer.low!==lowGraphics){
+   const sx=cw/W,sy=ch/H;let top=ground;for(const p of bricks)top=Math.min(top,p.y-brickHalf);
+   const r0=Math.max(0,Math.floor((top-20)*sy)),rows=Math.max(1,ch-r0);
+   const tile=brickLayer&&brickLayer.tile.width===cw&&brickLayer.tile.height===rows?brickLayer.tile:surface(cw,rows),g=tile.getContext('2d');
+   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,rows);g.setTransform(sx,0,0,sy,0,-r0);
+   if(!lowGraphics)drawStructureShadows(g);
+   drawBrickSet(g);g.setTransform(1,0,0,1,0,0);
+   brickLayer={map:bricks,n:bricks.length,decks:stairDecks,stage,W,H,ground,cw,ch,low:lowGraphics,tile,r0};
+ }
+ return brickLayer;
+}
+function drawBrickSet(g){for(const large of [true,false]){if(!large)drawStairs(g);for(const p of bricks){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
  if(!transfer){const trim=deckTrim(p);
-   if(trim){const m=prism(p,trim.width,trim.start,trim.end);ctx.save();if(!large)ctx.globalAlpha*=.98;
+   if(trim){const m=prism(p,trim.width,trim.start,trim.end);g.save();if(!large)g.globalAlpha*=.98;
      // Keep the surviving end where it was: the cut is taken off the ladder end,
      // so the rest of the beam does not shift.
-     ctx.drawImage(m.tile,x+trim.dx,y-m.r,m.w,m.h);ctx.restore();continue;}
+     g.drawImage(m.tile,x+trim.dx,y-m.r,m.w,m.h);g.restore();continue;}
    if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
-   const m=p.face;ctx.save();if(!large)ctx.globalAlpha*=.98;ctx.drawImage(m.tile,x,y-m.r,m.w,m.h);ctx.restore();continue;}
+   const m=p.face;g.save();if(!large)g.globalAlpha*=.98;g.drawImage(m.tile,x,y-m.r,m.w,m.h);g.restore();continue;}
  // The latch lid is the full 36-unit shaft width and swings on an
  // asymmetric profile: thrown wide open in the first third, held open
  // while the character climbs through, then slammed shut at the end. The

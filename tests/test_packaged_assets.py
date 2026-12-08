@@ -51,14 +51,15 @@ class PackagedAssetsTest(unittest.TestCase):
         self.assertEqual(missing, [])
 
     def test_package_matches_referenced_sources(self):
-        embedded_index, sources = embed_canvas_sources(WEB)
+        embedded_index, sources, extra = embed_canvas_sources(WEB)
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             actual = {name.removeprefix('assets/') for name in names if name.startswith('assets/')}
-            self.assertEqual(actual, web_references() - sources)
+            self.assertEqual(actual, (web_references() - sources) | set(extra))
             for path in sorted(actual):
                 with self.subTest(path=path):
-                    expected = embedded_index if path == 'index.html' else (WEB / path).read_bytes()
+                    expected = (embedded_index if path == 'index.html' else
+                                extra[path] if path in extra else (WEB / path).read_bytes())
                     self.assertEqual(apk.read('assets/' + path), expected)
             self.assertIsNone(apk.testzip())
 
@@ -67,7 +68,7 @@ class PackagedAssetsTest(unittest.TestCase):
     def test_current_inputs_match_v1_except_unused_metadata(self):
         # Cleanup must not change any packaged gameplay, style, audio or art.
         # Only metadata entries for inactive old poses may be removed.
-        embedded_index, sources = embed_canvas_sources(WEB)
+        embedded_index, sources, _extra = embed_canvas_sources(WEB)
         with ZipFile(V2_APK) as apk:
             self.assertEqual((ROOT / 'android/menu-audio.dex').read_bytes(), apk.read('classes.dex'))
             names = {n.removeprefix('assets/') for n in apk.namelist() if n.startswith('assets/')}
@@ -87,8 +88,8 @@ class PackagedAssetsTest(unittest.TestCase):
 
     def test_character_voice_lines_are_not_in_the_sample_bank(self):
         with ZipFile(APK) as apk:
-            script = apk.read('assets/sample-bank.js').decode('utf-8')
-        bank = json.loads(script.split('const sampleBank=', 1)[1].strip().removesuffix(';'))
+            script = apk.read('assets/sample-bank-opus.js').decode('utf-8')
+        bank = json.loads(script.split('const sampleBankOpus=', 1)[1].strip().removesuffix(';'))
         self.assertFalse({'alright', 'gameover', 'gokika', 'goodkika', 'yeah'} & bank.keys())
         self.assertTrue({'bow', 'balloon', 'reload', 'moan'} <= bank.keys())
 
@@ -101,13 +102,26 @@ class PackagedAssetsTest(unittest.TestCase):
                     'assets/assets/title-marcos-wave.webp', 'assets/assets/title-marcos-still.webp'}
         textures = {'assets/hero-energy-' + state + suffix + '.webp'
                     for state in states for suffix in ('', '-material', '-flow')}
+        low = {'assets/hero-energy-' + state + '-low' + suffix + '.webp'
+               for state in states for suffix in ('', '-material', '-flow')}
+        required |= {'assets/energy-textures-full.js', 'assets/energy-textures-low.js'}
         with ZipFile(APK) as apk:
             names = set(apk.namelist())
             self.assertTrue(required <= names)
             index = apk.read('assets/index.html')
-            for path in textures | CRATE_ICON_SOURCES:
+            full_js = apk.read('assets/energy-textures-full.js')
+            low_js = apk.read('assets/energy-textures-low.js')
+            for path in CRATE_ICON_SOURCES:
                 self.assertNotIn('assets/' + path, names, 'embedded image should not be duplicated')
                 self.assertIn(base64.b64encode((WEB / path).read_bytes()), index)
+            # Hero textures live in the deferred per-variant scripts, not index.html.
+            self.assertLess(len(index), 2_000_000)
+            for path, script in [(p, full_js) for p in textures] + [(p, low_js) for p in low if (WEB / p).is_file()]:
+                with self.subTest(path=path):
+                    self.assertNotIn('assets/' + path, names, 'embedded image should not be duplicated')
+                    data = base64.b64encode((WEB / path).read_bytes())
+                    self.assertIn(data, script)
+                    self.assertNotIn(data, index)
             self.assertNotIn('assets/marcos-player.js', names)
             self.assertNotIn('assets/walking-model-data.js', names)
             self.assertFalse(any(name.endswith('.glb.gz') for name in names))

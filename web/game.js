@@ -76,17 +76,23 @@ function touchLayout(){
 }
 touchLayout();$('option-reverse').onchange=()=>{clearAnalog();reverseControls=$('option-reverse').checked;save('pop-panic-reverse',reverseControls?'on':'off');touchLayout();};
 const frameInterval=1000/60;
-let nextRender=null,previousRefresh=null;
+let nextRender=null,previousRefresh=null,refreshPeriod=null;
 function renderDue(now){
- // A real 59.94/60 Hz display should paint every refresh: small clock drift
- // must not accumulate until one frame is skipped. On faster displays keep a
- // fractional deadline instead; comparing only with the last paint can turn
- // 144 Hz into 72 FPS. A 144 Hz panel necessarily alternates two- and
- // three-refresh gaps when presenting at an average of 60 FPS.
- const refresh=previousRefresh===null?Infinity:now-previousRefresh;
+ // tweak4 (user): presentation is capped at 60 FPS in every graphics mode and
+ // never exceeds the panel (requestAnimationFrame is VSync-aligned); physics
+ // still steps on every refresh exactly as before.
+ // tweak6: real phones deliver refreshes with +-1-2 ms of timestamp jitter.
+ // The panel period is a smoothed estimate (stalls ignored). A panel at or
+ // under ~65 Hz (or a device too busy to refresh faster) paints EVERY refresh:
+ // nothing is ever skipped there. Faster panels keep a fractional 60 FPS
+ // deadline with half a refresh of tolerance, so jitter cannot push a due
+ // frame to the next refresh. A 90/144 Hz panel necessarily alternates
+ // refresh gaps when presenting an average of 60 FPS.
+ const refresh=previousRefresh===null?null:now-previousRefresh;
  previousRefresh=now;
- if(Math.abs(refresh-frameInterval)<.3){nextRender=now+frameInterval;return true;}
- if(nextRender!==null&&now+.5<nextRender)return false;
+ if(refresh!==null&&refresh>2&&refresh<100)refreshPeriod=refreshPeriod===null?refresh:refreshPeriod+(refresh-refreshPeriod)*.1;
+ if(refreshPeriod===null||refreshPeriod>=1000/65){nextRender=now+frameInterval;return true;}
+ if(nextRender!==null&&now<nextRender-refreshPeriod/2)return false;
  if(nextRender===null||now-nextRender>frameInterval)nextRender=now;
  nextRender+=frameInterval;return true;
 }
@@ -102,13 +108,13 @@ fpsSwitch.checked=showFPS;
 fpsSwitch.onchange=()=>{showFPS=fpsSwitch.checked;save('pop-panic-fps',showFPS?'on':'off');resetFPS();};
 function graphicsUI(){
  document.body.classList.toggle('low-graphics',lowGraphics);$('option-low').checked=lowGraphics;
- const tide=document.querySelector('.tide');
- if(lowGraphics)tide.removeAttribute('src');else tide.src=tide.dataset.src;
+ const tide=$('tide-sheet');
+ if(lowGraphics)tide.removeAttribute('src');else if(!tide.getAttribute('src'))tide.src=tide.dataset.src;
  nextRender=previousRefresh=null;
 }
 graphicsUI();
 $('option-sound').onchange=()=>$('sound').click();
-$('option-low').onchange=()=>{lowGraphics=$('option-low').checked;save('pop-panic-low',lowGraphics?'on':'off');graphicsUI();resize();};
+$('option-low').onchange=()=>{lowGraphics=$('option-low').checked;save('pop-panic-low',lowGraphics?'on':'off');graphicsUI();renderScale=1;resize();};
 // Browsers may decline a screen lock (policy / battery); the Android shell
 // independently sets keepScreenOn on its visible WebView.
 let screenLock=null,requestingLock=false;
@@ -165,7 +171,9 @@ function points(n){const before=score;score+=n;for(const mark of lifeMilestones)
 // PopAttackV2NewModels-tweak1: the drawing is 15% bigger (1.1 -> 1.265) and the
 // hitbox 10% bigger (1.1 -> 1.21). HERO_SCALE drives the drawing, shadow, walk
 // stride and auras; HERO_HIT_SCALE drives every body-extent / collision value.
-const HERO_SCALE=1.265, HERO_HIT_SCALE=1.21, heroHeight=57.2*HERO_HIT_SCALE, heroHitHalfWidth=11.88*HERO_HIT_SCALE, heroHitHeadInset=5.5*HERO_HIT_SCALE, heroHitFootInset=2.2*HERO_HIT_SCALE;
+// tweak7 (user): Marcos 5% smaller, drawing and hitbox alike (1.265 -> 1.20175,
+// 1.21 -> 1.1495). Walk/climb speeds are unchanged.
+const HERO_SCALE=1.265*.95, HERO_HIT_SCALE=1.21*.95, heroHeight=57.2*HERO_HIT_SCALE, heroHitHalfWidth=11.88*HERO_HIT_SCALE, heroHitHeadInset=5.5*HERO_HIT_SCALE, heroHitFootInset=2.2*HERO_HIT_SCALE;
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
@@ -220,7 +228,38 @@ function updatePickup(dt){
    if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN BEAMS'});
  }
 }
-function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
+// One merged backdrop per stage. The harbour art (1280x720, stretched to the
+// field exactly like the CSS background) gets the .scene-shade skylight and
+// contact gradients baked in, so the field fill, art and shade no longer
+// stack as three full-screen layers. The art URL comes from the stylesheet
+// (a file path in the APK, a data URL in the browser build), so the CSS stays
+// the single source and the fallback until the canvas is painted.
+const backdrop=$('backdrop'),backdropCtx=backdrop.getContext('2d',{alpha:false});let backdropToken=0;
+function paintBackdrop(config){
+ const token=++backdropToken;field.classList.remove('backdrop-merged');tideDrawn=null;
+ const url=/url\(["']?(.*?)["']?\)/.exec(getComputedStyle(document.querySelector('.coastal-art')).backgroundImage);
+ if(!url)return;const img=new Image();img.src=url[1];
+ img.decode().then(()=>{if(token!==backdropToken)return;
+   const c=backdropCtx,w=backdrop.width,h=backdrop.height,[lx,ly]=config.light,sky=config.sky;
+   c.setTransform(1,0,0,1,0,0);c.drawImage(img,0,0,w,h);
+   // .harbor-view applies scaleX(1.02) about its centre, but the shade spanned
+   // the unscaled field: pre-shrink the shade so it lands where it did.
+   c.translate(w/2,0);c.scale(1/1.02,1);c.translate(-w/2,0);
+   // radial-gradient(ellipse 45% 68% at key, sky+30, transparent 85%), with
+   // a transparent end of the same colour to match CSS premultiplied blending.
+   const r=parseInt(sky.slice(1,3),16),g=parseInt(sky.slice(3,5),16),b=parseInt(sky.slice(5,7),16);
+   c.save();c.translate(lx*w,ly*h);c.scale(.45*w,.68*h);
+   const key=c.createRadialGradient(0,0,0,0,0,1);key.addColorStop(0,`rgba(${r},${g},${b},${0x30/255})`);key.addColorStop(.85,`rgba(${r},${g},${b},0)`);
+   c.fillStyle=key;c.fillRect(-4,-4,8,8);c.restore();
+   // linear-gradient(0deg,#10112645,transparent 17%,transparent 84%,#2436501a)
+   const floor=c.createLinearGradient(0,h,0,0);floor.addColorStop(0,`rgba(16,17,38,${0x45/255})`);floor.addColorStop(.17,'rgba(16,17,38,0)');
+   floor.addColorStop(.84,'rgba(36,54,80,0)');floor.addColorStop(1,`rgba(36,54,80,${0x1a/255})`);
+   c.fillStyle=floor;c.fillRect(-w,0,3*w,h);
+   c.setTransform(1,0,0,1,0,0);tideBase.getContext('2d').drawImage(backdrop,0,TIDE_Y0,w,TIDE_H,0,0,w,TIDE_H);tideDrawn=-1;
+   field.classList.add('backdrop-merged');
+ }).catch(()=>{});
+}
+function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');paintBackdrop(config);heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
    return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
@@ -249,7 +288,7 @@ function activity(){
  else return;
  // A fresh run or continue also renews the roll for the starting stage.
  kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
- if(continuing)beginStage();else{warmEnergyAssets();worldTime=0;last=performance.now();setMode('world');sfx('bark');}
+ if(continuing)beginStage();else{warmEnergyAssets();worldTime=0;briefWarm=0;last=performance.now();setMode('world');sfx('bark');}
 }
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
 function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
@@ -293,7 +332,8 @@ function renderBufferSize(width,height,density){
 function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;oldW=W;W=H*r.width/r.height;
  // CSS layout and gameplay remain in world units. Follow native DPR until the
  // physical backing buffer reaches the orientation-aware Full HD bounds.
- dpr=window.devicePixelRatio||1;const [w,h]=renderBufferSize(r.width,r.height,dpr);
+ dpr=window.devicePixelRatio||1;const [fullW,fullH]=renderBufferSize(r.width,r.height,dpr);
+ const w=fullW,h=fullH;
  // When rotating, shrink first: growing width while the old portrait height
  // is still allocated could briefly create a 1920x1920 backing surface.
  if(canvas.width>w)canvas.width=w;if(canvas.height>h)canvas.height=h;
@@ -459,12 +499,13 @@ function touchesHero(b){
 }
 // A small, overscanned harbor shift separates the scenery from the gameplay
 // canvas; the tide moves more slowly. This is layered 2D parallax, not 3D.
-let parallaxLast=null;
+// tweak4: write the transform straight onto the one moving layer instead of
+// a custom property on #scenery, which restyled every scenery descendant.
+let parallaxLast=null;const harborView=document.querySelector('.harbor-view');
 function updateEnergyParallax(){
  const x=lowGraphics||!player||mode==='ready'?0:Math.round((.5-player.x/W)*1200)/1000;
  if(x===parallaxLast)return;parallaxLast=x;
- const scene=$('scenery');scene.style.setProperty('--harbor-shift',x+'%');
- scene.style.setProperty('--tide-shift',(-x*.32)+'%');
+ harborView.style.transform=x?`translateX(${x}%) scaleX(1.02)`:'';
 }
 let clearAura=0;
 function clearAuraOpacity(){const t=clamp(cheerTime/1.8,0,1);return 1-t*t*(3-2*t);}
@@ -472,10 +513,10 @@ function clearStage(){
  clearAura=heroAura()===4?0:heroAura();
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];setMode('clear');}
-function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+function draw(){if(mode==='world')return;if(mode!=='ready')requestPlayArt();if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  updateEnergyParallax();drawHarborLife();
  if(mode==='ready')return;
- if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();}
+ if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();drawDogShadow();}
  if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
  drawBricks();drawRubble();for(const r of reels)drawEnergyReel(r);
  for(const s of shots)drawEnergyShot(s);drawEnergyImpact();
@@ -499,6 +540,28 @@ function draw(){if(mode==='world')return;if(mode==='countdown')warmMaterials();c
 // Drive the ink from presentation time, not simulation time or the WebView's
 // CSS animation setting. Tiled highlights keep moving letters under the band
 // even at the loop boundary. Touch only visible surfaces and cap DOM paints.
+// tweak4 (from opt2): the 48-frame tide (25 FPS) used to be an animated <img> blended with
+// soft-light at 12% over the harbor, which costs an extra full-screen
+// compositor pass on every refresh. It is now blended into the band of the
+// merged backdrop canvas, same geometry (top 54.07%, height 30.19%, 1.02x
+// wide about its centre, slower parallax) and same blend, only when the frame
+// or the parallax step changes. The clean band is kept to redraw from.
+const TIDE_TOP=.54074074,TIDE_SPAN=.30185185,TIDE_Y0=Math.floor(backdrop.height*TIDE_TOP),
+      TIDE_H=Math.ceil(backdrop.height*(TIDE_TOP+TIDE_SPAN))-TIDE_Y0,tideSheet=$('tide-sheet');
+const tideBase=Object.assign(document.createElement('canvas'),{width:backdrop.width,height:TIDE_H});
+let tideDrawn=null;
+function paintTide(now){
+ if(tideDrawn===null)return; // band not captured yet (backdrop still loading)
+ const on=!lowGraphics&&stage<7&&tideSheet.complete&&tideSheet.naturalWidth>0;
+ const step=parallaxLast||0,frame=Math.floor(now/40)%48,shift=-step*.32,key=on?frame+48*Math.round(step*1e3):-1e9;
+ if(key===tideDrawn)return;tideDrawn=key;
+ const c=backdropCtx,w=backdrop.width,h=backdrop.height;
+ c.setTransform(1,0,0,1,0,0);c.drawImage(tideBase,0,TIDE_Y0);if(!on)return;
+ c.save();c.beginPath();c.rect(0,TIDE_Y0,w,TIDE_H);c.clip();
+ c.globalAlpha=.12;c.globalCompositeOperation='soft-light';
+ c.drawImage(tideSheet,(frame%8)*480,Math.floor(frame/8)*81,480,81,w*(shift/100-.01),h*TIDE_TOP,w*1.02,h*TIDE_SPAN);
+ c.restore();
+}
 let signSweep=null,lastGlint=-Infinity;
 const notices=document.querySelector('.boost-readout');
 function paintShimmer(now,force=false){
@@ -508,7 +571,7 @@ function paintShimmer(now,force=false){
  if(signSweep)signSweep.style.backgroundPositionX=(now%1400)*112/1400+'px';
  if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
 }
-let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);paintTide(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}

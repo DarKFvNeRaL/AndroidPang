@@ -1,8 +1,15 @@
-Read the current-state section of `README.md` (the V3 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
+Read the current-state section of `README.md` (the V4 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
 
 The user prefers fast implementation and only the checks needed to ship safely.
 
-## Immutable version 3 — PopAttackV3official (current official release)
+## Immutable version 4 — PopAttackV4official (current official release)
+
+- On 2026-12-08 the user designated the PopAttackV3-tweak7 build (byte-identical) the new official, untouchable **version 4**. Versions 3 and 2 stay untouchable as well.
+- Protected artifacts, byte-for-byte: `PopAttackV4official.apk` (44,040,010 bytes, SHA-256 `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40`) and `PopAttackV4official-browser.zip` (45,990,854 bytes, SHA-256 `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for later builds (e.g. `PopAttackV4-tweak1`).
+- `tools/version2.py` pins the V4 hashes and `refuse_v2_output` blocks output to the V2, V3 and V4 files (including links). The source on `main` (`web/`, `tools/`, `tests/`) matches V4. Same V2 shell and key as V3.
+- Standing rules, the frame-pacing lesson (test the 60 FPS cap with ±1–3 ms jitter), release recipe, checks and known issues are in the latest `HANDOVER.md` entry; the sections below are history where they disagree.
+
+## Immutable version 3 — PopAttackV3official (previous official release)
 
 - On 2026-12-08 the user designated this build the new official, untouchable **version 3**. Version 2 is NOT deleted and stays untouchable as well.
 - Protected artifacts, byte-for-byte: `PopAttackV3official.apk` (55,721,619 bytes, SHA-256 `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5`) and `PopAttackV3official-browser.zip` (56,200,655 bytes, SHA-256 `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later builds (e.g. `PopAttackV3-tweak1`).

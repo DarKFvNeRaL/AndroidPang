@@ -4,22 +4,32 @@ Branch: `arena/ae4936c0-androidpang`.
 
 ## Current state — read this first
 
-**Official release: version 3 — `PopAttackV3official` (2026-12-08).** The
-user designated this build the new official, untouchable release. Version 2
-(`PopAttackV2NewModels`) stays in `main` and stays untouchable too. Do not
-overwrite, re-sign, rename or remove any of these files without an explicit
-user request; future builds must have distinct names.
+**Official release: version 4 — `PopAttackV4official` (2026-12-08).** The
+user designated the PopAttackV3-tweak7 build (byte-identical) the new
+official, untouchable release; the source on `main` matches it. Versions 3
+(`PopAttackV3official`) and 2 (`PopAttackV2NewModels`) stay in `main` and stay
+untouchable too. Do not overwrite, re-sign, rename or remove any of these
+files without an explicit user request; future builds must have distinct
+names (e.g. `PopAttackV4-tweak1`).
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
+| `PopAttackV4official.apk` | 44,040,010 bytes | `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40` |
+| `PopAttackV4official-browser.zip` | 45,990,854 bytes | `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119` |
 | `PopAttackV3official.apk` | 55,721,619 bytes | `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5` |
 | `PopAttackV3official-browser.zip` | 56,200,655 bytes | `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3` |
 | `PopAttackV2NewModels.apk` (V2) | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
 | `PopAttackV2NewModels-browser.zip` (V2) | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
 
-V3 is built from the V2 Android shell and signed with the **same key** as V2
-(certificate `android/version2-cert.der`), so it installs as an update over V2
-(keeps high scores). V1 installs still need uninstalling first. The browser
+V4 = V3 + optimizations (Basis textures, Opus audio, lazy loading, cached
+backgrounds/bricks, jitter-tolerant 60 FPS cap), Marcos and Kika silhouette
+shadows at 68 %, Kika's shadow meeting her paws, a 25 % faster climb animation
+and Marcos 5 % smaller (drawing and hitbox); APK 44.0 MB (V3 55.7 MB). Details,
+measurements, rules and known issues: the latest [handover](HANDOVER.md) entry.
+
+V3 and V4 are built from the V2 Android shell and signed with the **same key**
+as V2 (certificate `android/version2-cert.der`), so they install as updates
+over V2 (keep high scores). V1 installs still need uninstalling first. The browser
 ZIP holds one offline `PopAttack.html`; extract it and open it in a browser.
 V3 = V2 + Marcos tweaks (size, speed, fall frames, south shadow, diagonal-shot
 light, stage-1 ladder) + Kika rebuilt from the user's clean frames; details

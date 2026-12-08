@@ -16,6 +16,9 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(pathToFileURL(resolve(process.argv[2] || 'PopAttack.html')).href);
+  // tweak4: the play sprites load when the title is left (lazy per screen).
+  await page.evaluate(() => requestPlayArt());
+  await page.waitForFunction(() => document.getElementById('kika-motions-y').naturalWidth > 0, null, {timeout: 15000});
   const result = await page.evaluate(() => {
     loadStage(); setMode('playing');
     stage = 5;
@@ -74,13 +77,8 @@ try {
     pup = null;
     out.standing = [standing.x, standing.scale, standing.phase];
     out.celebrating = [celebrating.x, celebrating.scale, celebrating.phase];
-    out.hd = (()=>{try{const g=document.createElement('canvas').getContext('webgl');const hd=document.getElementById('kika-motions-hd');return{maxTex:g?g.getParameter(g.MAX_TEXTURE_SIZE):0,w:hd?hd.naturalWidth:0,h:hd?hd.naturalHeight:0,cell:kikaCellW}}catch(e){return {maxTex:0,w:0,h:0,cell:kikaCellW}}})();
-    out.y = (()=>{const y=document.getElementById('kika-motions-y'),hdy=document.getElementById('kika-motions-hd-y');return {w:y?y.naturalWidth:0,h:y?y.naturalHeight:0,hdw:hdy?hdy.naturalWidth:0,hdh:hdy?hdy.naturalHeight:0,cell:kikaYCellW}})();
+    out.y = (()=>{const y=document.getElementById('kika-motions-y');return {w:y?y.naturalWidth:0,h:y?y.naturalHeight:0,cell:kikaYCellW,retired:['kika-motions','kika-motions-hd','kika-motions-hd-y','kika-motions-v2','kika-jaw-v2','kika-mouth-v2'].filter(id=>document.getElementById(id))}})();
     out.hasY = typeof kikaCellY==='function';
-    out.atlas = {
-      w: document.getElementById('kika-motions').naturalWidth,
-      h: document.getElementById('kika-motions').naturalHeight,
-    };
     // painter smoke: a full frame with Kika present must not throw
     time = 20; balls = [newBall(40, ground - 8, 0, 1, 0)];
     resetDog(); advanceDog(1); advanceDog(1 / 60); draw();
@@ -117,9 +115,9 @@ try {
     resetDog(); pupWait = 0; advanceDog(1);
     pup.x = player.x - 60; pup.dir = -1; pup.facing = -1; pup.bark = 0; pup.bite = 0; pup.biteSpan = chompDuration;
     setMode('clear'); cheerTime = clearLeadIn + 3;
-    const arriveA = kikaCell(dogPose());
+    const arriveA = kikaCellY(dogPose());
     cheerTime = clearLeadIn + 4;
-    const arriveB = kikaCell(dogPose());
+    const arriveB = kikaCellY(dogPose());
     out.clearCellsDiffer = arriveA !== arriveB;
     out.clearCells = [arriveA, arriveB];
     return out;
@@ -132,10 +130,8 @@ try {
   assert.equal(result.heartSplit, true, 'bigger-ball split never drops the heart');
   assert.equal(result.noSplit, true, 'bigger balls are never split - she ignores them');
   assert.equal(result.escort, true, 'she escorts beside the hero when nothing is left');
-  assert.deepEqual(result.atlas, {w: 3072, h: 2856}, 'original dog atlas (kika-motions.webp 3072x2856, 16x192/17x168 grid) is loaded');
-  assert.ok(result.hd && result.hd.w === 6144 && result.hd.h === 5712 && result.hd.cell === 384, `HD atlas must be decoded and selected on GPUs with a 6144px texture limit: ${JSON.stringify(result.hd || null)}`);
-  assert.ok(result.y && result.y.w === 3072 && result.y.h === 1344, `companion Y atlas (new model) must load: ${JSON.stringify(result.y || null)}`);
-  assert.ok(result.y && result.y.hdw === 6144 && result.y.hdh === 2688 && result.y.cell === 384, `companion HD-Y atlas must decode and upgrade on GPUs with a 6144px texture limit: ${JSON.stringify(result.y || null)}`);
+  assert.ok(result.y && result.y.w === 3072 && result.y.h === 1344 && result.y.cell === 192, `Kika atlas (kika-motions-y.webp 3072x1344, 192x168 cells) must load: ${JSON.stringify(result.y || null)}`);
+  assert.deepEqual(result.y.retired, [], 'retired Kika atlases (old model, HD, v2 jaw/mouth) are no longer preloaded');
   assert.equal(result.hasY, true, 'V5 companion selector (kikaCellY) must exist in the page');
   assert.ok(result.bodyPixels > 200, `her body must actually paint (shadow-only regression): ${result.bodyPixels} px`);
   for (const value of [...result.standing, ...result.celebrating])

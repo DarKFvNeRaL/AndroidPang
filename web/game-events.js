@@ -46,8 +46,41 @@ let knockoutTime=0,countTime=0,countEnd=3;
 // A fresh run visits the Earth briefing before the regular stage countdown.
 const worldDuration=6;
 let worldTime=0;
-function advanceWorld(dt){if(mode!=='world'||document.hidden)return;worldTime+=dt;if(worldTime>=worldDuration)beginStage();}
-function beginStage(){try{warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
+function advanceWorld(dt){if(mode!=='world'||document.hidden)return;worldTime+=dt;warmBriefing();if(worldTime>=worldDuration)beginStage();}
+// The 6 s briefing map is mostly idle, so pay the first stage frame's one-off
+// costs here, one step per tick, through the game's own caches: the six glass
+// tiles for this stage's light, the ball sheet decode, then the hero
+// silhouette and first lit frame. No game state or randomness is touched.
+// tweak4 (user): lazy loading per screen. The title draws only the harbor;
+// these play-only sprites start loading when the title is left (briefing map,
+// stage start, or any non-title frame) instead of competing with first paint.
+// Every user already skips drawing while its image has no naturalWidth.
+const playArtIds=['kika-motions-y','ball-art','pop-art','gull-atlas','gull-shadow-art','gull-drop-art'];
+let playArtRequested=false;
+function requestPlayArt(){
+ if(playArtRequested)return;playArtRequested=true;
+ for(const id of playArtIds){const im=document.getElementById(id);
+   if(im&&!im.getAttribute('src')&&im.dataset.src){im.src=im.dataset.src;if(typeof im.decode==='function')im.decode().catch(()=>{});}}
+}
+// The briefing map prefetches and decodes the coming stage's harbor art, so
+// its first countdown frame does not pay for it. The URL is read from the
+// stage's own CSS rule (a path in the APK, a data URL in the browser build).
+const stageArtCache=new Map();
+function prefetchStageArt(index){
+ if(stageArtCache.has(index))return;stageArtCache.set(index,null);
+ const selector=`.scenery[data-clock="${index+1}"] .coastal-art`;
+ try{for(const sheet of document.styleSheets)for(const rule of sheet.cssRules||[])
+   if(rule.selectorText===selector){const m=/url\(["']?([^"')]+)["']?\)/.exec(rule.style.backgroundImage);
+     if(m){const im=new Image();im.src=m[1];if(typeof im.decode==='function')im.decode().catch(()=>{});stageArtCache.set(index,im);}return;}}catch{}
+}
+let briefWarm=0;const briefScratch=surface(8,8).getContext('2d');
+function warmBriefing(){
+ requestPlayArt();prefetchStageArt(stage);
+ if(briefWarm<6){const light=stages[stage];glassFace(briefWarm++,light.sky,light.light[0]);return;}
+ if(briefWarm===6){if(ballArt.naturalWidth){briefScratch.drawImage(ballArt,0,0,8,8,0,0,8,8);briefWarm++;}return;}
+ if(briefWarm===7&&warmHeroDraw())briefWarm++;
+}
+function beginStage(){try{requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;

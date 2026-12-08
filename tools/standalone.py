@@ -28,7 +28,8 @@ css = (web / 'style.css').read_text(encoding='utf-8')
 
 def data_uri(name):
     file = web / name
-    mime = {'.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg'}[file.suffix]
+    mime = {'.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg',
+            '.opus': 'audio/ogg', '.js': 'text/javascript'}[file.suffix]
     encoded = base64.b64encode(file.read_bytes()).decode('ascii')
     return f'data:{mime};base64,{encoded}'
 
@@ -42,7 +43,7 @@ def inline_script(match):
     return '<script>' + script + '</script>'
 
 
-html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"></script>', inline_script, html)
+html = re.sub(r'<script src="((?:assets/)?[\w.-]+\.js)"(?: defer)?></script>', inline_script, html)
 html = re.sub(r'src="(assets/[^\"]+)"', lambda m: f'src="{data_uri(m[1])}"', html)
 licenses = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((web / 'assets').glob('*-license.txt')))
 html = html.replace('</head>', f'<script type="text/plain" id="font-licenses">{licenses}</script></head>')

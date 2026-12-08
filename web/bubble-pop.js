@@ -11,7 +11,8 @@ function warmMaterials(){warmBallArt();warmBeamSprites();
  // kind, so prime all seven crate tiles one per countdown frame after the
  // planned ones instead of building an unplanned crate on its first drop.
  if(mode==='countdown'){
-   if(mixer&&busLevel('fx')&&!sampleCache.has('balloon')){sampleBuffer(mixer.ac,'balloon');return;}
+   // tweak4: the Opus effects decode off-thread once; just make sure it started.
+   if(mixer&&busLevel('fx')&&!sampleCache.has('balloon'))decodeSamples();
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
    for(const kind of lootKinds)if(!crates.has(kind)&&crateTile(kind))return;
  }

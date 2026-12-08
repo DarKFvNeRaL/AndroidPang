@@ -35,7 +35,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
 JS = WEB / 'kika-dog.js'
 ATLAS = WEB / 'assets' / 'kika-motions-y.webp'
-ATLAS_HD = WEB / 'assets' / 'kika-motions-hd-y.webp'
+# HD (2x) master: not shipped since PopAttackV3-opt1, kept as the build source.
+ATLAS_HD = ROOT / 'tools' / 'kika-source' / 'kika-motions-hd-y.webp'
 
 COLS, ROWS = 16, 8
 CW, CH = 384, 336            # HD cell

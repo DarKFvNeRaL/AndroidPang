@@ -15,7 +15,9 @@ function heroWalkStrideNow(){return energyMeta.states['walk-matched'].cadenceDis
 // climb treads in place without fixed hand grips, so there is no hand lock to
 // measure. Originally 95 units at 98 u/s (~2x authored); the test build climbs
 // 15% slower (83.3 u/s) with the animation 15% faster: 95*.85/1.15 units.
-const heroClimbStride=95*.85/1.15;
+// tweak5 (user): the animation plays 25% faster again at the same 83.3 u/s
+// ladder speed, so one loop covers 1/1.25 of that distance.
+const heroClimbStride=95*.85/1.15/1.25;
 const heroFps=energyMeta.fps||24;
 // The visual shot pose keeps its authored timing (.42 s two-hand / .21 s
 // one-arm). Input recovery is separate: the user chose a 50 ms movement lock
@@ -34,15 +36,11 @@ const heroFallPlaySeconds=.40;
 const heroLandDuration=energyMeta.states['matched-land'].frameCount/heroFps;
 const heroControlLockDuration=.05;
 // A vertical shot holds its authored pose only until the next movement, climb
-// or descent input, after the 50 ms recovery. That input cuts the pose with
-// a short 25 ms transition instead of finishing the .42 s hold.
-const heroShotCutDuration=.025;
-let heroCutting=false;
-const heroIdleWalkTurnDuration=0;
+// or descent input, after the 50 ms recovery. That input cuts the pose
+// (a snap, as with every pose change) instead of finishing the .42 s hold.
 function heroShotDuration(){return heroShotDirection?heroShotDurationSingle:heroShotDurationBoth;}
 const heroMod=(n,d)=>((n%d)+d)%d;
 const heroApproach=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
-const heroEase=t=>t*t*(3-2*t);
 let heroLastActor=null,heroWalkDistance=0,heroClimbDistance=0,heroClock=0,heroFallTime=0;
 let heroIntensity=0,heroMoving=false,heroShotAge=Infinity,heroHitAge=Infinity,heroLandingAge=Infinity;
 let heroLadderDirection='climb',heroShotDirection=0,heroPose='idle',heroTransition=null;
@@ -88,15 +86,46 @@ function energyPaintSource(name){
  return null;
 }
 function energyReady(image){return !!(image && image.complete && image.naturalWidth);}
+// APK builds keep the hero textures out of index.html (a 21 MB page delayed
+// the first paint): tools/web_assets.py writes one script per graphics
+// variant mapping each data-src path to an origin-clean data URL, and lists
+// them in window.ENERGY_TEXTURE_FILES. Other builds load the paths directly.
+const energyTextureScripts=new Map();
+function energyTextureFile(path){
+ const files=window.ENERGY_TEXTURE_FILES;
+ return files?files[/hero-energy-.*-low/.test(path)?'low':'full']||null:null;
+}
+function loadEnergyTextureFile(file){
+ if(!energyTextureScripts.has(file))energyTextureScripts.set(file,new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=file;script.onload=resolve;script.onerror=reject;document.head.append(script);
+ }));
+ return energyTextureScripts.get(file);
+}
+function setEnergySource(image){
+ const path=image.dataset.src,file=energyTextureFile(path);
+ if(!file){image.src=path;return null;}
+ return loadEnergyTextureFile(file).then(()=>{const uri=window.ENERGY_TEXTURES&&window.ENERGY_TEXTURES[path];if(!uri)throw new Error('missing texture '+path);if(!image.getAttribute('src'))image.src=uri;});
+}
+function decodeEnergyImage(image){
+ return typeof image.decode==='function'?image.decode():new Promise((resolve,reject)=>{
+   if(energyReady(image))resolve();else{image.onload=resolve;image.onerror=reject;}
+ });
+}
 function loadEnergyImage(image){
  if(!image)return Promise.resolve(false);
  if(energyLoadPromises.has(image))return energyLoadPromises.get(image);
- if(!image.getAttribute('src'))image.src=image.dataset.src;
- const job=(typeof image.decode==='function'?image.decode():new Promise((resolve,reject)=>{
-   if(energyReady(image))resolve();else{image.onload=resolve;image.onerror=reject;}
- })).then(()=>true).catch(()=>{energyLoadFailures.push(image.id);return false;});
+ const pending=image.getAttribute('src')?null:setEnergySource(image);
+ const job=(pending?pending.then(()=>decodeEnergyImage(image)):decodeEnergyImage(image))
+   .then(()=>true).catch(()=>{energyLoadFailures.push(image.id);return false;});
  energyLoadPromises.set(image,job);return job;
 }
+// Read the needed texture script while the player looks at the title, so
+// starting a game does not wait for it. Decoding still starts with the game.
+if(window.ENERGY_TEXTURE_FILES)window.addEventListener('load',()=>setTimeout(()=>{
+ const file=window.ENERGY_TEXTURE_FILES[lowGraphics?'low':'full'];
+ const go=()=>{if(file)loadEnergyTextureFile(file).catch(()=>{});};
+ if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2000});else go();
+},800),{once:true});
 function requestEnergy(name,materials=true){
  const images=energyImages(name);return Promise.all((materials?images:images.slice(0,1)).map(loadEnergyImage));
 }
@@ -116,6 +145,9 @@ function warmEnergyAssets(){
    const name=queue.shift(),loaded=await requestEnergy(name,!bootLow);
    if(!bootLow&&loaded.every(Boolean)&&['matched-idle','walk-matched','matched-shoot-up','matched-shoot-diagonal'].includes(name))
      warmJobs.push(EnergyLighting.prefetch(energyStateKey(name),energyImages(name)).catch(()=>false));
+   // tweak4: make this state's Basis textures resident during the briefing.
+   if(!bootLow&&typeof EnergyBasis!=='undefined'&&EnergyLighting.gpuActive())
+     warmJobs.push(EnergyBasis.prepare(energyStateKey(name)).catch(()=>false));
  }}
  // Prefetch is asynchronous and never blocks gameplay. Tests can await the
  // same promise to measure steady state separately from first-use decoding.
@@ -131,9 +163,6 @@ function resetHeroMotionIfNeeded(){
 // Pose playback and movement recovery are deliberately independent. Resetting
 // for a replacement player prevents a prior-stage shot from locking the new
 // character or carrying its visual age into the next stage.
-function heroShotRemaining(){
- resetHeroMotionIfNeeded();return Math.max(0,heroShotDuration()-heroShotAge);
-}
 function heroControlLockRemaining(){
  resetHeroMotionIfNeeded();
  return Math.max(0,(heroShotDirection?heroShotDurationSingle:heroControlLockDuration)-heroShotAge);
@@ -158,7 +187,7 @@ function heroWorldPoint(x,y,{mirror=false,width=1,name,climbing=false,clearing=f
 function heroCutUpShot(){
  resetHeroMotionIfNeeded();
  if(heroShotDirection||player.climb||heroShotAge<heroControlLockDuration||heroShotAge>=heroShotDuration())return;
- heroShotAge=heroShotDuration();heroCutting=true;
+ heroShotAge=heroShotDuration();
 }
 function heroShotOrigin(direction){
  // Every vertical ray begins at the local floor line: ground, deck, or rung.
@@ -200,7 +229,7 @@ function poseMirrored(pose){return pose.endsWith('-left')&&/^(walk|front|back|sh
 function requestHeroPose(next){
  // New Marcos: no turning or in-between poses. The drawing snaps straight to
  // the requested pose on the next paint.
- heroCutting=false;heroPose=next;heroTransition=null;
+ heroPose=next;heroTransition=null;
 }
 function advanceHeroEffects(dt){
  resetHeroMotionIfNeeded();heroClock+=dt;heroShotAge+=dt;heroHitAge+=dt;heroLandingAge+=dt;
@@ -290,45 +319,63 @@ function energyLightParameters(pose){
  out.tint=gold?heroBeamTints.pine:heroBeamTints.red;
  return out;
 }
-const heroShadowCanvas=document.createElement('canvas');heroShadowCanvas.width=384;heroShadowCanvas.height=640;
+// The cast silhouette lands at most ~81x17 device px (squashed to 13%), so
+// it is built at quarter density (96x160) instead of the 384x640 cell: about
+// 10x cheaper per pose frame (~24 rebuilds/s while walking) for a measured
+// 0.02% mean difference in the drawn shadow. The draw rect is unchanged.
+const heroShadowCanvas=document.createElement('canvas');heroShadowCanvas.width=96;heroShadowCanvas.height=160;
 const heroShadowContext=heroShadowCanvas.getContext('2d');let heroShadowKey='';
+heroShadowContext.imageSmoothingQuality='high';
+function buildHeroShadow(name,frame,key){
+ heroShadowContext.clearRect(0,0,96,160);heroShadowContext.setTransform(.25,0,0,.25,0,0);
+ drawRawEnergy(heroShadowContext,name,frame);heroShadowContext.setTransform(1,0,0,1,0,0);
+ heroShadowContext.globalCompositeOperation='source-in';heroShadowContext.fillStyle=SHADOW_COLOR;
+ heroShadowContext.fillRect(0,0,96,160);heroShadowContext.globalCompositeOperation='source-over';heroShadowKey=key;
+}
+// The first stage frame used to pay the idle atlas decode for the silhouette
+// and, with WebGL, the lighting upload and first shader draw. The briefing map
+// runs these same builders once the idle set is ready (pure caches: no game
+// state, no randomness). Returns true when done or not applicable.
+function warmHeroDraw(){
+ if(lowGraphics)return true;
+ const name='matched-idle',images=energyImages(name);if(!images.every(energyReady))return false;
+ const key=energyStateKey(name)+':0';if(key!==heroShadowKey)buildHeroShadow(name,0,key);
+ const light=energyLightParameters('idle');
+ try{EnergyLighting.render(energyStateKey(name),0,0,images,light.sun,light.sky,light.point,light.strength,light.tint);}catch{}
+ return true;
+}
 function drawPlayerShadow(){
  const h=Math.max(0,ground-player.feet),f=shadowFraction(h);
  if(mode==='playing'||mode==='paused'&&pausedFrom==='playing')requestHeroPose(desiredHeroPose());
  const visual=heroVisual(),name=poseName(visual.pose),sample=heroSample(name);
  const state=energyState(name),sign=poseMirrored(visual.pose)?-1:1;
- // The soft pool under the actor is sized by the actual boot span of the
- // current frame instead of a fixed blob, with a small contact-occlusion
- // ellipse under each boot while they are near the surface.
- const boots=state.frameData[sample.frame]?.boots;
- if(boots){
-   const b0=player.x+sign*(boots[0][0]-192)*heroUnit*visual.width;
-   const b1=player.x+sign*(boots[1][0]-192)*heroUnit*visual.width;
-   const center=(b0+b1)/2,span=Math.abs(b0-b1)/2+4.6;
-   drawGroundShade(center,h,span+7*f,2.5+2*f,.40*(1-f)**2);
-   drawGroundShade(b0,h,3.4,1.25,.26*(1-f)**2);
-   drawGroundShade(b1,h,3.4,1.25,.26*(1-f)**2);
- }else drawGroundShade(player.x,h,10+9*f,2.7+2*f,.42*(1-f)**2);
  const image=energyImages(name)[0];if(!energyReady(image))return;
  const key=energyStateKey(name)+':'+sample.frame;
  if(key!==heroShadowKey){
-   heroShadowContext.clearRect(0,0,384,640);drawRawEnergy(heroShadowContext,name,sample.frame);
-   heroShadowContext.globalCompositeOperation='source-in';heroShadowContext.fillStyle='#111523';
-   heroShadowContext.fillRect(0,0,384,640);heroShadowContext.globalCompositeOperation='source-over';heroShadowKey=key;
+   buildHeroShadow(name,sample.frame,key);
  }
- const slope=groundSlope(player.x);
- const palm=state.frameData[sample.frame]?.palm;
- const shiftX=0;
- // tweak1: the sun is behind Marcos, so the silhouette is cast south (down
- // the screen, toward the viewer), matching the deck and rail shadows. The
- // negative vertical factor flips it from the old northward cast.
- ctx.save();ctx.translate(player.x+slope*h,ground+1+4*f);ctx.transform(1,0,-slope*1.5,-.13,0,0);
- ctx.scale(sign*visual.width,1);ctx.globalAlpha=.13*(1-f)**2;
- // Three small offsets soften the silhouette without a full-screen blur pass.
- ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX-1.1,-590*heroUnit,heroPaintWidth,heroPaintHeight);
- ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX,-590*heroUnit,heroPaintWidth,heroPaintHeight);
- ctx.drawImage(heroShadowCanvas,-192*heroUnit+shiftX+1.1,-590*heroUnit,heroPaintWidth,heroPaintHeight);
- ctx.restore();
+ // tweak3 (user): one sharp silhouette (the old three soft copies, pool and
+ // contact ellipses are gone) plus a small blob under each boot, together at
+ // 80%. The sun is behind Marcos, so the silhouette is cast south (down the
+ // screen), matching the deck and rail shadows; it still lightens with height.
+ const slope=groundSlope(player.x),castX=player.x+slope*h,castY=ground+1+4*f;
+ const shear=slope*1.5*heroFloor*heroUnit,reach=Math.max(heroPaintWidth/2,heroFloor/3*heroUnit*HERO_SCALE)+6;
+ const boots=state.frameData[sample.frame]?.boots;
+ drawCastShadow(castX-reach+Math.min(0,shear),ground-3,2*reach+Math.abs(shear),14+4*f,(1-f)**2,g=>{
+   g.save();g.translate(castX,castY);g.transform(1,0,-slope*1.5,-.13,0,0);
+   g.scale(sign*visual.width,1);
+   g.drawImage(heroShadowCanvas,-192*heroUnit,-590*heroUnit,heroPaintWidth,heroPaintHeight);
+   g.restore();
+   // Boot blobs sit under the boots as drawn (Marcos is painted at
+   // HERO_SCALE). Planted soles are at cell y 585-589; a blob fades out as
+   // its boot lifts (gone ~13 cell px up, mid-stride) and as Marcos leaves
+   // the floor (gone 5 units up: jumps, ladders, falls).
+   if(boots)for(const [bx,by] of boots){
+     const k=Math.max(0,Math.min(1,1-(heroFloor-3-by-1)/11))*Math.max(0,1-h/5);
+     paintFootBlob(g,castX+sign*(bx-192)*heroUnit*HERO_SCALE*visual.width,ground+.4+4*f,
+       28*heroUnit*HERO_SCALE,1.3,k);
+   }
+ });
 }
 // tweak1: the floor reflection was removed at the user's request.
 function drawPlayer(){

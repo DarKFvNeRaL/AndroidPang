@@ -7,12 +7,24 @@
 const fxTrim=.070/(.105*1.4125);
 let mixer=null;
 const sampleCache=new Map(),voices=new Set(),lastCue=new Map();
-function sampleBuffer(ac,key){
- if(sampleCache.has(key))return sampleCache.get(key);
- const raw=atob(sampleBank[key]),buf=ac.createBuffer(1,raw.length/2,44100),out=buf.getChannelData(0);
- for(let i=0;i<out.length;i++){const n=raw.charCodeAt(i*2)+raw.charCodeAt(i*2+1)*256;out[i]=(n>=32768?n-65536:n)/32768;}
- sampleCache.set(key,buf);return buf;
+// tweak4 (user): the effects ship as Ogg Opus (sample-bank-opus.js, built by
+// tools/build_opus_audio.py from the 16-bit PCM sample-bank.js). They are
+// decoded once, off the main thread, into the same 44.1 kHz mono buffers the
+// PCM bank produced (same length to within a sample), as soon as the deferred
+// bank has loaded - long before the first in-game cue.
+let sampleDecode=null;
+function decodeSamples(){
+ if(sampleDecode||typeof sampleBankOpus==='undefined')return sampleDecode;
+ const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Offline)return null;
+ const ac=new Offline(1,1,44100);
+ sampleDecode=Promise.all(Object.entries(sampleBankOpus).map(([key,b64])=>{
+   const raw=atob(b64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   return ac.decodeAudioData(bytes.buffer).then(buf=>{sampleCache.set(key,buf);},()=>{});
+ }));
+ return sampleDecode;
 }
+document.addEventListener('DOMContentLoaded',decodeSamples);
+function sampleBuffer(ac,key){return sampleCache.get(key)||null;}
 function audioBus(){
  if(!window.AudioContext&&!window.webkitAudioContext)return null;
  if(!mixer){const ac=new (window.AudioContext||window.webkitAudioContext)(),comp=ac.createDynamicsCompressor(),gain=ac.createGain();
@@ -24,7 +36,9 @@ function audioBus(){
 function playSample(key){
  if(!busLevel('fx')||document.hidden)return;
  const bus=audioBus();if(!bus)return;const {ac,comp}=bus;if(ac.state==='suspended')ac.resume().catch(()=>{});
- if(!sampleBank[key])return;
+ // sample-bank-opus.js is deferred so its parse never blocks the first
+ // paint; it runs before DOMContentLoaded, ahead of any user gesture.
+ if(!sampleCache.has(key)){decodeSamples();return;}
  const now=ac.currentTime;if((key==='balloon'||key==='error')&&now-(lastCue.get(key)??-1)<(key==='error'?.16:.07))return;lastCue.set(key,now);
  if(voices.size>=6){const oldest=voices.values().next().value;oldest.stop();voices.delete(oldest);}
  const src=ac.createBufferSource();src.buffer=sampleBuffer(ac,key);src.connect(comp);voices.add(src);

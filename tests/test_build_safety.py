@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from web_assets import embed_canvas_sources, referenced_files
 from version2 import (V2_APK, V2_APK_SHA256, V2_BROWSER, V2_BROWSER_SHA256,
+                      V3_APK, V3_APK_SHA256, V3_BROWSER, V3_BROWSER_SHA256,
+                      V4_APK, V4_APK_SHA256, V4_BROWSER, V4_BROWSER_SHA256,
                       digest, refuse_v2_output, verify_v2_apk)
 
 class BuildSafetyTest(unittest.TestCase):
@@ -24,6 +26,15 @@ class BuildSafetyTest(unittest.TestCase):
             self.assertIsNone(apk.testzip())
             self.assertEqual(browser.namelist(), ['PopAttack.html'])
             self.assertIsNone(browser.testzip())
+
+    def test_v3_v4_official_artifacts_are_pinned_and_guarded(self):
+        for artifact, expected in ((V3_APK, V3_APK_SHA256), (V3_BROWSER, V3_BROWSER_SHA256),
+                                   (V4_APK, V4_APK_SHA256), (V4_BROWSER, V4_BROWSER_SHA256)):
+            with self.subTest(artifact=artifact.name):
+                with self.assertRaisesRegex(SystemExit, 'protected version 2/3/4'):
+                    refuse_v2_output(artifact)
+                if artifact.exists():  # build trees may hold only the shell
+                    self.assertEqual(digest(artifact), expected)
 
     def test_v2_output_guard_rejects_direct_and_symlink_destinations(self):
         for artifact in (V2_APK, V2_BROWSER):
@@ -70,13 +81,17 @@ class BuildSafetyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             web = Path(tmp)
             (web / 'assets').mkdir()
-            (web / 'index.html').write_text('<img data-src="assets/hero-energy-idle.webp">')
+            (web / 'index.html').write_text('<img data-src="assets/hero-energy-idle.webp"><script src="energy-player.js"></script>')
             (web / 'style.css').write_text('')
             (web / 'assets/hero-energy-idle.webp').write_bytes(b'opaque local bytes')
-            index, embedded = embed_canvas_sources(web)
+            (web / 'energy-player.js').write_text('')
+            index, embedded, extra = embed_canvas_sources(web)
             self.assertEqual(embedded, {'assets/hero-energy-idle.webp'})
-            self.assertIn(b'data:image/webp;base64,' + base64.b64encode(b'opaque local bytes'), index)
-            self.assertNotIn(b'data-src="assets/hero-energy-idle.webp"', index)
+            # Hero textures moved out of index.html into a deferred script.
+            script = extra['energy-textures-full.js']
+            self.assertIn(b'data:image/webp;base64,' + base64.b64encode(b'opaque local bytes'), script)
+            self.assertNotIn(b'data:image/webp', index)
+            self.assertIn(b'data-src="assets/hero-energy-idle.webp"', index)
             (web / 'index.html').write_text('<img data-src="assets/hero-energy-idle.webp">' * 2)
             with self.assertRaises(ValueError):
                 embed_canvas_sources(web)
@@ -88,8 +103,9 @@ class BuildSafetyTest(unittest.TestCase):
             (web / 'index.html').write_text('<img src="assets/fuse-bomb.svg">')
             (web / 'style.css').write_text('')
             (web / 'assets/fuse-bomb.svg').write_bytes(b'<svg/>')
-            index, embedded = embed_canvas_sources(web)
+            index, embedded, extra = embed_canvas_sources(web)
             self.assertEqual(embedded, {'assets/fuse-bomb.svg'})
+            self.assertEqual(extra, {})
             self.assertIn(b'data:image/svg+xml;base64,' + base64.b64encode(b'<svg/>'), index)
             self.assertNotIn(b'src="assets/fuse-bomb.svg"', index)
             # Refuse to omit the independent file if another consumer needs it.

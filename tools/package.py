@@ -42,7 +42,7 @@ if __name__ == '__main__':
     refuse_v2_output(OUT)
     OUT.parent.mkdir(exist_ok=True)
     assets = referenced_files(WEB)
-    embedded_index, embedded_sources = embed_canvas_sources(WEB, assets)
+    embedded_index, embedded_sources, extra_files = embed_canvas_sources(WEB, assets)
     with ZipFile(shell) as original, ZipFile(OUT, 'w') as out:
         for item in original.infolist():
             if not item.filename.startswith(('assets/', 'META-INF/')):
@@ -58,5 +58,7 @@ if __name__ == '__main__':
             data = embedded_index if relative == 'index.html' else path.read_bytes()
             # Android's media loader can seek directly within uncompressed assets.
             add(out, 'assets/' + relative, data,
-                ZIP_STORED if path.suffix == '.mp3' else ZIP_DEFLATED)
+                ZIP_STORED if path.suffix in ('.mp3', '.opus') else ZIP_DEFLATED)
+        for name, data in sorted(extra_files.items()):
+            add(out, 'assets/' + name, data, ZIP_DEFLATED)
     print(OUT)

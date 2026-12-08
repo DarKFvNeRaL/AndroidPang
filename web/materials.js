@@ -75,7 +75,7 @@ function ballTile(c,tier=3){
 // destructure it immediately, so the scratch array never escapes.
 const sunNormalScratch=[0,0];
 function sunNormal(x,y) {
-  const [lx,ly]=stages[stage].light;
+  const light=stages[stage].light,lx=light[0],ly=light[1]; // tweak4: no destructuring iterator per call
   const dx=lx-x/W, dy=ly-y/H, len=Math.hypot(dx,dy,.32);
   const scale=1/Math.sqrt(2*len*(len+.32));
   sunNormalScratch[0]=dx*scale;sunNormalScratch[1]=dy*scale;
@@ -109,7 +109,7 @@ function drawBall(b,warning) {
   ctx.globalAlpha=1;
   if(warning>0){ctx.save();ctx.globalAlpha=.55*.85*warning;ctx.fillStyle='#ccffcd';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.restore();}
   if(lowGraphics)return; // Static sphere texture; no moving glints or light spill.
-  const [nx,ny]=sunNormal(b.x,b.y), r=b.r*.19;
+  const normal=sunNormal(b.x,b.y),nx=normal[0],ny=normal[1], r=b.r*.19;
   ctx.drawImage(sunSpot(),b.x+nx*b.r-r,b.y+ny*b.r-r,2*r,2*r);
   // A little colored spill pools on the quay just before contact.
   const near = 1 - Math.min(1, Math.max(0,ground-b.y-b.r)/(2*b.r));
@@ -127,7 +127,7 @@ pg.fillStyle=fade;pg.fillRect(0,0,96,96);
 // Flat quay receiver. Both coordinates of the current sun/moon matter:
 // a low dusk light gives a longer cast, directed away from its screen X.
 function groundSlope(x){
- const [u,v]=stages[stage].light, lightX=narrowHarbor.matches?u*1.16-.09:u;
+ const light=stages[stage].light,u=light[0],v=light[1], lightX=narrowHarbor.matches?u*1.16-.09:u;
  return (x/W-lightX)*.38/(.90-v);
 }
 function shadowFraction(height){return Math.min(1,Math.max(0,height)/ground);}
@@ -144,6 +144,35 @@ function warmShadeMips(){
  if(shadeWarmed)return;shadeWarmed=true;
  const c=surface(96,96),g=c.getContext('2d');
  for(const t of shadeMips)g.drawImage(t,0,0,16,16);
+}
+// tweak3 (user): Marcos and Kika each cast one sharp silhouette plus a small
+// blob under every boot/paw, all 80% opaque. Silhouette and blobs are painted
+// together at full strength into one small layer that is then laid down once
+// at 80%, so where a blob overlaps the silhouette it is not darker than 80%.
+// tweak7 (user): Marcos's and Kika's shadows match the balls' ground-contact
+// shadow strength (drawBallShadow: .68 at h=0) instead of 80%.
+const SHADOW_OPACITY=.68,SHADOW_COLOR='#111523';
+const shadowLayer=document.createElement('canvas'),shadowLayerContext=shadowLayer.getContext('2d');
+function drawCastShadow(x0,y0,w,h,strength,paint){
+ if(!(strength>0))return;
+ const sx=canvas.width/W,sy=canvas.height/H;
+ // Align the layer to the device-pixel grid so it is copied 1:1, unblurred.
+ x0=Math.floor(x0*sx)/sx;y0=Math.floor(y0*sy)/sy;
+ const pw=Math.ceil(w*sx)+1,ph=Math.ceil(h*sy)+1,g=shadowLayerContext;
+ if(shadowLayer.width<pw||shadowLayer.height<ph){shadowLayer.width=Math.max(shadowLayer.width,pw);shadowLayer.height=Math.max(shadowLayer.height,ph);}
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pw,ph);
+ g.setTransform(sx,0,0,sy,-x0*sx,-y0*sy);g.globalAlpha=1;paint(g);
+ ctx.save();ctx.globalAlpha=SHADOW_OPACITY*Math.min(1,strength);
+ ctx.drawImage(shadowLayer,0,0,pw,ph,x0,y0,pw/sx,ph/sy);ctx.restore();
+}
+// A contact blob: solid core with a short soft rim. `k` (0..1) fades and
+// shrinks it as the boot or paw lifts off the floor; `alpha` scales its
+// strength inside the shadow layer (tweak4: Kika's paws).
+function paintFootBlob(g,x,y,rx,ry,k,alpha=1){
+ if(!(k>0))return;const s=.6+.4*k;
+ g.save();g.globalAlpha=k*alpha;g.translate(x,y);g.scale(rx*s,ry*s);
+ const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,SHADOW_COLOR);r.addColorStop(.72,SHADOW_COLOR);r.addColorStop(1,'rgba(17,21,35,0)');
+ g.fillStyle=r;g.beginPath();g.arc(0,0,1,0,2*Math.PI);g.fill();g.restore();
 }
 function drawGroundShade(x,height,rx,ry,opacity){if(lowGraphics)return;
  const f=shadowFraction(height),cx=x+groundSlope(x)*height,cy=ground+1+4*f;
