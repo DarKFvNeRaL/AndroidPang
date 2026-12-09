@@ -27,7 +27,8 @@ function beamPoint(path,distance){
 }
 function beamNearest(path,x,y){
  const distance=Math.max(0,Math.min(path.length,(x-path.x)*path.dx+(y-path.y)*path.dy));
- return {...beamPoint(path,distance),distance};
+ // Round 17: one object (same x, y, distance as {...beamPoint(),distance}).
+ return {x:path.x+path.dx*distance,y:path.y+path.dy*distance,distance};
 }
 // First ray/ellipse contact in world units, or null. The finite ray includes
 // its round lower cap: a ball entirely below that cap does not hit the beam.
@@ -41,11 +42,16 @@ function beamEllipseDistance(path,x,y,rx,ry){
 }
 // First intersection with an axis-aligned box. `extra` lets the visible head
 // glow reach a reinforced deck before the shaft penetrates it.
+// Round 17 (FPS): the x slab then the y slab, with the same arithmetic in the
+// same order, but no per-call arrays. The old form built three arrays and an
+// iterator for every brick on every physics step while a beam was out, which
+// was 40% of all the garbage the game made (about 1 MB/s while shooting).
 function beamBoxDistance(path,left,top,right,bottom,extra=0){
  let enter=0,exit=path.length+extra;
- for(const [origin,velocity,lo,hi] of [[path.x,path.dx,left,right],[path.y,path.dy,top,bottom]]){
+ for(let axis=0;axis<2;axis++){
+   const origin=axis?path.y:path.x,velocity=axis?path.dy:path.dx,lo=axis?top:left,hi=axis?bottom:right;
    if(Math.abs(velocity)<1e-12){if(origin<lo||origin>hi)return null;continue;}
-   let a=(lo-origin)/velocity,b=(hi-origin)/velocity;if(a>b)[a,b]=[b,a];
+   let a=(lo-origin)/velocity,b=(hi-origin)/velocity;if(a>b){const t=a;a=b;b=t;}
    enter=Math.max(enter,a);exit=Math.min(exit,b);if(enter>exit)return null;
  }
  return enter<=path.length+extra?enter:null;

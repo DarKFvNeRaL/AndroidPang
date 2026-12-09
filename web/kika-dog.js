@@ -49,7 +49,7 @@ function resetDog(){pup=null;kikaBites=0;kikaSplits=0;
  pupWait=4+Math.random()*8;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
- let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity;for(const b of balls){if(b.k!==0)continue;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
+ let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity;for(let $i46=0,$a46=balls,b;$i46<$a46.length&&((b=$a46[$i46]),true);$i46++){if(b.k!==0)continue;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
  const rescue=time<=30||balls.reduce((n,b)=>n+(b.k===0),0)>=12;
  if(!pup&&!rescue&&(stage<5||!nearest))return;
  if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}

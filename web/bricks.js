@@ -127,10 +127,10 @@ function placeFromMap(p){
 // Ladders come from the stage map; nothing here is rolled.
 function planStairs(){
  // Reflow from the map coordinates on resize, not from a previous correction.
- for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.spec)placeFromMap(p);}
+ for(let $i17=0,$a17=bricks,p;$i17<$a17.length&&((p=$a17[$i17]),true);$i17++){p.mapY??=p.y;p.y=p.mapY;if(p.spec)placeFromMap(p);}
  // Align stacked decks to one continuous shaft. Only the top has a latch,
  // draws rails and casts their shadow.
- const columns=new Map();for(const p of bricks)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
+ const columns=new Map();for(let $i18=0,$a18=bricks,p;$i18<$a18.length&&((p=$a18[$i18]),true);$i18++)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
  for(const decks of columns.values()){
    decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=decks.find(p=>p.railSides)?.railSides??[1];
    // The stage map says which stacks are climbable and on which side.
@@ -148,7 +148,7 @@ function planStairs(){
  // by 10px opened a slit an arrow could fly through, which is exactly what the
  // flush rows were built to avoid. Nudge only what actually overlaps a solid.
  const solids=bricks.filter(b=>b.large);
- for(const b of bricks)if(!b.large){
+ for(let $i19=0,$a19=bricks,b;$i19<$a19.length&&((b=$a19[$i19]),true);$i19++)if(!b.large){
    let guard=0;
    while(solids.some(p=>Math.abs(p.y-b.y)<8&&Math.abs(p.u-b.u)*W<(brickWidth(b)+brickWidth(p))/2-1)&&guard++<8)b.y-=10;
  }
@@ -191,7 +191,7 @@ function easeOntoRails(c,controlDt){
 function stairGlass(c,from,to,down){
  const x=edgeOf(c.deck,c.side),top=c.deck.y-brickHalf;
  let hit=null,limit=to;
- for(const b of bricks){if(b.large||b.y<=top||b.y>ground)continue;
+ for(let $i20=0,$a20=bricks,b;$i20<$a20.length&&((b=$a20[$i20]),true);$i20++){if(b.large||b.y<=top||b.y>ground)continue;
    const origin=c.deck.shaftY??c.deck.y,t=clamp((b.y-origin)/(ground-origin),0,1),mid=x+c.side*(1.3+4*t);
    if(Math.abs(b.u*W-mid)>brickWidth(b)/2+5.6+2.4*t)continue;
    const edge=down?b.y-brickHalf:b.y-brickHalf+5.95;
@@ -205,8 +205,8 @@ function useStairs(down=false,controlAllowed=false){
  // until the successful-shot control lock ends; the held input is retained.
  if(mode!=='playing'||player.climb||(!controlAllowed&&typeof heroControlLockRemaining==='function'&&heroControlLockRemaining()>0))return;
  let best=null,distance=climbReach();
- for(const deck of stairDecks){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
-   for(const side of deck.railSides){const d=Math.abs(edgeOf(deck,side)-player.x);
+ for(let $i21=0,$a21=stairDecks,deck;$i21<$a21.length&&((deck=$a21[$i21]),true);$i21++){if(down?deck!==player.deck:deck.y-brickHalf>=player.feet-1)continue;
+   for(let $i22=0,$a22=deck.railSides,side;$i22<$a22.length&&((side=$a22[$i22]),true);$i22++){const d=Math.abs(edgeOf(deck,side)-player.x);
      if(d<distance||d===distance&&(!best||deck.y>best.deck.y)){best={deck,side};distance=d;}}
  }
  if(best){
@@ -349,7 +349,7 @@ function moveOnStairs(dt,controlDt=dt){
  let to=from+player.dy*dt,land=null;
  // Land on anything solid he passes through: the beams and the clay courses.
  // Standing on clay is stable -- it only breaks when an arrow hits it.
- for(const p of bricks){const top=p.y-brickHalf;
+ for(let $i23=0,$a23=bricks,p;$i23<$a23.length&&((p=$a23[$i23]),true);$i23++){const top=p.y-brickHalf;
    if(from<=top&&top<=to&&Math.abs(player.x-p.u*W)<=brickWidth(p)/2+2){to=top;land=p;}}
  player.feet=Math.min(ground,to);
  if(land||player.feet===ground){player.deck=land;player.falling=false;player.dy=0;}
@@ -400,7 +400,7 @@ function ladderMaterial(h,side){
  }
  ladderTiles.set(key,tile);return tile;
 }
-function drawStairs(g=ctx){for(const p of stairDecks){if(!p.railTop)continue;const h=ground-p.y;for(const side of p.railSides){const tile=ladderMaterial(h,side);g.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
+function drawStairs(g=ctx){for(let $i24=0,$a24=stairDecks,p;$i24<$a24.length&&((p=$a24[$i24]),true);$i24++){if(!p.railTop)continue;const h=ground-p.y;for(let $i25=0,$a25=p.railSides,side;$i25<$a25.length&&((side=$a25[$i25]),true);$i25++){const tile=ladderMaterial(h,side);g.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
 // Static geometry projects onto a narrow strip of quay. Rebuild only when
 // the stage, viewport, or surviving brick set changes, never per actor.
 let structureShade=null;
@@ -412,8 +412,8 @@ function drawStructureShadows(g=ctx){if(!bricks.length)return;
    // horizontal strip even when the playfield itself is in portrait.
    const k=Math.min(3,maxRenderLong/W,maxRenderShort/36),
          tile=surface(Math.min(maxRenderLong,Math.ceil(W*k)),Math.min(maxRenderShort,Math.ceil(36*k))),g=tile.getContext('2d');g.scale(k,k);
-   for(const p of bricks){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
-     if(p.railTop)for(const side of p.railSides){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
+   for(let $i26=0,$a26=bricks,p;$i26<$a26.length&&((p=$a26[$i26]),true);$i26++){const h=ground-p.y,x=p.u*W,w=brickWidth(p),dx=h*groundSlope(x),dy=2+h*.081;
+     if(p.railTop)for(let $i27=0,$a27=p.railSides,side;$i27<$a27.length&&((side=$a27[$i27]),true);$i27++){const rail=edgeOf(p,side);g.save();g.transform(1,0,groundSlope(rail)-side*4/h,.081-9/h,rail+side*5.3,11);
        g.fillStyle='#1c162b6b';g.fillRect(-7,0,2.8,h);g.fillRect(4.2,0,2.8,h);
        for(let z=h-4;z>0;z-=9.5)g.fillRect(-5,z-1.7,10,1.7);g.restore();}
      // tweak1: breakable bricks cast no shadow; only the unbreakable decks
@@ -450,7 +450,7 @@ function bounceOnBricks(b){
  // its size, so a big ball (75 across) sank through the solid deck beside the
  // 36-unit hatch and through nearby glass (2,019 of 7,520 test launches). Now
  // nothing is skipped: the deck, hatch included, is solid for every ball.
- for(const p of bricks){
+ for(let $i28=0,$a28=bricks,p;$i28<$a28.length&&((p=$a28[$i28]),true);$i28++){
    const dy=b.y-p.y;if(Math.abs(dy)>=brickHalf+b.r)continue;
    const x=p.u*W,w=brickWidth(p)/2,dx=b.x-x;
    const ox=w+b.r-Math.abs(dx),oy=brickHalf+b.r-Math.abs(dy);if(ox<=0||oy<=0)continue;
@@ -469,7 +469,7 @@ function bounceOnBricks(b){
 // Would the ball, moved to height y off brick p, overlap another brick on that
 // side? Measured with the real circle, so grazing a corner does not count.
 function ballPinched(b,p,y,sign){
- for(const q of bricks){if(q===p||sign*(q.y-p.y)<=0)continue;
+ for(let $i29=0,$a29=bricks,q;$i29<$a29.length&&((q=$a29[$i29]),true);$i29++){if(q===p||sign*(q.y-p.y)<=0)continue;
    const hw=brickWidth(q)/2,cx=clamp(b.x,q.u*W-hw,q.u*W+hw),cy=clamp(y,q.y-brickHalf,q.y+brickHalf);
    if((b.x-cx)**2+(y-cy)**2<(b.r-.01)**2)return true;}
  return false;
@@ -590,7 +590,7 @@ let brickWarmStage=-1,brickWarmAt=0,brickWarmShadows=false,brickWarmComposited=f
 // what play actually does.
 function warmBrickPaint(){
  if(!brickWarmShadows){drawStructureShadows(briefScratch);brickWarmShadows=true;}
- if(!brickWarmComposited){for(const p of bricks){const w=brickWidth(p);
+ if(!brickWarmComposited){for(let $i30=0,$a30=bricks,p;$i30<$a30.length&&((p=$a30[$i30]),true);$i30++){const w=brickWidth(p);
    if(!p.face){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}}
    // tweak4: bake the static layer here too, so play starts with it ready.
    if(brickLayerActive())ensureBrickLayer();brickWarmComposited=true;}
@@ -632,11 +632,11 @@ function itemSurfaceSpan(q){const w=brickWidth(q);
  const cut=deckTrim(q),l=q.u*W-w/2+(cut?.dx||0);return {glass:false,l,r:l+(cut?.width??w),t:q.y-brickHalf};}
 function deckFloorUnder(x,bottom){
  let top=ground;const near=[],itemSeamBridge=.9*glassUnit*mapScale();
- for(const q of bricks){const t=q.y-brickHalf;if(t<bottom-6||t>=ground)continue;near.push(itemSurfaceSpan(q));}
- for(const a of near){if(a.t>=top)continue;
+ for(let $i31=0,$a31=bricks,q;$i31<$a31.length&&((q=$a31[$i31]),true);$i31++){const t=q.y-brickHalf;if(t<bottom-6||t>=ground)continue;near.push(itemSurfaceSpan(q));}
+ for(let $i32=0,$a32=near,a;$i32<$a32.length&&((a=$a32[$i32]),true);$i32++){if(a.t>=top)continue;
    if(x>=a.l&&x<=a.r){top=a.t;continue;}
    // x is in a narrow seam between a and a neighbour at the same height
-   for(const o of near)if(o.glass!==a.glass&&Math.abs(o.t-a.t)<=itemSeamLevel&&
+   for(let $i33=0,$a33=near,o;$i33<$a33.length&&((o=$a33[$i33]),true);$i33++)if(o.glass!==a.glass&&Math.abs(o.t-a.t)<=itemSeamLevel&&
      (a.r<=o.l&&o.l-a.r<=itemSeamBridge&&x>=a.r&&x<=o.l||o.r<=a.l&&a.l-o.r<=itemSeamBridge&&x>=o.r&&x<=a.l)){top=a.t;break;}}
  return top;
 }
@@ -670,7 +670,7 @@ function ensureBrickLayer(){
  const cw=canvas.width,ch=canvas.height;
  if(!brickLayer||brickLayer.map!==bricks||brickLayer.n!==bricks.length||brickLayer.decks!==stairDecks||brickLayer.stage!==stage||
     brickLayer.W!==W||brickLayer.H!==H||brickLayer.ground!==ground||brickLayer.cw!==cw||brickLayer.ch!==ch||brickLayer.low!==lowGraphics){
-   const sx=cw/W,sy=ch/H;let top=ground;for(const p of bricks)top=Math.min(top,p.y-brickHalf);
+   const sx=cw/W,sy=ch/H;let top=ground;for(let $i34=0,$a34=bricks,p;$i34<$a34.length&&((p=$a34[$i34]),true);$i34++)top=Math.min(top,p.y-brickHalf);
    const r0=Math.max(0,Math.floor((top-20)*sy)),rows=Math.max(1,ch-r0);
    const tile=brickLayer&&brickLayer.tile.width===cw&&brickLayer.tile.height===rows?brickLayer.tile:surface(cw,rows),g=tile.getContext('2d');
    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,rows);g.setTransform(sx,0,0,sy,0,-r0);
@@ -680,7 +680,7 @@ function ensureBrickLayer(){
  }
  return brickLayer;
 }
-function drawBrickSet(g){for(const large of [true,false]){if(!large)drawStairs(g);for(const p of bricks){if(p.large!==large)continue;
+function drawBrickSet(g){for(const large of [true,false]){if(!large)drawStairs(g);for(let $i35=0,$a35=bricks,p;$i35<$a35.length&&((p=$a35[$i35]),true);$i35++){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
  if(!transfer){const trim=deckTrim(p);
    if(trim){const m=prism(p,trim.width,trim.start,trim.end);g.save();if(!large)g.globalAlpha*=p.gold?goldPaneAlpha:.98;
@@ -707,8 +707,8 @@ function drawBrickSet(g){for(const large of [true,false]){if(!large)drawStairs(g
    ctx.beginPath();ctx.moveTo(right?-span:span,.4);ctx.lineTo(right?-span:span,5.6);ctx.stroke();}
  ctx.restore();
 }}}
-function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<f.life);}
-function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll),light=Math.abs(face);
+function advanceRubble(dt){for(let $i36=0,$a36=rubble,f;$i36<$a36.length&&((f=$a36[$i36]),true);$i36++)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<f.life);}
+function drawRubble(){for(let $i37=0,$a37=rubble,f;$i37<$a37.length&&((f=$a37[$i37]),true);$i37++){const t=f.t,face=Math.cos(t*f.roll),light=Math.abs(face);
  ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+155*t*t);ctx.rotate(f.spin*t);ctx.scale(Math.max(.12,light),1);
  ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=f.gold?(face<0?'#b87a10':'#ffd45c'):(face<0?'#2b83bb':'#88d7f1');ctx.fill(f.shape);
  ctx.strokeStyle=f.gold?'#fff4cf':light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
@@ -716,28 +716,38 @@ function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll)
 // Resolve the first obstruction measured from the shot's fixed launch point.
 // A vertical feet-line shot from a deck starts tangent to its support surface;
 // ignore that one launch deck, but keep every obstruction farther up the ray.
+// Round 17 (FPS): the same checks in the same order (balls, gulls, snacks,
+// bricks) with plain loops and one shared checker, instead of four forEach
+// closures and a nested closure per call on every physics step.
+let contactBest=null,contactPath=null;
+function contactCheck(kind,i,distance,reinforced=false){
+ if(distance===null)return;
+ const best=contactBest;
+ if(best && (distance>best.distance+1e-9 ||
+    Math.abs(distance-best.distance)<=1e-9&&!reinforced))return;
+ const path=contactPath;
+ contactBest={kind,i,distance,stop:path.y+path.dy*distance,stopX:path.x+path.dx*distance};
+}
 function arrowContact(s){
- const path=energyPath(s);let best=null;
- function check(kind,i,distance,reinforced=false){
-   if(distance===null)return;
-   if(best && (distance>best.distance+1e-9 ||
-      Math.abs(distance-best.distance)<=1e-9&&!reinforced))return;
-   const point=beamPoint(path,distance);
-   best={kind,i,distance,stop:point.y,stopX:point.x};
- }
- balls.forEach((b,i)=>check('ball',i,beamEllipseDistance(path,b.x,b.y,b.r+2,b.r+2)));
- gulls.forEach((g,i)=>check('gull',i,beamEllipseDistance(path,g.x,g.y,12,4.5)));
- snacks.forEach((p,i)=>{
+ const path=energyPath(s);contactPath=path;contactBest=null;const check=contactCheck;
+ // A brick's box spans top..top+5.95; skip it when that band is entirely
+ // above or below the ray (extended by the largest `extra`, 8). Such a box
+ // can never be entered, so beamBoxDistance would return null anyway.
+ const reachY=path.y+path.dy*(path.length+8),rayMinY=Math.min(path.y,reachY)-1e-6,rayMaxY=Math.max(path.y,reachY)+1e-6;
+ for(let i=0;i<balls.length;i++){const b=balls[i];check('ball',i,beamEllipseDistance(path,b.x,b.y,b.r+2,b.r+2));}
+ for(let i=0;i<gulls.length;i++){const g=gulls[i];check('gull',i,beamEllipseDistance(path,g.x,g.y,12,4.5));}
+ for(let i=0;i<snacks.length;i++){const p=snacks[i];
    if(p.y<ground-snackRadius)check('snack',i,beamBoxDistance(path,p.x-snackRadius-1,p.y-snackRadius,
                                                             p.x+snackRadius+1,p.y+snackRadius));
- });
- bricks.forEach((p,i)=>{
+ }
+ for(let i=0;i<bricks.length;i++){const p=bricks[i];
    if(s.dir===0&&Number.isFinite(s.originY)&&p===player.deck&&
-      Math.abs(s.originY-player.feet)<1e-6)return;
+      Math.abs(s.originY-player.feet)<1e-6)continue;
    // tweak2: a vertical beam rises from the feet line, so nothing whose top is
    // at or below that line (the glass Marcos stands on, its neighbours at a
    // seam) can be in its way. Glass above him still breaks as before.
-   if(s.dir===0&&Number.isFinite(s.originY)&&p.y-brickHalf>=s.originY-.5)return;
+   if(s.dir===0&&Number.isFinite(s.originY)&&p.y-brickHalf>=s.originY-.5)continue;
+   if(p.y-brickHalf>rayMaxY||p.y-brickHalf+5.95<rayMinY)continue;
    const width=brickWidth(p),trim=p.large?deckTrim(p):null,edge=p.u*W-width/2;
    const left=edge+(trim?.dx||0),right=left+(trim?.width??width),margin=p.large?4.2:1,top=p.y-brickHalf;
    // Only an intermediate deck has a trimmed opening. The untrimmed top
@@ -748,8 +758,9 @@ function arrowContact(s){
    if(hatch){
      if(hatch.x0>left-margin)check('brick',i,beamBoxDistance(path,left-margin,top,hatch.x0,top+5.95,8),true);
      if(hatch.x1<right+margin)check('brick',i,beamBoxDistance(path,hatch.x1,top,right+margin,top+5.95,8),true);
-     return;}
+     continue;}
    check('brick',i,beamBoxDistance(path,left-margin,top,right+margin,top+5.95,p.large?8:0),p.large);
- });
+ }
+ const best=contactBest;contactBest=contactPath=null;
  return best;
 }

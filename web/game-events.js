@@ -82,6 +82,7 @@ function warmBriefing(){
  if(briefWarm<6){const light=stages[stage];glassFace(briefWarm++,light.sky,light.light[0]);return;}
  if(briefWarm===6){if(ballSheetReady()){briefScratch.drawImage(ballArt,0,0,8,8,0,0,8,8);briefWarm++;}return;}
  if(briefWarm===7&&warmHeroDraw())briefWarm++;
+ else if(briefWarm===8&&warmHeroShadows(8))briefWarm++;
 }
 function beginStage(){try{requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){

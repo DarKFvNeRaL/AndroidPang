@@ -16,7 +16,7 @@ function advanceGulls(dt){
  gullTime+=dt;
  const floor=gullLowestCenter();
  const limit=Math.min(gullLimit(),1+Math.floor(Math.max(0,gullTime-firstGullTime)/7));
- for(const g of gulls){
+ for(let $i38=0,$a38=gulls,g;$i38<$a38.length&&((g=$a38[$i38]),true);$i38++){
    if(g.scared){ // Alarmed gulls bank up, beat their wings faster and never rebound at the edge.
      g.panic+=dt;g.dx=g.fleeSide*(200+Math.min(1,g.panic)*145);g.vy=-68-36*Math.sin(Math.min(1,g.panic)*Math.PI);
      g.x+=g.dx*dt;g.y=Math.min(floor,g.y+g.vy*dt);g.phase+=24*dt;continue;
@@ -37,7 +37,7 @@ function advanceGulls(dt){
    }
    tryGullDrop(g,dt);
  }
- for(const f of feathers)f.t+=dt;if(feathers.length)retain(feathers,f=>f.t<.55);
+ for(let $i39=0,$a39=feathers,f;$i39<$a39.length&&((f=$a39[$i39]),true);$i39++)f.t+=dt;if(feathers.length)retain(feathers,f=>f.t<.55);
  const before=gulls.length;if(before)retain(gulls,g=>g.scared?(g.x>=-18&&g.x<=W+18&&g.y>=-18):g.age<visitTime-1e-9);
  if(gulls.length<before)deferGull();
  if(gullTime>=nextGull&&gulls.length<limit){
@@ -47,9 +47,9 @@ function advanceGulls(dt){
  }
 }
 function deflectBalls(){
- for(const g of gulls){
+ for(let $i40=0,$a40=gulls,g;$i40<$a40.length&&((g=$a40[$i40]),true);$i40++){
    if(g.scared)continue;
-   for(const b of balls){
+   for(let $i41=0,$a41=balls,b;$i41<$a41.length&&((b=$a41[$i41]),true);$i41++){
      if(g.contacts.has(b)||gullTime<(b.nextGullTouch||0))continue;
      const x=b.x-g.x,y=b.y-g.y,r=b.r+9;if(x*x+y*y>r*r)continue;
      g.contacts.add(b);b.nextGullTouch=gullTime+10;
@@ -57,7 +57,7 @@ function deflectBalls(){
    }
  }
 }
-function checkGullTouches(){for(const g of gulls){
+function checkGullTouches(){for(let $i42=0,$a42=gulls,g;$i42<$a42.length&&((g=$a42[$i42]),true);$i42++){
  if(g.scared)continue;
  // tweak2: the hazard box is 5% smaller (HERO_HAZARD), same feet line.
  const contact=Math.abs(g.x-player.x)<18*HERO_HAZARD&&g.y+3.75>=player.feet-(heroHeight-4)*HERO_HAZARD&&g.y-3.75<=player.feet;
@@ -70,15 +70,15 @@ function scatterGull(i){const [g]=gulls.splice(i,1);deferGull();points(150);drop
 const gullShadowArt=document.getElementById('gull-shadow-art');
 function gullFrame(g){return g.vy>45?6:Math.floor(g.phase*24/(2*Math.PI))%24;}
 function drawGullShadows(){if(!gullShadowArt.naturalWidth)return;
- for(const g of gulls){const altitude=clamp((ground-g.y)/ground,0,1),lod=altitude*4,lo=Math.floor(lod),f=gullFrame(g);
+ for(let $i43=0,$a43=gulls,g;$i43<$a43.length&&((g=$a43[$i43]),true);$i43++){const altitude=clamp((ground-g.y)/ground,0,1),lod=altitude*4,lo=Math.floor(lod),f=gullFrame(g);
    ctx.save();ctx.translate(g.x+(ground-g.y)*groundSlope(g.x),ground+1+3*altitude);ctx.scale(Math.sign(g.dx)||1,1);
    const w=37+19*altitude,h=10+12*altitude;
    for(let i=lo;i<=Math.min(4,lo+1);i++){const weight=1-Math.abs(lod-i);if(!weight)continue;
      const n=96>>i,top=768*(1-1/2**i);ctx.globalAlpha=(.54-.24*altitude)*weight;
      ctx.drawImage(gullShadowArt,(f%6)*n,top+Math.floor(f/6)*n,n,n,-w/2,-h/2,w,h);}
    ctx.restore();}}
-function drawGulls(){for(const f of feathers){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+48*t*t);ctx.rotate(f.a+t*4);ctx.globalAlpha=1-t/.55;
+function drawGulls(){for(let $i44=0,$a44=feathers,f;$i44<$a44.length&&((f=$a44[$i44]),true);$i44++){const t=f.t;ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+48*t*t);ctx.rotate(f.a+t*4);ctx.globalAlpha=1-t/.55;
  ctx.fillStyle='#f7f4df';ctx.strokeStyle='#677c90';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-4,0);ctx.quadraticCurveTo(0,-4,5,0);ctx.quadraticCurveTo(0,3,-4,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(3,0);ctx.stroke();ctx.restore();}
- for(const g of gulls){ctx.save();ctx.translate(g.x,g.y);if(g.scared&&g.panic<.65){ctx.font='bold 10px sans-serif';ctx.fillStyle='#ffe984';ctx.strokeStyle='#482f35';ctx.lineWidth=2;ctx.strokeText('!',4,-8);ctx.fillText('!',4,-8);}
+ for(let $i45=0,$a45=gulls,g;$i45<$a45.length&&((g=$a45[$i45]),true);$i45++){ctx.save();ctx.translate(g.x,g.y);if(g.scared&&g.panic<.65){ctx.font='bold 10px sans-serif';ctx.fillStyle='#ffe984';ctx.strokeStyle='#482f35';ctx.lineWidth=2;ctx.strokeText('!',4,-8);ctx.fillText('!',4,-8);}
  ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=gullFrame(g);
  if(gullAtlas.naturalWidth){const n=gullAtlas.naturalWidth/6;ctx.drawImage(gullAtlas,(f%6)*n,Math.floor(f/6)*n,n,n,-18,-18,36,36);}ctx.restore();}}

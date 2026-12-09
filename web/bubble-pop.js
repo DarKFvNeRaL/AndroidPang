@@ -14,7 +14,7 @@ function warmMaterials(){warmBallArt();warmBeamSprites();
    // tweak4: the Opus effects decode off-thread once; just make sure it started.
    if(mixer&&busLevel('fx')&&!sampleCache.has('balloon'))decodeSamples();
    for(const kind of dropPlan.values())if(!crates.has(kind)&&crateTile(kind))return;
-   for(const kind of lootKinds)if(!crates.has(kind)&&crateTile(kind))return;
+   for(let $i60=0,$a60=lootKinds,kind;$i60<$a60.length&&((kind=$a60[$i60]),true);$i60++)if(!crates.has(kind)&&crateTile(kind))return;
  }
  // The tinted strip is already decoded, so every palette tile can be built in
  // this one pass.

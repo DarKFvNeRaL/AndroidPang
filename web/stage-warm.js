@@ -30,7 +30,7 @@ function withNextStage(n,fn){
 }
 function nextStageSteps(s){
  const steps=[];
- for(const kind of lootKinds)steps.push(()=>{if(!crates.has(kind))crateTile(kind);});
+ for(let $i61=0,$a61=lootKinds,kind;$i61<$a61.length&&((kind=$a61[$i61]),true);$i61++)steps.push(()=>{if(!crates.has(kind))crateTile(kind);});
  steps.push(()=>{requestPlayArt();prefetchStageArt(s);});
  for(let c=0;c<colors.length;c++)steps.push(()=>{if(ballSheetReady())ballTile(c,3,s);});
  steps.push(()=>{if(!lowGraphics)sunSpot(s);});

@@ -315,7 +315,7 @@ function energyLightParameters(pose){
  const isDiagonal=shot=>shot&&(shot.dir===1||shot.dir===-1);
  let strength=heroShotAge<.22?Math.exp(-heroShotAge*5)*.85*(heroShotDirection?heroDiagonalLight:1):0,lightX=player.x,gold=false,source=null;
  if(strength>0){const latest=shots[shots.length-1];gold=!!latest?.gold;source=latest||null;}
- for(const shot of shots){
+ for(let $i47=0,$a47=shots,shot;$i47<$a47.length&&((shot=$a47[$i47]),true);$i47++){
    const proximity=isDiagonal(shot)?Math.exp(-Math.abs((shot.heroX??shot.x)-player.x)/20)*.68*heroDiagonalLight
                                     :Math.exp(-Math.abs(shot.x-player.x)/20)*.68;
    if(proximity>strength){strength=proximity;lightX=isDiagonal(shot)?shot.heroX??shot.x:shot.x;gold=!!shot.gold;source=shot;}
@@ -329,14 +329,51 @@ function energyLightParameters(pose){
 // it is built at quarter density (96x160) instead of the 384x640 cell: about
 // 10x cheaper per pose frame (~24 rebuilds/s while walking) for a measured
 // 0.02% mean difference in the drawn shadow. The draw rect is unchanged.
-const heroShadowCanvas=document.createElement('canvas');heroShadowCanvas.width=96;heroShadowCanvas.height=160;
-const heroShadowContext=heroShadowCanvas.getContext('2d');let heroShadowKey='';
-heroShadowContext.imageSmoothingQuality='high';
+// Round 17 (FPS): every silhouette is kept once built (one 96x160 canvas per
+// pose frame: 193 frames, ~12 MB). Rebuilding one ~24 times a second while
+// walking re-read Marcos's colour sheet, which the browser kept evicting from
+// its small decoded-image cache and decoding again on the main thread in the
+// middle of play (10 ms on a desktop, several frames on a phone). Each canvas
+// is built by the exact same draw calls as before, and rasterised right away
+// (a 1-pixel read) while the sheet is decoded, so play never needs the sheet.
+// warmHeroShadows() pre-builds the rest outside of play.
+let heroShadowCanvas=null,heroShadowContext=null,heroShadowKey='';
+const heroShadowCache=new Map();
 function buildHeroShadow(name,frame,key){
- heroShadowContext.clearRect(0,0,96,160);heroShadowContext.setTransform(.25,0,0,.25,0,0);
- drawRawEnergy(heroShadowContext,name,frame);heroShadowContext.setTransform(1,0,0,1,0,0);
- heroShadowContext.globalCompositeOperation='source-in';heroShadowContext.fillStyle=SHADOW_COLOR;
- heroShadowContext.fillRect(0,0,96,160);heroShadowContext.globalCompositeOperation='source-over';heroShadowKey=key;
+ let canvas=heroShadowCache.get(key);
+ if(!canvas){
+   canvas=document.createElement('canvas');canvas.width=96;canvas.height=160;
+   const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
+   g.clearRect(0,0,96,160);g.setTransform(.25,0,0,.25,0,0);
+   const drawn=drawRawEnergy(g,name,frame);g.setTransform(1,0,0,1,0,0);
+   g.globalCompositeOperation='source-in';g.fillStyle=SHADOW_COLOR;
+   g.fillRect(0,0,96,160);g.globalCompositeOperation='source-over';
+   g.getImageData(0,0,1,1);
+   if(drawn)heroShadowCache.set(key,canvas);
+ }
+ heroShadowCanvas=canvas;heroShadowContext=canvas.getContext('2d');heroShadowKey=key;
+}
+// Builds up to `budget` missing silhouettes of the poses whose sheets are
+// loaded; true once every pose frame is cached. Pure cache work: no game
+// state, no randomness, and the shadow being drawn is not changed.
+let heroShadowsWarm=false;
+function warmHeroShadows(budget){
+ if(heroShadowsWarm||lowGraphics)return true;
+ let all=true;
+ for(const name in energyMeta.states){
+   if(name.endsWith('-low'))continue;
+   const key=energyStateKey(name),state=energyMeta.states[key];
+   if(!state||!energyReady(energyImages(name)[0])){all=false;continue;}
+   const frames=state.frameData?.length??state.frames??0;
+   for(let frame=0;frame<frames;frame++){
+     const k=key+':'+frame;if(heroShadowCache.has(k))continue;
+     if(budget--<=0)return false;
+     const current=heroShadowCanvas,currentKey=heroShadowKey;
+     buildHeroShadow(name,frame,k);
+     heroShadowCanvas=current;heroShadowContext=current&&current.getContext('2d');heroShadowKey=currentKey;
+   }
+ }
+ heroShadowsWarm=all;return all;
 }
 // The first stage frame used to pay the idle atlas decode for the silhouette
 // and, with WebGL, the lighting upload and first shader draw. The briefing map

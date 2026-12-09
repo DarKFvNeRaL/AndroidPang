@@ -12,7 +12,7 @@ function lootWeight(source,kind,level){
 function planDrops(level,starters,random=Math.random){
  const total=starters.reduce((sum,b)=>sum+2**(b.k+1)-1,0);
  const slots=Array.from({length:total-1},(_,i)=>i+1),plan=new Map();
- for(const kind of lootKinds){
+ for(let $i54=0,$a54=lootKinds,kind;$i54<$a54.length&&((kind=$a54[$i54]),true);$i54++){
    const chance=lootWeight('ball',kind,level)/900;
    for(let n=0;n<(kind==='life'?1:2)&&slots.length;n++){
      if(random()>=chance)break;
@@ -26,7 +26,7 @@ function dropSourceLoot(source,x,y,random=Math.random){
  // Disjoint intervals preserve each item's marginal chance without ever
  // paying two boxes for one shot. Unallocated intervals award nothing.
  const roll=random();let end=0;
- for(const kind of lootKinds){
+ for(let $i55=0,$a55=lootKinds,kind;$i55<$a55.length&&((kind=$a55[$i55]),true);$i55++){
    if(overtime&&kind!=='life')continue;
    end+=lootWeight(source,kind,stage);if(roll<end/900){
      dropBoost(kind,x,y,source==='brick'?1:kind==='life'?.5:.325);return;

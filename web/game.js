@@ -375,7 +375,7 @@ function resize(){const r=field.getBoundingClientRect();if(!r.width||!r.height)r
  if(canvas.width>w)canvas.width=w;if(canvas.height>h)canvas.height=h;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  if(W===oldW)return;
- if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(const b of balls)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(const g of gulls)g.x*=W/oldW;for(const p of snacks)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(const p of pickups)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
+ if(player)player.x=clamp(player.x*W/oldW,14,W-14);if(player)planStairs();for(let $i1=0,$a1=balls,b;$i1<$a1.length&&((b=$a1[$i1]),true);$i1++)b.x=clamp(b.x*W/oldW,b.r,W-b.r);for(let $i2=0,$a2=gulls,g;$i2<$a2.length&&((g=$a2[$i2]),true);$i2++)g.x*=W/oldW;for(let $i3=0,$a3=snacks,p;$i3<$a3.length&&((p=$a3[$i3]),true);$i3++)p.x=clamp(p.x*W/oldW,snackRadius,W-snackRadius);for(let $i4=0,$a4=pickups,p;$i4<$a4.length&&((p=$a4[$i4]),true);$i4++)p.x=clamp(p.x*W/oldW,pickupRadius,W-pickupRadius);breakX*=W/oldW;heartX*=W/oldW;for(const s of [...shots,...reels])s.x*=W/oldW;}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(field);else window.addEventListener('resize',resize);
 // Some WebViews do not notify ResizeObserver or matchMedia on a density-only
 // switch. Read DPR twice a second, without forcing layout when it is unchanged.
@@ -504,7 +504,7 @@ function resolveAuraContact(){
 function step(dt){
  if(!lowGraphics){bayTime+=dt;advanceDolphins(dt);}
  if(mode==='playing'&&resumeHold>0){const held=Math.min(dt,resumeHold);resumeHold=Math.max(0,resumeHold-held);dt-=held;if(resumeHold<1e-9)resumeHold=0;if(dt<1e-9)return;}
- tick+=dt;for(const p of pops)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(const p of labels){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
+ tick+=dt;for(let $i5=0,$a5=pops,p;$i5<$a5.length&&((p=$a5[$i5]),true);$i5++)p.age+=dt;if(pops.length)retain(pops,p=>p.age<popDuration);for(let $i6=0,$a6=labels,p;$i6<$a6.length&&((p=$a6[$i6]),true);$i6++){p.t-=dt;p.y-=34*dt}if(labels.length)retain(labels,p=>p.t>0);
  if(mode==='playing'||mode==='knockout'||mode==='clear'){heartTime=Math.max(0,heartTime-dt);advanceRubble(dt);advanceArrowBreaks(dt);}
  if(mode==='knockout'){if(typeof advanceHeroEffects==='function')advanceHeroEffects(dt);const previous=knockoutTime;knockoutTime+=dt;if(previous<.42&&knockoutTime>=.42)syncMusic();if(knockoutTime>=knockoutDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
@@ -532,7 +532,7 @@ player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clam
  advanceBomb(dt);updatePickup(dt);
  gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const heldTime=Math.min(ballStartHold,dt),movingTime=dt-heldTime;
  ballStartHold-=heldTime;const slowed=Math.min(movingTime,Math.max(0,clockLeft-heldTime));const ticks=Math.ceil(clockLeft);clockLeft=Math.max(0,clockLeft-dt);if(clockLeft>0&&Math.ceil(clockLeft)<ticks)sfx('clock');
- if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed);for(const b of balls){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();}
+ if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed);for(let $i7=0,$a7=balls,b;$i7<$a7.length&&((b=$a7[$i7]),true);$i7++){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();}
  for (const r of reels) r.age+=dt;
  if(reels.length)retain(reels,r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;
@@ -616,14 +616,14 @@ function clearStage(){
 function draw(){if(mode==='world')return;if(mode!=='ready')requestPlayArt();if(mode==='countdown')warmMaterials();else if(mode==='clear')warmNextStage();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  updateEnergyParallax();drawHarborLife();
  if(mode==='ready')return;
- if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();drawDogShadow();}
- if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius,deckFloorUnder(p.x,p.y+pickupRadius));for(const p of snacks)drawItemShadow(p,snackRadius);}
- drawBricks();drawRubble();for(const r of reels)drawEnergyReel(r);
- for(const s of shots)drawEnergyShot(s);drawEnergyImpact();
- const warning=auraWarning(greenLeft);for(const b of balls)drawBall(b,warning);drawGulls();drawSnacks();drawSnackBreaks();drawDog();
+ if(!lowGraphics){drawStructureShadows();for(let $i8=0,$a8=balls,b;$i8<$a8.length&&((b=$a8[$i8]),true);$i8++)drawBallShadow(b);drawPlayerShadow();drawDogShadow();}
+ if(!lowGraphics){drawGullShadows();for(let $i9=0,$a9=pickups,p;$i9<$a9.length&&((p=$a9[$i9]),true);$i9++)drawItemShadow(p,pickupRadius,deckFloorUnder(p.x,p.y+pickupRadius));for(let $i10=0,$a10=snacks,p;$i10<$a10.length&&((p=$a10[$i10]),true);$i10++)drawItemShadow(p,snackRadius);}
+ drawBricks();drawRubble();for(let $i11=0,$a11=reels,r;$i11<$a11.length&&((r=$a11[$i11]),true);$i11++)drawEnergyReel(r);
+ for(let $i12=0,$a12=shots,s;$i12<$a12.length&&((s=$a12[$i12]),true);$i12++)drawEnergyShot(s);drawEnergyImpact();
+ const warning=auraWarning(greenLeft);for(let $i13=0,$a13=balls,b;$i13<$a13.length&&((b=$a13[$i13]),true);$i13++)drawBall(b,warning);drawGulls();drawSnacks();drawSnackBreaks();drawDog();
  drawEnergySurfaceLight();
- for(const f of pops)drawBubblePop(f);
- for(const p of pickups){
+ for(let $i14=0,$a14=pops,f;$i14<$a14.length&&((f=$a14[$i14]),true);$i14++)drawBubblePop(f);
+ for(let $i15=0,$a15=pickups,p;$i15<$a15.length&&((p=$a15[$i15]),true);$i15++){
    ctx.save();if(p.groundTime>4)ctx.globalAlpha=.42+.58*Math.abs(Math.cos(10*p.groundTime));
    drawCrate(p);ctx.restore();
  }
@@ -634,7 +634,7 @@ function draw(){if(mode==='world')return;if(mode!=='ready')requestPlayArt();if(m
  drawPlayer();drawSpeedBootFire();drawEnergyMuzzle();
  if(aura&&opacity>0)drawShieldLayer(player,true,aura,opacity);
  drawStatus();drawLostHeart();
- ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(const p of labels){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
+ ctx.font='bold 7.125px monospace';ctx.textAlign='center';ctx.lineWidth=1.425;ctx.strokeStyle='#261832';ctx.fillStyle='#ffea96';for(let $i16=0,$a16=labels,p;$i16<$a16.length&&((p=$a16[$i16]),true);$i16++){ctx.globalAlpha=Math.min(1,p.t*4);ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y)}ctx.globalAlpha=1;
 
 }
 // Drive the ink from presentation time, not simulation time or the WebView's
@@ -672,6 +672,8 @@ function paintShimmer(now,force=false){
  if(notice)notices.style.setProperty('--glint-x',(now%850)*36/850+'px');
 }
 let last=performance.now();function loop(now){requestAnimationFrame(loop);checkDisplayDensity(now);paintShimmer(now);paintTide(now);joinStageMusic();if(stageFault){last=now;return;}try{const elapsed=Math.max((now-last)/1000,0);last=now;if(mode==='world')advanceWorld(elapsed);else if(mode==='countdown')advanceCountdown(elapsed);else advanceCheer(elapsed);let dt=Math.min(elapsed,.04);while(dt>0){const s=Math.min(dt,1/120);step(s);dt-=s}
+ // Round 17 (FPS): pre-build Marcos's shadow silhouettes outside of play.
+ if(!heroShadowsWarm&&(mode==='countdown'||mode==='clear'||mode==='world'))warmHeroShadows(6);
  // Advance physics on every refresh. Skip only presentation slots; carry the
  // fractional deadline to target 60 FPS even on high-refresh displays.
  if(renderDue(now)){draw();if(showFPS&&mode==='playing')countPaint(now);}

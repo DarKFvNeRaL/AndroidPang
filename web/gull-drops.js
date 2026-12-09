@@ -13,7 +13,7 @@ function tryGullDrop(g,dt){
 }
 function moveSnacks(dt){
  shotLock=Math.max(0,shotLock-dt);
- for(const p of snacks){p.age+=dt;p.vy+=117.5*.65*dt;p.y=Math.min(ground-snackRadius,p.y+dt*p.vy);}
+ for(let $i56=0,$a56=snacks,p;$i56<$a56.length&&((p=$a56[$i56]),true);$i56++){p.age+=dt;p.vy+=117.5*.65*dt;p.y=Math.min(ground-snackRadius,p.y+dt*p.vy);}
  if(snacks.length)retain(snacks,p=>p.age+1e-9<5);
 }
 function resolveSnack(i,shot){
@@ -24,7 +24,7 @@ function resolveSnack(i,shot){
  sfx(shot?'balloon':poop?'fart':'crunch');
 }
 function collectSnacks(){for(let i=snacks.length-1;i>=0;i--){const p=snacks[i];if(Math.abs(p.x-player.x)<=9+snackRadius&&p.y+snackRadius>=player.feet-heroHeight&&p.y-snackRadius<=player.feet)resolveSnack(i,false);}}
-function drawSnacks(){if(!snackArt.naturalWidth)return;for(const p of snacks){ctx.save();ctx.translate(p.x,p.y);if(p.y<ground-snackRadius)ctx.rotate(.16*Math.sin(p.age*6));ctx.drawImage(snackArt,p.kind*128,0,128,128,-9,-9,18,18);ctx.restore();}}
+function drawSnacks(){if(!snackArt.naturalWidth)return;for(let $i57=0,$a57=snacks,p;$i57<$a57.length&&((p=$a57[$i57]),true);$i57++){ctx.save();ctx.translate(p.x,p.y);if(p.y<ground-snackRadius)ctx.rotate(.16*Math.sin(p.age*6));ctx.drawImage(snackArt,p.kind*128,0,128,128,-9,-9,18,18);ctx.restore();}}
 
 // Material-specific cut surfaces: citrus pulp/rind, a pale berry core,
 // crescent peel and sticky brown clumps. Draw the detail once, not per hit.
@@ -37,8 +37,8 @@ const snackFragments=[['#ed8517','#ffd552','#fff2ad'],['#b12447','#ff655e','#ffe
  else if(k===1){g.fillStyle=accent;for(const [x,y] of [[13,16],[21,13],[32,18],[19,25],[27,29]])g.fillRect(x,y,1.7,3);}
  else{g.beginPath();g.moveTo(10,29);g.quadraticCurveTo(23,k===2?38:22,34,k===2?14:18);g.stroke();}
  return c;});
-function advanceSnackBreaks(dt){for(const b of snackBreaks)b.t+=dt;if(snackBreaks.length)retain(snackBreaks,b=>b.t<.55);}
-function drawSnackBreaks(){for(const b of snackBreaks){const t=b.t,u=t/.55,goo=b.k===3;
+function advanceSnackBreaks(dt){for(let $i58=0,$a58=snackBreaks,b;$i58<$a58.length&&((b=$a58[$i58]),true);$i58++)b.t+=dt;if(snackBreaks.length)retain(snackBreaks,b=>b.t<.55);}
+function drawSnackBreaks(){for(let $i59=0,$a59=snackBreaks,b;$i59<$a59.length&&((b=$a59[$i59]),true);$i59++){const t=b.t,u=t/.55,goo=b.k===3;
  ctx.save();ctx.translate(b.x,b.y);ctx.globalAlpha=(1-u*u);
  if(u<.28){ctx.lineWidth=(1-u)*1.6;ctx.strokeStyle=goo?'#b27c53':'#fff2bc';ctx.beginPath();ctx.ellipse(0,0,3+u*46,2+u*33,-.3,0,Math.PI*2);ctx.stroke();}
  for(let i=0;i<12;i++){const a=b.spin+i*2.4,v=(goo?31:42)+(i%5)*8,x=Math.cos(a)*t*v,y=Math.sin(a)*t*v+105*t*t-19*t;
