@@ -35,7 +35,10 @@ function drawStatus(){
  updateGearChips(); // Sockets also go dark on reset screens outside play.
  if(mode!=='playing'&&mode!=='paused')return;
  updateBoostReadout();
- if(lifeGrace&&invul>0&&!heroAura()){const a=(2.15-invul)*4;
+ // round 13: the ring marks every immunity window, unless a blue/green/gold
+ // aura is on screen (e.g. gold ending into blue).
+ const auraNow=heroAura();
+ if(invul>0&&invul<=heroGraceSeconds&&auraNow!==1&&auraNow!==3&&auraNow!==4){const a=(heroGraceSeconds-invul)*4;
  ctx.save();ctx.translate(player.x,player.feet-23);ctx.scale(1,1.34);ctx.strokeStyle='#174762';ctx.lineWidth=2.8;ctx.beginPath();ctx.ellipse(0,0,16,19,0,0,Math.PI*2);ctx.stroke();
  ctx.lineWidth=1.25;ctx.strokeStyle='#a8ffff';ctx.stroke();ctx.strokeStyle='#fff7cb';ctx.lineWidth=2;
  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,19,a+i*2.094,a+i*2.094+.83);ctx.stroke();}ctx.restore();}
@@ -77,7 +80,7 @@ let briefWarm=0;const briefScratch=surface(8,8).getContext('2d');
 function warmBriefing(){
  requestPlayArt();prefetchStageArt(stage);
  if(briefWarm<6){const light=stages[stage];glassFace(briefWarm++,light.sky,light.light[0]);return;}
- if(briefWarm===6){if(ballArt.naturalWidth){briefScratch.drawImage(ballArt,0,0,8,8,0,0,8,8);briefWarm++;}return;}
+ if(briefWarm===6){if(ballSheetReady()){briefScratch.drawImage(ballArt,0,0,8,8,0,0,8,8);briefWarm++;}return;}
  if(briefWarm===7&&warmHeroDraw())briefWarm++;
 }
 function beginStage(){try{requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}

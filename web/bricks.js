@@ -1,31 +1,79 @@
 'use strict';
 let bricks=[],rubble=[],stairDecks=[];
-const leftRail=[-1],rightRail=[1],pairedRails=[-1,1];
-function rollRails(){const r=Math.random();return r<.45?leftRail:r<.90?rightRail:pairedRails;}
-// Authored layout table, one row per stage. Every row is a list of towers:
-//   [u, deck height above the quay, half-spread in view px, has-ladder]
-// A tower is one unbreakable deck with breakable clay stacked outside its
-// ladder rails (see buildBricks). `u` is the lane, 0 = left edge, 1 = right.
-//
-// Progression:
-//   1-2  one or two flat decks, nothing to climb yet
-//   3-5  a single tower at two or three heights, so the ladder has a lower
-//        and an upper station and the clay is on both
-//   6-8  two towers with clay bridging the gap at mid height
-//   9-10 three or four towers at three heights, staggered
-const layouts=[
- // [u position, deck height, half-spread in view px, has-ladder]
- [[.50,176,96,false]                                              ], // 1  ground only
- [[.30,186,96,false],[.72,150,96,false]                           ], // 2  two islands
- [[.50,232,96,true],[.50,104,96,false]                            ], // 3  first ladder
- [[.24,196,96,true],[.76,120,96,false]                            ], // 4  two towers
- [[.50,222,96,true],[.50,124,96,false],[.50,95,76,false]          ], // 5  stacked
- [[.26,196,96,true],[.74,150,96,true],[.50,95,96,false]           ], // 6  two ladders
- [[.22,214,96,true],[.78,118,96,true]                             ], // 7  wide pair
- [[.26,232,108,true],[.74,95,108,true],[.50,158,76,false]           ], // 8  tall pair
- [[.20,206,96,true],[.50,124,108,true],[.80,95,96,true]            ], // 9  three
- [[.18,232,96,true],[.50,168,108,true],[.82,96,96,true],[.50,95,70,false] ] // 10
-];
+// V4-tweak1: authored stage maps. Nothing is rolled any more (no mirror, no
+// ladder-side coin flip), so a stage is built exactly the same way every time.
+// Every piece has a job:
+//   deck   unbreakable walkway. With a ladder it is a perch to shoot from.
+//   glass  breakable: doors, roofs, bridges, steps and balconies.
+// Heights follow the ball arcs. From the quay (368) the top edge of a ball
+// peaks at: big 45, medium 157, small 239, tiny 293. A slab at y stops every
+// tier whose peak is above it, so a perch at 150 is out of reach of all but
+// the big balls, and a roof at 255 shelters you from everything but tiny ones.
+// A ladder hatch is NOT a hole for balls (round 15, user): every ball bounces
+// off the whole deck, hatch included. Only Marcos and his beam use the hatch.
+// x anchors are [fraction of the playfield width, offset in px]. Offsets are
+// full-size pixels (deck 85, glass 21.25), so pieces that touch keep touching
+// on any screen shape; below 536 units of width (portrait) offsets and widths
+// scale down together.
+//   deck  {l:[f,px], r:[f,px], y, ladder:'L'|'R'|'LR'}  core edges; decks with
+//         the same l/r form one stack with one shared ladder shaft.
+//   glass {l|r|c:[f,px], n, y}  n bricks butted edge to edge, running right
+//         from l, left from r, or centred on c.
+const deckUnit=85,glassUnit=21.25,mapFull=536;
+const mapScale=()=>Math.min(1,W/mapFull);
+const mapX=([f,px])=>f*W+px*mapScale();
+const ladderSides={L:[-1],R:[1],LR:[-1,1]};
+const stageMaps=(()=>{const C=px=>[.5,px],Lw=px=>[0,px],Rw=px=>[1,px];return [
+ // 1 Sunrise Harbor - the pier. One deck with a ladder at each end and glass
+ //   railings either side. Big and medium balls bounce off its underside.
+ {decks:[{l:C(-42.5),r:C(42.5),y:240,ladder:'LR'}],
+  glass:[{r:C(-58.5),n:4,y:240},{l:C(58.5),n:4,y:240}]},
+ // 2 Coral Steps - one tall ladder to a wide top step with a glass balcony,
+ //   a glass step below it and a glass shelf low under the top step.
+ {decks:[{l:C(-40),r:C(215),y:160,ladder:'R'}],
+  glass:[{r:C(-48),n:5,y:160},{r:C(-154.25),n:5,y:210},{c:C(87.5),n:5,y:290}]},
+ // 3 Rosewater Bay - a two-storey jetty on the left wall (step off the shared
+ //   ladder halfway up for the lower deck), a jetty with a glass end on the
+ //   right, a glass raft between.
+ {decks:[{l:Lw(8),r:Lw(263),y:135,ladder:'R'},{l:Lw(8),r:Lw(263),y:225},{l:Rw(-220.5),r:Rw(-135.5),y:215,ladder:'L'}],
+  glass:[{r:Rw(0),n:6,y:215},{l:C(22.375),n:8,y:115}]},
+ // 4 Violet Quay - a gatehouse deck on one ladder, glass doors from both
+ //   walls, and a ladderless quay below: walk off the gatehouse's inner end
+ //   to drop onto it.
+ {decks:[{l:C(-20),r:C(150),y:175,ladder:'R'},{l:C(-255),r:C(0),y:285}],
+  glass:[{l:Lw(0),n:7,y:175},{r:Rw(0),n:4,y:175},{r:Rw(0),n:4,y:285}]},
+ // 5 Jade Coast - a lookout with a glass balcony, a ledge with a glass
+ //   railing and a ladderless garden below. LOCK (drop): the gold brick hangs
+ //   over the garden and can only be shot from it; climb to the lookout and
+ //   drop from its inner end (or via the ledge). The gold brick always drops
+ //   an extra life, which lands on the garden.
+ {decks:[{l:C(40),r:C(210),y:150,ladder:'R'},{l:C(-30),r:C(55),y:220},{l:C(-255),r:C(0),y:285}],
+  glass:[{r:C(32),n:4,y:150},{r:Rw(0),n:2,y:150},{l:C(55),n:6,y:220},{l:C(50),n:7,y:290},{c:C(-127.5),n:1,y:214,gold:true}]},
+ // 6 Glasswater Cove - a triple-glazed roof between two end decks with a gap
+ //   in the middle; drop through the gap onto the island below.
+ {decks:[{l:C(-220),r:C(-135),y:175,ladder:'L'},{l:C(135),r:C(220),y:175,ladder:'R'},{l:C(-127.5),r:C(127.5),y:285}],
+  glass:[{l:C(-127),n:5,y:175},{r:C(127),n:5,y:175},{l:C(-127),n:4,y:181},{r:C(127),n:3,y:181},
+         {l:C(-127),n:3,y:187},{r:C(127),n:3,y:187}]},
+ // 7 Ember Pier - a tower, a short glass bridge and a ladderless high pier
+ //   (break the bridge and the pier is lost); a long low pier beneath.
+ {decks:[{l:C(-237),r:C(-152),y:175,ladder:'L'},{l:C(-80.25),r:C(174.75),y:175},{l:C(150),r:C(235),y:275,ladder:'R'}],
+  glass:[{l:C(-144),n:3,y:175},{r:C(142),n:12,y:275}]},
+ // 8 Amber Strait - a tower with a long glass bridge reaching over the strait
+ //   and a ladderless landing below its end.
+ {decks:[{l:C(150),r:C(235),y:140,ladder:'R'},{l:C(-245),r:C(10),y:250}],
+  glass:[{r:C(142),n:10,y:140},{l:C(15),n:9,y:290}]},
+ // 9 Moonrise Inlet - a terrace on one ladder with a double-glazed walkway
+ //   to the left wall; a ladderless terrace under the walkway (shoot a hole
+ //   through the walkway and drop through it).
+ {decks:[{l:C(-26.25),r:C(228.75),y:205,ladder:'R'},{l:C(-218),r:C(37),y:290}],
+  glass:[{r:C(-34.25),n:11,y:205},{r:C(-34.25),n:10,y:211},{r:Rw(0),n:1,y:205}]},
+ // 10 Midnight Marina - the fortress: a small tower, a glass bridge, a
+ //   ladderless keep and a thick glass hatch to the left wall over a
+ //   ladderless pen; a glass shelf under the bridge.
+ {decks:[{l:C(190.25),r:C(238),y:200,ladder:'R'},{l:C(-157.75),r:C(97.25),y:200},{l:C(-209.5),r:C(45.5),y:290}],
+  glass:[{r:C(-157.75),n:5,y:200},{r:C(-157.75),n:4,y:206},{r:C(-157.75),n:4,y:212},{r:C(-157.75),n:3,y:218},{l:C(97.25),n:4,y:200},
+         {l:C(100),n:6,y:242}]}
+];})();
 const brickHalf=2.55;
 const ladderHalf=8,transferRise=29,transferTime=.6;
 // Rung heights above the quay, from one rule shared by the ladder art and the
@@ -35,84 +83,57 @@ const ladderHalf=8,transferRise=29,transferTime=.6;
 // Both read rungsFor() now, so a boot always comes down on a drawn tread.
 const rungPitch=10,rungFirst=10;
 const rungsFor=h=>{const out=[];for(let H=rungFirst;H<h-4;H+=rungPitch)out.push(H);return out;};
-function coreWidth(b){return .85*Math.min(b.large?100:25,W*(b.large?.15:.055)/Math.max(1,(b.columns||1)*.57));}
+// Map decks carry their own core width (coreW, set by placeFromMap for the
+// current W); a deck built by hand (tests) gets the standard 85px.
+function coreWidth(b){const k=mapScale();return b.large?(b.coreW??deckUnit*k):glassUnit*k;}
 // Extend only ladder decks, keeping the climb lines at the old beam ends.
 // Landings and ball bounces retain their original extents; shot collision on a
 // lower deck uses the same shaft-side trim as its visible timber.
 function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
-// Temporary rule number 1: switch off to restore the ordinary stage-one rolls.
-const temporaryRule1=true;
-// Temporary rule number 2 (tweak1): stage one's tower gets a ladder. Switch
-// off to restore the authored ground-only stage one.
-const temporaryRule2=true;
-function buildBricks(){
- bricks=[];rubble=[];const plan=layouts[Math.min(layouts.length-1,stage)];
- const mirror=Math.random()<.5;
- // Everything here is in view pixels, the same unit `slot` is reprojected in,
- // so a layout means the same thing at any aspect ratio.
- const PITCH=39;
- plan.forEach(([u,lift,width,wantsLadder])=>{
-   if(temporaryRule2&&stage===0)wantsLadder=true;
-   const center=mirror?1-u:u;
-   // No deck may place the standing hero's head above the playfield. A deck's
-   // top sits 23 units above its lift, so keep 12 units of clearance over the
-   // head: the lowest lift that does so is 95.
-   lift=Math.max(lift,heroHeight+brickHalf+12+23);
-   // A tower: an unbreakable deck with a ladder at each end, and breakable
-   // clay stacked outside the ladder rails. `width` is the tower's half-spread
-   // in view pixels. Clay inside the shaft would stop the climb halfway up
-   // (stairGlass treats it as an obstruction), so the nearest course starts
-   // clear of the rails and marches outwards in 22px steps -- narrower than the
-   // 39px rung pitch, so each course reads as one brick row rather than dots.
-   const rail=coreWidth({large:true,columns:1})/2;
-   // stairGlass forgives a 5.6px (+2.4px per step up the shaft) brush past the
-   // rail, and clay is ~10.6px half-wide, so anything closer than 24px to the
-   // rail reads as an obstruction. That rules out clay inside the shaft (only
-   // 42px of clearance either way), so the skirt starts 26px out from the rail.
-   // 24px spacing keeps every course on the brick grid instead of ragged steps.
-   // 21px spacing, just inside the 21.25px brick width, so neighbouring
-   // courses butt together: an arrow fired up a row must hit glass, not slip
-   // through a slit between two bricks.
-   // Each course is placed by edge, not by centre: the brick is 21.25px wide,
-   // so starting at rail+26 and stepping by exactly brickWidth leaves gaps of
-   // only a fraction of a pixel. The old fixed 21px step drifted, and the
-   // clamp on the outer lane opened a slit wide enough for an arrow.
-   const bw=coreWidth({large:false,columns:1});
-   const near=rail+26;
-   const rows=[[[[0,-1]],1]];                 // deck
-   for(const dy of [.9,2.1]){
-     const cells=[];
-     for(let k=0;near+k*bw<=width+1;k++){const px=near+k*bw;cells.push([px/PITCH,dy],[-px/PITCH,dy]);}
-     if(cells.length)rows.push([cells,0]);
-   }
-   for(const [cells,isDeck] of rows)for(const [x,dy] of cells){
-     // `slot` counts rung pitches, the unit planStairs multiplies by 39/W.
-     bricks.push({center,slot:x,u:clamp(center+x*PITCH/W,20/W,1-20/W),
-       y:lift+dy*23,large:!!isDeck,wantLadder:!!wantsLadder,
-       railSides:isDeck?rollRails():undefined,
-       columns:1,wood:Math.floor(Math.random()*woodShades.length)});
-   }
- });
+// rand: the wood-shade roll. Play uses Math.random; the stage-clear pre-build
+// of the next stage (stage-warm.js) passes its own generator.
+function buildBricks(rand=Math.random){
+ bricks=[];rubble=[];const map=stageMaps[Math.min(stageMaps.length-1,stage)];
+ for(const d of map.decks)for(const part of splitDeck(d))bricks.push({spec:part,y:part.y,large:true,wantLadder:!!part.ladder,
+   railSides:ladderSides[part.ladder],columns:1,wood:Math.floor(rand()*woodShades.length)});
+ for(const g of map.glass)for(let cell=0;cell<g.n;cell++)bricks.push({spec:g,cell,y:g.y,large:false,gold:!!g.gold,
+   columns:1,wood:Math.floor(rand()*woodShades.length)});
  planStairs();
- if(temporaryRule1&&stage===0){
-   const glass=bricks.filter(p=>!p.large).sort((a,b)=>a.u-b.u);
-   glass[0].testDrop='shield';glass[glass.length-1].testDrop='green';
- }
 }
-// Only add stairs where a reinforced piece intersects an upward firing lane.
-// Climb lines follow the rolled motif; no independent ladder or loot roll.
+// A wall-to-wall deck (split:true) is laid as a run of beams of about the
+// standard length, so its timber and steel bands keep the usual scale instead
+// of stretching one 300px texture across the screen. The ladders stay on the
+// two end beams. The beam count is fixed when the stage loads.
+function splitDeck(d){
+ if(!d.split)return [d];
+ const n=Math.max(1,Math.round((mapX(d.r)-mapX(d.l))/(deckUnit*mapScale()))),at=t=>[d.l[0]+(d.r[0]-d.l[0])*t,d.l[1]+(d.r[1]-d.l[1])*t];
+ // A laddered beam is drawn ladderHalf wider at both ends, so its inner edge
+ // is pulled in by that much: the drawn beams butt exactly.
+ const pull=([f,px],dx)=>[f,px+dx];
+ return Array.from({length:n},(_,i)=>{
+   const ladder=n===1?d.ladder:i===0&&d.ladder.includes('L')?'L':i===n-1&&d.ladder.includes('R')?'R':'';
+   let l=at(i/n),r=at((i+1)/n);
+   if(n>1&&ladder&&i===0)r=pull(r,-ladderHalf);if(n>1&&ladder&&i===n-1)l=pull(l,ladderHalf);
+   return {l,r,y:d.y,ladder};});
+}
+// Position one map piece for the current W. Called on every planStairs(), so
+// a resize reflows the same pieces (broken glass stays broken).
+function placeFromMap(p){
+ const s=p.spec,k=mapScale();
+ if(p.large){const l=mapX(s.l),r=mapX(s.r);p.coreW=r-l;p.u=(l+r)/2/W;p.center=s.l.join()+'|'+s.r.join();return;}
+ const bw=glassUnit*k,left=s.l?mapX(s.l):s.r?mapX(s.r)-s.n*bw:mapX(s.c)-s.n*bw/2;
+ p.u=clamp((left+(p.cell+.5)*bw)/W,bw/2/W,1-bw/2/W);
+}
+// Ladders come from the stage map; nothing here is rolled.
 function planStairs(){
  // Reflow from the map coordinates on resize, not from a previous correction.
- for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.center!=null)p.u=clamp(p.center+p.slot*Math.min(.14/p.columns,39/W),20/W,1-20/W);}
- // Align stacked motifs to one continuous shaft. Only the top has a latch,
- // draws rails and casts their shadow. Rolls survive resize.
+ for(const p of bricks){p.mapY??=p.y;p.y=p.mapY;if(p.spec)placeFromMap(p);}
+ // Align stacked decks to one continuous shaft. Only the top has a latch,
+ // draws rails and casts their shadow.
  const columns=new Map();for(const p of bricks)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
  for(const decks of columns.values()){
-   decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=top.railSides??rollRails();
-   // The layout table says which towers are climbable. The old rule inferred
-   // it from whether any clay happened to share the deck's firing lane, which
-   // made ladder coverage accidental -- most authored stages came out
-   // unclimbable and a few had ladders nobody asked for.
+   decks.sort((a,b)=>a.y-b.y);const top=decks[0],sides=decks.find(p=>p.railSides)?.railSides??[1];
+   // The stage map says which stacks are climbable and on which side.
    const active=decks.some(p=>p.wantLadder);
    // Only the top deck carries the ladder ends. Every deck in a stack used to
    // get them, so the shaft was capped at each landing and the lower beams ran
@@ -422,15 +443,36 @@ function inLadderLane(x){
 function bounceOnBricks(b){
  // The rungs are a ladder to climb, not an obstacle to bounce off: a ball that
  // ricocheted off the rails turned the shaft into a trap that lobbed balls
- // into the player from below. Only the solid beams and the clay stop a ball.
- if(inLadderLane(b.x))return;
+ // into the player from below. The rails and rungs are not bricks, so they
+ // never stop a ball; only the solid beams and the glass do.
+ // tweak2 round 15 (user): "the hatch should not work for balls!". This used to
+ // skip EVERY brick while the ball's centre was within 24 of a rail, whatever
+ // its size, so a big ball (75 across) sank through the solid deck beside the
+ // 36-unit hatch and through nearby glass (2,019 of 7,520 test launches). Now
+ // nothing is skipped: the deck, hatch included, is solid for every ball.
  for(const p of bricks){
    const dy=b.y-p.y;if(Math.abs(dy)>=brickHalf+b.r)continue;
    const x=p.u*W,w=brickWidth(p)/2,dx=b.x-x;
    const ox=w+b.r-Math.abs(dx),oy=brickHalf+b.r-Math.abs(dy);if(ox<=0||oy<=0)continue;
-   if(ox<oy){const sign=Math.sign(dx)||1;b.x=x+sign*(w+b.r);if(b.dx*sign<0)b.dx*=-1;}
-   else{const sign=Math.sign(dy)||-1;b.y=p.y+sign*(brickHalf+b.r);if(b.dy*sign<0)b.dy=sign*Math.max(80,Math.abs(b.dy));}
+   // Round 15: a gap narrower than the ball (e.g. two glass rows 36.9 apart
+   // and a 37.4 medium ball) is closed. If the vertical push would put the
+   // ball into another brick on that side, it does not fit: bounce it off
+   // this brick sideways, as off a wall, instead of pinching it in the slot.
+   // Only at the brick's end (overlap under one radius) and only while the ball
+   // is moving towards this brick: elsewhere a sideways push would drop it into
+   // another brick or run it along a row of panes.
+   const vSign=Math.sign(dy)||-1,vy=p.y+vSign*(brickHalf+b.r);
+   if(ox<oy||ox<=b.r&&b.dx*dx<0&&ballPinched(b,p,vy,vSign)){const sign=Math.sign(dx)||1;b.x=x+sign*(w+b.r);if(b.dx*sign<0)b.dx*=-1;}
+   else{b.y=vy;if(b.dy*vSign<0)b.dy=vSign*Math.max(80,Math.abs(b.dy));}
  }
+}
+// Would the ball, moved to height y off brick p, overlap another brick on that
+// side? Measured with the real circle, so grazing a corner does not count.
+function ballPinched(b,p,y,sign){
+ for(const q of bricks){if(q===p||sign*(q.y-p.y)<=0)continue;
+   const hw=brickWidth(q)/2,cx=clamp(b.x,q.u*W-hw,q.u*W+hw),cy=clamp(y,q.y-brickHalf,q.y+brickHalf);
+   if((b.x-cx)**2+(y-cy)**2<(b.r-.01)**2)return true;}
+ return false;
 }
 // Triangulate the pane around the harpoon impact. Adjacent shards start at
 // shared edges, then separate, spin edge-on and catch the harbor light.
@@ -444,9 +486,10 @@ function hitBrick(i,shotX){const p=bricks[i];if(p.large)return;
    const a=rim[j],b=rim[(j+1)%rim.length],x=(a[0]+b[0]+origin)/3,y=(a[1]+b[1]+impact[1])/3;
    const shape=new Path2D();shape.moveTo(origin-x,impact[1]-y);shape.lineTo(a[0]-x,a[1]-y);shape.lineTo(b[0]-x,b[1]-y);shape.closePath();
    rubble.push({shape,x:cx+x,y:p.y+y,t:0,dx:(x-origin)*5+(Math.random()-.5)*25,dy:-28-48*Math.random()+y*6,
-     spin:(Math.random()-.5)*19,roll:5+Math.random()*11,life:.48+Math.random()*.32});
+     spin:(Math.random()-.5)*19,roll:5+Math.random()*11,life:.48+Math.random()*.32,gold:!!p.gold});
  }sfx('glass');
- if(p.testDrop&&!overtime)dropBoost(p.testDrop,cx,p.y);else dropSourceLoot('brick',cx,p.y);
+ // The stage-5 lock brick always pays an extra life; it lands on a deck below.
+ if(p.gold)dropBoost('life',cx,p.y);else dropSourceLoot('brick',cx,p.y);
 }
 // Maple, pine, oak, cedar, cherry and walnut. Material is chosen at spawn,
 // never per draw; long decks keep their steel bands across all species.
@@ -492,7 +535,7 @@ let prismStage=-1,prismWidth=0;const prisms=new Map();
 function prism(p,w,start=0,end=1){
  if(stage!==prismStage||W!==prismWidth){prisms.clear();prismStage=stage;prismWidth=W;}
  start=Math.round(start*24)/24;end=Math.round(end*24)/24;
- const key=[+p.large,p.wood,w,start,end].join('/');
+ const key=[+p.large,p.wood,w,start,end,+!!p.gold].join('/');
  const hit=prisms.get(key);if(hit){prisms.delete(key);prisms.set(key,hit);return hit;}
  const light=stages[stage],sun=light.light[0],front=p.large?masonry[p.wood??0][1]:glassFace(p.wood??0,light.sky,sun);
  const h=5.95,d=3,r=2.7,k=4;
@@ -515,11 +558,28 @@ function prism(p,w,start=0,end=1){
    g.fillStyle=refract;g.fillRect(1,h-1.35,w-2,.62);
    const x=w*(.2+.33*sun+.019*(p.wood??0));g.fillStyle='#effeffca';g.beginPath();g.moveTo(x+d,-r);g.lineTo(x+d+w*.064,-r);g.lineTo(x+w*.064,0);g.lineTo(x-w*.12,h-.8);g.lineTo(x-w*.135,h-.8);g.lineTo(x,0);g.fill();
  }
+ if(p.gold)goldTint(tile);
  const mat={tile,w:tile.width/k,h:tile.height/k,r};
  // Insertion order stands in for recency: an entry used again is re-inserted,
  // so the oldest key is always the first one in the map.
  if(prisms.size>=48)prisms.delete(prisms.keys().next().value);
  prisms.set(key,mat);return mat;
+}
+// V4-tweak2: a locked brick (gold:true in the map) is the same glass, tinted
+// gold so it reads as special: it can only be hit from one place, reached by
+// one route. Recolour keeps the glass's own shading (hue/saturation from the
+// gold, luminance from the glass), clipped back to the pane's alpha, then a
+// light warm wash. Baked once into the prism tile, so it costs nothing per frame.
+// tweak2 round 14 (user): "the golden brick is not very clean, make it 80%
+// opaque". Only the gold pane; the blue glass keeps its .98.
+const goldPaneAlpha=.8;
+function goldTint(tile){
+ const g=tile.getContext('2d'),mask=surface(tile.width,tile.height);mask.getContext('2d').drawImage(tile,0,0);
+ g.save();g.setTransform(1,0,0,1,0,0);
+ g.globalCompositeOperation='color';g.fillStyle='#ffb21c';g.fillRect(0,0,tile.width,tile.height);
+ g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);
+ g.globalCompositeOperation='source-atop';g.fillStyle='#ffd86a38';g.fillRect(0,0,tile.width,tile.height);
+ g.restore();
 }
 // Build the stage's brick faces one at a time during the countdown instead of
 // letting the first drawn frame pay 18-63 ms for all of them at once.
@@ -553,6 +613,33 @@ function paintPrism(p,x,y,w,a,b){const m=prism(p,w,a,b);ctx.drawImage(m.tile,x,y
 // passing fractions alone just squashes the beam. This mirrors what the hatch
 // animation already does with paintPrism().
 const shaftHalf=18;
+// Falling items rest on the first surface under them, else the quay.
+// bottom is the item's lowest point; a surface whose top is up to 6px above
+// it (inside the timber) still catches it, so nothing sinks in.
+// tweak2 round 12 (user): "items are still passing through bricks ... at
+// junctions between breakable bricks and solid ones". Intact glass now holds
+// items exactly like wood (balls already bounce off it); shooting the glass
+// removes the support and the item falls on. Two surfaces side by side at the
+// same height are one floor: the seam between wood and glass (0 px in
+// landscape, 8 px beside a ladder, 2.8-5.8 px in portrait) is bridged. Only a
+// wood-glass seam, and only one narrower than 90% of a pane: the hole a shot
+// pane leaves is a full pane wide (7.9 px in portrait, 21 px in landscape), so
+// the item above it always falls. An open deck end, wood next to air or a
+// ladder shaft, still needs the item's centre over the timber, as before.
+const itemSeamLevel=3;
+function itemSurfaceSpan(q){const w=brickWidth(q);
+ if(!q.large)return {glass:true,l:q.u*W-w/2,r:q.u*W+w/2,t:q.y-brickHalf};
+ const cut=deckTrim(q),l=q.u*W-w/2+(cut?.dx||0);return {glass:false,l,r:l+(cut?.width??w),t:q.y-brickHalf};}
+function deckFloorUnder(x,bottom){
+ let top=ground;const near=[],itemSeamBridge=.9*glassUnit*mapScale();
+ for(const q of bricks){const t=q.y-brickHalf;if(t<bottom-6||t>=ground)continue;near.push(itemSurfaceSpan(q));}
+ for(const a of near){if(a.t>=top)continue;
+   if(x>=a.l&&x<=a.r){top=a.t;continue;}
+   // x is in a narrow seam between a and a neighbour at the same height
+   for(const o of near)if(o.glass!==a.glass&&Math.abs(o.t-a.t)<=itemSeamLevel&&
+     (a.r<=o.l&&o.l-a.r<=itemSeamBridge&&x>=a.r&&x<=o.l||o.r<=a.l&&a.l-o.r<=itemSeamBridge&&x>=o.r&&x<=a.l)){top=a.t;break;}}
+ return top;
+}
 function deckTrim(p){
  if(!p.hasLadders||p.ladderFlare)return null;
  if(!p.railSides?.length)return null;
@@ -596,12 +683,12 @@ function ensureBrickLayer(){
 function drawBrickSet(g){for(const large of [true,false]){if(!large)drawStairs(g);for(const p of bricks){if(p.large!==large)continue;
  const w=brickWidth(p),x=p.u*W-w/2,y=p.y-brickHalf,climb=player?.climb,transfer=climb?.deck===p&&climb.transfer;
  if(!transfer){const trim=deckTrim(p);
-   if(trim){const m=prism(p,trim.width,trim.start,trim.end);g.save();if(!large)g.globalAlpha*=.98;
+   if(trim){const m=prism(p,trim.width,trim.start,trim.end);g.save();if(!large)g.globalAlpha*=p.gold?goldPaneAlpha:.98;
      // Keep the surviving end where it was: the cut is taken off the ladder end,
      // so the rest of the beam does not shift.
      g.drawImage(m.tile,x+trim.dx,y-m.r,m.w,m.h);g.restore();continue;}
    if(!p.face||p.faceStage!==stage||p.faceWidth!==w){p.face=prism(p,w);p.faceStage=stage;p.faceWidth=w;}
-   const m=p.face;g.save();if(!large)g.globalAlpha*=.98;g.drawImage(m.tile,x,y-m.r,m.w,m.h);g.restore();continue;}
+   const m=p.face;g.save();if(!large)g.globalAlpha*=p.gold?goldPaneAlpha:.98;g.drawImage(m.tile,x,y-m.r,m.w,m.h);g.restore();continue;}
  // The latch lid is the full 36-unit shaft width and swings on an
  // asymmetric profile: thrown wide open in the first third, held open
  // while the character climbs through, then slammed shut at the end. The
@@ -623,8 +710,8 @@ function drawBrickSet(g){for(const large of [true,false]){if(!large)drawStairs(g
 function advanceRubble(dt){for(const f of rubble)f.t+=dt;if(rubble.length)retain(rubble,f=>f.t<f.life);}
 function drawRubble(){for(const f of rubble){const t=f.t,face=Math.cos(t*f.roll),light=Math.abs(face);
  ctx.save();ctx.translate(f.x+f.dx*t,f.y+f.dy*t+155*t*t);ctx.rotate(f.spin*t);ctx.scale(Math.max(.12,light),1);
- ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=face<0?'#2b83bb':'#88d7f1';ctx.fill(f.shape);
- ctx.strokeStyle=light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
+ ctx.globalAlpha=Math.min(1,(f.life-t)*6);ctx.fillStyle=f.gold?(face<0?'#b87a10':'#ffd45c'):(face<0?'#2b83bb':'#88d7f1');ctx.fill(f.shape);
+ ctx.strokeStyle=f.gold?'#fff4cf':light<.7?'#fffcdf':'#d9faff';ctx.lineWidth=.48;ctx.stroke(f.shape);
  if(light<.26){ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.moveTo(0,-2.2);ctx.lineTo(0,2.2);ctx.stroke();}ctx.restore();}}
 // Resolve the first obstruction measured from the shot's fixed launch point.
 // A vertical feet-line shot from a deck starts tangent to its support surface;
@@ -647,10 +734,21 @@ function arrowContact(s){
  bricks.forEach((p,i)=>{
    if(s.dir===0&&Number.isFinite(s.originY)&&p===player.deck&&
       Math.abs(s.originY-player.feet)<1e-6)return;
+   // tweak2: a vertical beam rises from the feet line, so nothing whose top is
+   // at or below that line (the glass Marcos stands on, its neighbours at a
+   // seam) can be in its way. Glass above him still breaks as before.
+   if(s.dir===0&&Number.isFinite(s.originY)&&p.y-brickHalf>=s.originY-.5)return;
    const width=brickWidth(p),trim=p.large?deckTrim(p):null,edge=p.u*W-width/2;
    const left=edge+(trim?.dx||0),right=left+(trim?.width??width),margin=p.large?4.2:1,top=p.y-brickHalf;
    // Only an intermediate deck has a trimmed opening. The untrimmed top
-   // latch and every other solid or breakable target retain their collision.
+   // latch and every other solid or breakable target retain their collision,
+   // except (round 11) for a beam fired from this shaft's ladder: its hatch
+   // opening is left out and only the deck on either side of it stops it.
+   const hatch=s.hatch&&s.hatch.deck===p?s.hatch:null;
+   if(hatch){
+     if(hatch.x0>left-margin)check('brick',i,beamBoxDistance(path,left-margin,top,hatch.x0,top+5.95,8),true);
+     if(hatch.x1<right+margin)check('brick',i,beamBoxDistance(path,hatch.x1,top,right+margin,top+5.95,8),true);
+     return;}
    check('brick',i,beamBoxDistance(path,left-margin,top,right+margin,top+5.95,p.large?8:0),p.large);
  });
  return best;

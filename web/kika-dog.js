@@ -4,10 +4,7 @@
 // Tiny prey are eaten (8 bites per stage); when no tiny prey is left she
 // splits a bigger ball once per instance (3 per stage, her-style +150 with
 // no planned drop) before falling back to escorting beside the hero.
-let pup=null,pupWait=0,kikaBites=0,kikaSplits=0,pupEarly=false;
-// TEMP RULE master switch (user request 2026-12-05). Deterministic gameplay
-// sims (tests) turn this off; the game never touches it.
-let DOG_STAGE1_INSTANT=true;
+let pup=null,pupWait=0,kikaBites=0,kikaSplits=0;
 const kikaScale=1.2;
 // One switch for the stage-clear sit. Off: she runs up and stays standing.
 const kikaSit=false;
@@ -19,6 +16,8 @@ const KIKA_MAX_LEAP=35, kikaReach=()=>biteHeight+KIKA_MAX_LEAP;
 // Follow distance: she trails the hero KIKA_FOLLOW_GAP behind his back
 // (hero half-width 12 + her visual half-width 28 -> visible daylight).
 const KIKA_FOLLOW_GAP=52;
+// tweak2: at stage clear she walks (not leaps) to her spot when it is this close.
+const KIKA_CLEAR_WALK=80,KIKA_CLEAR_WALK_SPEED=60;
 // Pounce envelope, measured from the user's reference drawing (the green
 // swash): tip reaches ~55.5px forward of her center, apex ~40.5px above
 // ground; the leap cap is set by the tiny-ball rule, not the drawing.
@@ -45,19 +44,16 @@ function barkAtGulls(){
 // so bigger-ball splits never spend or win the stage's heart chance.
 let DOG_ENABLED=true;
 function resetDog(){pup=null;kikaBites=0;kikaSplits=0;
- // TEMP RULE (user request 2026-12-06, expanded from stage-1-only): she is
- // there right at the start of EVERY stage while Kika is under test.
- // pupEarly bypasses the rescue/stage<5 gate and the 42% abort ONCE per
- // stage; after her first despawn the normal schedule resumes (pupEarly=false).
- pupEarly=DOG_STAGE1_INSTANT!==false;
- pupWait=.4+Math.random()*.4;}
+ // Normal schedule from the first visit (the stage-start temporary rule is
+ // gone): rescue at 30 s or 12 tiny balls, otherwise 4-12 s then a 42% roll.
+ pupWait=4+Math.random()*8;}
 function advanceDog(dt){
  if(!DOG_ENABLED){pup=null;return;}
  let nearest=null,dist=Infinity,reachable=null,reachDist=Infinity;for(const b of balls){if(b.k!==0)continue;const d=Math.abs(b.x-(pup?pup.x:W/2));if(d<dist){dist=d;nearest=b;}if(ground-b.y<=kikaReach()&&d<reachDist){reachDist=d;reachable=b;}}
  const rescue=time<=30||balls.reduce((n,b)=>n+(b.k===0),0)>=12;
- if(!pup&&!rescue&&!pupEarly&&(stage<5||!nearest))return;
- if(!pup){if(!rescue&&!pupEarly){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
-   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteK:0,biteX:0,biteY:0,bark:0,barked:false};sfx('bark');pupEarly=false;}
+ if(!pup&&!rescue&&(stage<5||!nearest))return;
+ if(!pup){if(!rescue){pupWait-=dt;if(pupWait>0)return;pupWait=4+Math.random()*8;if(Math.random()>=.42)return;}
+   const dir=Math.random()<.5?1:-1;pup={x:dir>0?0:W,dir,t:0,age:0,bite:0,biteK:0,biteX:0,biteY:0,bark:0,barked:false};sfx('bark');}
  pup.bark=Math.max(0,pup.bark-dt);barkAtGulls();pup.age+=dt;
  // One active-time clock for the grounded snap or the airborne pounce controls
  // both the visible recoil and eligibility for another bite.
@@ -114,10 +110,12 @@ function clearDogPose(t){
  // Pick a side with room for the final pose so growth can't flip her path.
  const room=landSide>0?W-player.x:player.x;
  const target=player.x+(room<2*margin?-landSide:landSide)*gap;
- const dx=clamp(target,gap,W-gap)-pup.x,duration=clamp(Math.abs(dx)/225,.55,2.35);
- const p=Math.min(1,t/duration),travel=p*(2-p);
- return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),grow:travel,
-   phase:pup.t+Math.abs(dx)*travel*.58+t*22,
+ const dx=clamp(target,gap,W-gap)-pup.x,walk=Math.abs(dx)<=KIKA_CLEAR_WALK;
+ // Close by: a steady walk to the same spot (walk cycle 26px, as in play).
+ const duration=walk?Math.max(1e-3,Math.abs(dx)/KIKA_CLEAR_WALK_SPEED):clamp(Math.abs(dx)/225,.55,2.35);
+ const p=Math.min(1,t/duration),travel=walk?p:p*(2-p);
+ return {x:pup.x+dx*travel,dir:Math.sign(dx)||pup.dir,side:Math.sign(target-player.x),grow:travel,walk,
+   phase:pup.t+Math.abs(dx)*travel*.58+t*22,stride:(pup.stride||0)+Math.abs(dx)*travel*Math.PI*2/26,
    sitTime:t-duration};
 }
 function chompLift(elapsed){
@@ -155,13 +153,13 @@ function dogPose(){
  const arrived=approach?approach.grow>=1:false;
  const wagState=approach&&arrived&&!(chewing)?1.5:0;
  const grown=kikaScale;
- const arcLift=approach&&!arrived?Math.min(34,Math.abs(approach.x-pup.x)*.18)*4*approach.grow*(1-approach.grow):0;
+const arcLift=approach&&!arrived&&!approach.walk?Math.min(34,Math.abs(approach.x-pup.x)*.18)*4*approach.grow*(1-approach.grow):0;
  const lift=chewing?chompLift(e):arcLift,x=chewing?pounceX(e):approach?approach.x:pup.x;
  const aim=chewing?clamp(Math.atan2(ground-lift-pup.biteY-20,(pup.biteX-x)*dir-6),-1.15,.93)*bite:0;
  const out={x,lift,dir,longCatch,scale:grown,time:pup.age+(clear?cheerTime:0),// Her stride falls back to a real number, never null: a null handed to the
 // shader becomes NaN and draws nothing.
-phase:(approach?approach.phase*Math.PI/16:(pup.stride||0))||0,approachPounce:approach&&!arrived?approach.grow:0,
-   run:approach&&!arrived?1:pup.run||0,move:chewing?0:approach&&!arrived?1:clamp(wagState?0:(pup.speed||0)/32,0,1),sit:wagState||sit,jump,bite,gape,aim,
+phase:(approach?(approach.walk?approach.stride:approach.phase*Math.PI/16):(pup.stride||0))||0,approachPounce:approach&&!arrived&&!approach.walk?approach.grow:0,
+   run:approach&&!arrived?(approach.walk?0:1):pup.run||0,move:chewing?0:approach&&!arrived?1:clamp(wagState?0:(pup.speed||0)/32,0,1),sit:wagState||sit,jump,bite,gape,aim,
    turn:chewing?0:approach?sit*.32:1-Math.abs(facing),slope:groundSlope(x)*dir,light:(stages[stage].light[0]-x/W)*1.45,sky:channels(stages[stage].sky).map(n=>.35+.65*n/255),chewing,high,e,barking};
  return out;
 }

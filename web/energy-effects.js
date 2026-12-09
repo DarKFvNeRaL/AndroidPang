@@ -14,7 +14,6 @@ const beamPalettes={
   muzzleLink:'rgba(255,126,84,.45)',
   muzzle:['rgba(255,249,244,.95)','rgba(255,164,112,.8)','rgba(224,34,14,0)'],
   stripEdge:'rgba(236,42,20,0)',stripMid:'rgba(255,92,44,.13)',
-  ballGlow:['rgba(255,174,132,.54)','rgba(236,56,24,0)'],
   brickEdge:'rgba(245,62,26,0)',brickMid:'rgba(255,184,142,.47)',
   impact:['rgba(255,251,247,.9)','rgba(255,152,100,.65)','rgba(224,34,14,0)'],
   impactSpokes:'#ffcbae',
@@ -26,7 +25,6 @@ const beamPalettes={
   muzzleLink:'rgba(92,202,142,.45)',
   muzzle:['rgba(246,255,250,.95)','rgba(132,226,172,.8)','rgba(12,100,58,0)'],
   stripEdge:'rgba(14,104,60,0)',stripMid:'rgba(30,142,86,.13)',
-  ballGlow:['rgba(142,232,182,.54)','rgba(16,110,64,0)'],
   brickEdge:'rgba(18,116,66,0)',brickMid:'rgba(152,236,188,.47)',
   impact:['rgba(247,255,251,.9)','rgba(112,222,162,.65)','rgba(14,105,60,0)'],
   impactSpokes:'#bdf2d2',
@@ -77,15 +75,6 @@ function warmBeamSprites(){
      g.fillStyle=gradient;g.fillRect(0,0,48,48);});
    for(const height of brickBandHeights)brickBandSprite(gold,height);
  }
-}
-function ballGlowSprite(gold,radius){
- // One exact-size sprite per palette and ball tier: a one-to-one blit
- // reproduces the live gradient's rasterization without rescaling.
- const size=Math.max(8,Math.ceil(radius*2)),key=(gold?'pine:':'red:')+'ball:'+size;
- return beamSprite(key,gold,size,size,(g,pal)=>{const c=size/2;
-   const gradient=g.createRadialGradient(c,c,0,c,c,radius);
-   gradient.addColorStop(0,pal.ballGlow[0]);gradient.addColorStop(1,pal.ballGlow[1]);
-   g.fillStyle=gradient;g.fillRect(0,0,size,size);});
 }
 function paintEnergyColumn(x,top,bottom,alpha,age,gold){
  if(bottom<=top)return;
@@ -158,13 +147,8 @@ function drawEnergySurfaceLight(){
      g.fillStyle=gradient;g.fillRect(0,0,44,1);});
    ctx.save();ctx.translate(path.x,path.y);ctx.rotate(Math.atan2(path.dx,-path.dy));
    ctx.drawImage(strip,-22,-path.length,44,path.length);ctx.restore();
-   for(const b of balls){
-     const near=beamNearest(path,b.x,b.y);
-     if((near.x-b.x)**2+(near.y-b.y)**2>(b.r+14)**2)continue;
-     const radius=b.r+18,sprite=ballGlowSprite(s.gold,radius),size=sprite.width;
-     ctx.save();ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.clip();
-     ctx.drawImage(sprite,near.x-size/2,near.y-size/2);ctx.restore();
-   }
+   // tweak2 (user): no beam reflection on the balls -- the per-ball circular
+   // clip cost 0.4-2 ms a frame with two balls beside the beam. Bricks keep theirs.
    for(const b of bricks){
      const center=b.u*W,w=brickWidth(b),y=b.y-brickHalf,left=center-w/2;
      if(beamBoxDistance(path,left-18,y-18,left+w+18,y+24)===null)continue;

@@ -75,8 +75,9 @@ function drawShieldLayer(actor,front,aura,opacity){
  const hl=(54+1.2*Math.sin(tick*7))*1.075*HERO_SCALE; // V5.4.1: Marcos +10%
  const w=(47+1.4*Math.sin(tick*9))*HERO_SCALE;
  // User-requested trim: every aura except the bolted gold flame reads 15%
- // smaller around the same anchored feet point. Contact and immunity use
- // the hero hitbox, so this is purely visual.
+ // smaller around the same anchored feet point. Being hurt always uses the
+ // hero hitbox; only the gold flame's ball contact follows this drawn outline
+ // (game.js goldAuraBoxes, round 9), so keep the two in step.
  const fit=aura===4?1.2:1.2*.85;
  ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(fit,fit);
  ctx.globalAlpha=opacity;

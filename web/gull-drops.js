@@ -18,7 +18,7 @@ function moveSnacks(dt){
 }
 function resolveSnack(i,shot){
  const [p]=snacks.splice(i,1),poop=p.kind===3,value=poop?(shot?1000:0):75;
- if(!shot&&poop&&greenLeft)return;
+ if(!shot&&poop&&(greenLeft||invul>0))return; // round 13: the 2 s immunity also eats it
  if(value)points(value);else shotLock=2;
  if(value)labels.push({x:p.x,y:p.y-snackRadius,t:.85,text:'+'+value});if(shot)snackBreaks.push({x:p.x,y:p.y,k:p.kind,t:0,spin:Math.random()*Math.PI*2});
  sfx(shot?'balloon':poop?'fart':'crunch');

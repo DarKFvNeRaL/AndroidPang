@@ -10,14 +10,20 @@ const heroUnit=heroPaintHeight/heroCellHeight, heroPaintWidth=heroCellWidth*hero
 // New Marcos (2026-12-06): the walk treads in place; one cycle covers the
 // distance its planted sole travels, so the feet do not slide. HERO_SCALE
 // (game.js, loaded later) is applied lazily.
-function heroWalkStrideNow(){return energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit*(typeof HERO_SCALE==='number'?HERO_SCALE:1);}
+// tweak2 round 13 (user): the walk ANIMATION is 25% slower; walking speed is
+// unchanged. One leg cycle now covers 1/.75 of the art's cadence distance
+// (45.1 -> 60.2 units): 1.86 -> 1.39 cycles/s walking, 2.32 -> 1.74 with boots.
+const heroWalkCadence=.75;
+function heroWalkStrideNow(){return energyMeta.states['walk-matched'].cadenceDistancePerCycle*heroUnit*(typeof HERO_SCALE==='number'?HERO_SCALE:1)/heroWalkCadence;}
 // One climbing loop per heroClimbStride units of ladder travel. The supplied
 // climb treads in place without fixed hand grips, so there is no hand lock to
 // measure. Originally 95 units at 98 u/s (~2x authored); the test build climbs
 // 15% slower (83.3 u/s) with the animation 15% faster: 95*.85/1.15 units.
 // tweak5 (user): the animation plays 25% faster again at the same 83.3 u/s
 // ladder speed, so one loop covers 1/1.25 of that distance.
-const heroClimbStride=95*.85/1.15/1.25;
+// tweak2 (user): the climb animation plays 15% faster again; the ladder speed
+// (83.3 u/s) is unchanged, so one loop covers 1/1.15 of the tweak5 distance.
+const heroClimbStride=95*.85/1.15/1.25/1.15;
 const heroFps=energyMeta.fps||24;
 // The visual shot pose keeps its authored timing (.42 s two-hand / .21 s
 // one-arm). Input recovery is separate: the user chose a 50 ms movement lock
@@ -345,9 +351,17 @@ function warmHeroDraw(){
  return true;
 }
 function drawPlayerShadow(){
+ // tweak2: the shadow casts exactly what drawPlayer paints -- at stage clear
+ // and the final win that is the idle pose with its little hop.
+ const clearing=mode==='clear'||mode==='won'||mode==='paused'&&pausedFrom==='clear';
+ const hop=clearing&&cheerTime<1.5?1.8*Math.abs(Math.sin(cheerTime*7)):0;
+ // tweak2 round 11 (user): the shadow follows every stage-clear hop -- at the
+ // top of a hop it is 12% smaller and 35% lighter, back to full on landing.
+ // The hop no longer also counts as height (that only faded the boot blobs).
+ const lift=hop/1.8,hopScale=1-.12*lift,hopAlpha=1-.35*lift;
  const h=Math.max(0,ground-player.feet),f=shadowFraction(h);
  if(mode==='playing'||mode==='paused'&&pausedFrom==='playing')requestHeroPose(desiredHeroPose());
- const visual=heroVisual(),name=poseName(visual.pose),sample=heroSample(name);
+ const visual=clearing?{pose:'idle',width:1,transition:1}:heroVisual(),name=poseName(visual.pose),sample=heroSample(name);
  const state=energyState(name),sign=poseMirrored(visual.pose)?-1:1;
  const image=energyImages(name)[0];if(!energyReady(image))return;
  const key=energyStateKey(name)+':'+sample.frame;
@@ -361,9 +375,9 @@ function drawPlayerShadow(){
  const slope=groundSlope(player.x),castX=player.x+slope*h,castY=ground+1+4*f;
  const shear=slope*1.5*heroFloor*heroUnit,reach=Math.max(heroPaintWidth/2,heroFloor/3*heroUnit*HERO_SCALE)+6;
  const boots=state.frameData[sample.frame]?.boots;
- drawCastShadow(castX-reach+Math.min(0,shear),ground-3,2*reach+Math.abs(shear),14+4*f,(1-f)**2,g=>{
+ drawCastShadow(castX-reach+Math.min(0,shear),ground-3,2*reach+Math.abs(shear),14+4*f,(1-f)**2*hopAlpha,g=>{
    g.save();g.translate(castX,castY);g.transform(1,0,-slope*1.5,-.13,0,0);
-   g.scale(sign*visual.width,1);
+   g.scale(sign*visual.width*hopScale,hopScale);
    g.drawImage(heroShadowCanvas,-192*heroUnit,-590*heroUnit,heroPaintWidth,heroPaintHeight);
    g.restore();
    // Boot blobs sit under the boots as drawn (Marcos is painted at
@@ -372,8 +386,8 @@ function drawPlayerShadow(){
    // the floor (gone 5 units up: jumps, ladders, falls).
    if(boots)for(const [bx,by] of boots){
      const k=Math.max(0,Math.min(1,1-(heroFloor-3-by-1)/11))*Math.max(0,1-h/5);
-     paintFootBlob(g,castX+sign*(bx-192)*heroUnit*HERO_SCALE*visual.width,ground+.4+4*f,
-       28*heroUnit*HERO_SCALE,1.3,k);
+     paintFootBlob(g,castX+sign*(bx-192)*heroUnit*HERO_SCALE*visual.width*hopScale,ground+.4+4*f,
+       28*heroUnit*HERO_SCALE*hopScale,1.3*hopScale,k);
    }
  });
 }

@@ -4,19 +4,23 @@ const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext
 // One additional starter per stage; smaller tiers increase pressure without exceeding five large starters.
 const stages=[
  {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:0.56,balls:[[.23,140,3,1]]},
- {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:0.62,balls:[[.77,115,3,-1],[0.27,80,1,1]]},
- {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:0.6575,balls:[[.22,135,3,1],[.80,86,1,-1],[0.52,203,1,-1]]},
- {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:0.69125,balls:[[.19,115,3,1],[.79,176,1,-1],[0.42,65,2,1],[0.62,207,1,-1]]},
- {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:0.725,balls:[[.16,131,3,1],[.54,76,1,-1],[.84,178,2,-1],[0.36,202,1,1],[0.7,47,1,-1]]},
- {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:0.75125,balls:[[.17,94,2,1],[.46,178,3,1],[.82,110,2,-1],[0.3,215,1,-1],[0.66,54,1,1],[0.92,196,1,-1]]},
- {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:0.7775,balls:[[.12,104,3,1],[.36,182,1,-1],[.64,71,2,1],[.87,154,3,-1],[0.23,218,1,1],[0.5,122,2,-1],[0.76,52,1,-1]]},
- {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:0.80375,balls:[[.12,151,3,1],[.36,77,2,-1],[.65,171,3,-1],[.88,99,2,-1],[0.24,221,1,1],[0.49,114,2,-1],[0.77,45,1,-1],[0.95,212,1,-1]]},
- {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:0.83,balls:[[.10,90,3,1],[.30,184,2,1],[.51,69,3,-1],[.71,166,2,1],[.90,88,3,-1],[0.19,226,1,1],[0.42,123,2,-1],[0.61,212,1,-1],[0.81,41,2,1]]},
- {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:0.8525,balls:[[.10,94,3,1],[.30,184,3,-1],[.50,70,3,1],[.70,167,3,1],[.90,85,3,-1],[0.18,224,1,1],[0.38,46,2,-1],[0.58,202,1,-1],[0.8,44,2,1],[0.95,219,1,-1]]}
+ {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:0.611,balls:[[.77,115,3,-1],[0.27,80,1,1]]},
+ {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:0.64188,balls:[[.22,85,3,1],[.80,86,1,-1],[0.52,203,1,-1]]},
+ {name:'Violet Quay',sky:'#e8ceff',light:[.55,.09],pace:0.67006,balls:[[.19,115,3,1],[.79,205,1,-1],[0.42,65,2,1],[0.62,207,1,-1]]},
+ {name:'Jade Coast',sky:'#ccffdb',light:[.61,.18],pace:0.70025,balls:[[.16,105,3,1],[.54,76,1,-1],[.84,178,2,-1],[0.36,185,1,1],[0.7,47,1,-1]]},
+ {name:'Glasswater Cove',sky:'#dcfff6',light:[.67,.30],pace:0.72256,balls:[[.17,94,2,1],[.46,120,3,1],[.82,110,2,-1],[0.3,215,1,-1],[0.66,54,1,1],[0.92,196,1,-1]]},
+ {name:'Ember Pier',sky:'#ffc39b',light:[.75,.415],pace:0.74488,balls:[[.12,104,3,1],[.36,215,1,-1],[.64,71,2,1],[.87,125,3,-1],[0.23,240,1,1],[0.5,122,2,-1],[0.76,52,1,-1]]},
+ {name:'Amber Strait',sky:'#ffdab0',light:[.80,.32],pace:0.76719,balls:[[.12,96,3,1],[.36,77,2,-1],[.65,85,3,-1],[.88,99,2,-1],[0.24,221,1,1],[0.49,114,2,-1],[0.77,45,1,-1],[0.95,212,1,-1]]},
+ {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:0.7895,balls:[[.10,90,3,1],[.30,160,2,1],[.51,69,3,-1],[.71,160,2,1],[.90,88,3,-1],[0.19,226,1,1],[0.42,123,2,-1],[0.61,180,1,-1],[0.81,41,2,1]]},
+ {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:0.81163,balls:[[.10,94,3,1],[.30,105,3,-1],[.50,70,3,1],[.70,105,3,1],[.90,85,3,-1],[0.18,232,1,1],[0.38,46,2,-1],[0.58,180,1,-1],[0.8,44,2,1],[0.95,230,1,-1]]}
 ];
 // Uniform time scaling preserves the stage ramp, child ratios and rebound heights.
 const recoveryPaceScale=.85, campaignDifficultyScale=.85;
-for(const config of stages)config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale;
+// tweak2 (user, round 7): from stage 3 on, every stage is eased a little more:
+// stage 3 runs 2% slower, each later stage 1% more, stage 10 9% slower. Gulls
+// (play-gulls.js) take the same factor.
+function lateStageEase(i){return i>=2?1-.01*i:1;}
+stages.forEach((config,i)=>config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale*lateStageEase(i));
 const largestRadius=43.7*.95*.90;
 const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#fcd82e','#72c7ff','#ff438f','#ff8a27','#31ded4'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -162,6 +166,13 @@ function gainLife(){lives=Math.min(maxLives,lives+1);}
 // either order restarts that clock, which is why picking blue over a nearly
 // expired green still buys the full 4 s.
 const greenSeconds=4,goldSeconds=greenSeconds;
+// tweak2 round 13 (user): after the blue, green or gold aura is lost or ends,
+// and after a life is lost, Marcos is immune to EVERYTHING for 2 s (round 16:
+// except gold ending, which leaves the blue shield on instead): no ball
+// hit, no gull slow, no poop jam (invul > 0). The clock and speed boots do not
+// grant it. The protection ring shows whenever no blue/green/gold aura does.
+const heroGraceSeconds=2;
+function grantHeroGrace(){invul=Math.max(invul,heroGraceSeconds);}
 // A clock that lands while a slow-motion is already running does not stack and
 // must not be wasted: it refills the countdown instead.
 const clockSeconds=3;
@@ -173,8 +184,11 @@ function points(n){const before=score;score+=n;for(const mark of lifeMilestones)
 // stride and auras; HERO_HIT_SCALE drives every body-extent / collision value.
 // tweak7 (user): Marcos 5% smaller, drawing and hitbox alike (1.265 -> 1.20175,
 // 1.21 -> 1.1495). Walk/climb speeds are unchanged.
+// tweak2: HERO_HAZARD shrinks only what hurts Marcos (balls, gulls) by 5%;
+// his drawn size, head clearance and pickup reach are unchanged.
+const HERO_HAZARD=.95;
 const HERO_SCALE=1.265*.95, HERO_HIT_SCALE=1.21*.95, heroHeight=57.2*HERO_HIT_SCALE, heroHitHalfWidth=11.88*HERO_HIT_SCALE, heroHitHeadInset=5.5*HERO_HIT_SCALE, heroHitFootInset=2.2*HERO_HIT_SCALE;
-const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=321.4;   // 7% slower than the original 345.6
+const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=289.26;   // tweak2: 10% slower than 321.4 (itself 7% under the original 345.6)
 function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 // Walking: V2 was 20% slower than V1 (123.2 / 154 -> 98.56 / 123.2); tweak1 is
@@ -183,6 +197,7 @@ const playerBaseSpeed=83.776, playerBoostSpeed=104.72, pickupGroundSeconds=5;
 const pickupRadius=18, upgradeIcon=$('upgrade-icon');
 const speedAuraIcon=$('speed-aura-icon'), auraIcon=$('aura-icon'), breakTime=.54;
 let greenCycle=0; // A fresh green pickup opens a new contact-split window.
+let bombTwinDue=false;   // a caught bomb still owes one twin-beam drop from its splits
 let resumeHold=0,bombIn=0,bombFlash=0,ballStartHold=0,clockLeft=0,greenLeft=0,overtime=false;
 let pickups=[], dropPlan, popCount=0, shield=false, breakLeft=0, breakX=0, twinArrows=false, speedBoots=false;
 function setTwinArrows(active){
@@ -191,8 +206,10 @@ function setTwinArrows(active){
 }
 function updatePickup(dt){
  for(let i=pickups.length-1;i>=0;i--){
-   const p=pickups[i],grounded=p.y>=ground-pickupRadius;p.dy+=360*(p.fallFactor??1)*dt;p.y=Math.min(ground-pickupRadius,p.y+p.dy*dt);
-   if(p.y===ground-pickupRadius)p.dy=0;
+   // Items rest on a deck or intact glass under them (deckFloorUnder), else the
+   // quay; when that glass is shot, the next frame finds no support and it falls.
+   const p=pickups[i],rest=deckFloorUnder(p.x,p.y+pickupRadius)-pickupRadius,grounded=p.y>=rest-1e-6;p.dy+=360*(p.fallFactor??1)*dt;p.y=Math.min(rest,p.y+p.dy*dt);
+   if(p.y===rest)p.dy=0;
    if(grounded){p.groundTime+=dt;if(p.groundTime+1e-9>=pickupGroundSeconds){pickups.splice(i,1);continue;}}
    if(Math.abs(p.x-player.x)>10.5+pickupRadius || p.y-pickupRadius>player.feet || p.y+pickupRadius<player.feet-heroHeight)continue;
    // Green on active green is inert: no restart and no +500 (the player asked for
@@ -215,7 +232,9 @@ function updatePickup(dt){
    let bombNow=false;
    if(duplicate&&!goldFormed)points(500);   // a gold refill pays nothing
    else if(p.kind==='life'){if(full)points(10000);else{gainLife();updateHUD(true);}}
-   else if(p.kind==='bomb'){bombNow=balls.some(b=>b.k>0);}
+   else if(p.kind==='bomb'){bombNow=balls.some(b=>b.k>0);
+     // Only tiny balls left: the bomb pops the one nearest Marcos (normal score).
+     if(!bombNow&&balls.length){let n=0;for(let j=1;j<balls.length;j++)if(Math.abs(balls[j].x-player.x)<Math.abs(balls[n].x-player.x))n=j;pop(n);}}
    else if(p.kind==='clock')clockLeft=clockSeconds;
    else if(p.kind==='green'){greenCycle++;greenLeft=greenSeconds;gullSlow=shotLock=0;}
    else if(p.kind==='shield')shield=true;
@@ -224,7 +243,7 @@ function updatePickup(dt){
    // A gold refill/formation still sounds like a pickup -- it is the one duplicate
    // case with something to celebrate -- but it shows no label.
    pickups.splice(i,1);if(!duplicate||goldFormed)sfx(({shield:'reload',green:'reload',arrows:'reload',bomb:'blast',clock:'clock',speed:'boots'})[p.kind]||'bark');
-   if(bombNow)bombWave(0);
+   if(bombNow){bombTwinDue=true;bombWave(0);}
    if(!goldFormed&&(duplicate||!['bomb','green','clock'].includes(p.kind)))labels.push({x:player.x,y:player.feet-heroHeight-9.3,t:1,text:duplicate?'+500':full?'+10000':p.kind==='life'?'+1 LIFE':p.kind==='shield'?'SHIELD':p.kind==='speed'?'SPEED BOOTS':'TWIN BEAMS'});
  }
 }
@@ -235,35 +254,52 @@ function updatePickup(dt){
 // (a file path in the APK, a data URL in the browser build), so the CSS stays
 // the single source and the fallback until the canvas is painted.
 const backdrop=$('backdrop'),backdropCtx=backdrop.getContext('2d',{alpha:false});let backdropToken=0;
+// Paint one stage's harbor art plus its CSS-matching sky key and floor shade
+// into a backdrop-sized 2D context. Shared by the live paint and the
+// stage-clear pre-render of the next stage (stage-warm.js).
+// parts: bit 1 the picture, 2 the sky key, 4 the floor shade. The clear-time
+// pre-render (stage-warm.js) paints them on separate frames; 7 is all at once.
+function paintBackdropArt(c,w,h,img,config,parts=7){
+ const [lx,ly]=config.light,sky=config.sky;
+ c.setTransform(1,0,0,1,0,0);if(parts&1)c.drawImage(img,0,0,w,h);
+ // .harbor-view applies scaleX(1.02) about its centre, but the shade spanned
+ // the unscaled field: pre-shrink the shade so it lands where it did.
+ c.translate(w/2,0);c.scale(1/1.02,1);c.translate(-w/2,0);
+ // radial-gradient(ellipse 45% 68% at key, sky+30, transparent 85%), with
+ // a transparent end of the same colour to match CSS premultiplied blending.
+ if(parts&2){const r=parseInt(sky.slice(1,3),16),g=parseInt(sky.slice(3,5),16),b=parseInt(sky.slice(5,7),16);
+ c.save();c.translate(lx*w,ly*h);c.scale(.45*w,.68*h);
+ const key=c.createRadialGradient(0,0,0,0,0,1);key.addColorStop(0,`rgba(${r},${g},${b},${0x30/255})`);key.addColorStop(.85,`rgba(${r},${g},${b},0)`);
+ c.fillStyle=key;c.fillRect(-4,-4,8,8);c.restore();}
+ // linear-gradient(0deg,#10112645,transparent 17%,transparent 84%,#2436501a)
+ if(parts&4){const floor=c.createLinearGradient(0,h,0,0);floor.addColorStop(0,`rgba(16,17,38,${0x45/255})`);floor.addColorStop(.17,'rgba(16,17,38,0)');
+ floor.addColorStop(.84,'rgba(36,54,80,0)');floor.addColorStop(1,`rgba(36,54,80,${0x1a/255})`);
+ c.fillStyle=floor;c.fillRect(-w,0,3*w,h);}
+ c.setTransform(1,0,0,1,0,0);
+}
+function finishBackdrop(){
+ const w=backdrop.width;tideBase.getContext('2d').drawImage(backdrop,0,TIDE_Y0,w,TIDE_H,0,0,w,TIDE_H);tideDrawn=-1;
+ field.classList.add('backdrop-merged');
+}
+// tweak2 (user): a backdrop pre-rendered during the previous stage's clear is
+// copied in synchronously; otherwise decode and paint as before.
+let preBackdrop=null;
 function paintBackdrop(config){
  const token=++backdropToken;field.classList.remove('backdrop-merged');tideDrawn=null;
+ const pre=preBackdrop;preBackdrop=null;
+ if(pre&&pre.stage===stage&&pre.canvas.width===backdrop.width&&pre.canvas.height===backdrop.height){
+   backdropCtx.setTransform(1,0,0,1,0,0);backdropCtx.drawImage(pre.canvas,0,0);finishBackdrop();return;}
  const url=/url\(["']?(.*?)["']?\)/.exec(getComputedStyle(document.querySelector('.coastal-art')).backgroundImage);
  if(!url)return;const img=new Image();img.src=url[1];
  img.decode().then(()=>{if(token!==backdropToken)return;
-   const c=backdropCtx,w=backdrop.width,h=backdrop.height,[lx,ly]=config.light,sky=config.sky;
-   c.setTransform(1,0,0,1,0,0);c.drawImage(img,0,0,w,h);
-   // .harbor-view applies scaleX(1.02) about its centre, but the shade spanned
-   // the unscaled field: pre-shrink the shade so it lands where it did.
-   c.translate(w/2,0);c.scale(1/1.02,1);c.translate(-w/2,0);
-   // radial-gradient(ellipse 45% 68% at key, sky+30, transparent 85%), with
-   // a transparent end of the same colour to match CSS premultiplied blending.
-   const r=parseInt(sky.slice(1,3),16),g=parseInt(sky.slice(3,5),16),b=parseInt(sky.slice(5,7),16);
-   c.save();c.translate(lx*w,ly*h);c.scale(.45*w,.68*h);
-   const key=c.createRadialGradient(0,0,0,0,0,1);key.addColorStop(0,`rgba(${r},${g},${b},${0x30/255})`);key.addColorStop(.85,`rgba(${r},${g},${b},0)`);
-   c.fillStyle=key;c.fillRect(-4,-4,8,8);c.restore();
-   // linear-gradient(0deg,#10112645,transparent 17%,transparent 84%,#2436501a)
-   const floor=c.createLinearGradient(0,h,0,0);floor.addColorStop(0,`rgba(16,17,38,${0x45/255})`);floor.addColorStop(.17,'rgba(16,17,38,0)');
-   floor.addColorStop(.84,'rgba(36,54,80,0)');floor.addColorStop(1,`rgba(36,54,80,${0x1a/255})`);
-   c.fillStyle=floor;c.fillRect(-w,0,3*w,h);
-   c.setTransform(1,0,0,1,0,0);tideBase.getContext('2d').drawImage(backdrop,0,TIDE_Y0,w,TIDE_H,0,0,w,TIDE_H);tideDrawn=-1;
-   field.classList.add('backdrop-merged');
+   paintBackdropArt(backdropCtx,backdrop.width,backdrop.height,img,config);finishBackdrop();
  }).catch(()=>{});
 }
 function loadStage(){stageFault=false;resetGulls();resetDog();const config=stages[stage];$('scenery').dataset.clock=stage+1;field.style.setProperty('--key-x',100*config.light[0]+'%');field.style.setProperty('--key-y',100*config.light[1]+'%');field.style.setProperty('--key-color',config.sky+'30');paintBackdrop(config);heartTime=0;lifeGrace=false;cheerTime=0;time=90+9*Math.max(0,stage-4);invul=0;player={x:W/2,feet:ground,climb:null,deck:null,falling:false,dy:0,face:1,moving:false};const bag=[];balls=config.balls.map(([x,y,k,d])=>{
    if(!bag.length)bag.push(...normalBallColors);
    const [color]=bag.splice(Math.floor(Math.random()*bag.length),1);
-   return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
- arrowBreaks.length=0;clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];pops=[];labels=[];updateHUD(true);}
+   return newBall(clamp(x*W,sizes[k],W-sizes[k]),y,k,d,color);});if(!adoptNextBricks())buildBricks();balls.forEach(clearSpawn);dropPlan=planDrops(stage,balls);popCount=0;
+ arrowBreaks.length=0;clearAura=0;shownHUD.stage=-1;pickups=[];resumeHold=bombFlash=bombIn=ballStartHold=clockLeft=greenLeft=0;bombTwinDue=false;overtime=false;speedBoots=false;shield=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];pops=[];labels=[];updateHUD(true);}
 function releaseAll(){clearAnalog();for(const key in held)held[key].clear();if(player)player.moving=false;}
 // A thrown canvas/WebView error used to kill the only rAF callback while
 // the media player kept running. Keep the UI usable without auto-spending a continue.
@@ -358,21 +394,33 @@ function aimShotPose(){
  return x?Math.sign(x):0;
 }
 function fire(){
- // A shot retains its slot until its own beam finishes retracting.
+ // tweak2: a beam frees its slot the moment it makes contact (or leaves the
+ // screen); its short retract animation no longer blocks the next shot.
  if(mode!=='playing'||resumeHold>0||player.climb?.transfer)return;
  if(shotLock>0){sfx('error');return;}
- if(shots.length+reels.length>=(twinArrows?2:1))return;
- const gold=twinArrows&&[...shots,...reels].some(s=>!s.gold);
+ if(shots.length>=(twinArrows?2:1))return;
+ const gold=twinArrows&&shots.some(s=>!s.gold);
  const pose=aimShotPose(),origin=heroShotOrigin(pose);
  // The pose doubles as beam direction: vertical shots start at the feet line;
  // walking diagonals keep their raised-leading-palm origin.
  // heroX: where Marcos stood when he fired (tweak1 diagonal light, below).
- shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0,heroX:player.x});
+ // tweak2 round 11 (user): fired from a ladder, the beam rises through that
+ // shaft's hatch in the top deck (the 36-unit opening above the rail).
+ const climb=player.climb,hatch=climb?{deck:climb.deck,x0:edgeOf(climb.deck,climb.side)-shaftHalf,x1:edgeOf(climb.deck,climb.side)+shaftHalf}:null;
+ shots.push({gold,base:player.feet-1,x:origin.x,originY:origin.y,tip:origin.y,travel:0,dir:pose,age:0,heroX:player.x,hatch});
  player.heroShotAt=tick; // The beam has already launched at this fixed origin.
  if(typeof heroReactShot==='function')heroReactShot(pose);
  sfx('bow');
 }
-function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;pickups.push({kind,x:clamp(x,pickupRadius,W-pickupRadius),y:Math.min(y,ground-pickupRadius),dy:0,groundTime:0,fallFactor});}
+// tweak2 (user): an item lands on the deck under the point it was dropped
+// from. The deck test used the item's own bottom edge, so an item from a
+// small ball resting on a deck (ball bottom on the deck, item 18 tall) began
+// below the deck top and fell through to the quay -- most visible with bomb
+// splits, which pop balls wherever they bounce. The drop point (ball centre,
+// brick, gull) decides the deck now; the item starts sitting on it.
+function dropBoost(kind,x,y,fallFactor=1){if(overtime&&kind!=='life')return;
+ x=clamp(x,pickupRadius,W-pickupRadius);y=Math.min(y,ground-pickupRadius,deckFloorUnder(x,y+6)-pickupRadius);   // decks at or below the drop point (the helper allows 6 above its probe)
+ pickups.push({kind,x,y,dy:0,groundTime:0,fallFactor});}
 function pop(i,pulse=false,eaten=false){const b=balls[i];
  // V5.2: Kika's bites get the same pop burst as beam hits (the chew-era
  // ghost overlay that replaced it is gone). She pops and it disappears.
@@ -385,7 +433,10 @@ function pop(i,pulse=false,eaten=false){const b=balls[i];
      if(Math.random()<kikaHeartChance){kikaHeartDropped=true;dropBoost('life',b.x,b.y);}
    }
  }
- else if(b.k>0&&kind&&!overtime)dropBoost(kind,b.x,b.y);
+ else if(b.k>0&&!overtime){
+   if(kind)dropBoost(kind,b.x,b.y);
+   if(bombTwinDue)bombTwinDrop(b,kind,pulse);
+ }
  balls.splice(i,1);
  if(b.k===0)return value;
  // Screen Y increases downward. Both children launch upward regardless of
@@ -408,6 +459,24 @@ function finish(reason){finalMessage=reason;setMode('over');}
 // Work backwards over the original balls: children join the *next* wave.
 // The initial wave is invoked directly on pickup; later waves keep the same
 // one-second interval and compensate for any fractional timer overshoot.
+// A caught bomb guarantees one twin beam, from one of the splits it causes.
+// Each bomb pop of a bigger ball is a candidate unless the stage already
+// planned an item on it (the twin beam is extra, never a replacement). The
+// pick is uniform over the bomb's remaining candidates: every bigger ball of
+// size k still owes 2^k-1 pops, and the planned slots among them are skipped.
+// A planned twin beam among the splits (already dropped or still to come)
+// satisfies the guarantee. If the last
+// bigger ball goes without the drop (all slots planned, or a beam/aura took
+// the final pop), that last pop drops it anyway, beside any planned item.
+function bombTwinDrop(b,kind,pulse){
+ if(kind==='arrows'){bombTwinDue=false;return;}
+ const owed=balls.reduce((n,q)=>q.k>0?n+2**q.k-1:n,0);
+ if(owed<=1){bombTwinDue=false;dropBoost('arrows',kind?b.x+(b.x<W/2?1:-1)*pickupRadius*2:b.x,b.y);return;}
+ if(!pulse||kind)return;
+ let free=owed;
+ for(const [slot,k] of dropPlan)if(slot>popCount&&slot<popCount+owed){if(k==='arrows')return;free--;}
+ if(Math.random()*free<1){bombTwinDue=false;dropBoost('arrows',b.x,b.y);}
+}
 function bombWave(overshoot){
  let award=0;for(let i=balls.length-1;i>=0;i--)if(balls[i].k>0)award+=pop(i,true);
  bombFlash=popDuration;points(award);sfx('balloon');bombIn=balls.some(b=>b.k>0)?1+overshoot:0;
@@ -427,7 +496,7 @@ function resolveAuraContact(){
  // Work backwards over original balls only. Descendants inherit the stamp
  // even through a later arrow/bomb split; independent balls stay eligible.
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];
-   if(b.goldCycle!==greenCycle&&touchesHero(b)){
+   if(b.goldCycle!==greenCycle&&touchesGoldAura(b)){
      b.goldCycle=greenCycle;pop(i);
    }
  }
@@ -440,8 +509,12 @@ function step(dt){
  if(mode==='knockout'){if(typeof advanceHeroEffects==='function')advanceHeroEffects(dt);const previous=knockoutTime;knockoutTime+=dt;if(previous<.42&&knockoutTime>=.42)syncMusic();if(knockoutTime>=knockoutDuration)finish('Out of lives.');return;}
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
- time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){overtime=true;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
- greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);invul=Math.max(0,invul-dt);
+ time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){if(shield||greenLeft>0)grantHeroGrace();overtime=true;bombTwinDue=false;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
+ invul=Math.max(0,invul-dt);const hadGreen=greenLeft>0;greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);
+ // Round 16 (user): only a plain green ending grants the 2 s. When gold ends the
+ // blue shield stays on and protects as usual, so no extra immunity (it was
+ // invisible behind the blue aura and read as 'balls do not hit me').
+ if(hadGreen&&!greenLeft&&!shield)grantHeroGrace();
  const oldHeroX=player.x,oldHeroFeet=player.feet,wasHeroClimbing=!!player.climb,wasHeroFalling=!!player.falling;
  // A successful shot locks only player-controlled movement for 50 ms. If
  // recovery ends within this tick, use the remaining fraction for movement;
@@ -478,24 +551,51 @@ player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clam
  resolveAuraContact();
  if(balls.length)advanceDog(dt);
  if(!balls.length){clearStage();return}
- if(!greenLeft)checkGullTouches();
+ if(!greenLeft&&!invul)checkGullTouches();
  const impact=!greenLeft&&!invul&&balls.find(touchesHero);
  if(impact){
    player.heroHitAt=tick;player.heroHitSide=impact.x<player.x?1:-1; // Visual reaction only.
    if(typeof heroReactHit==='function')heroReactHit();
    pop(balls.indexOf(impact)); // Consume the actual hit once, even when a shield takes the damage.
    if(shield){
-     shield=false;lifeGrace=false;invul=1;breakLeft=breakTime;breakX=player.x;breakY=player.feet;
+     shield=false;lifeGrace=false;invul=heroGraceSeconds;breakLeft=breakTime;breakX=player.x;breakY=player.feet;
      sfx('moan');
    }else{speedBoots=false;lives--;heartX=player.x;heartY=player.feet;heartTime=heartDuration;lifeGrace=lives>0;updateHUD(true);sfx('moan');
-   if(!lives){knockoutTime=0;setMode('knockout');return}invul=2.15;}
+   if(!lives){knockoutTime=0;setMode('knockout');return}invul=heroGraceSeconds;}
    if(!balls.length)clearStage();
  }
 }
-function touchesHero(b){
- const x=clamp(b.x,player.x-heroHitHalfWidth,player.x+heroHitHalfWidth),
-       y=clamp(b.y,player.feet-heroHeight+heroHitHeadInset,player.feet-heroHitFootInset);
+// On a ladder Marcos is the back-view climber: legs tucked in (about +-9.5),
+// arms out to the rails (about +-12.5) and hands up to 61 above the rung, so
+// one standing rectangle hit balls passing beside his legs and missed his
+// raised hands. Two boxes follow that outline (measured from the climb art);
+// rows are [top, bottom, half-width] in units above the feet, scaled by
+// HERO_HAZARD like the standing box.
+const ladderHitBoxes=[[36,heroHitFootInset,9.5],[61,36,12.5]];
+function touchesBox(b,half,top,bottom){
+ const x=clamp(b.x,player.x-half,player.x+half),y=clamp(b.y,top,bottom);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
+}
+// tweak2 (user): the gold lightning aura pops balls with its own outline, not
+// Marcos's body box. One row every 4 game units above the feet, [top, bottom,
+// half-width], measured from the drawn gold flame (aura.mjs/auratune.mjs):
+// pixels visible in at least half of the 16 frames x breathing phases
+// (alpha > 40), each row's half-width holding 97% of them -- the solid flame,
+// leaving out the thin plasma tendrils that flicker past it. 94.5% agreement
+// with the drawn aura for all ball sizes (the body box: 27-50%).
+const goldAuraBoxes=[[8,0,26.8],[12,8,27.2],[16,12,27.9],[20,16,27.5],[24,20,28.7],[28,24,30.1],[32,28,29.8],
+ [36,32,30.2],[40,36,31.3],[44,40,30.5],[48,44,30.2],[52,48,31.3],[56,52,31.3],[60,56,29.8],[64,60,29],
+ [68,64,27.5],[72,68,26.1],[76,72,18.2],[80,76,15.3],[84,80,9.3],[88,84,8.6],[92,88,3.7],[96,92,3]];
+function touchesGoldAura(b){
+ return goldAuraBoxes.some(([top,bottom,half])=>touchesBox(b,half,player.feet-top,player.feet-bottom));
+}
+function touchesHero(b){
+ if(player.climb)return ladderHitBoxes.some(([top,bottom,half])=>touchesBox(b,half*HERO_HAZARD,
+   player.feet-top*HERO_HAZARD,player.feet-bottom*HERO_HAZARD));
+ // 5% narrower and shorter than before, still standing on the same feet line.
+ const half=heroHitHalfWidth*HERO_HAZARD,bottom=player.feet-heroHitFootInset,
+       top=bottom-(heroHeight-heroHitHeadInset-heroHitFootInset)*HERO_HAZARD;
+ return touchesBox(b,half,top,bottom);
 }
 // A small, overscanned harbor shift separates the scenery from the gameplay
 // canvas; the tide moves more slowly. This is layered 2D parallax, not 3D.
@@ -513,11 +613,11 @@ function clearStage(){
  clearAura=heroAura()===4?0:heroAura();
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];setMode('clear');}
-function draw(){if(mode==='world')return;if(mode!=='ready')requestPlayArt();if(mode==='countdown')warmMaterials();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+function draw(){if(mode==='world')return;if(mode!=='ready')requestPlayArt();if(mode==='countdown')warmMaterials();else if(mode==='clear')warmNextStage();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  updateEnergyParallax();drawHarborLife();
  if(mode==='ready')return;
  if(!lowGraphics){drawStructureShadows();for(const b of balls)drawBallShadow(b);drawPlayerShadow();drawDogShadow();}
- if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius);for(const p of snacks)drawItemShadow(p,snackRadius);}
+ if(!lowGraphics){drawGullShadows();for(const p of pickups)drawItemShadow(p,pickupRadius,deckFloorUnder(p.x,p.y+pickupRadius));for(const p of snacks)drawItemShadow(p,snackRadius);}
  drawBricks();drawRubble();for(const r of reels)drawEnergyReel(r);
  for(const s of shots)drawEnergyShot(s);drawEnergyImpact();
  const warning=auraWarning(greenLeft);for(const b of balls)drawBall(b,warning);drawGulls();drawSnacks();drawSnackBreaks();drawDog();
