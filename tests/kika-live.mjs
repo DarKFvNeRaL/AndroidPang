@@ -3,7 +3,7 @@
 // tiny-only heart roll, finite poses.
 import {chromium} from 'playwright-core';
 import {pathToFileURL} from 'node:url';
-import {writeFileSync} from 'node:fs';
+import {writeFileSync, mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -139,7 +139,9 @@ try {
   assert.deepEqual(errors, [], `no page errors: ${JSON.stringify(errors)}`);
   assert.equal(result.clearCellsDiffer, true, `stage-clear must animate after arrival (cells ${JSON.stringify(result.clearCells)})`);
   console.log('PASS: Kika animation live -- spawn, bite, no-split policy, escort, tiny-only heart, clear-mode wag, body paints ' + result.bodyPixels + ' px.');
-  writeFileSync('proof-kika-original.png', Buffer.from(result.proof.split(',')[1], 'base64'));
+  // Proof crop goes to build/ (gitignored); generate on demand.
+  mkdirSync(new URL('../build/', import.meta.url), {recursive: true});
+  writeFileSync(new URL('../build/proof-kika-original.png', import.meta.url), Buffer.from(result.proof.split(',')[1], 'base64'));
 } finally {
   await browser.close();
 }

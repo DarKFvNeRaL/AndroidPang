@@ -69,28 +69,8 @@ def existing_sig_block(blob, eocd_off):
     return magic + 16 - size - 8
 
 
-def lp_items(items):
-    """Serialize a sequence: uint32 total length, then each item length-prefixed.
-
-    This is the one shape every container in the v2 block uses -- signers,
-    digests, signatures, certificates and additional attributes.
-    """
-    body = b''.join(lp(item) for item in items)
-    return lp(body)
-
-
 def lp(value):
     return struct.pack('<I', len(value)) + value
-
-
-def algorithm_and_digest(value):
-    """One length-prefixed entry: algorithm ID plus its digest or signature.
-
-    0x0103 = RSASSA-PKCS1-v1_5 with SHA-256, the usual choice for an RSA key.
-    The entry is its own length-prefixed record so a sequence of them can carry
-    several algorithms, which is what both `digests` and `signatures` are.
-    """
-    return lp(struct.pack('<I', 0x0103) + lp(value))
 
 
 def entry(algorithm_id, payload):

@@ -2,7 +2,11 @@
 # Non-destructive cold launch smoke test on one connected test device.
 set -eu
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-apk=${1:-"$root/PopAttackV2NewModels.apk"}
+if [[ $# -eq 0 ]]; then
+  # Default: the protected V2 APK, fetched from its release and hash-checked.
+  python3 "$root/tools/version2.py" >/dev/null
+fi
+apk=${1:-"$root/build/shell/PopAttackV2NewModels.apk"}
 if [[ ! -f "$apk" ]]; then
   echo "APK not found: $apk" >&2
   exit 1

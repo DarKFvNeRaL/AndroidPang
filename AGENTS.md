@@ -2,6 +2,12 @@ Read the current-state section of `README.md` (the V4 block at the top supersede
 
 The user prefers fast implementation and only the checks needed to ship safely.
 
+## Release binaries (since the 2026-12-09 cleanup)
+
+- The protected V2/V3/V4 APKs and browser ZIPs are **GitHub Release assets** (tags `v2-newmodels`, `v3-official`, `v4-official`), no longer files in `main`. Their SHA-256 values below, in `README.md` and in `tools/version2.py` are what protects them: do not delete, replace, re-upload or rename these assets without an explicit user request. Never commit `*.apk`/`*.zip` again (gitignored); publish new builds as releases with distinct names.
+- Builds take the Android shell from the V2 APK, which `tools/version2.py` downloads from the `v2-newmodels` release into `build/shell/` and refuses unless its SHA-256 matches.
+- History (full handover log, pre-V2 README notes) is on the `archive` branch.
+
 ## Immutable version 4 — PopAttackV4official (current official release)
 
 - On 2026-12-08 the user designated the PopAttackV3-tweak7 build (byte-identical) the new official, untouchable **version 4**. Versions 3 and 2 stay untouchable as well.
@@ -32,7 +38,7 @@ New idle, shooting, climbing and transition poses are best-effort matches to the
 
 ## Shipping
 
-Sign and verify every new APK; report its size and SHA-256. Never write a release over v1. A build is not delivered until its GitHub download has been byte-verified with `gh api`. Browser exports should use `tools/standalone.py`'s safe `build/browser` default or another non-root directory.
+Sign and verify every new APK; report its size and SHA-256. Never write a release over v1. A build is not delivered until its GitHub download (release asset) has been byte-verified. Browser exports should use `tools/standalone.py`'s safe `build/browser` default or another non-root directory.
 
 The v1 test key is temporary and is not in the repository. A different signing key cannot update a same-ID installation; uninstalling first clears app data and high scores. Keep keys outside Git.
 

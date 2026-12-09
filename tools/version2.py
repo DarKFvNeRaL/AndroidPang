@@ -1,13 +1,24 @@
-"""Immutable, signed version-2 artifacts (PopAttackV2NewModels) and safe build-output checks.
+"""Immutable, signed release artifacts (V2/V3/V4) and safe build-output checks.
 
-Version 2 replaces version 1 as the protected release. Its signed APK is also
-the Android shell that tools/package.py reuses for later builds.
+The official APKs and browser ZIPs are published as GitHub Release assets, not
+committed; their SHA-256 values below (and in README.md) are the protection.
+The signed V2 APK is also the Android shell that tools/package.py reuses: it is
+downloaded once from the `v2-newmodels` release into build/shell/ (gitignored)
+and refused unless its SHA-256 matches. Put a verified copy there to work
+offline.
 """
 from hashlib import sha256
+import os
 from pathlib import Path
+import shutil
+import tempfile
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-V2_APK = ROOT / 'PopAttackV2NewModels.apk'
+RELEASES = 'https://github.com/DarKFvNeRaL/AndroidPang/releases/download'
+SHELL_DIR = ROOT / 'build/shell'
+V2_RELEASE_URL = RELEASES + '/v2-newmodels/PopAttackV2NewModels.apk'
+V2_APK = SHELL_DIR / 'PopAttackV2NewModels.apk'
 V2_BROWSER = ROOT / 'PopAttackV2NewModels-browser.zip'
 V2_APK_SHA256 = '0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a'
 V2_BROWSER_SHA256 = '4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9'
@@ -24,6 +35,8 @@ V4_BROWSER = ROOT / 'PopAttackV4official-browser.zip'
 V4_APK_SHA256 = '171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40'
 V4_BROWSER_SHA256 = '41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119'
 
+PROTECTED_NAMES = frozenset(p.name for p in (V2_APK, V2_BROWSER, V3_APK, V3_BROWSER, V4_APK, V4_BROWSER))
+
 
 def digest(path: Path) -> str:
     value = sha256()
@@ -33,8 +46,29 @@ def digest(path: Path) -> str:
     return value.hexdigest()
 
 
+def ensure_v2_apk() -> Path:
+    """Download the V2 shell from its release if it is not cached; verify it."""
+    if not V2_APK.exists():
+        V2_APK.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=V2_APK.parent, delete=False) as tmp:
+            try:
+                with urllib.request.urlopen(V2_RELEASE_URL, timeout=300) as remote:
+                    shutil.copyfileobj(remote, tmp)
+            except OSError as error:
+                os.unlink(tmp.name)
+                raise SystemExit(f'version 2 APK is missing and could not be downloaded ({error})')
+        if digest(Path(tmp.name)) != V2_APK_SHA256:
+            os.unlink(tmp.name)
+            raise SystemExit('downloaded version 2 APK has changed; refusing to build')
+        os.chmod(tmp.name, 0o644)
+        os.replace(tmp.name, V2_APK)
+    return V2_APK
+
+
 def verify_v2_apk(path: Path = None, expected: str = None) -> None:
     """Do not build from a missing or silently replaced Android shell."""
+    if path is None and V2_APK == SHELL_DIR / 'PopAttackV2NewModels.apk':
+        ensure_v2_apk()
     path = Path(path) if path else V2_APK
     expected = expected or V2_APK_SHA256
     if not path.is_file() or digest(path) != expected:
@@ -44,7 +78,13 @@ def verify_v2_apk(path: Path = None, expected: str = None) -> None:
 def refuse_v2_output(path: Path) -> None:
     """Protect the v2, v3 and v4 deliverables, including symlink and hardlink aliases."""
     candidate = Path(path)
+    if candidate.name in PROTECTED_NAMES:
+        raise SystemExit('refusing to overwrite a protected version 2/3/4 artifact')
     for artifact in (V2_APK, V2_BROWSER, V3_APK, V3_BROWSER, V4_APK, V4_BROWSER):
         if (candidate.resolve() == artifact.resolve() or
                 candidate.exists() and artifact.exists() and candidate.samefile(artifact)):
             raise SystemExit('refusing to overwrite a protected version 2/3/4 artifact')
+
+
+if __name__ == '__main__':
+    print(ensure_v2_apk())

@@ -21,3 +21,10 @@ __pycache__/
 /testbuild.apk
 /white_mesh.glb
 /Pop-Panic-title-*.gif
+
+# Release binaries live on GitHub Releases (hashes in README.md); never commit them.
+*.apk
+*.zip
+# Generated intermediates and probe output.
+/web/sample-bank.js
+/proof-*.png

@@ -1,7 +1,8 @@
 """Build a new unsigned APK from the immutable v2 shell and editable web game.
 
 The Android shell (manifest, resources, icon) comes from the protected
-PopAttackV2NewModels.apk. `--shell PATH --shell-sha256 HEX` builds from another
+PopAttackV2NewModels.apk, downloaded from its GitHub release into build/shell/
+and verified by SHA-256 (see tools/version2.py). `--shell PATH --shell-sha256 HEX` builds from another
 verified APK instead; it was used once to build v2 itself from the v1 shell."""
 import argparse
 from pathlib import Path
@@ -9,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
 import struct
 
 from web_assets import embed_canvas_sources, referenced_files
-from version2 import V2_APK, refuse_v2_output, verify_v2_apk
+from version2 import ensure_v2_apk, refuse_v2_output, verify_v2_apk
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / 'web'
@@ -37,7 +38,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.shell and not args.shell_sha256:
         parser.error('--shell needs --shell-sha256')
-    shell = args.shell or V2_APK
+    shell = args.shell or ensure_v2_apk()
     verify_v2_apk(shell, args.shell_sha256)
     refuse_v2_output(OUT)
     OUT.parent.mkdir(exist_ok=True)

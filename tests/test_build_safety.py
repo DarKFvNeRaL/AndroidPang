@@ -1,4 +1,4 @@
-"""Guard immutable version 1 and resource-selection behavior."""
+"""Guard the protected release artifacts, the V2 shell and resource selection."""
 import base64
 import os
 from pathlib import Path
@@ -14,18 +14,26 @@ from web_assets import embed_canvas_sources, referenced_files
 from version2 import (V2_APK, V2_APK_SHA256, V2_BROWSER, V2_BROWSER_SHA256,
                       V3_APK, V3_APK_SHA256, V3_BROWSER, V3_BROWSER_SHA256,
                       V4_APK, V4_APK_SHA256, V4_BROWSER, V4_BROWSER_SHA256,
-                      digest, refuse_v2_output, verify_v2_apk)
+                      digest, ensure_v2_apk, refuse_v2_output, verify_v2_apk)
 
 class BuildSafetyTest(unittest.TestCase):
-    def test_v2_artifacts_are_unchanged(self):
+    def test_v2_shell_is_unchanged(self):
+        # The release binaries are not committed; the shell is fetched from the
+        # v2-newmodels release and must match its pinned SHA-256.
+        self.assertEqual(ensure_v2_apk(), V2_APK)
         self.assertEqual(V2_APK.name, 'PopAttackV2NewModels.apk')
         self.assertEqual(digest(V2_APK), V2_APK_SHA256)
-        self.assertEqual(digest(V2_BROWSER), V2_BROWSER_SHA256)
         verify_v2_apk()
-        with ZipFile(V2_APK) as apk, ZipFile(V2_BROWSER) as browser:
+        with ZipFile(V2_APK) as apk:
             self.assertIsNone(apk.testzip())
-            self.assertEqual(browser.namelist(), ['PopAttack.html'])
-            self.assertIsNone(browser.testzip())
+        if V2_BROWSER.exists():  # optional local copy of the release asset
+            self.assertEqual(digest(V2_BROWSER), V2_BROWSER_SHA256)
+
+    def test_release_binaries_are_not_committed(self):
+        tracked = subprocess.run(['git', 'ls-files', '*.apk', '*.zip'], cwd=ROOT,
+                                 capture_output=True, text=True)
+        if tracked.returncode == 0:
+            self.assertEqual(tracked.stdout.split(), [])
 
     def test_v3_v4_official_artifacts_are_pinned_and_guarded(self):
         for artifact, expected in ((V3_APK, V3_APK_SHA256), (V3_BROWSER, V3_BROWSER_SHA256),
@@ -37,6 +45,7 @@ class BuildSafetyTest(unittest.TestCase):
                     self.assertEqual(digest(artifact), expected)
 
     def test_v2_output_guard_rejects_direct_and_symlink_destinations(self):
+        ensure_v2_apk()
         for artifact in (V2_APK, V2_BROWSER):
             with self.subTest(artifact=artifact), self.assertRaisesRegex(SystemExit, 'protected version 2'):
                 refuse_v2_output(artifact)
@@ -51,18 +60,18 @@ class BuildSafetyTest(unittest.TestCase):
                 refuse_v2_output(alias)
 
     def test_standalone_refuses_root_and_v2_symlink(self):
-        before = digest(V2_BROWSER)
+        before = digest(ensure_v2_apk())
         run = subprocess.run([sys.executable, str(ROOT / 'tools/standalone.py'),
                               '--output-dir', str(ROOT)], capture_output=True, text=True)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn('repository root', run.stderr)
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / 'PopAttack-browser.zip').symlink_to(V2_BROWSER)
+            (Path(tmp) / 'PopAttack-browser.zip').symlink_to(V2_APK)
             run = subprocess.run([sys.executable, str(ROOT / 'tools/standalone.py'),
                                   '--output-dir', tmp], capture_output=True, text=True)
             self.assertNotEqual(run.returncode, 0)
             self.assertIn('protected version 2', run.stderr)
-        self.assertEqual(digest(V2_BROWSER), before)
+        self.assertEqual(digest(V2_APK), before)
 
     def test_unreferenced_local_files_are_not_package_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:

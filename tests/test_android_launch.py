@@ -29,11 +29,11 @@ class AndroidLaunchScriptTest(unittest.TestCase):
         return subprocess.run(['bash', str(SCRIPT), *map(str, args)], cwd=self.work,
                               env=self.env, text=True, capture_output=True, timeout=10)
 
-    def test_default_uses_tracked_apk_independent_of_working_directory(self):
+    def test_default_uses_release_shell_independent_of_working_directory(self):
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Native launch reached the game title.', result.stdout)
-        self.assertIn(f'<{ROOT / "PopAttackV2NewModels.apk"}>', self.log.read_text())
+        self.assertIn(f'<{ROOT / "build/shell/PopAttackV2NewModels.apk"}>', self.log.read_text())
         self.assertIn('<-r>', self.log.read_text())
 
     def test_explicit_apk_with_spaces_is_passed_as_one_argument(self):
