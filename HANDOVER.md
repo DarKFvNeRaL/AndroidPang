@@ -85,10 +85,12 @@ Accepted as-is (user decisions; don't "fix"):
 - **S5 gold, floor diagonal in portrait (390 px):** keep it. The extra life still lands on the ladderless garden, so the player must still go there to catch it.
 - **Planted foot with the slower walk:** no drift visible on the phone at the current speed. Not an issue.
 
+- **Item on an unreachable deck:** it is lost after 5 s (e.g. the S7 high pier after its bridge breaks). Intended, user decision.
+- **Title animations:** they stay at 25 fps with 64 frames, unchanged. The stutter seen only in the CPU-only desktop test browser does not happen on the phone.
+
 ### Known issues (V5)
 
-- An item on a deck that has become unreachable (e.g. the S7 high pier after its bridge breaks) is lost after 5 s.
-- The animated title WebPs can stutter on the title screen (not reported on the phone).
+None open.
 - The comment at `web/kika-dog.js:37` still says Kika is disabled (`DOG_ENABLED=true`). It was left untouched so the shipped bytes stay identical.
 
 ---
