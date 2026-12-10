@@ -22,7 +22,7 @@ to update all notes, write the handover, push to git and make it
 | `PopAttackV5official-browser.zip` | 46,006,631 bytes | `1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec` |
 
 - **Same bytes as round 17:** V5 is byte-identical to `PopAttackV4-tweak2-r17.apk`
-  (release `v4-tweak2-r17`) and its browser zip; the files were renamed, not rebuilt.
+  (release `v4-tweak2-r17`, deleted 2026-12-10 as a duplicate) and its browser zip; the files were renamed, not rebuilt.
 - **Built from** the verified V2 shell (`tools/package.py`) plus this commit's
   `web/` (the docs/tools changes in this commit do not touch `web/`). Signed with
   the V2 key; verifies against `android/version2-cert.der`; updates V2/V3/V4
@@ -87,6 +87,12 @@ Accepted as-is (user decisions; don't "fix"):
 
 - **Item on an unreachable deck:** it is lost after 5 s (e.g. the S7 high pier after its bridge breaks). Intended, user decision.
 - **Title animations:** they stay at 25 fps with 64 frames, unchanged. The stutter seen only in the CPU-only desktop test browser does not happen on the phone.
+
+### Release clean-up (2026-12-10)
+
+**Release clean-up (2026-12-10, user request):** the V3 and V4 releases, the V2 browser zip and the old test releases (`v4-tweak2`, `v4-tweak2-r17`, `arena-player-2026-11-29`, `hd720-horizontal-test`) were deleted from GitHub. Only `v5-official` (APK + browser zip) and the `v2-newmodels` APK remain; the V2 APK stays because every build uses it as the Android shell. The V3/V4 source stays in Git history (`7d27d72`, `e96b87f`), and their hashes stay pinned in `tools/version2.py` so a recovered copy can still be checked.
+Local work copies, old APKs/zips and probe scripts in the agent workspace were removed too
+(reports and hash lists kept).
 
 ### Known issues (V5)
 

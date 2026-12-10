@@ -5,10 +5,12 @@
 **Official release: version 5 — `PopAttackV5official` (2026-12-10)**, the
 PopAttackV4-tweak2 round 17 build (byte-identical); the source on `main`
 matches it, and it is the base for all further work (tested and approved by
-the user on their phone). Versions 4 (`PopAttackV4official`), 3 (`PopAttackV3official`) and
-2 (`PopAttackV2NewModels`) stay untouchable too. Never overwrite, re-sign,
+the user on their phone). The `PopAttackV2NewModels.apk` release asset is kept
+too: every build uses it as the Android shell. Never overwrite, re-sign,
 rename or remove these release assets without an explicit user request; new
 builds get distinct names (e.g. `PopAttackV5-tweak1`).
+
+**Release clean-up (2026-12-10, user request):** the V3 and V4 releases, the V2 browser zip and the old test releases (`v4-tweak2`, `v4-tweak2-r17`, `arena-player-2026-11-29`, `hd720-horizontal-test`) were deleted from GitHub. Only `v5-official` (APK + browser zip) and the `v2-newmodels` APK remain; the V2 APK stays because every build uses it as the Android shell. The V3/V4 source stays in Git history (`7d27d72`, `e96b87f`), and their hashes stay pinned in `tools/version2.py` so a recovered copy can still be checked.
 
 ### Releases
 
@@ -21,14 +23,7 @@ with `sha256sum` before using it.
 | --- | --- | ---: | --- |
 | [`v5-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v5-official/PopAttackV5official.apk) | `PopAttackV5official.apk` | 44,056,564 bytes | `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79` |
 | [`v5-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v5-official/PopAttackV5official-browser.zip) | `PopAttackV5official-browser.zip` | 46,006,631 bytes | `1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec` |
-| [`v4-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-official/PopAttackV4official.apk) | `PopAttackV4official.apk` | 44,040,010 bytes | `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40` |
-| [`v4-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-official/PopAttackV4official-browser.zip) | `PopAttackV4official-browser.zip` | 45,990,854 bytes | `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119` |
-| [`v3-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v3-official/PopAttackV3official.apk) | `PopAttackV3official.apk` | 55,721,619 bytes | `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5` |
-| [`v3-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v3-official/PopAttackV3official-browser.zip) | `PopAttackV3official-browser.zip` | 56,200,655 bytes | `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3` |
 | [`v2-newmodels`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v2-newmodels/PopAttackV2NewModels.apk) | `PopAttackV2NewModels.apk` | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
-| [`v2-newmodels`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v2-newmodels/PopAttackV2NewModels-browser.zip) | `PopAttackV2NewModels-browser.zip` | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
-| [`v4-tweak2`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-tweak2/PopAttackV4-tweak2.apk) (test build, round 16) | `PopAttackV4-tweak2.apk` | 44,053,469 bytes | `a5494fd11872fb358ccd2f277098b86052a03757347c5a1167f5a6e6a7c0df29` |
-| [`v4-tweak2-r17`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-tweak2-r17/PopAttackV4-tweak2-r17.apk) (same bytes as V5) | `PopAttackV4-tweak2-r17.apk` | 44,056,564 bytes | `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79` |
 
 V5 = V4 + authored, logical stage maps (redesigned for stages 2–10), one gold
 brick on stage 5 that always drops an extra life, items that land on wooden

@@ -4,7 +4,7 @@ The user prefers fast implementation and only the checks needed to ship safely.
 
 ## Release binaries (since the 2026-12-09 cleanup)
 
-- The protected V2/V3/V4/V5 APKs and browser ZIPs are **GitHub Release assets** (tags `v2-newmodels`, `v3-official`, `v4-official`, `v5-official`), no longer files in `main`. Their SHA-256 values below, in `README.md` and in `tools/version2.py` are what protects them: do not delete, replace, re-upload or rename these assets without an explicit user request. Never commit `*.apk`/`*.zip` again (gitignored); publish new builds as releases with distinct names.
+- The protected release assets on GitHub are `PopAttackV5official.apk` + `PopAttackV5official-browser.zip` (tag `v5-official`) and `PopAttackV2NewModels.apk` (tag `v2-newmodels`, the build shell), no longer files in `main`. **Release clean-up (2026-12-10, user request):** the V3 and V4 releases, the V2 browser zip and the old test releases (`v4-tweak2`, `v4-tweak2-r17`, `arena-player-2026-11-29`, `hd720-horizontal-test`) were deleted from GitHub. Only `v5-official` (APK + browser zip) and the `v2-newmodels` APK remain; the V2 APK stays because every build uses it as the Android shell. The V3/V4 source stays in Git history (`7d27d72`, `e96b87f`), and their hashes stay pinned in `tools/version2.py` so a recovered copy can still be checked. Their SHA-256 values below, in `README.md` and in `tools/version2.py` are what protects them: do not delete, replace, re-upload or rename these assets without an explicit user request. Never commit `*.apk`/`*.zip` again (gitignored); publish new builds as releases with distinct names.
 - Builds take the Android shell from the V2 APK, which `tools/version2.py` downloads from the `v2-newmodels` release into `build/shell/` and refuses unless its SHA-256 matches.
 - History (full handover log, pre-V2 README notes) is on the `archive` branch.
 
@@ -16,21 +16,21 @@ The user prefers fast implementation and only the checks needed to ship safely.
 - `tools/version2.py` pins the V5 hashes and `refuse_v2_output` blocks output to the V2–V5 files (including links). The source on `main` matches V5. Same V2 shell and key.
 - Working rules the user set during V4-tweak2: for game changes, **plan first and get agreement** before implementing; performance work must **not reduce visual quality**; prove "no change" with `tests/opt-replay.mjs` (base vs new). New test builds go out as GitHub Releases (prerelease), not committed files; push only when asked. The full change list is `CHANGELOG-V5.md`; the latest `HANDOVER.md` entry has lessons and known issues.
 
-## Immutable version 4 — PopAttackV4official (previous official release)
+## Version 4 — PopAttackV4official (previous official release; release deleted 2026-12-10 at the user's request, source at `e96b87f`)
 
 - On 2026-12-08 the user designated the PopAttackV3-tweak7 build (byte-identical) the new official, untouchable **version 4**. Versions 3 and 2 stay untouchable as well.
 - Protected artifacts, byte-for-byte: `PopAttackV4official.apk` (44,040,010 bytes, SHA-256 `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40`) and `PopAttackV4official-browser.zip` (45,990,854 bytes, SHA-256 `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for later builds (e.g. `PopAttackV4-tweak1`).
 - `tools/version2.py` pins the V4 hashes and `refuse_v2_output` blocks output to the V2, V3 and V4 files (including links). The V4 source is in history at `e96b87f`. Same V2 shell and key as V3.
 - Standing rules, the frame-pacing lesson (test the 60 FPS cap with ±1–3 ms jitter), release recipe, checks and known issues are in the latest `HANDOVER.md` entry; the sections below are history where they disagree.
 
-## Immutable version 3 — PopAttackV3official (previous official release)
+## Version 3 — PopAttackV3official (release deleted 2026-12-10 at the user's request, source at `7d27d72`)
 
 - On 2026-12-08 the user designated this build the new official, untouchable **version 3**. Version 2 is NOT deleted and stays untouchable as well.
 - Protected artifacts, byte-for-byte: `PopAttackV3official.apk` (55,721,619 bytes, SHA-256 `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5`) and `PopAttackV3official-browser.zip` (56,200,655 bytes, SHA-256 `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later builds (e.g. `PopAttackV3-tweak1`).
 - `tools/version2.py` pins the V3 hashes and its `refuse_v2_output` guard blocks output to the V2 and V3 files (including links). Builds still take the Android shell from the verified V2 APK. V3 is signed with the same key as V2 (`android/version2-cert.der`), so it updates a V2 install.
 - The user does not want new APKs unless asked; get agreement on a simple phased plan before acting and do only what was asked.
 
-## Immutable version 2 — PopAttackV2NewModels
+## Version 2 — PopAttackV2NewModels (only the APK is kept, as the build shell; browser zip deleted 2026-12-10)
 
 - On 2026-12-07 the user designated the new-models build as the official, untouchable **version 2** and asked for version 1 to be deleted. Version 1 (`PopAttackV1.apk`, `PopAttackV1-browser.zip`) is removed from `main` (it remains in Git history only).
 - Protected artifacts, byte-for-byte: `PopAttackV2NewModels.apk` (55,920,785 bytes, SHA-256 `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a`) and `PopAttackV2NewModels-browser.zip` (56,402,088 bytes, SHA-256 `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later releases.

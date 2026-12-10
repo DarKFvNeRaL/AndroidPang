@@ -22,6 +22,8 @@ V2_APK = SHELL_DIR / 'PopAttackV2NewModels.apk'
 V2_BROWSER = ROOT / 'PopAttackV2NewModels-browser.zip'
 V2_APK_SHA256 = '0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a'
 V2_BROWSER_SHA256 = '4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9'
+# V3/V4 releases and the V2 browser zip were deleted from GitHub on 2026-12-10
+# (user request); the pins stay so a recovered copy can still be verified.
 # Version 3 (PopAttackV3official) was the official release from 2026-12-08.
 # It is built from the v2 shell with the same key, and is equally untouchable.
 V3_APK = ROOT / 'PopAttackV3official.apk'
