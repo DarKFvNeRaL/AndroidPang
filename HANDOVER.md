@@ -75,13 +75,20 @@ of README's *Game mechanics*. In short:
 - `stage-integration` passes on the extracted APK assets.
 - Python: `test_build_safety` with the V5 pins (below); the other 2 known failures are unchanged.
 
+### Phone test and sign-off (2026-12-10)
+
+The user tested V5 on their Android phone: **"it's all good"**. V5 is confirmed as
+the official, untouchable version and the **base for all further work**. Name
+new builds `PopAttackV5-tweakN`.
+
+Accepted as-is (user decisions; don't "fix"):
+- **S5 gold, floor diagonal in portrait (390 px):** keep it. The extra life still lands on the ladderless garden, so the player must still go there to catch it.
+- **Planted foot with the slower walk:** no drift visible on the phone at the current speed. Not an issue.
+
 ### Known issues (V5)
 
-- Portrait (390 px wide): the S5 gold can be hit with a floor diagonal.
 - An item on a deck that has become unreachable (e.g. the S7 high pier after its bridge breaks) is lost after 5 s.
-- The planted foot drifts slightly with the slower walk.
-- The animated title WebPs can stutter on the title screen.
-- Not tested on a real phone.
+- The animated title WebPs can stutter on the title screen (not reported on the phone).
 - The comment at `web/kika-dog.js:37` still says Kika is disabled (`DOG_ENABLED=true`). It was left untouched so the shipped bytes stay identical.
 
 ---

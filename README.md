@@ -4,7 +4,8 @@
 
 **Official release: version 5 — `PopAttackV5official` (2026-12-10)**, the
 PopAttackV4-tweak2 round 17 build (byte-identical); the source on `main`
-matches it. Versions 4 (`PopAttackV4official`), 3 (`PopAttackV3official`) and
+matches it, and it is the base for all further work (tested and approved by
+the user on their phone). Versions 4 (`PopAttackV4official`), 3 (`PopAttackV3official`) and
 2 (`PopAttackV2NewModels`) stay untouchable too. Never overwrite, re-sign,
 rename or remove these release assets without an explicit user request; new
 builds get distinct names (e.g. `PopAttackV5-tweak1`).

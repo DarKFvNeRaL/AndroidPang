@@ -318,7 +318,7 @@ Plan: `PLAN-round13.md`. Approved: animation only, show the ring, exactly 2 s.
 | Walking | 1.86 cycles/s | 1.39 cycles/s |
 | With boots | 2.32 cycles/s | 1.74 cycles/s |
 
-Speed stays at 83.8 units/s (104.7 with boots). Each step reads longer, and the planted foot drifts slightly with the movement. Climbing, idle, shooting and Kika are unchanged.
+Speed stays at 83.8 units/s (104.7 with boots). Each step reads longer, and the planted foot drifts slightly with the movement *(V5 sign-off: no drift visible on the user's phone)*. Climbing, idle, shooting and Kika are unchanged.
 
 **2 s immunity to everything.** No ball hit, no gull slow, and no poop jam (a touched poop just disappears, as under green). It starts when:
 - the blue shield is broken by a ball (was 1 s, balls only);
@@ -415,9 +415,9 @@ Viewports tested:
 
 
 ### Known issues
-- **Portrait (390 px wide):** the S5 gold can be hit with a floor diagonal.
+- **Portrait (390 px wide):** the S5 gold can be hit with a floor diagonal. *(V5 sign-off: accepted by the user. The life still lands on the garden.)*
 - **Ladderless decks:** an item that lands on a deck the player can't reach any more, such as the S7 high pier after its bridge is broken, is lost when its 5 s run out.
-- Not yet tested on a real phone.
+- Not yet tested on a real phone. *(V5 sign-off: tested by the user on their phone, all good.)*
 
 ---
 
