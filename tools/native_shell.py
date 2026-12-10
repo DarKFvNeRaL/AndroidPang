@@ -1,7 +1,7 @@
 """Recreate the minimal unpatched input for the optional native-dex generator.
 
 The original distributable APK is not needed. Its unpatched classes.dex is
-retained as a small source input; manifest and resources come from immutable v1.
+retained as a small source input; manifest and resources come from the immutable V2 shell.
 The temporary reconstructed shell is not a release or a signed APK.
 """
 from pathlib import Path

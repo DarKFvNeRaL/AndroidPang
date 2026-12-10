@@ -1,18 +1,25 @@
-Read the current-state section of `README.md` (the V4 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
+Read the current-state section of `README.md` (the V5 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
 
 The user prefers fast implementation and only the checks needed to ship safely.
 
 ## Release binaries (since the 2026-12-09 cleanup)
 
-- The protected V2/V3/V4 APKs and browser ZIPs are **GitHub Release assets** (tags `v2-newmodels`, `v3-official`, `v4-official`), no longer files in `main`. Their SHA-256 values below, in `README.md` and in `tools/version2.py` are what protects them: do not delete, replace, re-upload or rename these assets without an explicit user request. Never commit `*.apk`/`*.zip` again (gitignored); publish new builds as releases with distinct names.
+- The protected V2/V3/V4/V5 APKs and browser ZIPs are **GitHub Release assets** (tags `v2-newmodels`, `v3-official`, `v4-official`, `v5-official`), no longer files in `main`. Their SHA-256 values below, in `README.md` and in `tools/version2.py` are what protects them: do not delete, replace, re-upload or rename these assets without an explicit user request. Never commit `*.apk`/`*.zip` again (gitignored); publish new builds as releases with distinct names.
 - Builds take the Android shell from the V2 APK, which `tools/version2.py` downloads from the `v2-newmodels` release into `build/shell/` and refuses unless its SHA-256 matches.
 - History (full handover log, pre-V2 README notes) is on the `archive` branch.
 
-## Immutable version 4 — PopAttackV4official (current official release)
+## Immutable version 5 — PopAttackV5official (current official release)
+
+- On 2026-12-10 the user designated the PopAttackV4-tweak2 round 17 build (byte-identical to `PopAttackV4-tweak2-r17.apk`) the new official, untouchable **version 5**. Versions 4, 3 and 2 stay untouchable as well.
+- Protected artifacts, byte-for-byte: `PopAttackV5official.apk` (44,056,564 bytes, SHA-256 `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79`) and `PopAttackV5official-browser.zip` (46,006,631 bytes, SHA-256 `1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for later builds (e.g. `PopAttackV5-tweak1`).
+- `tools/version2.py` pins the V5 hashes and `refuse_v2_output` blocks output to the V2–V5 files (including links). The source on `main` matches V5. Same V2 shell and key.
+- Working rules the user set during V4-tweak2: for game changes, **plan first and get agreement** before implementing; performance work must **not reduce visual quality**; prove "no change" with `tests/opt-replay.mjs` (base vs new). New test builds go out as GitHub Releases (prerelease), not committed files; push only when asked. The full change list is `CHANGELOG-V5.md`; the latest `HANDOVER.md` entry has lessons and known issues.
+
+## Immutable version 4 — PopAttackV4official (previous official release)
 
 - On 2026-12-08 the user designated the PopAttackV3-tweak7 build (byte-identical) the new official, untouchable **version 4**. Versions 3 and 2 stay untouchable as well.
 - Protected artifacts, byte-for-byte: `PopAttackV4official.apk` (44,040,010 bytes, SHA-256 `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40`) and `PopAttackV4official-browser.zip` (45,990,854 bytes, SHA-256 `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for later builds (e.g. `PopAttackV4-tweak1`).
-- `tools/version2.py` pins the V4 hashes and `refuse_v2_output` blocks output to the V2, V3 and V4 files (including links). The source on `main` (`web/`, `tools/`, `tests/`) matches V4. Same V2 shell and key as V3.
+- `tools/version2.py` pins the V4 hashes and `refuse_v2_output` blocks output to the V2, V3 and V4 files (including links). The V4 source is in history at `e96b87f`. Same V2 shell and key as V3.
 - Standing rules, the frame-pacing lesson (test the 60 FPS cap with ±1–3 ms jitter), release recipe, checks and known issues are in the latest `HANDOVER.md` entry; the sections below are history where they disagree.
 
 ## Immutable version 3 — PopAttackV3official (previous official release)
@@ -32,7 +39,7 @@ The user prefers fast implementation and only the checks needed to ship safely.
 
 ## Current game behavior
 
-Keep the approved walking frames, 81.9-unit distance-driven gait, 0.42-second controlled-movement pause after successful shots, directional stick + Fire aiming and vertical ladder shots. Gulls stay above fixed standing-head height; ladder entry preserves x within the visible frame, continuous shafts allow intermediate-deck exits, and top transfers remain. Preserve gameplay, controls, physics, collisions, pickups, effects, and title art unless the user asks otherwise. Kika remains disabled in gameplay.
+Keep the approved walking frames, 81.9-unit distance-driven gait, 0.42-second controlled-movement pause after successful shots, directional stick + Fire aiming and vertical ladder shots. Gulls stay above fixed standing-head height; ladder entry preserves x within the visible frame, continuous shafts allow intermediate-deck exits, and top transfers remain. Preserve gameplay, controls, physics, collisions, pickups, effects, and title art unless the user asks otherwise. Kika is enabled again since V4-tweak1 (normal schedule; walks to her clear spot within 80 px).
 
 New idle, shooting, climbing and transition poses are best-effort matches to the supplied side-view walk; grips and still-key transitions are approximate. Lighting is inferred 2D. Sandbox performance varies, and stable 59–60 FPS or physical Android compatibility has not been established. Do not claim these limitations are resolved without evidence.
 

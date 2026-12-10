@@ -2,12 +2,12 @@
 
 ## Current state — read this first
 
-**Official release: version 4 — `PopAttackV4official` (2026-12-08)**, the
-PopAttackV3-tweak7 build (byte-identical); the source on `main` matches it.
-Versions 3 (`PopAttackV3official`) and 2 (`PopAttackV2NewModels`) stay
-untouchable too. Never overwrite, re-sign, rename or remove these release
-assets without an explicit user request; new builds get distinct names
-(e.g. `PopAttackV4-tweak2`).
+**Official release: version 5 — `PopAttackV5official` (2026-12-10)**, the
+PopAttackV4-tweak2 round 17 build (byte-identical); the source on `main`
+matches it. Versions 4 (`PopAttackV4official`), 3 (`PopAttackV3official`) and
+2 (`PopAttackV2NewModels`) stay untouchable too. Never overwrite, re-sign,
+rename or remove these release assets without an explicit user request; new
+builds get distinct names (e.g. `PopAttackV5-tweak1`).
 
 ### Releases
 
@@ -18,13 +18,26 @@ with `sha256sum` before using it.
 
 | Release | File | Size | SHA-256 |
 | --- | --- | ---: | --- |
+| [`v5-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v5-official/PopAttackV5official.apk) | `PopAttackV5official.apk` | 44,056,564 bytes | `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79` |
+| [`v5-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v5-official/PopAttackV5official-browser.zip) | `PopAttackV5official-browser.zip` | 46,006,631 bytes | `1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec` |
 | [`v4-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-official/PopAttackV4official.apk) | `PopAttackV4official.apk` | 44,040,010 bytes | `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40` |
 | [`v4-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-official/PopAttackV4official-browser.zip) | `PopAttackV4official-browser.zip` | 45,990,854 bytes | `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119` |
 | [`v3-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v3-official/PopAttackV3official.apk) | `PopAttackV3official.apk` | 55,721,619 bytes | `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5` |
 | [`v3-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v3-official/PopAttackV3official-browser.zip) | `PopAttackV3official-browser.zip` | 56,200,655 bytes | `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3` |
 | [`v2-newmodels`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v2-newmodels/PopAttackV2NewModels.apk) | `PopAttackV2NewModels.apk` | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
 | [`v2-newmodels`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v2-newmodels/PopAttackV2NewModels-browser.zip) | `PopAttackV2NewModels-browser.zip` | 56,402,088 bytes | `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9` |
-| [`v4-tweak2`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-tweak2/PopAttackV4-tweak2.apk) (test build, not official) | `PopAttackV4-tweak2.apk` | 44,053,469 bytes | `a5494fd11872fb358ccd2f277098b86052a03757347c5a1167f5a6e6a7c0df29` |
+| [`v4-tweak2`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-tweak2/PopAttackV4-tweak2.apk) (test build, round 16) | `PopAttackV4-tweak2.apk` | 44,053,469 bytes | `a5494fd11872fb358ccd2f277098b86052a03757347c5a1167f5a6e6a7c0df29` |
+| [`v4-tweak2-r17`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v4-tweak2-r17/PopAttackV4-tweak2-r17.apk) (same bytes as V5) | `PopAttackV4-tweak2-r17.apk` | 44,056,564 bytes | `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79` |
+
+V5 = V4 + authored, logical stage maps (redesigned for stages 2–10), one gold
+brick on stage 5 that always drops an extra life, items that land on wooden
+decks, a 15 % gentler difficulty with an extra late-stage ease, a 5 % smaller
+hazard box, a ladder-shaped climbing hitbox, a 10 % slower beam, a guaranteed
+twin beam from bombs, an aura-sized gold hitbox, an arcade loading screen with
+the next stage pre-built during the clear freeze, solid ladder hatches for
+balls, 2 s immunity rules, and FPS-stability work (no mid-play image decodes,
+55 % less garbage) with identical visuals and gameplay. Full list, numbers and
+verification: [CHANGELOG-V5.md](CHANGELOG-V5.md).
 
 V4 = V3 + optimizations (Basis textures, Opus audio, lazy loading, cached
 backgrounds/bricks, jitter-tolerant 60 FPS cap), Marcos and Kika silhouette
@@ -58,7 +71,7 @@ python3 tools/preview_game.py --host 0.0.0.0 --port 3004
 The package tool verifies the V2 shell's hash and copies its non-asset Android shell with
 `android/menu-audio.dex`, adding the editable `web/` resources. The browser
 exporter writes under `build/` by default and refuses the repository root.
-Both tools refuse to write over the protected V2/V3/V4 file names, including linked aliases. `build/` is
+Both tools refuse to write over the protected V2/V3/V4/V5 file names, including linked aliases. `build/` is
 disposable; neither command changes the delivered pair. Energy textures and
 crate icons are embedded for restricted offline `file://` origins. To change
 the native shell itself, `tools/menu_audio_dex.py` uses `android/base-shell.dex`
@@ -100,12 +113,12 @@ do not assume sandbox or SwiftShader performance represents a phone.
 
 To make a *new* signed APK, install OpenSSL, keep the private key outside Git
 and use a distinct output name. `android/version2-cert.der` is the public
-certificate of the V2 key (used by V2, V3, V4 and their tweaks), not a key:
+certificate of the V2 key (used by V2, V3, V4, V5 and their tweaks), not a key:
 
 ```bash
-python tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttackV4-tweakN.apk \
+python tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttackV5-tweakN.apk \
   --key /secure/path/key.pem --cert /secure/path/cert.pem
-python tools/sign_apkv2.py --verify build/PopAttackV4-tweakN.apk --cert android/version2-cert.der
+python tools/sign_apkv2.py --verify build/PopAttackV5-tweakN.apk --cert android/version2-cert.der
 ```
 
 Only the same private key can update an existing install; with a different key
@@ -116,11 +129,42 @@ key is held by the owner outside the repository. Never commit keys.
 
 A ten-stage, Super Pang–style harbor arcade game.
 
+**V5 rules (take precedence over older text below).** Each is detailed in
+[CHANGELOG-V5.md](CHANGELOG-V5.md).
+- **Maps:** authored per stage (`stageMaps` in `web/bricks.js`), nothing rolled;
+  positions are width fractions plus pixel offsets, so pieces keep touching on
+  any screen shape. Only stage 5 has a gold brick (80 % opacity, gold shards):
+  it can only be shot from the ladderless garden and always drops an extra
+  life, overtime included.
+- **Pace:** ball pace per stage 0.56, 0.611, 0.629, 0.650, 0.672, 0.686, 0.700,
+  0.713, 0.726, 0.739 (15 % gentler than V4, then −2 % at S3 … −9 % at S10;
+  gulls eased by the same factors).
+- **Marcos:** the hazard box is 5 % smaller on the same feet line (drawn size,
+  head clearance and pickup reach unchanged); on a ladder he uses two boxes
+  shaped like the climbing pose. The walk animation is 25 % slower and the climb
+  animation 15 % faster, at unchanged speeds.
+- **Beams:** 289.26 units/s; a beam frees its slot on contact; a straight-up
+  beam ignores everything at or below its start line (glass underfoot never
+  breaks); it passes a ladder hatch only while Marcos is on that ladder.
+- **Items:** land on the first wooden deck below them (glass doesn't catch
+  them); intact glass holds items, and shooting the glass drops them. A caught
+  bomb guarantees one extra twin-beam item from one of its splits.
+- **Gold aura:** pops balls with a hitbox matching the drawn flame; when gold
+  ends the blue shield stays, with no extra immunity.
+- **Immunity:** 2 s, with the ring, after a broken shield, a green ending, a
+  lost life or the timer reaching 0.
+- **Balls:** decks are fully solid for balls, including ladder hatches;
+  rails and rungs don't bounce them.
+- **Loader:** an arcade loading screen (Kika drawn in code); the next stage
+  is built during the 5 s clear freeze, so "Next stage" never waits.
+- **Kika:** on her normal schedule; at stage clear she walks (not leaps) to her
+  spot when it is within 80 px.
+
 Every stage starts with at least one largest-size ball. All ten ball trajectory speeds are 15% lower than the S20 recovery build (`192eb74`); their relative difficulty ramp and rebound heights are unchanged. The campaign opens with one slow big ball and adds one starting ball each stage. Midnight Marina opens with ten balls, five of them large and grants 135 seconds to pop them. Balls stay still for the first half-second after the countdown. All four ball radii, including hitboxes, are 10% smaller than the previous build (largest radius 37.3635 units); the material uses 98% opacity in both graphics modes. Each child is still half its parent’s diameter. Balls rebound immediately on floor contact, and popped bubbles shed curved, reflective fragments. Each big ball splits into two medium balls, each medium into two small balls, and each small into two tiny balls. One hit pops a tiny ball: 15 hits clear the entire family. Each split slows its descendants by another 3%, with no change to other families.
 
 The harbor progresses through ten lighting keys. Stage clear resets equipment,
 fades the equipped shield aura over 1.8 seconds and starts the celebration
-music after one active second. Kika is disabled. Pause freezes the transition,
+music after one active second. Kika is enabled again (since V4-tweak1). Pause freezes the transition,
 not its five-second advance deadline; a fresh tap after that deadline advances to the next stage.
 Stage ten shows the world-clear sign. Each stage has a 3–2–1 countdown, which a
 play gesture can shorten to at most one second.
@@ -139,9 +183,8 @@ firing jam when collected, or 1,000 points when shot). Bombs split all non-tiny
 balls immediately, then one generation per second; tiny balls survive. At timeout, overtime uses
 quarter base movement speed, a single beam and no new non-life boosts.
 
-Stage brickwork uses authored layouts. Stages 1–2 have no ladders; later stages
-add climbable and stacked towers. A climbable tower rolls a left rail (45%),
-right rail (45%) or both (10%). Its top deck carries the ladder ends, and lower
+Stage brickwork uses authored maps (V5: one fixed layout per stage, see the
+V5 rules above). A tower's top deck carries the ladder ends, and lower
 decks share a continuous shaft. Hold up/down to climb or descend; release to
 stop. At a lower deck's height, hold inward to step onto it without a hatch;
 shuffling off elsewhere falls. A top-latch transfer moves the player between
@@ -234,12 +277,12 @@ at the player's local feet/rung line.
 is loaded during the countdown. Tap the right half of the screen or press Space
 for one beam; a fresh press is required after that beam retracts. Twin beams
 add a second independent slot: the main beam is Ferrari red, the second dark
-pine green, and each beam's light spill tints the character accordingly. Each beam advances at 321.4 units/second along
+pine green, and each beam's light spill tints the character accordingly. Each beam advances at 289.26 units/second (V5) along
 its chosen vertical or diagonal path.
 
 A clock halves ball speed for **three seconds**. Green grants **four active-play
 seconds** of invincibility; combining it with a blue shield forms a four-second
-gold aura. The shield absorbs one ball hit and grants one second of protection.
+gold aura. The shield absorbs one ball hit and grants two seconds of protection with the ring (V5).
 Boosts expire after five seconds on the ground and reset between stages. See the
 drop table below for roll rates and duplicate rules.
 
@@ -276,7 +319,7 @@ Each range progresses linearly from stage 1 to 10. The five common boosts are tw
 | Shot gull (one exclusive roll) | 8% → 15% | 5% → 8% | 1% |
 | Breakable brick (one exclusive roll) | 5% → 15% | 5% → 15% | 1% |
 
-Successful ball boost rolls get one conditional second roll at the same rate (never for a heart). All scheduled boxes occupy different non-final pop numbers. Kika is disabled, so her bite-heart roll cannot occur. Bricks have a 69% → 9% chance of no item. Collect a box in flight or within five active seconds after landing; non-life gull boxes use 32.5% of normal fall acceleration; gull hearts retain 50%. Ordinary duplicates award +500 instead of stacking; green on gold refills the timer without points. Collecting a heart at five lives awards +10,000. At timeout only existing heart boxes remain, only shot gulls (1%) can release new heart boxes, and flying gulls can release poop (5.15%) but no new fruit.
+Successful ball boost rolls get one conditional second roll at the same rate (never for a heart). All scheduled boxes occupy different non-final pop numbers. Kika is enabled again (since V4-tweak1); her heart roll applies only to her tiny-ball bites. Bricks have a 69% → 9% chance of no item. Collect a box in flight or within five active seconds after landing; non-life gull boxes use 32.5% of normal fall acceleration; gull hearts retain 50%. Ordinary duplicates award +500 instead of stacking; green on gold refills the timer without points. Collecting a heart at five lives awards +10,000. At timeout only existing heart boxes remain, only shot gulls (1%) can release new heart boxes, and flying gulls can release poop (5.15%) but no new fruit.
 
 ## Verification and frame pacing
 

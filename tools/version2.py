@@ -1,4 +1,4 @@
-"""Immutable, signed release artifacts (V2/V3/V4) and safe build-output checks.
+"""Immutable, signed release artifacts (V2/V3/V4/V5) and safe build-output checks.
 
 The official APKs and browser ZIPs are published as GitHub Release assets, not
 committed; their SHA-256 values below (and in README.md) are the protection.
@@ -28,14 +28,20 @@ V3_APK = ROOT / 'PopAttackV3official.apk'
 V3_BROWSER = ROOT / 'PopAttackV3official-browser.zip'
 V3_APK_SHA256 = 'c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5'
 V3_BROWSER_SHA256 = 'fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3'
-# Version 4 (PopAttackV4official) is the current official release (the
+# Version 4 (PopAttackV4official) was the official release from 2026-12-08 (the
 # PopAttackV3-tweak7 build, byte-identical). Same shell and key; untouchable.
 V4_APK = ROOT / 'PopAttackV4official.apk'
 V4_BROWSER = ROOT / 'PopAttackV4official-browser.zip'
 V4_APK_SHA256 = '171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40'
 V4_BROWSER_SHA256 = '41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119'
+# Version 5 (PopAttackV5official) is the current official release (the
+# PopAttackV4-tweak2 round 17 build, byte-identical). Same shell and key; untouchable.
+V5_APK = ROOT / 'PopAttackV5official.apk'
+V5_BROWSER = ROOT / 'PopAttackV5official-browser.zip'
+V5_APK_SHA256 = '500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79'
+V5_BROWSER_SHA256 = '1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec'
 
-PROTECTED_NAMES = frozenset(p.name for p in (V2_APK, V2_BROWSER, V3_APK, V3_BROWSER, V4_APK, V4_BROWSER))
+PROTECTED_NAMES = frozenset(p.name for p in (V2_APK, V2_BROWSER, V3_APK, V3_BROWSER, V4_APK, V4_BROWSER, V5_APK, V5_BROWSER))
 
 
 def digest(path: Path) -> str:
@@ -76,14 +82,14 @@ def verify_v2_apk(path: Path = None, expected: str = None) -> None:
 
 
 def refuse_v2_output(path: Path) -> None:
-    """Protect the v2, v3 and v4 deliverables, including symlink and hardlink aliases."""
+    """Protect the v2, v3, v4 and v5 deliverables, including symlink and hardlink aliases."""
     candidate = Path(path)
     if candidate.name in PROTECTED_NAMES:
-        raise SystemExit('refusing to overwrite a protected version 2/3/4 artifact')
-    for artifact in (V2_APK, V2_BROWSER, V3_APK, V3_BROWSER, V4_APK, V4_BROWSER):
+        raise SystemExit('refusing to overwrite a protected version 2/3/4/5 artifact')
+    for artifact in (V2_APK, V2_BROWSER, V3_APK, V3_BROWSER, V4_APK, V4_BROWSER, V5_APK, V5_BROWSER):
         if (candidate.resolve() == artifact.resolve() or
                 candidate.exists() and artifact.exists() and candidate.samefile(artifact)):
-            raise SystemExit('refusing to overwrite a protected version 2/3/4 artifact')
+            raise SystemExit('refusing to overwrite a protected version 2/3/4/5 artifact')
 
 
 if __name__ == '__main__':

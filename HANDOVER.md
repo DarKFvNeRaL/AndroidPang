@@ -1,12 +1,92 @@
 # POP ATTACK — development handover
 
-> Only the latest entry is kept here. The full log (117 entries, 2026-11-20 →
-> 2026-12-08) is `HANDOVER-full.md` on the
+> The latest entry (V5) and the previous one (V4) are kept here. The full log
+> (117 entries, 2026-11-20 → 2026-12-08) is `HANDOVER-full.md` on the
 > [`archive`](https://github.com/DarKFvNeRaL/AndroidPang/tree/archive) branch.
 > Since the 2026-12-09 cleanup the release binaries are GitHub Release assets
 > (see README.md); the V2 shell is downloaded into `build/shell/` for builds.
 
-## 2026-12-08 — VERSION 4 `PopAttackV4official` (= PopAttackV3-tweak7): optimizations, new shadows, smaller Marcos (latest)
+## 2026-12-10 — VERSION 5 `PopAttackV5official` (= PopAttackV4-tweak2 round 17) (latest)
+
+**Request (user):** after V4, the user iterated on separately named test builds:
+V4-tweak1 (logical maps), then V4-tweak2 rounds 2–16 (gameplay rules, all
+agreed one round at a time), then round 17 (FPS stability). The user then asked
+to update all notes, write the handover, push to git and make it
+**PopAttackV5official**. V4, V3 and V2 stay untouchable.
+
+**Artifacts (protected; pinned in `tools/version2.py`, GitHub release `v5-official`):**
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttackV5official.apk` | 44,056,564 bytes | `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79` |
+| `PopAttackV5official-browser.zip` | 46,006,631 bytes | `1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec` |
+
+- **Same bytes as round 17:** V5 is byte-identical to `PopAttackV4-tweak2-r17.apk`
+  (release `v4-tweak2-r17`) and its browser zip; the files were renamed, not rebuilt.
+- **Built from** the verified V2 shell (`tools/package.py`) plus this commit's
+  `web/` (the docs/tools changes in this commit do not touch `web/`). Signed with
+  the V2 key; verifies against `android/version2-cert.der`; updates V2/V3/V4
+  installs and keeps high scores.
+- **Guard:** `refuse_v2_output` also blocks writes to both V5 file names;
+  `tests/test_build_safety.py` pins V3, V4 and V5.
+
+### Lineage on `main`
+
+| Commit | Build | What changed |
+| --- | --- | --- |
+| `7ec5e3c` | PopAttackV4-tweak1 | authored `stageMaps` for all 10 stages; temporary test rules removed; Kika back on her schedule (APK only) |
+| `553b04d` | PopAttackV4-tweak2 (round 16) | rounds 2–16 (APK only) |
+| `0d720f0` | — | repo clean-up: binaries moved to GitHub Releases, `archive` branch |
+| `df4ff1d` | round 16 source | the tweak2 `web/` source (reproduces APK `a5494fd…` byte for byte) |
+| `c9b5569` | round 17 | FPS stability |
+| this commit | **PopAttackV5official** | docs, V5 guard, changelog |
+
+### What V5 contains (cumulative from V4)
+
+The full per-round description, numbers and test results are in
+[CHANGELOG-V5.md](CHANGELOG-V5.md); the current rules are summarised at the top
+of README's *Game mechanics*. In short:
+
+- **Maps:** authored layouts. Stages 2–10 are redesigned around one idea each, and only S5 has a gold brick, which always drops a life onto the garden. Ball traps are down to 0 / 2,880, and every ball can be shot from the floor within 7 s.
+- **Difficulty:** 15 % gentler, then −2 % at S3 … −9 % at S10. Gulls are eased by the same factors.
+- **Marcos:** the hazard box is 5 % smaller, and on a ladder he uses two boxes. Walk animation −25 %, climb animation +15 %, both at unchanged speeds.
+- **Beam:** 289.26 u/s and frees its slot on contact. A vertical beam ignores glass underfoot and passes a hatch only from that shaft's ladder.
+- **Items:** land on decks; intact glass holds them and shooting it drops them. A bomb guarantees one extra twin beam.
+- **Auras and immunity:** the gold aura hitbox matches the flame, and when gold ends the blue shield stays. A 2 s immunity with the ring follows a broken shield, a green ending, a lost life or overtime.
+- **Other:** hatches are solid for balls. Arcade loader, with the next stage pre-built during the clear freeze. Kika walks to her clear spot within 80 px.
+- **Round 17, FPS:**
+  - Marcos's shadow silhouettes are cached per pose frame (`heroShadowCache`, ~12 MB) and pre-built during the briefing, countdown and clear (`warmHeroShadows`). This removed the main-thread WebP re-decodes of his colour sheet mid-play, the user's random FPS drops.
+  - Hot-path garbage is down 55 %.
+  - Measured on stage 3: in-loop decodes 4 → 0; worst frame script 14.8 → 7.0 ms; allocation 2,522 → 1,144 KB/s; minor GCs 80 → 38.
+  - `tests/opt-replay.mjs` output is **identical** to round 16 (every frame's state hash and every pixel hash, 5 scenarios).
+
+### Lessons from round 17 (performance)
+
+- **Don't swap `<img>` for `ImageBitmap` in `drawImage`.** Chrome draws a scaled-down `<img>` with mipmaps and a bitmap without. Dolphins, auras and Marcos's 1/4-scale shadow came out jaggier. Tried and removed.
+- **Check visuals with `tests/opt-replay.mjs` (base vs new).** It drives the real RAF loop with seeded input and is reproducible run to run. Ad-hoc probes that let the page's RAF run between steps aren't reproducible, because draw-time effects consume `Math.random`.
+- **Headless Chromium here renders on the CPU.** Trust JS timings, allocation and GC, and decode counts, not frame gaps. Commit-time decodes of DOM images are a sandbox artefact; on phones they run on raster threads.
+- **Still not done:** a real-phone measurement. `MajorGC` pauses (max ~4–7 ms desktop) remain; the next candidates are `arrowContact`/`energyPath` result objects, `drawHarborLife`, and the energy-software worker messages.
+
+### Checks run for V5 (= round 17)
+
+- APK v2 verification passed, and the GitHub download is byte-identical.
+- `opt-replay` identical to round 16 (states and pixels, 5 scenarios).
+- JS suite: same pass/fail set as round 16 (the 8 known failures below). `opt-replay` needs an output path argument.
+- `stage-integration` passes on the extracted APK assets.
+- Python: `test_build_safety` with the V5 pins (below); the other 2 known failures are unchanged.
+
+### Known issues (V5)
+
+- Portrait (390 px wide): the S5 gold can be hit with a floor diagonal.
+- An item on a deck that has become unreachable (e.g. the S7 high pier after its bridge breaks) is lost after 5 s.
+- The planted foot drifts slightly with the slower walk.
+- The animated title WebPs can stutter on the title screen.
+- Not tested on a real phone.
+- The comment at `web/kika-dog.js:37` still says Kika is disabled (`DOG_ENABLED=true`). It was left untouched so the shipped bytes stay identical.
+
+---
+
+## 2026-12-08 — VERSION 4 `PopAttackV4official` (= PopAttackV3-tweak7): optimizations, new shadows, smaller Marcos (previous)
 
 **Request (user):** after V3, a series of separately named builds (opt1, opt2,
 tweak3–tweak7). The user then asked to update the handover, push everything

@@ -14,6 +14,7 @@ from web_assets import embed_canvas_sources, referenced_files
 from version2 import (V2_APK, V2_APK_SHA256, V2_BROWSER, V2_BROWSER_SHA256,
                       V3_APK, V3_APK_SHA256, V3_BROWSER, V3_BROWSER_SHA256,
                       V4_APK, V4_APK_SHA256, V4_BROWSER, V4_BROWSER_SHA256,
+                      V5_APK, V5_APK_SHA256, V5_BROWSER, V5_BROWSER_SHA256,
                       digest, ensure_v2_apk, refuse_v2_output, verify_v2_apk)
 
 class BuildSafetyTest(unittest.TestCase):
@@ -35,11 +36,12 @@ class BuildSafetyTest(unittest.TestCase):
         if tracked.returncode == 0:
             self.assertEqual(tracked.stdout.split(), [])
 
-    def test_v3_v4_official_artifacts_are_pinned_and_guarded(self):
+    def test_v3_v4_v5_official_artifacts_are_pinned_and_guarded(self):
         for artifact, expected in ((V3_APK, V3_APK_SHA256), (V3_BROWSER, V3_BROWSER_SHA256),
-                                   (V4_APK, V4_APK_SHA256), (V4_BROWSER, V4_BROWSER_SHA256)):
+                                   (V4_APK, V4_APK_SHA256), (V4_BROWSER, V4_BROWSER_SHA256),
+                                   (V5_APK, V5_APK_SHA256), (V5_BROWSER, V5_BROWSER_SHA256)):
             with self.subTest(artifact=artifact.name):
-                with self.assertRaisesRegex(SystemExit, 'protected version 2/3/4'):
+                with self.assertRaisesRegex(SystemExit, 'protected version 2/3/4/5'):
                     refuse_v2_output(artifact)
                 if artifact.exists():  # build trees may hold only the shell
                     self.assertEqual(digest(artifact), expected)

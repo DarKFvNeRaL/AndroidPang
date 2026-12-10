@@ -7,6 +7,13 @@ UNTOUCHABLE starting point. Kika's file (`web/kika-dog.js`), her atlas
 point forward unless the user explicitly opens a new task. Any new Kika work starts
 from this exact behavior and this exact art.
 
+> **V5 (2026-12-10) changes, user-approved:** at stage clear, if her landing spot
+> is within 80 px she walks there at 60 px/s with her walk cycle instead of
+> leaping (same end spot, 52 px from Marcos); her stage-clear walk-in stops at the
+> same distance as her pounce. Round 17 replaced one `for…of` loop in
+> `kika-dog.js` with an indexed loop (behaviour identical, replay-verified).
+> See [CHANGELOG-V5.md](CHANGELOG-V5.md).
+
 Provenance: original painter + atlas from the Nov 23–26 era (`cf11dfb4`/`423526ef`),
 restored after the shadow-only regression (`b5aa4bbf` had gutted the painter) and the
 rejected v2 glb-bake (`a2160f6`). Behavior rules are the user-approved retune
@@ -160,7 +167,7 @@ shadow           = 14.4 x 2.88 world px ellipse, alpha .58
 | `game.js` — `loadStage()` | `resetDog()` per stage |
 | `game.js:430` | `if(balls.length) advanceDog(dt)` — her only simulation tick |
 | `game.js` — `draw()` | `drawDog()` after balls/gulls/snacks (she draws over the field, under HUD) |
-| `game.js` — `sfx('bark')` | sample `bark` in `sample-bank.js` |
+| `game.js` — `sfx('bark')` | sample `bark` in `sample-bank-opus.js` (built from `sample-bank.js` by `tools/build_opus_audio.py`) |
 | `play-gulls.js` | `scared/panic/fleeSide` flee behavior she triggers |
 
 ## 15. Test coverage (guarding this baseline)
