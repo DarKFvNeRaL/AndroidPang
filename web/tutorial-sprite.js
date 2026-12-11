@@ -75,3 +75,13 @@ function draw(ctx,pose,n,x,feetY,scale=4,flip=false){
   if(flip)ctx.scale(-1,1);ctx.drawImage(c,Math.round(-W*scale/2),Math.round(-32*scale),W*scale,H*scale);ctx.restore();}
 window.MiniMarcos={W,H,PAL,POSES,frame,draw,frames:p=>(POSES[p]||[]).length};
 })();
+
+// V5-tweak1: mini Kika for the How to play tutorial - the same 24x15 two-frame
+// running dog as the loading screen (index.html #boot .boot-kika), copied rect
+// for rect. MiniKika.frame(n) -> cached 24x15 canvas, facing right.
+(function(){
+const W=24,H=15,F=[[[18,0,2,1,"#7c4a22"],[17,1,1,1,"#7c4a22"],[18,1,2,1,"#d99a46"],[20,1,1,1,"#7c4a22"],[16,2,3,1,"#d99a46"],[19,2,1,1,"#1d1410"],[20,2,2,1,"#d99a46"],[16,3,7,1,"#d99a46"],[23,3,1,1,"#1d1410"],[15,4,5,1,"#d99a46"],[20,4,3,1,"#f3d29a"],[15,5,5,1,"#d99a46"],[20,5,2,1,"#ff6f80"],[1,6,1,1,"#7c4a22"],[6,6,14,1,"#d99a46"],[2,7,1,1,"#7c4a22"],[4,7,15,1,"#d99a46"],[3,8,1,1,"#7c4a22"],[4,8,14,1,"#d99a46"],[18,8,1,1,"#f3d29a"],[4,9,11,1,"#d99a46"],[15,9,3,1,"#f3d29a"],[4,10,3,1,"#d99a46"],[14,10,2,1,"#d99a46"],[16,10,1,1,"#f3d29a"],[3,11,2,1,"#d99a46"],[15,11,2,1,"#d99a46"],[2,12,2,1,"#d99a46"],[16,12,2,1,"#d99a46"],[1,13,2,1,"#d99a46"],[17,13,2,1,"#d99a46"],[0,14,2,1,"#7c4a22"],[18,14,2,1,"#7c4a22"]],[[18,0,2,1,"#7c4a22"],[17,1,1,1,"#7c4a22"],[18,1,2,1,"#d99a46"],[20,1,1,1,"#7c4a22"],[16,2,3,1,"#d99a46"],[19,2,1,1,"#1d1410"],[20,2,2,1,"#d99a46"],[16,3,7,1,"#d99a46"],[23,3,1,1,"#1d1410"],[15,4,5,1,"#d99a46"],[20,4,3,1,"#f3d29a"],[15,5,5,1,"#d99a46"],[20,5,2,1,"#ff6f80"],[6,6,14,1,"#d99a46"],[3,7,1,1,"#7c4a22"],[4,7,15,1,"#d99a46"],[2,8,1,1,"#7c4a22"],[4,8,14,1,"#d99a46"],[18,8,1,1,"#f3d29a"],[1,9,1,1,"#7c4a22"],[4,9,11,1,"#d99a46"],[15,9,3,1,"#f3d29a"],[5,10,3,1,"#d99a46"],[12,10,3,1,"#d99a46"],[6,11,2,1,"#d99a46"],[11,11,2,1,"#d99a46"],[6,12,2,1,"#d99a46"],[10,12,2,1,"#d99a46"],[5,13,2,1,"#d99a46"],[10,13,2,1,"#d99a46"],[5,14,2,1,"#7c4a22"],[10,14,2,1,"#7c4a22"]]],cache=[];
+function frame(n){n=((n%2)+2)%2;if(cache[n])return cache[n];const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ for(const[rx,ry,rw,rh,col]of F[n]){x.fillStyle=col;x.fillRect(rx,ry,rw,rh);}return cache[n]=c;}
+window.MiniKika={W,H,frame};
+})();

@@ -54,7 +54,7 @@ function hero(){return{x:40,feet:FLOOR,dir:1,target:null,speed:40,moving:false,w
  aura:null,ring:0,jam:0,slow:0,boots:false,climb:null,climbing:false,climbPh:0,splat:0};}
 function world(){return{t:0,m:hero(),balls:[],beams:[],crates:[],gulls:[],drops:[],parts:[],pops:[],flags:{},
  hearts:0,heartLost:-1,heartT:0,deck:null,ladder:null,stick:null,tap:null,tapT:0,cross:0,badge:null,banner:null,tag:null,strip:-1,
- ballScale:1,overtime:false,flash:0,item:'',seg:-1,segT0:0};}
+ ballScale:1,overtime:false,flash:0,item:'',seg:-1,segT0:0,kika:null};}
 function ball(k,col,x,y,vx,o){return Object.assign({k,col,x,y,vx,vy:0},o||{});}
 function burst(w,x,y,col,n){for(let i=0;i<n;i++){const a=i/n*Math.PI*2;w.parts.push({x,y,vx:Math.cos(a)*38,vy:Math.sin(a)*38-12,life:.45,col});}}
 function pop(w,x,y,txt,col){w.pops.push({x,y,txt,col:col||'#fff2b0',life:1.1});}
@@ -148,6 +148,11 @@ function drawHero(w){const m=w.m;let pose='idle',n=0;
  else n=(w.t%2.7)>2.55?3:0;
  const f=MiniMarcos.frame(pose,n);q.save();if(m.ring>0&&Math.floor(m.ring*8)%2)q.globalAlpha=.55;
  q.translate(Math.round(m.x),Math.round(m.feet));if(m.dir<0&&pose!=='climb')q.scale(-1,1);q.drawImage(f,-11,-32);q.restore();}
+// Kika: the loading screen's running dog (MiniKika, 24x15, faces right).
+function drawKika(w){const k=w.kika;if(!k||typeof MiniKika==='undefined')return;
+ const run=k.moving||k.hop>0,f=MiniKika.frame(run?Math.floor(k.ph):(Math.floor(w.t*3)%4===0?0:1));
+ const lift=k.hop>0?Math.round(k.hopH*4*(k.hop/.4)*(1-k.hop/.4)):0;
+ q.save();q.translate(Math.round(k.x),FLOOR-lift);if(k.dir<0)q.scale(-1,1);q.drawImage(f,-12,-15);q.restore();}
 const AURA={blue:['rgba(70,150,255,.26)','#7cc4ff'],green:['rgba(70,230,110,.24)','#5dff8a'],gold:['rgba(255,205,60,.3)','#ffe066'],orange:['rgba(255,140,40,.26)','#ffae4a']};
 function drawFx(w,front){const m=w.m,cx=m.x,cy=m.feet-15,t=w.t;
  if(m.aura){const a=AURA[m.aura];if(!front)ellipse(cx,cy,13+Math.round(Math.sin(t*7)),18,a[0],true);
@@ -168,7 +173,7 @@ function render(w,sc){q.imageSmoothingEnabled=false;q.drawImage(background(),0,0
  if(w.ladder){const l=w.ladder;px(l.x-5,l.top,1,FLOOR-l.top,'#c08a4e');px(l.x+4,l.top,1,FLOOR-l.top,'#c08a4e');for(let y=l.top+3;y<FLOOR;y+=5)px(l.x-5,y,10,1,'#a07440');}
  for(const d of w.drops)if(d.landed&&!d.dead)q.drawImage(pixmap(d.kind,d.kind==='poop'?POOP:FRUIT,DROP_PAL),Math.round(d.x-3),Math.round(d.y-3));
  for(const bm of w.beams)drawBeam(bm);
- drawFx(w,false);drawHero(w);drawFx(w,true);
+ drawFx(w,false);drawHero(w);drawFx(w,true);drawKika(w);
  for(const b of w.balls){const r=R[b.k];q.drawImage(ballSprite(b.k,b.col),Math.round(b.x-r),Math.round(b.y-r));}
  for(const d of w.drops)if(!d.landed&&!d.dead)q.drawImage(pixmap(d.kind,d.kind==='poop'?POOP:FRUIT,DROP_PAL),Math.round(d.x-3),Math.round(d.y-3));
  for(const gl of w.gulls){const f=pixmap('gull'+(Math.floor(w.t*7)%2),GULL[Math.floor(w.t*7)%2],GULL_PAL);q.save();q.translate(Math.round(gl.x),Math.round(gl.y));if(gl.vx<0)q.scale(-1,1);if(gl.dead)q.rotate(.6);q.drawImage(f,-7,-4);q.restore();}
@@ -289,7 +294,25 @@ const SCENES=[
    const gl=w.gulls.find(gl=>!gl.dead);if(!gl||w.t<3.3||w.t>6.5)return;
    // Get ahead of the gull, wait, and fire as it flies over.
    if(!w.flags.ahead){w.flags.ahead=1;m.target=128;}
-   const lx=gl.x+gl.vx*(m.feet-gl.y)/280;if(m.target==null&&!w.beams.length&&Math.abs(lx-m.x)<2)fire(w,'up');}}];
+   const lx=gl.x+gl.vx*(m.feet-gl.y)/280;if(m.target==null&&!w.beams.length&&Math.abs(lx-m.x)<2)fire(w,'up');}},
+ {title:'Meet <em>Kika</em>',text:'Kika, the best dog in the world, comes to help! She <b>eats tiny red bubbles</b> for <b>+150</b> each, even in mid-air, and barks gulls away. She can’t hurt you.',dur:10,still:4,
+  setup(w){w.m.x=56;w.m.dir=1;w.item='<b>When:</b> with <b>30 s or less</b> left, or <b>12+ tiny bubbles</b> on screen. From stage 6 she may also drop by at random. She stays until the stage is clear.';
+   w.balls.push(ball(0,'red',112,40,22,{minX:90}),ball(0,'red',146,22,-26,{minX:90}),ball(0,'red',100,62,-18,{minX:90}));},
+  ev:[[.5,w=>w.badge={label:'TIME  30',col:'#ff6a5a'}],
+   [1.1,w=>{w.kika={x:172,dir:-1,ph:0,hop:0,hopH:0,moving:true};w.tag={txt:'WOOF!',x:150,y:50,t:0};}]],
+  tick(w,dt){const k=w.kika,m=w.m;if(!k)return;
+   if(k.hop>0){k.hop=Math.max(0,k.hop-dt);k.x+=k.dir*18*dt;k.ph+=dt*6;return;}
+   const prey=w.balls.filter(b=>b.k===0).sort((a,b)=>Math.abs(a.x-k.x)-Math.abs(b.x-k.x))[0];
+   let tx,pace;
+   if(prey){tx=prey.x;pace=84;
+    const i=w.balls.indexOf(prey),high=FLOOR-(prey.y+R[0]);
+    if(Math.abs(prey.x-k.x)<10&&high<=24){k.dir=Math.sign(prey.x-k.x)||k.dir;k.hop=.4;k.hopH=Math.max(3,Math.min(18,high));
+     split(w,i,false);pop(w,prey.x,prey.y-6,'+150');k.moving=true;return;}}
+   else{tx=m.x-m.dir*26;pace=60;}
+   const d=tx-k.x;k.moving=Math.abs(d)>1.5;
+   if(k.moving){k.dir=Math.sign(d);k.x+=Math.sign(d)*Math.min(Math.abs(d),pace*dt);k.ph+=dt*6.25;}
+   else if(prey)k.dir=Math.sign(prey.x-k.x)||k.dir;
+   else{k.dir=Math.sign(m.x-k.x)||1;if(!w.flags.home){w.flags.home=1;w.badge=null;m.cheer=true;w.tag={txt:'GOOD GIRL!',x:k.x+10,y:52,t:0};}}}}];
 
 // ---------------------------------------------------------------- UI
 const DETAILS=`
@@ -324,12 +347,16 @@ const DETAILS=`
 <li>Shoot a gull for 150 points. A gull can turn a bubble back once; no other gull can turn that bubble again for 10 seconds.</li>
 <li>A low-flying gull halves your running speed for 2 seconds, once per bird; after that, other gulls can’t slow you for 10 seconds.</li>
 <li>Each flying gull has a 5% chance to drop fruit (+75, caught or shot) and a separate 5% chance to drop poop. Poop on your head jams your shots for 2 seconds; shoot it in the air for +1000. Drops last 5 seconds.</li></ul>
+<h3>Kika</h3><ul><li>Kika the harbor dog comes running in any stage once 30 seconds or less are left (overtime included), or when 12 or more tiny bubbles are on screen. From stage 6 she can also visit at random: every 4–12 seconds there is a 42% chance, as long as tiny bubbles are around.</li>
+<li>She eats tiny bubbles only, on the ground or with a leap, for 150 points each (a beam pop pays 80). Her bites don’t drop boxes, though very rarely (0.05% per stage) one leaves a heart. Bigger bubbles are left for you.</li>
+<li>Once per visit she barks at a flock of 5 or more gulls and scares the two nearest away.</li>
+<li>She has no collision: she can’t hurt you, block you or pick up items. With nothing to eat she trails behind you, and she stays until the stage is clear.</li></ul>
 <h3>Bricks</h3><ul><li>Beams break short bricks for 50 points; each may drop one box.</li><li>Long reinforced bricks block shots from below: fire from the ground beside them.</li></ul>
 <h3>Overtime</h3><ul><li>At 0 seconds you keep playing, but at quarter speed, with one beam and no boosts until the next stage. Only the poop drop remains.</li></ul>
 <h3>Pause</h3><ul><li>Tap the pause button or press P, even during the countdown or Stage Clear.</li></ul>`;
-// Title look (user): step titles use the POP ATTACK wordmark (Barlow Black,
-// white + yellow with the stacked 3D shadows) and the buttons copy START GAME
-// (yellow) and Options (translucent purple). Explanations stay in Space.
+// Title look (user): step titles and button labels use the POP ATTACK logo
+// lettering (.pa-word in style.css); buttons are red with a blue rim and
+// yellow letters (approved mockup 2). Explanations stay in Space.
 const CSS=`
 #help-modal.tut-modal{width:min(880px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);padding:0;overflow:hidden;background:#1c1d31;color:var(--text);border:1px solid #504672;border-radius:14px;box-shadow:0 20px 90px #050512ed}
 .tut{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;max-height:calc(100dvh - 18px);box-sizing:border-box}
