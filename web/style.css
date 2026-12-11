@@ -269,7 +269,7 @@ body[data-mode="world"] #world-intro{display:grid;align-items:center}body[data-m
 .world-copy h2 .pa-word{padding-right:.06em}
 .world-copy h2 small{display:flex;gap:.35em;align-items:baseline;width:max-content;font-size:.3em;letter-spacing:.12em;margin-bottom:.32em}
 .world-copy h2 small .pa-word{padding-right:.04em}
-.world-copy p{font:600 clamp(12px,2.6vmin,24px)/1.4 system-ui,sans-serif;color:#ffefd7}.world-copy b{font-family:monospace;color:#7eeafa;margin-left:.5em}
+.world-copy p{font:600 clamp(12px,2.6vmin,24px)/1.4 system-ui,sans-serif;color:#ffefd7}.world-copy b{font-family:monospace;color:#7eeafa}
 .world-route{height:5px;background:repeating-linear-gradient(90deg,#7be8ff 0 8%,transparent 8% 10%);animation:world-route 4.8s steps(10,end) both}
 @keyframes world-route{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes world-arrive{from{transform:scale(1.23);opacity:.18}18%{opacity:1}to{transform:scale(1)}}@keyframes world-signal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media(max-aspect-ratio:1/1){.world-sky{background-size:auto 65%;background-position:71% 8%}.world-copy{align-self:end;margin-bottom:12%}}
