@@ -348,15 +348,18 @@ const CSS=`
 #tut-item{color:#fff;background:#25243d;border-left:3px solid var(--yellow);padding:6px 10px;border-radius:4px}#tut-item:empty{display:none}
 .tut-keys{color:var(--muted)!important;font-size:12px!important}.tut-keys:empty{display:none}
 .tut-actions{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;align-items:center;flex:none}
-.tut-go,.tut-opt{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:0 20px;border:2px solid transparent;border-radius:10px;background:linear-gradient(180deg,#232b5e,#0d1233) padding-box,linear-gradient(90deg,#ffd81c,#ff8a1e 30%,#ee2a05 55%,#1f78e8 75%,#7dcbff) border-box;font:900 20px/1 Barlow,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:translate .15s,filter .15s}
-.tut-go{min-height:46px;padding:0 22px;box-shadow:0 4px #050a1e,0 0 16px #ff8a1e40,0 6px 19px #1410237d}
-.tut-opt{min-height:42px;box-shadow:0 4px #050a1e,0 6px 19px #1410237d}
-.tut-go:hover,.tut-opt:hover{filter:brightness(1.15);translate:0 -1px}
-.tut-go:active,.tut-opt:active{translate:0 3px;box-shadow:0 1px #050a1e}
-.tut-go svg,.tut-opt svg{width:14px;height:14px;fill:#3f97ff;color:#3f97ff;filter:drop-shadow(0 0 1px #07102a) drop-shadow(0 1px #07102a)}
-.tut-go svg:first-child{fill:#ffd81c;color:#ffd81c}
+.tut-go,.tut-opt{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:0 20px;border:2.5px solid #1f78ea;border-radius:10px;background:linear-gradient(180deg,#ff5a30 0%,#ee2a05 45%,#b81a02 100%);box-shadow:0 4px #6e1003,0 0 0 1.5px #07102a,0 6px 18px #0a1a4a99;font:900 20px/1 Barlow,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:translate .15s,filter .15s}
+.tut-go{min-height:46px;padding:0 22px;box-shadow:0 4px #6e1003,0 0 0 1.5px #07102a,0 0 16px #1f78ea66,0 6px 18px #0a1a4a99}
+.tut-opt{min-height:42px}
+.tut-go:hover,.tut-opt:hover{filter:brightness(1.12);translate:0 -1px}
+.tut-go:active,.tut-opt:active{translate:0 3px;box-shadow:0 1px #6e1003,0 0 0 1.5px #07102a}
+/* Approved mockup 2: blue rim, red body, yellow logo letters. */
+.tut-go .pa-word,.tut-opt .pa-word{--pa-face:#ffd21a;--pa-drop:#a86300}
+.tut-go .pa-word::after,.tut-opt .pa-word::after{background:linear-gradient(180deg,#fff7c8 0%,#ffe45a 30%,#ffd81c 55%,#f5b800 100%);-webkit-background-clip:text;background-clip:text}
+.tut-go .pa-word::before,.tut-opt .pa-word::before{background:linear-gradient(90deg,#b86f00,#a35f00);-webkit-background-clip:text;background-clip:text}
+.tut-go svg,.tut-opt svg{width:14px;height:14px;fill:#ffd81c;color:#ffd81c;filter:drop-shadow(0 0 1px #07102a) drop-shadow(0 1px #07102a)}
 .tut-go svg+svg{margin-left:-15px}
-.tut-head .tut-opt{min-height:32px;padding:0 12px;font-size:15px;box-shadow:0 3px #050a1e}
+.tut-head .tut-opt{min-height:32px;padding:0 12px;font-size:15px;box-shadow:0 3px #6e1003,0 0 0 1.5px #07102a}
 .tut-details{overflow:auto;min-height:0;flex:1 1 auto;padding-right:8px;font:14px/1.5 Space,sans-serif;color:#d6d2e8}
 .tut-details h3{font:900 24px/1.05 Barlow,Impact,sans-serif;text-transform:uppercase;color:var(--yellow);text-shadow:0 2px #b36a44,0 4px #311a39;margin:16px 0 6px}.tut-details h3:first-child{margin-top:2px}
 .tut-details ul{margin:0;padding-left:18px}.tut-details li{margin:4px 0}.tut-details b{color:#fff}
