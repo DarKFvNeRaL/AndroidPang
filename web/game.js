@@ -166,9 +166,9 @@ function gainLife(){lives=Math.min(maxLives,lives+1);}
 // either order restarts that clock, which is why picking blue over a nearly
 // expired green still buys the full 4 s.
 const greenSeconds=4,goldSeconds=greenSeconds;
-// tweak2 round 13 (user): after the blue, green or gold aura is lost or ends,
-// and after a life is lost, Marcos is immune to EVERYTHING for 2 s (round 16:
-// except gold ending, which leaves the blue shield on instead): no ball
+// tweak2 round 13 (user): after the blue shield breaks, after a life is lost and
+// at time-up with an aura on, Marcos is immune to EVERYTHING for 2 s (round 16:
+// not when gold ends; V5-tweak1: not when green ends either): no ball
 // hit, no gull slow, no poop jam (invul > 0). The clock and speed boots do not
 // grant it. The protection ring shows whenever no blue/green/gold aura does.
 const heroGraceSeconds=2;
@@ -510,11 +510,10 @@ function step(dt){
  if(mode==='playing'||mode==='clear')advanceSnackBreaks(dt);
  if(mode!=='playing')return;
  time=Math.max(0,time-dt);updateHUD();if(!time&&!overtime){if(shield||greenLeft>0)grantHeroGrace();overtime=true;bombTwinDue=false;bombFlash=bombIn=clockLeft=greenLeft=0;shield=speedBoots=false;breakLeft=0;setTwinArrows(false);shots=[];reels=[];retain(pickups,p=>p.kind==='life');}
- invul=Math.max(0,invul-dt);const hadGreen=greenLeft>0;greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);
- // Round 16 (user): only a plain green ending grants the 2 s. When gold ends the
- // blue shield stays on and protects as usual, so no extra immunity (it was
- // invisible behind the blue aura and read as 'balls do not hit me').
- if(hadGreen&&!greenLeft&&!shield)grantHeroGrace();
+ invul=Math.max(0,invul-dt);greenLeft=Math.max(0,greenLeft-dt);breakLeft=Math.max(0,breakLeft-dt);
+ // V5-tweak1 (user): an aura running out never grants the 2 s any more. Green
+ // ending leaves Marcos hittable at once; gold ending leaves the blue shield
+ // (round 16). The 2 s still follows a lost life, a broken shield and time-up.
  const oldHeroX=player.x,oldHeroFeet=player.feet,wasHeroClimbing=!!player.climb,wasHeroFalling=!!player.falling;
  // A successful shot locks only player-controlled movement for 50 ms. If
  // recovery ends within this tick, use the remaining fraction for movement;
