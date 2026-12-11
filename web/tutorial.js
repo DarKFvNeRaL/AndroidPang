@@ -342,17 +342,21 @@ const CSS=`
 .tut-dot.done{background:#ffdc65c0}.tut-dot.on{background:#ffffff55}.tut-dot i{position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--yellow)}
 .tut-side{display:flex;flex-direction:column;min-height:0;gap:10px}
 .tut-copy{min-height:0;overflow:auto;flex:1 1 auto}
-.tut-copy h2{margin:2px 0 10px;font:900 clamp(30px,4.2vw,44px)/.95 Barlow,Impact,sans-serif;letter-spacing:-.012em;text-transform:uppercase;color:#fff5e9;text-shadow:0 3px #765278,0 6px #281839,0 8px 18px #100d27}
-.tut-copy h2 em{font-style:inherit;color:var(--yellow);text-shadow:0 3px #b36a44,0 6px #311a39,0 8px 18px #100d27}
+.tut-copy h2{margin:2px 0 12px;font:900 clamp(30px,4.2vw,44px)/1.05 Barlow,Impact,sans-serif;letter-spacing:.005em;text-transform:uppercase}
+.tut-copy h2 .pa-word{white-space:normal;padding-right:.06em}
 .tut-copy p{margin:0 0 7px;font:500 14px/1.45 Space,sans-serif;color:#d6d2e8}.tut-copy b{color:#fff}
 #tut-item{color:#fff;background:#25243d;border-left:3px solid var(--yellow);padding:6px 10px;border-radius:4px}#tut-item:empty{display:none}
 .tut-keys{color:var(--muted)!important;font-size:12px!important}.tut-keys:empty{display:none}
 .tut-actions{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;align-items:center;flex:none}
-.tut-go{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:41px;padding:0 20px;border:1px solid #ffe79a;border-radius:8px;background:var(--yellow);color:#21182a;box-shadow:0 4px #ab723e,0 6px 19px #1410237d;font:900 18px/1 Barlow,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;transition:background .15s,translate .15s}
-.tut-go:hover{background:#ffeb92;translate:0 -1px}.tut-go:active{translate:0 3px;box-shadow:0 1px #ab723e}.tut-go svg{width:14px;height:14px;fill:currentColor}.tut-go svg+svg{margin-left:-15px}
-.tut-opt{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:34px;padding:0 22px;color:#fff;background:#201e37bd;border:1px solid #d6cdeb99;border-radius:8px;font:900 17px/1 Barlow,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px #281839;white-space:nowrap}
-.tut-opt:hover{background:#2c2950d0}.tut-opt svg{width:12px;height:12px;fill:currentColor}
-.tut-head .tut-opt{min-height:30px;padding:0 14px;font-size:15px}
+.tut-go,.tut-opt{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:0 20px;border:2px solid transparent;border-radius:10px;background:linear-gradient(180deg,#232b5e,#0d1233) padding-box,linear-gradient(90deg,#ffd81c,#ff8a1e 30%,#ee2a05 55%,#1f78e8 75%,#7dcbff) border-box;font:900 20px/1 Barlow,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;transition:translate .15s,filter .15s}
+.tut-go{min-height:46px;padding:0 22px;box-shadow:0 4px #050a1e,0 0 16px #ff8a1e40,0 6px 19px #1410237d}
+.tut-opt{min-height:42px;box-shadow:0 4px #050a1e,0 6px 19px #1410237d}
+.tut-go:hover,.tut-opt:hover{filter:brightness(1.15);translate:0 -1px}
+.tut-go:active,.tut-opt:active{translate:0 3px;box-shadow:0 1px #050a1e}
+.tut-go svg,.tut-opt svg{width:14px;height:14px;fill:#3f97ff;color:#3f97ff;filter:drop-shadow(0 0 1px #07102a) drop-shadow(0 1px #07102a)}
+.tut-go svg:first-child{fill:#ffd81c;color:#ffd81c}
+.tut-go svg+svg{margin-left:-15px}
+.tut-head .tut-opt{min-height:32px;padding:0 12px;font-size:15px;box-shadow:0 3px #050a1e}
 .tut-details{overflow:auto;min-height:0;flex:1 1 auto;padding-right:8px;font:14px/1.5 Space,sans-serif;color:#d6d2e8}
 .tut-details h3{font:900 24px/1.05 Barlow,Impact,sans-serif;text-transform:uppercase;color:var(--yellow);text-shadow:0 2px #b36a44,0 4px #311a39;margin:16px 0 6px}.tut-details h3:first-child{margin-top:2px}
 .tut-details ul{margin:0;padding-left:18px}.tut-details li{margin:4px 0}.tut-details b{color:#fff}
@@ -372,7 +376,7 @@ let built=false,els={},mode=null,onDone=null,idx=0,w=null,acc=0,last=0,raf=0,aut
 function build(){if(built)return;built=true;
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  modal.classList.add('tut-modal');modal.setAttribute('aria-labelledby','tut-title');
- modal.innerHTML=`<div class="tut"><div class="tut-head"><div class="eyebrow"><i></i> HOW TO PLAY <span id="tut-count"></span></div><button class="tut-opt" id="tut-more">All the details</button></div>
+ modal.innerHTML=`<div class="tut"><div class="tut-head"><div class="eyebrow"><i></i> HOW TO PLAY <span id="tut-count"></span></div><button class="tut-opt" id="tut-more"><span class="pa-word" data-t="All the details">All the details</span></button></div>
  <div class="tut-body" id="tut-body"><div class="tut-stagewrap" id="tut-stagewrap"><canvas class="tut-stage" id="tut-stage" width="640" height="360" aria-hidden="true"></canvas><div class="tut-dots" id="tut-dots" aria-hidden="true"></div></div>
  <div class="tut-side"><div class="tut-copy" id="tut-copy" aria-live="polite"><h2 id="tut-title"></h2><p id="tut-text"></p><p id="tut-item"></p><p class="tut-keys" id="tut-keys"></p></div>
  <div class="tut-details" id="tut-details" hidden>${DETAILS}</div>
@@ -388,13 +392,15 @@ function build(){if(built)return;built=true;
  modal.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.code==='Enter'||e.code==='Space'))return;
   if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();els.next.click();}});}
 const last8=()=>idx===SCENES.length-1;
+// Text in the POP ATTACK logo lettering (style.css .pa-word).
+const word=t=>{const e=document.createElement('span');e.className='pa-word';e.dataset.t=t;e.textContent=t;return e.outerHTML;};
 function labels(){const end=last8()&&!details;
- els.skip.innerHTML=mode==='start'?(end||details?`${PLAY}<span>LET’S POP!</span>`:`<span>SKIP</span>${PLAY}${PLAY}`):`<span>${end||details?'GOT IT':'CLOSE'}</span>`;
- els.next.innerHTML=details?'Back to tutorial':`<span>NEXT</span>${PLAY}`;els.next.hidden=!details&&last8();els.more.hidden=details;}
+ els.skip.innerHTML=mode==='start'?(end||details?`${PLAY}${word('LET’S POP!')}`:`${word('SKIP')}${PLAY}${PLAY}`):word(end||details?'GOT IT':'CLOSE');
+ els.next.innerHTML=details?word('Back to tutorial'):`${word('NEXT')}${PLAY}`;els.next.hidden=!details&&last8();els.more.hidden=details;}
 function setDetails(on){details=on;els.details.hidden=!on;els.stagewrap.hidden=on;els.copy.hidden=on;els.body.classList.toggle('details',on);
  if(on){sides(els.details);els.details.scrollTop=0;els.count.textContent='· ALL THE DETAILS';labels();}else show(idx);}
 function show(i){idx=clamp(i,0,SCENES.length-1);const sc=SCENES[idx];w=world();sc.setup(w);acc=0;
- els.title.innerHTML=sc.title;els.text.innerHTML=sc.text;sides(els.text);els.keys.textContent=sc.keys||'';els.item.innerHTML='';shownItem='';
+ {const t=document.createElement('div');t.innerHTML=sc.title;els.title.innerHTML=word(t.textContent);}els.text.innerHTML=sc.text;sides(els.text);els.keys.textContent=sc.keys||'';els.item.innerHTML='';shownItem='';
  els.count.textContent=`· ${idx+1}/${SCENES.length}`;labels();
  [...els.dots.children].forEach((d,j)=>{d.classList.toggle('on',j===idx);d.classList.toggle('done',j<idx);d.style.setProperty('--p',j<idx?'100%':'0%');});
  render(w,sc);}
