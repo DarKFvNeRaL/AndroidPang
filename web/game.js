@@ -76,7 +76,7 @@ let lowGraphics=location.hash==='#recovery'||saved('pop-panic-low','off')==='on'
 let reverseControls=saved('pop-panic-reverse','off')==='on';
 function touchLayout(){
  $('option-reverse').checked=reverseControls;$('touch-strip').classList.toggle('reversed',reverseControls);
- $('move-side').textContent=reverseControls?'right':'left';$('fire-side').textContent=reverseControls?'left':'right';
+ for(const e of document.querySelectorAll('.move-side'))e.textContent=reverseControls?'right':'left';for(const e of document.querySelectorAll('.fire-side'))e.textContent=reverseControls?'left':'right';
 }
 touchLayout();$('option-reverse').onchange=()=>{clearAnalog();reverseControls=$('option-reverse').checked;save('pop-panic-reverse',reverseControls?'on':'off');touchLayout();};
 const frameInterval=1000/60;
@@ -326,16 +326,21 @@ function activity(){
  kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
  if(continuing)beginStage();else{warmEnergyAssets();worldTime=0;briefWarm=0;last=performance.now();setMode('world');sfx('bark');}
 }
+// V5-tweak1 (user): a fresh run (START GAME, Play again, Enter) shows the
+// animated How to play first -- always, skippable -- and the tutorial calls
+// activity() itself when it ends. Continues, resume and the other modes go
+// straight to activity() exactly as before. tutorial.js owns #help-modal.
+function startOrTutorial(){const fresh=mode==='ready'||mode==='won'||(mode==='over'&&!continuesLeft);
+ if(fresh&&window.PopTutorial&&PopTutorial.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)){PopTutorial.open('start',activity);return;}
+ activity();}
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
 function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
 function returnToTitle(){continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();}
 $('main-menu').onclick=()=>{if(mode==='paused')returnModal.showModal();else if(mode==='over')returnToTitle();};
 $('cancel-return').onclick=()=>returnModal.close();
 $('confirm-return').onclick=()=>{if(mode==='paused'&&returnModal.open){returnModal.close();returnToTitle();}};
-$('primary').onclick=activity;$('pause').onclick=togglePause;
-$('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(canPause())setMode('paused');const modal=$('help-modal');if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','')};
-$('close').onclick=$('got-it').onclick=()=>{const modal=$('help-modal');if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open')};
-$('help-modal').onclick=e=>{if(e.target===$('help-modal'))$('close').click()};
+$('primary').onclick=startOrTutorial;$('pause').onclick=togglePause;
+$('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(canPause())setMode('paused');if(window.PopTutorial)PopTutorial.open('manual')};
 // Android supplies native immersive sticky mode. Browsers only grant real
 // fullscreen after a gesture; otherwise the cabinet fills their viewport.
 function enterFullscreen(){if(!androidGame&&!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{});}
@@ -346,7 +351,7 @@ const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'
 const pressed=(axis,id)=>{held[axis].add(id);if(axis==='fire')fire();else if(axis==='climb'&&!resumeHold)useStairs()};
 const unpress=(axis,id)=>{held[axis].delete(id);};
 window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
- if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();activity()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
+ if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();startOrTutorial()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
  const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
 window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});
 bindAnalog($('cabinet'));
