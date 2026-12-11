@@ -16,7 +16,7 @@ const px=(x,y,w,h,c)=>{q.fillStyle=c;q.fillRect(Math.round(x),Math.round(y),w,h)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // ---------------------------------------------------------------- pixel art
-const R=[3,5,8,11],BOUNCE=[24,34,44,54],SCORE=[80,120,170,250];
+const R=[3,5,8,11],BOUNCE=[46,54,56,58],SCORE=[80,120,170,250];
 const COL={red:['#e8455a','#ffd0d8','#b52a40'],blue:['#3f8cff','#d4e6ff','#2a5fc0'],yellow:['#f2b632','#fff1c2','#c3851d'],purple:['#a46bff','#eadcff','#7343c9']};
 const sprites={};
 function ballSprite(k,col){const key=k+(k?col:'red');if(sprites[key])return sprites[key];
@@ -63,7 +63,7 @@ function split(w,i,score){const b=w.balls[i];w.balls.splice(i,1);burst(w,b.x,b.y
  if(b.k>0)for(const s of[-1,1])w.balls.push(ball(b.k-1,b.col,b.x+s*2,b.y,s*Math.max(20,Math.abs(b.vx)),{vy:-72,minX:b.minX,maxX:b.maxX,floor:b.floor}));}
 function moveBall(b,dt){const r=R[b.k],fl=b.floor??FLOOR,lo=(b.minX??0)+r+1,hi=(b.maxX??W)-r-1;
  b.vy+=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
- if(b.y+r>=fl){b.y=fl-r;b.vy=-Math.sqrt(2*G*BOUNCE[b.k]);}
+ if(b.y+r>=fl){b.y=fl-r;b.vy=-Math.sqrt(2*G*Math.min(BOUNCE[b.k],fl-2*r-1));}
  if(b.x<lo){b.x=lo;b.vx=Math.abs(b.vx);}if(b.x>hi){b.x=hi;b.vx=-Math.abs(b.vx);}}
 function touching(w,b){const m=w.m,r=R[b.k],nx=clamp(b.x,m.x-6,m.x+6),ny=clamp(b.y,m.feet-29,m.feet);return Math.hypot(b.x-nx,b.y-ny)<r;}
 // Standing fires straight up from the ground under him; walking fires a 45°
@@ -83,18 +83,40 @@ function beamHit(w,bm){const[x0,y0,x1,y1]=segment(bm);
  return null;}
 // Demo autopilot: walk under the nearest target, aiming where it will be when
 // the beam (280 px/s) gets there, then stand still and fire straight up.
-function hunt(w,list,minY){const m=w.m;if(!list.length||w.beams.length)return false;let b=list[0];for(const c of list)if(Math.abs(c.x-m.x)<Math.abs(b.x-m.x))b=c;
- const lead=(b.vx||0)*(b.k!=null?w.ballScale:1)*Math.max(0,m.feet-b.y)/280,tx=clamp(b.x+lead,8,W-8);if(Math.abs(tx-m.x)<2.5){m.target=null;if(!m.moving&&m.fireT<=0&&b.y<(minY??FLOOR))fire(w,'up');}else m.target=tx;return true;}
+function hunt(w,list,minY){const m=w.m;w.huntBall=null;if(!list.length||w.beams.length)return false;let b=list[0];for(const c of list)if(Math.abs(c.x-m.x)<Math.abs(b.x-m.x))b=c;if(b.k!=null)w.huntBall=b;
+ const lead=(b.vx||0)*(b.k!=null?w.ballScale:1)*Math.max(0,m.feet-b.y)/280,z=w.zone||[10,150],tx=clamp(b.x+lead,z[0],z[1]),high=b.k!=null?b.y+R[b.k]<m.feet-BOXH-4:b.y<(minY??FLOOR);
+ if(Math.abs(tx-m.x)<2.5){m.target=m.x;if(!m.moving&&m.fireT<=0&&high)fire(w,'up');}else m.target=tx;return true;}
+// No-contact rule (user): the demo Marcos must never touch a bubble, except the
+// two on purpose (gold popping one, a bubble passing through Invencible:
+// those balls carry touchOK). Every frame the planner predicts each bubble
+// 0.9 s ahead and only lets him walk where his whole sprite box (22x32,
+// bigger than the game hitbox) keeps a 3 px gap; otherwise he steps aside.
+const BOXW=11,BOXH=32,MARGIN=3,HORIZON=27,PH=1/30;
+function heroSpeed(w){const m=w.m;return m.speed*(m.boots?1.25:1)*(m.slow>0?.5:1)*(w.overtime?.25:1);}
+function gapTo(b,x,feet){const r=R[b.k],nx=clamp(b.x,x-BOXW,x+BOXW),ny=clamp(b.y,feet-BOXH,feet);return Math.hypot(b.x-nx,b.y-ny)-r;}
+function plan(w,goal){const m=w.m,list=w.balls.filter(b=>!b.touchOK);if(!list.length)return goal;
+ const sc=w.ballScale*(w.overtime?.25:1),tr=list.map(b=>{const c=Object.assign({},b),pts=[];for(let i=0;i<HORIZON;i++){moveBall(c,PH*sc);pts.push(c.x,c.y,R[c.k]);}pts.hunted=b===w.huntBall;return pts;});
+ const sp=heroSpeed(w)*PH,z=w.zone||[10,150];
+ const firstHit=c=>{let x=m.x,cut=HORIZON;const ht=tr.find(p=>p.hunted);
+   if(ht&&goal!=null&&Math.abs(c-goal)<2.5){const ia=Math.min(HORIZON-1,Math.ceil(Math.abs(c-m.x)/sp)+1),by=ht[ia*3+1],r=ht[ia*3+2];
+    if(by+r<m.feet-BOXH-4)cut=ia+1+Math.ceil((m.feet-by)/280/PH);}
+   for(let i=0;i<HORIZON;i++){const d=c-x;x+=Math.abs(d)<=sp?d:Math.sign(d)*sp;
+   for(const p of tr){if(p.hunted&&i>cut)continue;const bx=p[i*3],by=p[i*3+1],r=p[i*3+2],nx=clamp(bx,x-BOXW,x+BOXW),ny=clamp(by,m.feet-BOXH,m.feet);if((bx-nx)**2+(by-ny)**2<(r+MARGIN)**2)return i;}}return HORIZON;};
+ const want=goal==null?m.x:clamp(goal,z[0],z[1]);if(firstHit(want)===HORIZON){w.lastGo=null;return goal;}
+ let best=m.x,bs=-1e9;const prev=w.lastGo;for(let c=z[0];c<=z[1]+.01;c+=2){const fh=firstHit(c),s=(fh===HORIZON?1e4:fh*100)-Math.abs(c-want)*.6-Math.abs(c-m.x)*.3+(prev!=null&&Math.abs(c-prev)<2.1?40:0);if(s>bs){bs=s;best=c;}}
+ w.lastGo=best;return best;}
 function dropItem(w,kind,x,y){w.drops.push({kind,x,y,vy:0});}
 
 function step(w,sc,dt){const m=w.m,prev=w.t;w.t+=dt;
  if(sc.ev)for(const[at,fn]of sc.ev)if(at>prev&&at<=w.t)fn(w);
- if(sc.tick)sc.tick(w,dt);
+ w.huntBall=null;if(sc.tick)sc.tick(w,dt);
  m.fireT=Math.max(0,m.fireT-dt);m.hurtT=Math.max(0,m.hurtT-dt);m.ring=Math.max(0,m.ring-dt);m.jam=Math.max(0,m.jam-dt);m.slow=Math.max(0,m.slow-dt);m.splat=Math.max(0,m.splat-dt);
  m.moving=false;
  if(m.climb){const c=m.climb,d=c.to-m.feet;m.climbing=true;if(Math.abs(d)<=c.speed*dt){m.feet=c.to;m.climb=null;}else{m.feet+=Math.sign(d)*c.speed*dt;m.climbPh+=dt;}}
- else if(m.target!=null){const sp=m.speed*(m.boots?1.25:1)*(m.slow>0?.5:1)*(w.overtime?.25:1),d=m.target-m.x;
-  if(Math.abs(d)<=sp*dt){m.x=m.target;m.target=null;}else{m.x+=Math.sign(d)*sp*dt;m.dir=Math.sign(d);m.moving=true;m.walk+=dt*(m.boots?1.25:1)*(m.slow>0?.6:1)*(w.overtime?.4:1);}
+ else{// m.target is where the script wants him; go is where it is safe to walk now.
+  const go=w.safe===false?m.target:plan(w,m.target);
+  if(go!=null){const sp=heroSpeed(w),d=go-m.x;
+   if(Math.abs(d)<=sp*dt){m.x=go;if(go===m.target)m.target=null;}else{m.x+=Math.sign(d)*sp*dt;m.dir=Math.sign(d);m.moving=true;m.walk+=dt*(m.boots?1.25:1)*(m.slow>0?.6:1)*(w.overtime?.4:1);}}
   if(m.boots&&m.moving&&Math.floor(w.t*30)%2)w.parts.push({x:m.x-m.dir*6,y:m.feet-1,vx:-m.dir*10,vy:-6,life:.3,col:['#ffdd55','#ff9a3a','#e8452f'][Math.floor(w.t*30)%3]});}
  const bd=dt*w.ballScale*(w.overtime?.25:1);for(const b of w.balls)moveBall(b,bd);
  for(const bm of w.beams){if(bm.k==='up'){bm.top-=280*dt;if(bm.top<=0){bm.top=0;bm.dead=true;}}
@@ -197,29 +219,31 @@ const STATUS=[
  ['SLOWED','#7cc4ff',2,'<b>Slowed</b>: a low-flying gull brushed you, so you run at half speed for 2 seconds.']];
 const SEG6=2,SEG7=2.4;
 const SCENES=[
- {title:'Pop them all!',text:'Clear every bubble to finish the stage. Each hit splits a bubble in two, down to the tiny red ones, which pop for good.',dur:10,still:2.3,
+ {title:'Pop them <em>all!</em>',text:'Clear every bubble to finish the stage. Each hit splits a bubble in two, down to the tiny red ones, which pop for good.',dur:13.5,still:2.3,
   setup(w){w.m.x=104;w.balls.push(ball(2,'blue',40,30,22));},
   tick(w){if(w.t<.5||w.m.cheer)return;if(!hunt(w,w.balls)&&!w.balls.length){w.m.cheer=true;w.m.target=null;w.banner={txt:'STAGE CLEAR!',t:0};}}},
- {title:'Move',text:'Drag anywhere on the <b><span class="move-side">left</span> half</b> of the screen to run left and right. Lift your finger to stop.',keys:'Keyboard: ← → or A D',dur:6,still:1.2,
+ {title:'Get <em>moving</em>',text:'Drag anywhere on the <b><span class="move-side">left</span> half</b> of the screen to run left and right. Lift your finger to stop.',keys:'Keyboard: ← → or A D',dur:6,still:1.2,
   setup(w){w.m.x=40;w.stick={x:0,y:0};w.balls.push(ball(1,'purple',80,30,0));},
   ev:[[.4,w=>w.m.target=130],[2.6,w=>w.m.target=24],[4.7,w=>w.m.target=70]],
   tick(w){const m=w.m;w.stick={x:m.target!=null?Math.sign(m.target-m.x):0,y:0};}},
- {title:'Fire',text:'Tap the <b><span class="fire-side">right</span> half</b> to fire. Standing still shoots <b>straight up</b>. Walking shoots a <b>45° diagonal</b> the way you’re heading.',keys:'Keyboard: Space · hold ← or → with Space for a diagonal',dur:7,still:2.95,
-  setup(w){w.m.x=36;w.tap={};w.balls.push(ball(1,'yellow',36,44,0),ball(1,'blue',126,60,0));},
-  ev:[[.7,w=>{fire(w,'up');w.tag={txt:'STANDING: STRAIGHT UP',x:36,y:12,t:0};}],[2.1,w=>w.m.target=118]],
-  tick(w){const m=w.m;if(w.flags.diag||!m.moving||w.t<2.3)return;const b=w.balls.find(b=>b.col==='blue'&&b.k===1);if(!b)return;
-   const x0=m.x+10,y0=m.feet-21;if(b.x>x0&&Math.abs((b.x-x0)+(b.y-y0))/1.414<R[1]-1){fire(w,'diag');w.flags.diag=1;w.tag={txt:'WALKING: DIAGONAL',x:m.x+12,y:12,t:0};}}},
- {title:'Ladders & decks',text:'At the foot of a ladder <b>push up</b> to climb, then step off onto the deck. Push down to come back. Shots from a ladder go straight up.',keys:'Keyboard: ↑ or E climbs · ↓ or S comes down',dur:8.5,still:3,
-  setup(w){w.m.x=24;w.deck={x0:92,x1:160,y:48};w.ladder={x:100,top:48};w.stick={x:0,y:0};w.balls.push(ball(1,'purple',138,20,14,{floor:48,minX:92}));},
-  ev:[[.3,w=>w.m.target=100],[2.3,w=>w.m.climb={to:48,speed:24}],[3.75,w=>{w.m.climbing=false;w.m.target=118;}]],
+ {title:'Open <em>fire</em>',text:'Tap the <b><span class="fire-side">right</span> half</b> to fire. Standing still shoots <b>straight up</b>. Walking shoots a <b>45° diagonal</b> the way you’re heading.',keys:'Keyboard: Space · hold ← or → with Space for a diagonal',dur:6,still:2.95,
+  setup(w){w.m.x=18;w.tap={};w.balls.push(ball(0,'red',46,40,0,{id:'up'}),ball(0,'red',128,60,0,{id:'diag'}));},
+  tick(w){const m=w.m;
+   if(!w.flags.up){if(w.t>.3){const y=w.balls.find(b=>b.id==='up');if(y)hunt(w,[y]);if(w.beams.length){w.flags.up=w.t;w.tag={txt:'STANDING: STRAIGHT UP',x:m.x,y:12,t:0};}}return;}
+   if(!w.flags.walk&&w.t>w.flags.up+.9){w.flags.walk=1;m.target=118;}
+   if(w.flags.diag){if(w.t>w.flags.diag+.6)hunt(w,w.balls);return;}
+   if(!w.flags.walk||!m.moving)return;const b=w.balls.find(b=>b.id==='diag');if(!b)return;
+   const x0=m.x+10,y0=m.feet-21;if(b.x>x0&&Math.abs((b.x-x0)+(b.y-y0))/1.414<R[b.k]-.5){fire(w,'diag');w.flags.diag=w.t;w.tag={txt:'WALKING: DIAGONAL',x:m.x+12,y:12,t:0};}}},
+ {title:'Ladders &amp; <em>decks</em>',text:'At the foot of a ladder <b>push up</b> to climb, then step off onto the deck. Push down to come back. Shots from a ladder go straight up.',keys:'Keyboard: ↑ or E climbs · ↓ or S comes down',dur:8.5,still:3,
+  setup(w){w.m.x=24;w.deck={x0:92,x1:160,y:56};w.ladder={x:100,top:56};w.stick={x:0,y:0};w.balls.push(ball(0,'red',126,20,0,{floor:56,minX:112}));},
+  ev:[[.3,w=>w.m.target=100],[2.3,w=>w.m.climb={to:56,speed:24}],[3.4,w=>{w.m.climbing=false;w.zone=[97,154];w.m.target=104;}]],
   tick(w){const m=w.m;w.stick=m.climb?{x:0,y:-1}:{x:m.target!=null?Math.sign(m.target-m.x):0,y:0};
-   if(w.t>4.4&&!m.cheer){if(!hunt(w,w.balls)&&!w.balls.length){m.cheer=true;m.target=null;}m.target=m.target==null?null:clamp(m.target,96,154);}}},
- {title:'Don’t get touched',text:'A bubble touch costs a heart, and you start with 3. Afterwards you blink, safe from everything, for <b>2 seconds</b>. Extra hearts come at 20,000, 100,000 and 1,000,000 points (up to 5).',dur:7,still:2.6,
-  setup(w){w.m.x=50;w.hearts=3;w.balls.push(ball(2,'blue',140,26,-24));},
-  tick(w){const m=w.m,b=w.balls[0];if(!b)return;
-   if(!w.flags.hit){if(w.t>.6)m.target=b.x;if(touching(w,b)){w.flags.hit=w.t;m.target=null;m.hurtT=.7;m.ring=2;w.hearts=2;w.heartLost=2;w.heartT=.9;burst(w,m.x,m.feet-18,'#ff526d',10);w.badge={label:'SAFE',col:'#e8fbff',left:2,max:2};}}
-   else if(w.t>w.flags.hit+2.3&&!w.flags.away){w.flags.away=1;m.target=b.x>80?18:142;}}},
- {title:'Grab the boxes',text:'Popped bubbles, broken bricks and shot gulls can drop a box. Grab it within <b>5 seconds</b> of landing. One you already have pays +500.',dur:ITEMS.length*SEG6,still:SEG6*2+1.6,
+   if(w.t>4.2&&!m.cheer){if(!hunt(w,w.balls)&&!w.balls.length){m.cheer=true;m.target=null;}}}},
+ {title:'Don’t get <em>touched</em>',text:'A bubble touch costs a heart, and you start with 3, so keep moving and dodge! If one does get you, you blink, safe from everything, for <b>2 seconds</b>. Extra hearts come at 20,000, 100,000 and 1,000,000 points (up to 5).',dur:7,still:2.6,
+  setup(w){w.m.x=60;w.hearts=3;w.balls.push(ball(2,'blue',150,30,-26));},
+  tick(w){const m=w.m;if(!w.flags.dodge&&m.moving){w.flags.dodge=w.t;w.tag={txt:'DODGE!',x:m.x,y:12,t:0};}
+   if(w.flags.dodge&&!m.moving&&w.t>w.flags.dodge+1.2&&!w.flags.phew){w.flags.phew=1;m.cheer=true;}}},
+ {title:'Grab the <em>boxes</em>',text:'Popped bubbles, broken bricks and shot gulls can drop a box. Grab it within <b>5 seconds</b> of landing. One you already have pays +500.',dur:ITEMS.length*SEG6,still:SEG6*2+1.6,
   setup(w){w.m.x=60;},
   tick(w,dt){const m=w.m,i=Math.min(ITEMS.length-1,Math.floor(w.t/SEG6));
    if(i!==w.seg){w.seg=i;w.segT0=w.t;w.strip=i;w.balls=[];w.beams=[];w.crates=[];w.flags={};w.badge=null;w.hearts=0;w.ballScale=1;
@@ -228,12 +252,12 @@ const SCENES=[
     w.crates.push({kind:kind==='gold'?'green':kind,x:cx,y:4,vy:0});
     if(kind==='gold')m.aura='blue';
     if(kind==='clock')w.balls.push(ball(1,'yellow',m.x<80?130:30,30,0));
-    if(kind==='bomb')w.balls.push(ball(2,'blue',m.x<80?120:36,30,16),ball(1,'purple',80,40,-18));
+    if(kind==='bomb'){const far=m.x<80?136:24;w.balls.push(ball(2,'blue',far,24,0),ball(1,'purple',far+(m.x<80?-14:14),40,0));}
     if(kind==='life')w.hearts=3;}
    const lt=w.t-w.segT0,kind=ITEMS[i][0],c=w.crates[0];
    if(c&&lt>.45)m.target=c.x;
    if(c&&c.landed&&Math.abs(c.x-m.x)<5){w.crates=[];m.target=null;w.flags.got=lt;burst(w,m.x,m.feet-16,'#fff2b0',10);
-    if(kind==='shield')m.aura='blue';else if(kind==='green')m.aura='green';else if(kind==='gold'){m.aura='gold';w.balls.push(ball(0,'red',m.x+(m.x<80?24:-24),56,m.x<80?-34:34));}
+    if(kind==='shield')m.aura='blue';else if(kind==='green')m.aura='green';else if(kind==='gold'){m.aura='gold';w.balls.push(ball(0,'red',m.x+(m.x<80?24:-24),56,m.x<80?-34:34,{touchOK:true}));}
     else if(kind==='speed'){m.boots=true;m.target=m.x<80?140:20;}else if(kind==='clock'){m.aura='orange';w.ballScale=.5;}
     else if(kind==='bomb'){w.flash=.25;for(let j=w.balls.length-1;j>=0;j--)if(w.balls[j].k>0)split(w,j,false);w.flags.wave=lt+1;}
     else if(kind==='life'){w.hearts=4;pop(w,m.x,m.feet-36,'+1 LIFE','#ff8aa0');}
@@ -242,12 +266,12 @@ const SCENES=[
     if(lt>w.flags.twin+.45&&!w.flags.t2){w.flags.t2=1;w.m.fireT=0;fire(w,'up','green');}}
    if(kind==='gold'&&m.aura==='gold')for(let j=w.balls.length-1;j>=0;j--)if(touching(w,w.balls[j]))split(w,j,true);
    if(kind==='bomb'&&w.flags.wave&&lt>w.flags.wave){w.flags.wave=0;w.flash=.25;for(let j=w.balls.length-1;j>=0;j--)if(w.balls[j].k>0)split(w,j,false);}}},
- {title:'Status effects',text:'Watch the label at the top of the screen: it tells you what is affecting you and for how long.',dur:STATUS.length*SEG7,still:SEG7*2+1.3,
+ {title:'Status <em>effects</em>',text:'Watch the label at the top of the screen: it tells you what is affecting you and for how long.',dur:STATUS.length*SEG7,still:SEG7*2+1.3,
   setup(w){w.m.x=70;},
   tick(w){const m=w.m,i=Math.min(STATUS.length-1,Math.floor(w.t/SEG7));
    if(i!==w.seg){w.seg=i;w.segT0=w.t;w.balls=[];w.drops=[];w.gulls=[];w.flags={};w.ballScale=1;Object.assign(m,{aura:null,jam:0,splat:0,slow:0,target:null,x:70,dir:1});
     const s=STATUS[i];w.item=s[3];w.badge={label:s[0],col:s[1],left:s[2],max:s[2],keep:true};
-    if(i===0){m.aura='green';w.balls.push(ball(1,'blue',140,30,-30));}
+    if(i===0){m.aura='green';w.balls.push(ball(1,'blue',140,30,-30,{touchOK:true}));}
     if(i===1){m.aura='orange';w.ballScale=.5;w.balls.push(ball(2,'yellow',30,30,22));}
     if(i===2){w.badge=null;dropItem(w,'poop',70,-4);w.drops[0].vy=50;w.tap={};}
     if(i===3){w.badge=null;w.gulls.push({x:-10,y:40,base:40,vx:90,swoop:x=>Math.max(0,22-Math.abs(x-70)*.5)});}}
@@ -255,10 +279,10 @@ const SCENES=[
    if(i===2){if(lt>.9&&!w.flags.a){w.flags.a=1;fire(w,'up');}if(lt>1.5&&!w.flags.b){w.flags.b=1;fire(w,'up');}}
    if(i===3){const gl=w.gulls[0];if(gl&&!w.flags.slow&&Math.abs(gl.x-m.x)<5){w.flags.slow=1;m.slow=2;burst(w,m.x,m.feet-30,'#f4f6fb',6);w.badge={label:'SLOWED',col:'#7cc4ff',left:2,max:2,keep:true};m.target=130;}}
    if(i!==2)w.tap=null;}},
- {title:'Gulls, fruit & overtime',text:'Gulls fly in after 10 seconds: shoot one for +150. Catch fruit for +75. Dodge poop, or shoot it in the air for +1000! At 0 seconds you play on in <b>overtime</b>: quarter speed, one beam, no boosts.',dur:10,still:3.2,
+ {title:'Gulls &amp; <em>overtime</em>',text:'Gulls fly in after 10 seconds: shoot one for +150. Catch fruit for +75. Dodge poop, or shoot it in the air for +1000! At 0 seconds you play on in <b>overtime</b>: quarter speed, one beam, no boosts.',dur:10,still:3.2,
   setup(w){w.m.x=44;w.gulls.push({x:-8,y:20,base:20,vx:26});},
   ev:[[.85,w=>{const gl=w.gulls[0];if(gl)dropItem(w,'fruit',gl.x,gl.y+4);}],[1.75,w=>w.m.target=60],[2.6,w=>{const gl=w.gulls[0];if(gl&&!gl.dead)dropItem(w,'poop',gl.x,gl.y+4);}],
-   [6.6,w=>{w.overtime=true;w.banner={txt:'OVERTIME',t:0};w.badge={label:'TIME  0',col:'#ff6a5a'};w.balls.push(ball(1,'purple',30,24,26));w.m.target=w.m.x>80?40:120;}],[8.4,w=>w.banner=null]],
+   [6.6,w=>{w.overtime=true;w.banner={txt:'OVERTIME',t:0};w.badge={label:'TIME  0',col:'#ff6a5a'};w.balls.push(ball(1,'purple',16,24,26));w.m.target=152;}],[8.4,w=>w.banner=null]],
   tick(w){const m=w.m;if(w.t<1.7){const f=w.drops.find(d=>d.kind==='fruit'&&!d.dead);if(f)m.target=f.x;return;}
    const poop=w.drops.find(d=>d.kind==='poop'&&!d.dead&&!d.landed);
    if(poop&&w.t>2.6){hunt(w,[poop],FLOOR-40);return;}
@@ -303,92 +327,92 @@ const DETAILS=`
 <h3>Bricks</h3><ul><li>Beams break short bricks for 50 points; each may drop one box.</li><li>Long reinforced bricks block shots from below: fire from the ground beside them.</li></ul>
 <h3>Overtime</h3><ul><li>At 0 seconds you keep playing, but at quarter speed, with one beam and no boosts until the next stage. Only the poop drop remains.</li></ul>
 <h3>Pause</h3><ul><li>Tap the pause button or press P, even during the countdown or Stage Clear.</li></ul>`;
+// Title look (user): step titles use the POP ATTACK wordmark (Barlow Black,
+// white + yellow with the stacked 3D shadows) and the buttons copy START GAME
+// (yellow) and Options (translucent purple). Explanations stay in Space.
 const CSS=`
 #help-modal.tut-modal{width:min(880px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);padding:0;overflow:hidden;background:#1c1d31;color:var(--text);border:1px solid #504672;border-radius:14px;box-shadow:0 20px 90px #050512ed}
-.tut{display:flex;flex-direction:column;gap:10px;padding:14px 16px;max-height:calc(100dvh - 18px);box-sizing:border-box}
+.tut{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;max-height:calc(100dvh - 18px);box-sizing:border-box}
 .tut-head{display:flex;align-items:center;gap:8px;min-height:34px}.tut-head .eyebrow{margin-right:auto;justify-content:start}
-.tut-chip,.tut-btn{height:38px;padding:0 16px;border-radius:8px;border:1px solid #5b5480;background:#25243d;color:#f1eff8;font:700 13px Space,sans-serif;letter-spacing:.07em;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
-.tut-chip{height:34px;padding:0 13px;font-size:12px}.tut-chip:hover,.tut-btn:hover{background:#2f2d4c}
-.tut-btn.go{background:var(--yellow);color:#21182a;border-color:#ffe79a;box-shadow:0 3px #ab723e}.tut-btn.go:hover{background:#ffeb92}
-.tut-btn:disabled{opacity:.35;cursor:default}
-#tut-x{position:static;width:34px;height:34px;flex:none}
 .tut-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-height:0;flex:1 1 auto}
-.tut-modal canvas.tut-stage{position:relative;inset:auto;display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:calc(100dvh - 250px);object-fit:contain;image-rendering:pixelated;background:#0b0f26;border:1px solid #3a3560;border-radius:10px;cursor:pointer;box-sizing:border-box}
-.tut-copy{min-height:0;overflow:auto}
-.tut-copy h2{margin:0 0 6px;font:900 clamp(26px,3.6vw,38px)/1 Barlow,Impact,sans-serif;color:var(--yellow)}
+.tut-stagewrap{position:relative;min-height:0}
+.tut-modal canvas.tut-stage{position:relative;inset:auto;display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:calc(100dvh - 270px);object-fit:contain;image-rendering:pixelated;background:#0b0f26;border:1px solid #3a3560;border-radius:10px;box-sizing:border-box}
+.tut-dots{position:absolute;left:0;right:0;bottom:9px;display:flex;gap:5px;justify-content:center;pointer-events:none}
+.tut-dot{width:20px;height:7px;border-radius:4px;background:#ffffff38;position:relative;overflow:hidden;box-shadow:0 1px 3px #0008}
+.tut-dot.done{background:#ffdc65c0}.tut-dot.on{background:#ffffff55}.tut-dot i{position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--yellow)}
+.tut-side{display:flex;flex-direction:column;min-height:0;gap:10px}
+.tut-copy{min-height:0;overflow:auto;flex:1 1 auto}
+.tut-copy h2{margin:2px 0 10px;font:900 clamp(30px,4.2vw,44px)/.95 Barlow,Impact,sans-serif;letter-spacing:-.012em;text-transform:uppercase;color:#fff5e9;text-shadow:0 3px #765278,0 6px #281839,0 8px 18px #100d27}
+.tut-copy h2 em{font-style:inherit;color:var(--yellow);text-shadow:0 3px #b36a44,0 6px #311a39,0 8px 18px #100d27}
 .tut-copy p{margin:0 0 7px;font:500 14px/1.45 Space,sans-serif;color:#d6d2e8}.tut-copy b{color:#fff}
 #tut-item{color:#fff;background:#25243d;border-left:3px solid var(--yellow);padding:6px 10px;border-radius:4px}#tut-item:empty{display:none}
 .tut-keys{color:var(--muted)!important;font-size:12px!important}.tut-keys:empty{display:none}
-.tut-more{background:none;border:0;padding:0;color:var(--purple);font:600 13px Space,sans-serif;text-decoration:underline;text-underline-offset:3px}
-.tut-foot{display:flex;align-items:center;gap:10px}
-.tut-dots{display:flex;gap:6px;margin:0 auto;flex-wrap:wrap;justify-content:center}
-.tut-dot{width:24px;height:10px;border-radius:5px;border:0;padding:0;background:#3a3858;position:relative;overflow:hidden}
-.tut-dot.done{background:#8d7d45}.tut-dot.on{background:#565078}.tut-dot i{position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--yellow)}
-.tut-details{overflow:auto;min-height:0;flex:1 1 auto;padding-right:8px;font:14px/1.5 Space,sans-serif;color:#d6d2e8;max-height:calc(100dvh - 150px)}
-.tut-details h3{font:900 22px/1.1 Barlow,Impact,sans-serif;color:var(--yellow);margin:14px 0 4px}.tut-details h3:first-child{margin-top:0}
+.tut-actions{display:flex;flex-wrap:wrap;gap:10px 12px;justify-content:center;align-items:center;flex:none}
+.tut-go{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:41px;padding:0 20px;border:1px solid #ffe79a;border-radius:8px;background:var(--yellow);color:#21182a;box-shadow:0 4px #ab723e,0 6px 19px #1410237d;font:900 18px/1 Barlow,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;transition:background .15s,translate .15s}
+.tut-go:hover{background:#ffeb92;translate:0 -1px}.tut-go:active{translate:0 3px;box-shadow:0 1px #ab723e}.tut-go svg{width:14px;height:14px;fill:currentColor}.tut-go svg+svg{margin-left:-15px}
+.tut-opt{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:34px;padding:0 22px;color:#fff;background:#201e37bd;border:1px solid #d6cdeb99;border-radius:8px;font:900 17px/1 Barlow,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px #281839;white-space:nowrap}
+.tut-opt:hover{background:#2c2950d0}.tut-opt svg{width:12px;height:12px;fill:currentColor}
+.tut-head .tut-opt{min-height:30px;padding:0 14px;font-size:15px}
+.tut-details{overflow:auto;min-height:0;flex:1 1 auto;padding-right:8px;font:14px/1.5 Space,sans-serif;color:#d6d2e8}
+.tut-details h3{font:900 24px/1.05 Barlow,Impact,sans-serif;text-transform:uppercase;color:var(--yellow);text-shadow:0 2px #b36a44,0 4px #311a39;margin:16px 0 6px}.tut-details h3:first-child{margin-top:2px}
 .tut-details ul{margin:0;padding-left:18px}.tut-details li{margin:4px 0}.tut-details b{color:#fff}
 .tut-modal [hidden]{display:none!important}
 @media (orientation:landscape) and (max-height:600px){
- .tut{padding:10px 12px;gap:8px}.tut-body{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
- .tut-modal canvas.tut-stage{max-height:calc(100dvh - 118px)}.tut-copy{max-height:calc(100dvh - 118px)}.tut-copy p{font-size:13px;line-height:1.4}.tut-copy h2{font-size:28px}
- .tut-details{max-height:calc(100dvh - 118px)}}
-@media (max-width:520px){.tut{padding:12px}.tut-btn{padding:0 12px}.tut-dot{width:16px}.tut-head .eyebrow{font-size:9px;letter-spacing:.18em}}`;
+ .tut{padding:10px 12px 12px;gap:8px}.tut-body{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:stretch}
+ .tut-modal canvas.tut-stage{max-height:calc(100dvh - 72px)}.tut-side{max-height:calc(100dvh - 72px)}
+ .tut-copy p{font-size:13px;line-height:1.4}.tut-copy h2{font-size:30px}
+ .tut-body.details{grid-template-columns:minmax(0,1fr)}.tut-body.details .tut-side{max-height:calc(100dvh - 72px)}}
+@media (max-width:520px){.tut{padding:12px}.tut-head .eyebrow{font-size:9px;letter-spacing:.18em}.tut-dot{width:14px}}`;
+const PLAY='<svg aria-hidden="true"><use href="#i-play"/></svg>';
+let paused=false;
 // Options -> reverse controls swaps the halves (game.js owns reverseControls).
 function reversed(){try{return !!reverseControls;}catch(e){return false;}}
 function sides(root){const r=reversed();for(const e of root.querySelectorAll('.move-side'))e.textContent=r?'right':'left';for(const e of root.querySelectorAll('.fire-side'))e.textContent=r?'left':'right';}
 let built=false,els={},mode=null,onDone=null,idx=0,w=null,acc=0,last=0,raf=0,auto=false,details=false;
-const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let motion=null;
-function motionOn(){if(motion===null){motion=!reduce.matches;try{if(localStorage.getItem('popattack.tutorialMotion')==='on')motion=true;}catch(e){}}return motion;}
 function build(){if(built)return;built=true;
  const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
  modal.classList.add('tut-modal');modal.setAttribute('aria-labelledby','tut-title');
- modal.innerHTML=`<div class="tut"><div class="tut-head"><div class="eyebrow"><i></i> HOW TO PLAY <span id="tut-count"></span></div>
- <button class="tut-chip" id="tut-motion" hidden>▶ Play animations</button><button class="tut-chip" id="tut-skip">SKIP ▶▶</button>
- <button class="icon-btn" id="tut-x" aria-label="Close how to play"><svg><use href="#i-close"/></svg></button></div>
- <div class="tut-body" id="tut-body"><canvas class="tut-stage" id="tut-stage" width="640" height="360" aria-hidden="true"></canvas>
- <div class="tut-copy" aria-live="polite"><h2 id="tut-title"></h2><p id="tut-text"></p><p id="tut-item"></p><p class="tut-keys" id="tut-keys"></p><button class="tut-more" id="tut-more">All the details</button></div>
- <div class="tut-details" id="tut-details" hidden>${DETAILS}</div></div>
- <div class="tut-foot"><button class="tut-btn" id="tut-back">◀ Back</button><div class="tut-dots" id="tut-dots"></div><button class="tut-btn go" id="tut-next">Next ▶</button></div></div>`;
- for(const id of['count','motion','skip','x','body','stage','title','text','item','keys','more','details','back','dots','next'])els[id]=$('tut-'+id);
+ modal.innerHTML=`<div class="tut"><div class="tut-head"><div class="eyebrow"><i></i> HOW TO PLAY <span id="tut-count"></span></div><button class="tut-opt" id="tut-more">All the details</button></div>
+ <div class="tut-body" id="tut-body"><div class="tut-stagewrap" id="tut-stagewrap"><canvas class="tut-stage" id="tut-stage" width="640" height="360" aria-hidden="true"></canvas><div class="tut-dots" id="tut-dots" aria-hidden="true"></div></div>
+ <div class="tut-side"><div class="tut-copy" id="tut-copy" aria-live="polite"><h2 id="tut-title"></h2><p id="tut-text"></p><p id="tut-item"></p><p class="tut-keys" id="tut-keys"></p></div>
+ <div class="tut-details" id="tut-details" hidden>${DETAILS}</div>
+ <div class="tut-actions"><button class="tut-go" id="tut-skip"></button><button class="tut-opt" id="tut-next"></button></div></div></div></div>`;
+ for(const id of['count','more','body','stagewrap','stage','dots','copy','title','text','item','keys','details','skip','next'])els[id]=$('tut-'+id);
  cv=els.stage;g=cv.getContext('2d');
- SCENES.forEach((s,i)=>{const d=document.createElement('button');d.className='tut-dot';d.setAttribute('aria-label',`Step ${i+1}: ${s.title}`);d.innerHTML='<i></i>';d.onclick=()=>{auto=false;show(i);};els.dots.append(d);});
- els.next.onclick=()=>{if(details){setDetails(false);return;}if(idx<SCENES.length-1){show(idx+1);}else finish();};
- els.back.onclick=()=>{if(details){setDetails(false);return;}if(idx>0)show(idx-1);};
- els.skip.onclick=finish;els.x.onclick=finish;
+ SCENES.forEach(()=>{const d=document.createElement('span');d.className='tut-dot';d.innerHTML='<i></i>';els.dots.append(d);});
+ els.skip.onclick=finish;
+ els.next.onclick=()=>{if(details)setDetails(false);else if(idx<SCENES.length-1)show(idx+1);};
  els.more.onclick=()=>setDetails(true);
- els.motion.onclick=()=>{motion=true;try{localStorage.setItem('popattack.tutorialMotion','on');}catch(e){}els.motion.hidden=true;show(idx);};
- cv.onclick=()=>{if(idx<SCENES.length-1)show(idx+1);else show(idx);};
  modal.addEventListener('close',done);
  modal.addEventListener('click',e=>{if(e.target===modal&&mode==='manual')finish();});
  modal.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.code==='Enter'||e.code==='Space'))return;
-  if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();els.next.click();}else if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();els.back.click();}
-  else if(e.code==='Enter'){e.preventDefault();els.next.click();}});}
-function setDetails(on){details=on;els.details.hidden=!on;els.stage.hidden=on;els.body.querySelector('.tut-copy').hidden=on;els.body.style.gridTemplateColumns=on?'minmax(0,1fr)':'';
- els.dots.style.visibility=on?'hidden':'';els.back.textContent=on?'◀ Back to tutorial':'◀ Back';els.back.disabled=!on&&idx===0;
- els.next.textContent=on?(mode==='start'?'LET’S POP!':'GOT IT'):nextLabel();if(on){sides(els.details);els.next.onclick=finish;els.details.scrollTop=0;els.count.textContent='· ALL THE DETAILS';}
- else{els.next.onclick=()=>{if(idx<SCENES.length-1)show(idx+1);else finish();};show(idx);}}
-function nextLabel(){return idx<SCENES.length-1?'Next ▶':mode==='start'?'LET’S POP! ▶':'GOT IT';}
+  if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();els.next.click();}});}
+const last8=()=>idx===SCENES.length-1;
+function labels(){const end=last8()&&!details;
+ els.skip.innerHTML=mode==='start'?(end||details?`${PLAY}<span>LET’S POP!</span>`:`<span>SKIP</span>${PLAY}${PLAY}`):`<span>${end||details?'GOT IT':'CLOSE'}</span>`;
+ els.next.innerHTML=details?'Back to tutorial':`<span>NEXT</span>${PLAY}`;els.next.hidden=!details&&last8();els.more.hidden=details;}
+function setDetails(on){details=on;els.details.hidden=!on;els.stagewrap.hidden=on;els.copy.hidden=on;els.body.classList.toggle('details',on);
+ if(on){sides(els.details);els.details.scrollTop=0;els.count.textContent='· ALL THE DETAILS';labels();}else show(idx);}
 function show(i){idx=clamp(i,0,SCENES.length-1);const sc=SCENES[idx];w=world();sc.setup(w);acc=0;
- els.title.textContent=sc.title;els.text.innerHTML=sc.text;sides(els.text);els.keys.textContent=sc.keys||'';els.item.innerHTML='';shownItem='';
- els.count.textContent=`· ${idx+1}/${SCENES.length}`;els.back.disabled=idx===0;els.next.textContent=nextLabel();els.next.classList.toggle('go',true);
- [...els.dots.children].forEach((d,j)=>{d.classList.toggle('on',j===idx);d.classList.toggle('done',j<idx);d.style.setProperty('--p',j<idx?'100%':'0%');d.setAttribute('aria-current',j===idx?'step':'false');});
- if(!motionOn()){while(w.t<sc.still)step(w,sc,DT);render(w,sc);syncItem();}else render(w,sc);}
+ els.title.innerHTML=sc.title;els.text.innerHTML=sc.text;sides(els.text);els.keys.textContent=sc.keys||'';els.item.innerHTML='';shownItem='';
+ els.count.textContent=`· ${idx+1}/${SCENES.length}`;labels();
+ [...els.dots.children].forEach((d,j)=>{d.classList.toggle('on',j===idx);d.classList.toggle('done',j<idx);d.style.setProperty('--p',j<idx?'100%':'0%');});
+ render(w,sc);}
 let shownItem='';
 function syncItem(){if(w&&shownItem!==w.item){shownItem=w.item;els.item.innerHTML=w.item;}}
-function loop(now){raf=requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;if(details||!motionOn()||!w)return;
+// Always animated (user), whatever the reduced-motion setting.
+function loop(now){raf=requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;if(paused||details||!w)return;
  const sc=SCENES[idx];acc+=dt;let n=0;while(acc>=DT&&n++<8){acc-=DT;step(w,sc,DT);}if(acc>DT)acc=0;render(w,sc);syncItem();
  const dot=els.dots.children[idx];if(dot)dot.style.setProperty('--p',Math.min(100,w.t/sc.dur*100).toFixed(1)+'%');
  if(w.t>=sc.dur+.4){if(auto&&idx<SCENES.length-1)show(idx+1);else show(idx);}}
-function open(kind,cb){build();motion=null;mode=kind;onDone=typeof cb==='function'?cb:null;auto=kind==='start';details=false;
- els.skip.hidden=kind!=='start';els.x.hidden=kind==='start';els.motion.hidden=motionOn();
+function open(kind,cb){build();mode=kind;onDone=typeof cb==='function'?cb:null;auto=true;details=false;
  setDetails(false);show(0);
  if(typeof modal.showModal==='function'){if(!modal.open)modal.showModal();}else modal.setAttribute('open','');
- els.next.focus({preventScroll:true});cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop);}
+ els.skip.focus({preventScroll:true});cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop);}
 function finish(){if(typeof modal.close==='function'){if(modal.open)modal.close();}else modal.removeAttribute('open');done();}
 function done(){cancelAnimationFrame(raf);raf=0;const cb=onDone;onDone=null;mode=null;if(cb)cb();}
 // Automated browsers (the regression suite) start straight away unless the
 // page is opened with ?tutorial; people always see the tutorial.
 function wanted(){return !(navigator.webdriver&&!/[?&]tutorial\b/.test(location.search));}
-window.PopTutorial={open,finish,wanted,scenes:SCENES,_debug:{world:()=>w,step:(n)=>{for(let i=0;i<n;i++)step(w,SCENES[idx],DT);render(w,SCENES[idx]);syncItem();},show:i=>show(i)}};
+window.PopTutorial={open,finish,wanted,scenes:SCENES,_debug:{pause:v=>{paused=v;},gap:()=>{let g=1e9,hit=null;for(const b of w.balls){if(b.touchOK)continue;const d=gapTo(b,w.m.x,w.m.feet);if(d<g){g=d;hit={k:b.k,x:+b.x.toFixed(1),y:+b.y.toFixed(1),mx:+w.m.x.toFixed(1),feet:+w.m.feet.toFixed(1)};}}return {g,hit,t:w.t};},world:()=>w,step:(n)=>{for(let i=0;i<n;i++)step(w,SCENES[idx],DT);render(w,SCENES[idx]);syncItem();},show:i=>show(i)}};
 })();
