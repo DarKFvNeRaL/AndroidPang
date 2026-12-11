@@ -310,3 +310,33 @@ body .field:is([data-mode="paused"],[data-mode="ready"],[data-mode="clear"],[dat
 /* User request 2026-12-05: remove the day description at the bottom.
    The node stays in the DOM (game.js writes it, tests read it) - hidden. */
 .location{display:none}
+
+/* V5-tweak1: cosmic title screen (title only; every stage keeps its harbor).
+   One static painted sky under the existing vignette, two twinkling star tiles,
+   two CSS comets and Yamcha + Kika sitting on a floating asteroid. All motion is
+   transform/opacity only (GPU-composited, no animated images). */
+.cosmos{display:none}
+.field[data-mode="ready"] .overlay{background:radial-gradient(ellipse 48% 95% at center,#10152eb0 0%,#1417315c 63%,transparent 100%),url(assets/title-cosmos.webp) center/cover no-repeat #060a1e}
+.field[data-mode="ready"] .cosmos{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cosmos i{position:absolute;inset:0;background:url(assets/title-stars-a.webp) 0 0/300px 150px repeat;opacity:.85;animation:cosmos-twinkle 3.4s ease-in-out infinite alternate}
+.cosmos i+i{background-image:url(assets/title-stars-b.webp);background-position:137px 61px;animation-duration:2.6s;animation-delay:-1.3s}
+@keyframes cosmos-twinkle{0%{opacity:.25}100%{opacity:.95}}
+.cosmos b{position:absolute;top:-6%;left:92%;width:clamp(70px,13vw,190px);height:2px;border-radius:2px;opacity:0;transform-origin:0 50%;
+  background:linear-gradient(90deg,#fff 0%,#cfeaff 6%,#7fc4ff99 30%,#5aa8ff00 100%);filter:drop-shadow(0 0 3px #9fd4ff);
+  animation:comet-a 9s linear infinite 2s}
+.cosmos b::before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:radial-gradient(#fff 0 35%,#bfe4ff99 55%,transparent 72%)}
+.cosmos b+b{left:34%;top:-6%;width:clamp(50px,9vw,130px);animation-name:comet-b;animation-duration:13s;animation-delay:6.5s}
+@keyframes comet-a{0%{opacity:0;transform:rotate(-60deg) translateX(0)}2%{opacity:1}10%{opacity:1}12%,100%{opacity:0;transform:rotate(-60deg) translateX(-75vh)}}
+@keyframes comet-b{0%{opacity:0;transform:rotate(-52deg) translateX(0)}2%{opacity:.9}8%{opacity:.9}10%,100%{opacity:0;transform:rotate(-52deg) translateX(-70vh)}}
+/* The quay is gone: the dogs ride an asteroid that rises from the bottom edge. */
+.field[data-mode="ready"] .menu-dogs{bottom:11%;filter:none;animation:asteroid-float 4.2s ease-in-out infinite}
+.menu-dogs i,.menu-dogs b{filter:drop-shadow(0 3px 3px #0a0f2499)}
+.field[data-mode="ready"] .menu-dogs::before{content:"";position:absolute;z-index:-1;left:50%;translate:-50% 0;
+  --ast-w:calc(min(15vh,26vw)*2.9);width:var(--ast-w);height:calc(var(--ast-w)*.4934);top:calc(100% - var(--ast-w)*.4934*.17);
+  background:url(assets/title-asteroid.webp) center top/contain no-repeat;filter:drop-shadow(0 0 10px #4f8dff40)}
+@keyframes asteroid-float{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-5px) rotate(.6deg)}}
+/* Phone landscape is short: keep the dogs clear of the music button; the rock runs off the bottom edge. */
+@media(min-aspect-ratio:1/1) and (max-height:560px){.field[data-mode="ready"] .menu-dogs{bottom:3.5%}}
+@media(max-aspect-ratio:1/1){.field[data-mode="ready"] .menu-dogs{bottom:9%}.field[data-mode="ready"] .menu-dogs::before{--ast-w:calc(min(9.5vh,18vw)*2.9)}}
+.field[data-mode="ready"] .sea-flag .cloth{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.cosmos i,.cosmos b,.field[data-mode="ready"] .menu-dogs{animation:none}.cosmos b{display:none}}
