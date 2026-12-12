@@ -1,12 +1,117 @@
 # POP ATTACK — development handover
 
-> The latest entry (V5) and the previous one (V4) are kept here. The full log
-> (117 entries, 2026-11-20 → 2026-12-08) is `HANDOVER-full.md` on the
-> [`archive`](https://github.com/DarKFvNeRaL/AndroidPang/tree/archive) branch.
-> Since the 2026-12-09 cleanup the release binaries are GitHub Release assets
-> (see README.md); the V2 shell is downloaded into `build/shell/` for builds.
+> The latest entry (V6) and the previous one (V5) are kept here. The full log
+> before them (117 entries, 2026-11-20 → 2026-12-08, ending with V4) is
+> [`docs/history/HANDOVER-full.md`](docs/history/HANDOVER-full.md).
+> The release binaries are GitHub Release assets (see README.md); the V2 shell
+> is downloaded into `build/shell/` for builds.
 
-## 2026-12-10 — VERSION 5 `PopAttackV5official` (= PopAttackV4-tweak2 round 17) (latest)
+## 2026-12-12 — VERSION 6 `PopAttackV6` (= V5 + PopAttackV5-tweak1) (latest)
+
+**Request (user):** "save all changes, update everything to git, maintain V5 but
+delete all older versions (that we don't need), build the PopAttackV6 APK and zip
+browser, update handover and everything relevant", published as GitHub release
+`v6`. On deleting: "As long as we won't need it for future builds, delete."
+
+**Artifacts (protected; pinned in `tools/version2.py`, GitHub release `v6`):**
+
+| File | Size | SHA-256 |
+| --- | ---: | --- |
+| `PopAttackV6.apk` | 44,219,957 bytes | `fe236777c1c0c130898c089362a2c88f04101133801405d453dea870a3a2d3d0` |
+| `PopAttackV6-browser.zip` | 46,170,295 bytes | `d08f5e2d25634c8c41da55141f6e45f4a651380f7e85de3e3784d9d9027d5647` |
+
+- **Built from** `web/` at `f2d578e` (this commit changes only docs, tools and
+  tests) with the verified V2 shell (`tools/package.py`). Signed with the V2 key;
+  verifies against `android/version2-cert.der`; installs over V2–V5 and keeps
+  high scores. The browser zip holds one offline `PopAttack.html`.
+- **Guard:** `refuse_v2_output` also blocks writes to both V6 file names;
+  `tests/test_build_safety.py` pins V3–V6.
+- **V6 is the base for all further work.** Name new builds `PopAttackV6-tweakN`.
+  V5 and V2 stay untouchable; V3/V4 keep their pinned hashes.
+
+### Lineage on `main` (after V5 `d3dc1f8`)
+
+| Commit | What changed |
+| --- | --- |
+| `401c507` | cosmic title screen (stars, comets, galaxy; Yamcha and Kika on an asteroid) |
+| `4219800` | Marcos's title medallion: launcher removed, shoulder bag back |
+| `fc2a0ae` | gameplay: a green aura ending no longer grants the 2 s immunity |
+| `50c61c5` | animated "How to play" tutorial, mini Marcos, corrected "All the details" |
+| `58a0cd8` | tutorial round 2: no Back / "Play animations", no ball contact, higher bounces |
+| `9bf2281` | round 2b: logo lettering (`.pa-word`) on titles and buttons |
+| `83ea306` | World 3 / Earth: WORLD yellow, 3 red, EARTH blue (`.pa-solid`) |
+| `7abd88f` | Earth line shows only "01 — 10" |
+| `dab24a4` | tutorial buttons: blue rim, red body, yellow letters |
+| `f2d578e` | tutorial step 9 "Meet Kika" |
+| this commit | **PopAttackV6**: docs, V6 guard, changelog, history moved into `docs/history/` |
+
+### What V6 contains (cumulative from V5)
+
+Full list: [CHANGELOG-V6.md](CHANGELOG-V6.md).
+
+- **Title:** painted deep-space sky, twinkling stars, two comets, a galaxy and a ringed planet. Yamcha and Kika bob on an asteroid. Only static images and transform/opacity CSS animations are used, and reduced motion turns them off. Marcos's medallion has his bag and no gun.
+- **Gameplay:** no 2 s immunity after a green aura ending, and no aura ending grants it. The 2 s still follows a lost life, a broken blue shield and time-up with an aura. Everything else is identical to V5 (`opt-replay` identical).
+- **Tutorial** (`web/tutorial.js`, `web/tutorial-sprite.js`; drawn in code, no image files):
+  - Shown after START GAME on a fresh run, Play again or Enter. Skippable with SKIP ▶▶ or Escape. Continue? and Resume skip it. Options → How to play opens it without starting a game.
+  - 9 auto-playing steps; the animation always plays, also with reduced motion. NEXT is kept and there is no Back button. The last step (9, Meet Kika) loops, and SKIP becomes LET'S POP!.
+  - Mini Marcos never touches a ball (gap of at least 2 px in every frame), except in the gold-pop and Invencible scenes.
+  - Titles and buttons use the logo lettering (`.pa-word`), and buttons have a blue rim, red body and yellow letters. The explanation text stays in Space.
+  - "All the details" is corrected (shield safety 2 s, auras 4 s, clock 3 s, ending rules) and has a Kika section.
+  - Automated browsers (`navigator.webdriver`) skip the tutorial unless the URL has `?tutorial`.
+- **Kika step text (user's wording):** "Kika, the best dog in the world, comes to help! She eats tiny red bubbles for +150 each, even in mid-air, and barks gulls away. She can't hurt you."
+- **World 3 / Earth intro:** WORLD yellow, 3 red, EARTH blue in the logo lettering; the line below reads only "01 — 10".
+
+### Checks run for V6
+
+- APK: v2 signature verified against `android/version2-cert.der`. All 93 tracked `web/` files match the APK assets; only `index.html` differs, by the packager's usual embedding of the item icons as data URIs.
+- `stage-integration` passes on the extracted APK assets.
+- Standalone `PopAttack.html?tutorial`: the tutorial opens with no page errors.
+- `opt-replay` identical to `fc2a0ae`. The JS suite shows only the 9 known failures below. Python: 35 passed, and only the known `test_energy_assets` crop failure.
+- Tutorial checks during tweak1: no-contact on all 9 scenes (Kika min gap 24 px), 9-step flows, and 5 viewports (844×390, 932×430, 1280×800, 1920×1080, 390×844) with no scrolling.
+- The GitHub release downloads were byte-verified against the hashes above.
+
+### Repo and release clean-up (2026-12-12, user request)
+
+- **Deleted tags:** `title-build-2026-11-24` (`5e53fa5`), `title-build-2026-11-20` (`daefd14`), `marco-sheet-build-2026-11-20` (`900cd49`), `kika-classic-baseline` (`7f7d990`), `hero-art-r2` (`8b2de4c`), `build-2026-11-20` (`2371d58`). Every one of these commits is in `main` history, so nothing is lost. KIKA.md now names the commit instead of the tag.
+- **Deleted branches:**
+  - `arena/ae4936c0-androidpang` (`cb5642a`), which is in `main` history.
+  - `archive` (`70375a9`). Its files are now in `docs/history/`.
+- **Kept:** releases/tags `v6` (new), `v5-official` (V5 APK and zip) and `v2-newmodels` (the V2 APK). The V2 APK must stay because `tools/version2.py` downloads it as the Android shell for every build.
+- History was not rewritten and nothing was force-pushed.
+
+### Build recipe (unchanged)
+
+```
+TMPDIR=/var/tmp python3 tools/package.py       # -> build/PopAttack-unsigned.apk
+python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/release/<Name>.apk --key <key.pem> --cert <cert.pem>
+python3 tools/sign_apkv2.py --verify build/release/<Name>.apk --cert android/version2-cert.der
+TMPDIR=/var/tmp python3 tools/standalone.py    # -> build/browser/PopAttack-browser.zip
+```
+
+- **Signing key and GitHub token:** held outside the repository. Never commit them.
+- **Gameplay check:** `CHROME_ARGS='["--allow-file-access-from-files","--no-sandbox"]' node tests/opt-replay.mjs web/index.html <out.json>`. Compare `states` with the base run; identical means unchanged gameplay.
+- **Test setup:** JS tests need Playwright, `CHROME_BIN` and the `CHROME_ARGS` above. Run Python tests with a writable `TMPDIR`. Rebuild the standalone zip after any `web/` change.
+
+### Standing user rules (still in force)
+
+- **Untouchable:** the V6, V5 and V2 release assets. Never overwrite, re-sign, rename or delete them without an explicit request. New builds get distinct names.
+- **Game changes:** plan first and get agreement. **Visual changes:** show one preview or mockup image before implementing, then get agreement.
+- **Performance:** work must never reduce visual quality.
+- **APKs and GitHub:** build an APK only when asked. Push or create releases only when explicitly asked.
+- **Accepted as-is (don't "fix"):** the S5 gold can be hit with a floor diagonal in portrait. The planted foot doesn't drift on the phone. An item on an unreachable deck is lost after 5 s. Title animations run at 25 fps with 64 frames.
+
+### Known issues (V6)
+
+- **Not phone-tested yet:** the cosmic title and the tutorial were checked in headless Chromium at 5 viewports, not yet on a phone.
+- **Pre-existing test failures** (old tests assert V1/V2 behaviour; not regressions):
+  - JS: directional-energy, energy-lighting-parity, energy-player, energy-revisions, fullhd, ladder-shot-clearance, matched-walk-shot-lock and new-marcos-playtest.
+  - `opt-replay` returns rc=1 inside `suite.sh` only.
+  - Python: `test_energy_assets` crop border, and `test_foley_sources` needs `art/audio-sources`.
+- **Stale comment:** `web/kika-dog.js:37` still says Kika is disabled; she is enabled.
+
+---
+
+## 2026-12-10 — VERSION 5 `PopAttackV5official` (= PopAttackV4-tweak2 round 17) (previous)
 
 **Request (user):** after V4, the user iterated on separately named test builds:
 V4-tweak1 (logical maps), then V4-tweak2 rounds 2–16 (gameplay rules, all
@@ -36,7 +141,7 @@ to update all notes, write the handover, push to git and make it
 | --- | --- | --- |
 | `7ec5e3c` | PopAttackV4-tweak1 | authored `stageMaps` for all 10 stages; temporary test rules removed; Kika back on her schedule (APK only) |
 | `553b04d` | PopAttackV4-tweak2 (round 16) | rounds 2–16 (APK only) |
-| `0d720f0` | — | repo clean-up: binaries moved to GitHub Releases, `archive` branch |
+| `0d720f0` | — | repo clean-up: binaries moved to GitHub Releases, `archive` branch (moved to `docs/history/` in V6) |
 | `df4ff1d` | round 16 source | the tweak2 `web/` source (reproduces APK `a5494fd…` byte for byte) |
 | `c9b5569` | round 17 | FPS stability |
 | this commit | **PopAttackV5official** | docs, V5 guard, changelog |
@@ -98,158 +203,3 @@ Local work copies, old APKs/zips and probe scripts in the agent workspace were r
 
 None open.
 - The comment at `web/kika-dog.js:37` still says Kika is disabled (`DOG_ENABLED=true`). It was left untouched so the shipped bytes stay identical.
-
----
-
-## 2026-12-08 — VERSION 4 `PopAttackV4official` (= PopAttackV3-tweak7): optimizations, new shadows, smaller Marcos (previous)
-
-**Request (user):** after V3, a series of separately named builds (opt1, opt2,
-tweak3–tweak7). The user then asked to update the handover, push everything
-(docs **and** source) to git, and make the tweak7 build the new official,
-untouchable **version 4**. **V3 and V2 are kept** and stay untouchable.
-
-**Artifacts (protected; pinned in `tools/version2.py`):**
-
-| File | Size | SHA-256 |
-| --- | ---: | --- |
-| `PopAttackV4official.apk` | 44,040,010 bytes | `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40` |
-| `PopAttackV4official-browser.zip` | 45,990,854 bytes | `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119` |
-
-- **Same bytes as tweak7:** V4 is byte-identical to `PopAttackV3-tweak7.apk` and its browser zip. The tweak7 file on `main` was renamed to V4, not rebuilt.
-- **Built from:** the verified V2 shell (`tools/package.py`) plus this commit's `web/`.
-- **Signing:** signed with the V2 key and verifies against `android/version2-cert.der`. It installs as an update over V2/V3 and keeps high scores.
-- **Guard:** `refuse_v2_output` now also blocks writes to both V4 files. `tests/test_build_safety.py` pins V3 and V4 and checks the guard.
-- **Source on `main` matches V4:** `web/`, `tools/` and `tests/` were pushed with this entry. The V3 source stays in history at `7d27d72`.
-
-### Lineage on `main` (pushed APK-only until this entry)
-
-| Commit | Build | What changed |
-| --- | --- | --- |
-| `5396c51` | PopAttackV3-opt1 | first optimization pass (see below); later folded into tweak4 |
-| `4ec7cd1` | PopAttackV3-opt2 | Kika silhouette, 80 % shadows, 90 FPS cap, tide — **rejected** by the user |
-| `e9d3f04` | PopAttackV3-tweak3 | V3 + 80 % silhouettes for Marcos and Kika + boot/paw blobs (opt1/opt2 APKs removed) |
-| `fe67505` | PopAttackV3-tweak4 | optimizations (Basis, Opus, lazy loading, 60 FPS cap, dynamic res 95 %), Kika paws 30 % |
-| `da65888` | — | repo cleanup (below) |
-| `15f0b45` | PopAttackV3-tweak5 | Kika paw blobs removed, silhouette anchored to her paws; climb animation +25 % |
-| `399ae99` | PopAttackV3-tweak6 | jitter-tolerant 60 FPS cap; dynamic resolution removed |
-| `828770e` | PopAttackV3-tweak7 | Marcos −5 % drawing and hitbox; Marcos/Kika shadows 68 % |
-| this commit | **PopAttackV4official** | tweak7 renamed V4 + all source and docs |
-
-### What V4 contains (cumulative from V3)
-
-**Shadows (Marcos and Kika; Full graphics only, none in Low)**
-- **Marcos:** one sharp silhouette from his current animation cell, cast south (sun on his back), plus small blobs under his boots. The blobs shrink and fade as a boot lifts. Silhouette and blobs are painted into one layer, so their union is never darker than the layer.
-- **Kika:** a silhouette from her real animation cell, no paw blobs (removed in tweak5).
-  - Her far-side paws stand up to 6 art rows higher (depth), so each cell's silhouette is anchored at its highest planted paw (`kikaContactRise` in `kika-dog.js`, from `kika-paw-data.js`).
-  - Measured over 123 cells × 2 facings: 209/226 touch (gap 0), worst 0.91 px. Before the fix: median 1.81 px, worst 3.63 px.
-- **Darkness:** `SHADOW_OPACITY = .68` (`materials.js`), matching the balls' ground-contact shadow (`drawBallShadow` .68 at height 0). Until tweak6 it was .80. The jump fade is unchanged.
-- **Ball shadows:** unchanged.
-
-**Marcos (tweak7, `game.js`)**
-- **Scale:** `HERO_SCALE = 1.265*.95` (1.20175) and `HERO_HIT_SCALE = 1.21*.95` (1.1495).
-- **Hitbox:** height 65.75, half-width 13.66, head/foot inset 6.32/2.53.
-- **Speeds:** walk 83.776 u/s and ladder 83.3 u/s are unchanged. The walk animation steps ~5 % quicker so the feet stay planted. The harpoon starts from his (lower) hand.
-- **Climb animation (tweak5, `energy-player.js`):** `heroClimbStride = 95*.85/1.15/1.25`, so one loop per 56.17 units: 1.483 loops/s (≈70 frames/s) at the same 83.3 u/s. Descending still reverses and holding still still freezes it; the hatch climb-out uses the same loop.
-
-**Frame pacing (`game.js` `renderDue`)**
-- **60 FPS cap**, never above the panel; physics still steps on every refresh.
-- **≤ ~65 Hz screens:** the refresh period is a smoothed estimate. Such screens, or a device too busy to go faster, paint every refresh and never skip one.
-- **Faster screens:** a fractional 60 FPS deadline with half a refresh of tolerance.
-- **Lesson (tweak4/5 → tweak6):** the first cap accepted a refresh only within 0.3–0.5 ms of the expected time.
-  - Real phones jitter ±1–2 ms, so 60 Hz screens dropped to ~50 FPS with 33 ms holds. The user found it unplayable.
-  - Headless Chromium has perfect timestamps, so tests passed.
-  - `tests/frame-scheduler.mjs` now simulates ±1–3 ms jitter at 59.94/60/90/120/144 Hz. **Always test pacing with jitter.**
-- **No dynamic resolution:** removed in tweak6. Each 100↔95 % switch resized the canvas and rebuilt layers (11–16 ms hitches).
-
-**Optimizations (opt1 + tweak4; gameplay identical, graphics loss ≤ 10 % rule)**
-- **Backgrounds:** stage art, key light and floor shade are painted once per stage into `canvas#backdrop` (`paintBackdrop`).
-- **Bricks:** a static layer cache, redrawn only when bricks change.
-- **Tide:** the 48-frame sheet (`tide-sheet.webp`) is painted into the backdrop band (soft-light 12 %, 32 ms throttle). It's off on stages 8–10 and in Low graphics.
-- **Basis Universal hero lighting textures** (`energy-basis.js`, `assets/hero-basis-<state>.js` ×7, `basis-transcoder.js`, Apache-2.0 licence):
-  - UASTC level 4, transcoded to ASTC > ETC2 > BC7 > BC3.
-  - All 386 textures are GPU-resident ~4.3 s after leaving the title, so a frame change is just a bind.
-  - WebP is the fallback, and the textures are rebuilt after context loss.
-  - In-browser error ≤ 1.8 % (ASTC/BC7) and ≤ 3.4 % (ETC2/BC3).
-- **Opus audio:**
-  - Music: 128k stereo VBR, 8.08 → 5.12 MB (≤ .16 dB).
-  - 17 SFX: `sample-bank-opus.js`, 1,015 → 240 KB (≤ .26 dB).
-  - The music deck and the 157/161.7 s loop join are unchanged. `package.py` stores audio uncompressed.
-- **Lazy loading:**
-  - 6 play-only images (`kika-motions-y`, `ball-preview`, `pop-frames`, the 3 gull sheets) load when the title is left (`requestPlayArt`).
-  - The briefing map prefetches and decodes the next stage's art (`prefetchStageArt`).
-  - The title now loads 13.7 MB instead of 30.2 MB.
-- **Smaller tweaks:** CSS backdrop blurs removed, hot-path allocations reduced, HUD/DOM writes only on change.
-- **Size:** the APK went from 55.7 MB (V3) to 44.0 MB. Unused Kika sheets, `tide.webp`, the MP3s and `sample-bank.js` are no longer packaged.
-- **Performance** (CPU ×4 throttle, 800×360 @ DPR 3; frame ms mean/p95, V3-tweak3 → tweak4):
-
-| | tweak3 | tweak4 |
-|---|---|---|
-| Full graphics, stage 1 | 293.8/852.9 | 18.2/24.6 |
-| Full graphics, stage 4 | 549.9/1003.6 | 17.1/25.1 |
-| Full graphics, stage 10 | 240.8/959.5 | 24.3/31.8 |
-| Low graphics, stage 4 | 315.1/897.8 | 10.9/16.7 |
-
-- **Tried and not kept:**
-  - Baking `#arcade-neon` and the HUD drop-shadows: they're static, so no gain.
-  - `preserveDrawingBuffer:false`: the lighting renderer reuses its canvas.
-  - Startup decode tweaks: no effect, and they changed pixels.
-  - Typed-array game state: it changes physics.
-  - A 1.5× Kika atlas: it looked worse than SD.
-
-### Repo cleanup (`da65888`, user-approved)
-- **Deleted from `main`:** the duplicate root MP3s, `kika.glb`, `girl_character_game_ready.glb`, `character_sprite_stack_balanced.zip`, `art/energy-character/`, `art/hero animations/` and `art/kika animations/` (~446 MB).
-- **Kept:** `FG intro video.mp4`, `art/audio-sources`, `art/title-heroes` and `art/world-3-earth.jpg`.
-- **Consequence:** without the source frames, `tools/build_marcos.py`, `build_kika.py`, `build_character_match.py`, `build_matched_walk.py` and `tests/test_energy_assets.py` can no longer run.
-- **Restoring:** everything is restorable from `fe67505`.
-
-### Build, sign, verify
-
-```
-python3 tools/package.py                       # -> build/PopAttack-unsigned.apk (refuses repo root/__pycache__)
-python3 tools/sign_apkv2.py build/PopAttack-unsigned.apk build/<Name>.apk --key <key.pem> --cert <cert.pem>
-python3 tools/sign_apkv2.py build/<Name>.apk --verify --cert android/version2-cert.der
-python3 tools/standalone.py                    # -> build/browser/PopAttack-browser.zip
-```
-
-- **Signing key:** held outside the repository. Never commit keys or tokens.
-- **Gameplay check:** `tests/opt-replay.mjs <web/index.html> <out.json> [dumpDir]` replays 5 scripted scenarios (9,600 frames). Compare `states` with a previous run: 0 mismatches means identical gameplay. Pixel dumps must be compared numerically; hashes always change.
-- **Performance:** `tests/opt-perf.mjs` runs performance scenarios.
-- **Test setup:** JS tests take `<root>/web/index.html` and need Playwright, `CHROME_BIN` and `CHROME_ARGS='["--allow-file-access-from-files","--no-sandbox"]'`. Without that flag, `EnergyLighting.render` returns null on `file://`. Run Python tests with a writable `TMPDIR`.
-- **Lazy loading in tests:** tests that skip the title must call `requestPlayArt()` and wait for `naturalWidth`.
-
-**Checks run for V4 (= tweak7):**
-- APK v2 verification passed, and the GitHub download is byte-identical.
-- 5 replay scenarios ran with 0 errors. Gameplay differs from tweak6 by design (smaller hitbox).
-- JS suite: 15 pass; 8 fail, pre-existing (below).
-- Python: 2 fail, pre-existing (below).
-
-**Pre-existing test failures (not regressions; old tests assert V1/V2 behaviour):**
-- **JS:**
-  - `directional-energy`, `energy-lighting-parity`, `energy-revisions`, `ladder-shot-clearance`, `matched-walk-shot-lock`, `new-marcos-playtest`.
-  - `energy-player`: "base movement 5.585 != 8.213".
-  - `fullhd`: line ~219 expects V1's 123.2 u/s walk.
-- **Python:**
-  - `test_energy_assets`: crop border 232 vs 231.
-  - `test_foley_sources`: needs `art/audio-sources`.
-
-### Standing user rules (still in force)
-- **Untouchable:** V4, V3 and V2 APKs and browser zips. Never overwrite, re-sign, rename or delete them.
-- **Naming:** new builds get distinct names (e.g. `PopAttackV4-tweak1`).
-- **Plan first:** share a simple phased plan and get agreement before acting, then deliver in one go. Do only what was asked; report other problems as known issues.
-- **Quality rule:** gameplay identical unless the user asks otherwise; graphics may lose at most 10 %.
-- **Builds and pushes:** don't build an APK unless asked; push only when asked. When replacing a test APK on `main`, remove the previous one in the same push if the user says so.
-- **Verification:** verify numerically. No screenshots or stored images.
-- **Shadows:** Marcos and Kika in Full graphics only.
-- **Kika:** her pixels are unaltered; use all clean frames (walk 31, idle 17, run 17, pounce 20).
-- **Frame rate:** cap at 60 FPS, never above the display; don't follow the refresh rate (120 FPS felt choppy).
-
-### Known issues
-- **Untested hardware:** compressed texture formats were tested only on SwiftShader; real phone GPUs are unverified.
-- **Early sound:** an SFX fired before the async Opus decode finishes is silent.
-- **Startup:** 50–100 ms long tasks during start (image decode/raster; V3 had them too).
-- **Shadows:** Marcos and Kika shadows overlapping each other are darker than one shadow. A fading boot blob can show under a lifted boot.
-- **Kika contact:** a residual gap of ≤ 0.91 px under one near paw in 17 of 226 cells.
-- **Climb above 60 FPS:** the climb plays ≈70 frames/s, so with the cap ~1 frame in 7 is skipped.
-- **90 Hz screens:** 60 FPS necessarily alternates 1- and 2-refresh gaps there.
-- **Hitbox:** the smaller hitbox (tweak7) makes the game slightly easier.
-- **Older issues:** walk frame 21 has a smudge; the idle crop is off by 1 px; `harbor_water.py` frame durations differ from the shipped tide sheet.

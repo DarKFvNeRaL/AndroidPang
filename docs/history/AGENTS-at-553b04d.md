@@ -1,0 +1,39 @@
+Read the current-state section of `README.md` (the V4 block at the top supersedes older notes) and the latest entry in `HANDOVER.md` before changing the game. For every new build, add a dated handover entry with the request, meaningful changes, artifacts, checks actually run, and remaining risks. Never commit signing keys.
+
+The user prefers fast implementation and only the checks needed to ship safely.
+
+## Immutable version 4 — PopAttackV4official (current official release)
+
+- On 2026-12-08 the user designated the PopAttackV3-tweak7 build (byte-identical) the new official, untouchable **version 4**. Versions 3 and 2 stay untouchable as well.
+- Protected artifacts, byte-for-byte: `PopAttackV4official.apk` (44,040,010 bytes, SHA-256 `171868e669324b448e68310e6c5ab288235dcb56383ccba85ff586a47d937d40`) and `PopAttackV4official-browser.zip` (45,990,854 bytes, SHA-256 `41da653666d42282f72e3ec270cf1dc29b14eeb43893d4de6315d190c6b73119`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for later builds (e.g. `PopAttackV4-tweak1`).
+- `tools/version2.py` pins the V4 hashes and `refuse_v2_output` blocks output to the V2, V3 and V4 files (including links). The source on `main` (`web/`, `tools/`, `tests/`) matches V4. Same V2 shell and key as V3.
+- Standing rules, the frame-pacing lesson (test the 60 FPS cap with ±1–3 ms jitter), release recipe, checks and known issues are in the latest `HANDOVER.md` entry; the sections below are history where they disagree.
+
+## Immutable version 3 — PopAttackV3official (previous official release)
+
+- On 2026-12-08 the user designated this build the new official, untouchable **version 3**. Version 2 is NOT deleted and stays untouchable as well.
+- Protected artifacts, byte-for-byte: `PopAttackV3official.apk` (55,721,619 bytes, SHA-256 `c15fbd3f8dce50befa53cbf03e9d1779778bd2640c56d8b539cd6978760040f5`) and `PopAttackV3official-browser.zip` (56,200,655 bytes, SHA-256 `fdcd89346ff2ebaee012fbbb48f877551e9f1eb75a9a40c567da230a595105f3`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later builds (e.g. `PopAttackV3-tweak1`).
+- `tools/version2.py` pins the V3 hashes and its `refuse_v2_output` guard blocks output to the V2 and V3 files (including links). Builds still take the Android shell from the verified V2 APK. V3 is signed with the same key as V2 (`android/version2-cert.der`), so it updates a V2 install.
+- The user does not want new APKs unless asked; get agreement on a simple phased plan before acting and do only what was asked.
+
+## Immutable version 2 — PopAttackV2NewModels
+
+- On 2026-12-07 the user designated the new-models build as the official, untouchable **version 2** and asked for version 1 to be deleted. Version 1 (`PopAttackV1.apk`, `PopAttackV1-browser.zip`) is removed from `main` (it remains in Git history only).
+- Protected artifacts, byte-for-byte: `PopAttackV2NewModels.apk` (55,920,785 bytes, SHA-256 `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a`) and `PopAttackV2NewModels-browser.zip` (56,402,088 bytes, SHA-256 `4cd49275757f175703f8687b2c264771a80f1d4bc6504b34c64f1fcae30af4a9`). Do not overwrite, re-sign, replace, rename, or delete either artifact without an explicit user request. Use distinct filenames for all later releases.
+- `tools/version2.py` verifies the pinned APK and blocks output to either v2 file, including links. `tools/package.py` reads the protected v2 Android shell and writes a separate unsigned APK under `build/` (`--shell/--shell-sha256` was used once to build v2 from the v1 shell). `android/base-shell.dex` is the unpatched native source input; `tools/native_shell.py` reconstructs the optional dex-generation input. `android/version2-cert.der` (SHA-256 `bbe95a4992caa6aa9bc8342bfb0f0e6a086269531c2a312180cf9030f987b25c`) is the public verification certificate, not the signing key.
+- V2 is signed with a **new key** (not v1's): it cannot install as an update over v1 — uninstall v1 first. The private key is held by the user outside the repository. Never commit any key.
+- The user authorized deleting older distributable builds and unused work from this branch; do not rewrite history or touch other branches.
+
+## Current game behavior
+
+Keep the approved walking frames, 81.9-unit distance-driven gait, 0.42-second controlled-movement pause after successful shots, directional stick + Fire aiming and vertical ladder shots. Gulls stay above fixed standing-head height; ladder entry preserves x within the visible frame, continuous shafts allow intermediate-deck exits, and top transfers remain. Preserve gameplay, controls, physics, collisions, pickups, effects, and title art unless the user asks otherwise. Kika remains disabled in gameplay.
+
+New idle, shooting, climbing and transition poses are best-effort matches to the supplied side-view walk; grips and still-key transitions are approximate. Lighting is inferred 2D. Sandbox performance varies, and stable 59–60 FPS or physical Android compatibility has not been established. Do not claim these limitations are resolved without evidence.
+
+## Shipping
+
+Sign and verify every new APK; report its size and SHA-256. Never write a release over v1. A build is not delivered until its GitHub download has been byte-verified with `gh api`. Browser exports should use `tools/standalone.py`'s safe `build/browser` default or another non-root directory.
+
+The v1 test key is temporary and is not in the repository. A different signing key cannot update a same-ID installation; uninstalling first clears app data and high scores. Keep keys outside Git.
+
+Commit and push meaningful work on the current branch early; the sandbox may reset.

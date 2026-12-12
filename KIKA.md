@@ -1,6 +1,6 @@
 # KIKA — the harbor dog: complete specification
 
-**BASELINE `kika-classic-baseline` = commit `7f7d990` (2026-12-03).**
+**BASELINE = commit `7f7d990` (2026-12-03; formerly tagged `kika-classic-baseline`, tag deleted 2026-12-12, the commit is in `main` history).**
 This build (`PopAttack-kika-classic-test.apk` / `-browser.zip`) is the user-declared
 UNTOUCHABLE starting point. Kika's file (`web/kika-dog.js`), her atlas
 (`web/assets/kika-motions.webp`), and her rules must not change on `main` from this

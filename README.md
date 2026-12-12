@@ -2,13 +2,28 @@
 
 ## Current state — read this first
 
-**Official release: version 5 — `PopAttackV5official` (2026-12-10)**, the
-PopAttackV4-tweak2 round 17 build (byte-identical); the source on `main`
-matches it, and it is the base for all further work (tested and approved by
-the user on their phone). The `PopAttackV2NewModels.apk` release asset is kept
+**Official release: version 6 — `PopAttackV6` (2026-12-12)**: V5 plus the
+PopAttackV5-tweak1 work (cosmic title screen, Marcos's medallion bag, no 2 s
+immunity after a green aura ending, an animated 9-step "How to play" with Kika,
+and the World 3 / Earth intro in the logo colours). The source on `main` matches
+it, and it is the base for all further work (name new builds
+`PopAttackV6-tweakN`). Full list: [CHANGELOG-V6.md](CHANGELOG-V6.md). V6 is not
+phone-tested yet.
+
+**Previous official release: version 5 — `PopAttackV5official` (2026-12-10)**, the
+PopAttackV4-tweak2 round 17 build (byte-identical; tested and approved by the
+user on their phone). Its release stays. The `PopAttackV2NewModels.apk` release asset is kept
 too: every build uses it as the Android shell. Never overwrite, re-sign,
 rename or remove these release assets without an explicit user request; new
-builds get distinct names (e.g. `PopAttackV5-tweak1`).
+builds get distinct names (e.g. `PopAttackV6-tweak1`).
+
+**Repo clean-up (2026-12-12, user request):** the old non-release tags
+(`title-build-*`, `marco-sheet-build-2026-11-20`, `kika-classic-baseline`,
+`hero-art-r2`, `build-2026-11-20`) and the `archive` and
+`arena/ae4936c0-androidpang` branches were deleted. Every one of those commits
+except the archive branch's was already in `main` history; the archive files
+were moved to [`docs/history/`](docs/history/). Releases kept: `v6`,
+`v5-official` and `v2-newmodels`.
 
 **Release clean-up (2026-12-10, user request):** the V3 and V4 releases, the V2 browser zip and the old test releases (`v4-tweak2`, `v4-tweak2-r17`, `arena-player-2026-11-29`, `hd720-horizontal-test`) were deleted from GitHub. Only `v5-official` (APK + browser zip) and the `v2-newmodels` APK remain; the V2 APK stays because every build uses it as the Android shell. The V3/V4 source stays in Git history (`7d27d72`, `e96b87f`), and their hashes stay pinned in `tools/version2.py` so a recovered copy can still be checked.
 
@@ -21,9 +36,19 @@ with `sha256sum` before using it.
 
 | Release | File | Size | SHA-256 |
 | --- | --- | ---: | --- |
+| [`v6`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v6/PopAttackV6.apk) | `PopAttackV6.apk` | 44,219,957 bytes | `fe236777c1c0c130898c089362a2c88f04101133801405d453dea870a3a2d3d0` |
+| [`v6`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v6/PopAttackV6-browser.zip) | `PopAttackV6-browser.zip` | 46,170,295 bytes | `d08f5e2d25634c8c41da55141f6e45f4a651380f7e85de3e3784d9d9027d5647` |
 | [`v5-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v5-official/PopAttackV5official.apk) | `PopAttackV5official.apk` | 44,056,564 bytes | `500a0eafd3ebb12ee06e2857d51fbb4916b0315b6db7b96d1f96309ac7cb7c79` |
 | [`v5-official`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v5-official/PopAttackV5official-browser.zip) | `PopAttackV5official-browser.zip` | 46,006,631 bytes | `1090f796a06d3f796e96301277b7d66f26c243c6cf58234c0f27c723b54d1dec` |
 | [`v2-newmodels`](https://github.com/DarKFvNeRaL/AndroidPang/releases/download/v2-newmodels/PopAttackV2NewModels.apk) | `PopAttackV2NewModels.apk` | 55,920,785 bytes | `0ab36b33897cff3c32bf7df409b81ebec5a71a22150d8ae3a58bfea6ce854f7a` |
+
+V6 = V5 + a cosmic title screen (stars, comets, galaxy; Yamcha and Kika on an
+asteroid), Marcos's shoulder bag back on the title medallion, no 2 s immunity
+after a green aura ending, an animated, skippable 9-step tutorial after START
+GAME (mini Marcos, logo lettering, blue/red/yellow buttons, step 9 "Meet
+Kika", corrected "All the details"), and WORLD 3 / EARTH in yellow, red and
+blue. Gameplay is otherwise identical to V5 (`opt-replay` identical). Details:
+[CHANGELOG-V6.md](CHANGELOG-V6.md).
 
 V5 = V4 + authored, logical stage maps (redesigned for stages 2–10), one gold
 brick on stage 5 that always drops an extra life, items that land on wooden
@@ -47,8 +72,8 @@ scores. The browser ZIP holds one offline `PopAttack.html`; extract it and open
 it in a browser.
 
 Older history (the full handover log, pre-V2 test builds and their hashes)
-lives on the [`archive`](https://github.com/DarKFvNeRaL/AndroidPang/tree/archive)
-branch. Older commits on `main` still contain the committed binaries.
+is in [`docs/history/`](docs/history/) (moved from the `archive` branch,
+deleted 2026-12-12). Older commits on `main` still contain the committed binaries.
 
 ## Build, test and sign
 
@@ -67,7 +92,7 @@ python3 tools/preview_game.py --host 0.0.0.0 --port 3004
 The package tool verifies the V2 shell's hash and copies its non-asset Android shell with
 `android/menu-audio.dex`, adding the editable `web/` resources. The browser
 exporter writes under `build/` by default and refuses the repository root.
-Both tools refuse to write over the protected V2/V3/V4/V5 file names, including linked aliases. `build/` is
+Both tools refuse to write over the protected V2/V3/V4/V5/V6 file names, including linked aliases. `build/` is
 disposable; neither command changes the delivered pair. Energy textures and
 crate icons are embedded for restricted offline `file://` origins. To change
 the native shell itself, `tools/menu_audio_dex.py` uses `android/base-shell.dex`
@@ -109,12 +134,12 @@ do not assume sandbox or SwiftShader performance represents a phone.
 
 To make a *new* signed APK, install OpenSSL, keep the private key outside Git
 and use a distinct output name. `android/version2-cert.der` is the public
-certificate of the V2 key (used by V2, V3, V4, V5 and their tweaks), not a key:
+certificate of the V2 key (used by V2, V3, V4, V5, V6 and their tweaks), not a key:
 
 ```bash
-python tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttackV5-tweakN.apk \
+python tools/sign_apkv2.py build/PopAttack-unsigned.apk build/PopAttackV6-tweakN.apk \
   --key /secure/path/key.pem --cert /secure/path/cert.pem
-python tools/sign_apkv2.py --verify build/PopAttackV5-tweakN.apk --cert android/version2-cert.der
+python tools/sign_apkv2.py --verify build/PopAttackV6-tweakN.apk --cert android/version2-cert.der
 ```
 
 Only the same private key can update an existing install; with a different key
@@ -124,6 +149,19 @@ key is held by the owner outside the repository. Never commit keys.
 ## Game mechanics
 
 A ten-stage, Super Pang–style harbor arcade game.
+
+**V6 changes (take precedence over everything below).** Detailed in
+[CHANGELOG-V6.md](CHANGELOG-V6.md).
+- **Immunity:** no aura ending grants the 2 s immunity any more; when a green
+  aura runs out Marcos can be hit straight away. The 2 s with the ring follows
+  a broken shield, a lost life or the timer reaching 0.
+- **Tutorial:** START GAME on a fresh run (also Play again, Enter) opens an
+  animated 9-step "How to play" (`web/tutorial.js`, `web/tutorial-sprite.js`),
+  skippable at any time; LET'S POP! on the looping last step starts the game.
+  Continue? and Resume skip it; Options → How to play opens it alone.
+  Automated browsers skip it unless the URL has `?tutorial`.
+- **Title and intro:** cosmic title screen; World 3 / EARTH intro in the logo
+  colours with "01 — 10".
 
 **V5 rules (take precedence over older text below).** Each is detailed in
 [CHANGELOG-V5.md](CHANGELOG-V5.md).
@@ -147,8 +185,8 @@ A ten-stage, Super Pang–style harbor arcade game.
   bomb guarantees one extra twin-beam item from one of its splits.
 - **Gold aura:** pops balls with a hitbox matching the drawn flame; when gold
   ends the blue shield stays, with no extra immunity.
-- **Immunity:** 2 s, with the ring, after a broken shield, a green ending, a
-  lost life or the timer reaching 0.
+- **Immunity:** 2 s, with the ring, after a broken shield, a lost life or the
+  timer reaching 0 (V5 also gave it after a green ending; removed in V6).
 - **Balls:** decks are fully solid for balls, including ladder hatches;
   rails and rungs don't bounce them.
 - **Loader:** an arcade loading screen (Kika drawn in code); the next stage
