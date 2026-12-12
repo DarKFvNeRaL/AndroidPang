@@ -1,6 +1,8 @@
 # POP ATTACK — development handover
 
-> The latest entry (V6) and the previous one (V5) are kept here. The full log
+> The latest entry (V6) and the previous one (V5) are kept here. **Before any
+> work, read the V6 sections "Bugs found and fixed", "Errors to avoid" and
+> "Do not do".** The full log
 > before them (117 entries, 2026-11-20 → 2026-12-08, ending with V4) is
 > [`docs/history/HANDOVER-full.md`](docs/history/HANDOVER-full.md).
 > The release binaries are GitHub Release assets (see README.md); the V2 shell
@@ -100,6 +102,88 @@ TMPDIR=/var/tmp python3 tools/standalone.py    # -> build/browser/PopAttack-brow
 - **APKs and GitHub:** build an APK only when asked. Push or create releases only when explicitly asked.
 - **Accepted as-is (don't "fix"):** the S5 gold can be hit with a floor diagonal in portrait. The planted foot doesn't drift on the phone. An item on an unreachable deck is lost after 5 s. Title animations run at 25 fps with 64 frames.
 
+### Bugs found during V5-tweak1 / V6: cause and fix
+
+| # | Bug | Cause | Fix (commit) |
+| --- | --- | --- | --- |
+| 1 | The old text-only "How to play" said the shield gives **1 s** of safety (it is 2 s), that green pops bubbles (only gold does), and that auras last "two to five seconds" (green 4 s, gold 4 s, clock 3 s). | Rules changed over V3–V5 and only the code, README and changelogs were updated, not the in-game help text. | The "All the details" page was rewritten from the code values (`50c61c5`) and gained a Kika section (`f2d578e`). |
+| 2 | Round 1 tutorial: mini Marcos visibly **touched bubbles** in several scenes, which teaches the wrong thing (a touch costs a life). | Scenes were scripted by eye, with no collision check. | A no-contact planner keeps a gap of at least 2 px in every frame, checked frame by frame by a test (`58a0cd8`). Only the gold-pop and Invencible scenes touch, on purpose. Kika's scene has a 24 px minimum gap. |
+| 3 | Round 2 used the **wrong title style** (white/yellow) for tutorial titles and the World 3 heading. | The style was copied from the hidden `<h1>` text title. The title players actually see is the image `web/assets/pop-attack.webp` (yellow → red → blue, navy ink, 3D drop). | The shared `.pa-word` lettering in `style.css` recreates the logo image (`9bf2281`), and `.pa-solid` with `.pa-yellow` / `.pa-red` / `.pa-blue` gives the single-colour versions (`83ea306`). |
+| 4 | The first `.pa-word` attempt gave the letters a **blobby halo**. | A thick `-webkit-text-stroke` swells the glyph outlines. | A thin ink outline plus a separate drop/shadow layer. |
+| 5 | The title medallion still showed Marcos holding the **old launcher (gun)**, which the game no longer uses. | The title art pipeline (commit `fe455bf`) composited the launcher step. | `tools/title_marcos_bag.py` replays that pipeline with only the launcher step skipped, which brings the shoulder bag back. With the step left on, the replay is byte-identical to V5, which proves the method (`4219800`). |
+| 6 | A **green aura ending gave 1.9 s of immunity**; the user wants none (gold already gave none). | The V4/V5 rule "2 s immunity after a green ending". | Removed (`fc2a0ae`). Measured in the game: 1.9 s → 0. `opt-replay` did NOT catch it, because no scripted run has a green ending (see Errors to avoid). |
+| 7 | On short landscape screens (height ≤ 560 px), Yamcha and Kika on the asteroid **covered the "Play menu music" button**. | Fixed bottom position. | A media query sits the pair lower on those screens (`401c507`). |
+| 8 | Under the cosmic title, the **tide canvas kept painting** behind an opaque layer. | The title loop didn't know it was covered. | It skips the tide paint while the cosmic screen covers it (`401c507`). |
+| 9 | The new tutorial would have **blocked every automated test** that presses START GAME. | A new modal on the start path. | Automated browsers (`navigator.webdriver`) skip it unless the URL has `?tutorial` (`wanted()` in `web/tutorial.js`, `50c61c5`). The tutorial checks open the page with `?tutorial`. |
+| 10 | Step 9's dialog could **scroll or clip** on small screens. | More text plus the new scene. | Checked at 844×390, 932×430, 1280×800, 1920×1080 and 390×844 with no scrolling. Short landscape screens use a side-by-side layout. |
+
+### Errors to avoid (process, tools, environment)
+
+**Proving "no change"**
+- `tests/opt-replay.mjs` (base vs new, `states` identical) proves only the 5 scripted scenarios. It cannot see rules on paths those scripts never reach: green endings, Kika rescues, the tutorial. For any rule change, also measure that rule directly (bug 6).
+- Compare runs of the real RAF loop. Ad-hoc probes that let the page's RAF run between steps aren't reproducible, because draw-time effects consume `Math.random`.
+- Headless Chromium here renders on the CPU. Trust JS timings, allocation, GC and decode counts; never trust frame gaps or FPS.
+- Test frame pacing with ±1–3 ms jitter (`tests/frame-scheduler.mjs`). Headless timestamps are perfect, and the V3 tweak4/5 cap dropped real phones to ~50 FPS while the tests passed.
+
+**Builds**
+- Rebuild the standalone zip (`tools/standalone.py`) after ANY `web/` change; otherwise the zip ships stale code.
+- After packaging, check the APK against `web/`: all tracked files must match. `index.html` always differs, because the packager embeds the item icons as data URIs. Run `stage-integration` on the extracted `assets/`.
+- Sign, verify against `android/version2-cert.der`, upload, then **download the release asset and compare bytes**. A build isn't delivered until that matches.
+- Python tests need a writable `TMPDIR` (`TMPDIR=/var/tmp`). JS tests need `CHROME_BIN` and `CHROME_ARGS='["--allow-file-access-from-files","--no-sandbox"]'`; without that flag `EnergyLighting.render` returns null on `file://`. `opt-replay` needs an output path argument.
+
+**Styles and art**
+- Before copying a "look", check which element is actually rendered (bug 3).
+- Never re-save shipped images through PIL or any other re-encoder: it changes the bytes and quality. Rejected by the user.
+- Don't swap `<img>` for `ImageBitmap` in `drawImage`: no mipmaps, so scaled sprites get jaggy (round 17, rejected).
+
+**Rule changes**
+- When a rule changes, update in the same commit:
+  - the code;
+  - the in-game help (the tutorial and "All the details");
+  - README *Game mechanics*;
+  - the changelog.
+
+  Bug 1 came from skipping the help text.
+
+**Sandbox (agent workspace)**
+- `/var/tmp`, installed packages and running processes can vanish; only `/home/user` persists. Keep patches, a `PATCH-ORDER.txt`, changelogs and hash lists in `/home/user/AndroidPang-builds/<build>/`.
+- To recover, clone `main`, check out a branch and `git am` the patches in order.
+- `git format-patch` with a single commit names every file `0001-…`. Use `git format-patch <base>..HEAD -o <dir>` for numbered files, or keep a `PATCH-ORDER.txt`.
+- In the blob:none partial clone, `git ls-tree -r -l` hangs (it lazy-fetches every blob). Use `git ls-tree -r` without `-l`.
+- RAM is 2 GB. Run browser jobs one at a time, and don't start a server and Playwright in the same command.
+- `pkill -f <pattern>` can kill the shell running it. Kill by PID.
+- Keep the user's preview server on port 8090 running ("Game preview (dev)").
+- Scripted text edits should assert exactly one match before replacing.
+
+**GitHub**
+- A push and a release were once made without being asked ("NO GIT PUSH! wtf"). A `v5-tweak1` release was also created by mistake and then deleted.
+- Push, tag or release only when the user's current request says so. Then:
+  - use a fast-forward push (check `merge-base --is-ancestor` first);
+  - never force-push or rewrite history;
+  - keep the token out of command output and files.
+- Before deleting a branch or tag, check that its commits are in `main`. Anything that isn't (like `archive`) must be copied first; it now lives in `docs/history/`, with a bundle backup in the workspace.
+
+### Do not do (standing)
+
+- **Don't touch the protected releases:** `v6`, `v5-official` and `v2-newmodels`. Never overwrite, re-sign, rename or delete them. `v2-newmodels` is the Android shell that every build downloads; deleting it breaks all future builds.
+- **Don't change gameplay without a plan the user agreed to.** Don't change visuals without one mockup image the user approved.
+- **Don't reduce visual quality** for performance.
+- **Don't build an APK** unless asked. Don't push, tag or release unless asked.
+- **Don't "fix" the accepted behaviours:**
+  - the S5 gold can be hit with a floor diagonal in portrait;
+  - the planted-foot drift;
+  - an item on an unreachable deck is lost after 5 s;
+  - the title animations run at 25 fps with 64 frames.
+- **Don't give any aura ending the 2 s immunity.**
+- **Tutorial:**
+  - Don't re-add a Back button or a "Play animations" button.
+  - Don't make mini Marcos touch balls, except in the gold and Invencible scenes.
+  - Don't put the logo lettering on the explanation text, which stays in Space.
+  - Don't change the Kika step wording, which is the user's exact text.
+- **Don't change Kika's pixels**; use the existing frames.
+- **Don't commit** keys, tokens, `*.apk` or `*.zip` (gitignored). Publish binaries as release assets with new, distinct names.
+- **Don't claim phone performance or compatibility** from headless results.
+
 ### Known issues (V6)
 
 - **Not phone-tested yet:** the cosmic title and the tutorial were checked in headless Chromium at 5 viewports, not yet on a phone.
@@ -108,6 +192,9 @@ TMPDIR=/var/tmp python3 tools/standalone.py    # -> build/browser/PopAttack-brow
   - `opt-replay` returns rc=1 inside `suite.sh` only.
   - Python: `test_energy_assets` crop border, and `test_foley_sources` needs `art/audio-sources`.
 - **Stale comment:** `web/kika-dog.js:37` still says Kika is disabled; she is enabled.
+- **Tutorial tests not in the repo:** the no-contact, 9-step flow and viewport checks were agent scripts in the sandbox's `/var/tmp`, not in `tests/`. Re-create them under `tests/` with `?tutorial` before changing the tutorial again.
+- **README aiming:** README never states the aiming rule plainly (standing fires straight up, walking fires a 45° diagonal from the leading hand). The tutorial and the code are correct.
+- **Visual check of the APK:** the cosmic title, the tutorial and the Earth intro were checked in the browser build. On a phone, check the tutorial dialog size and the title's CSS animations.
 
 ---
 
