@@ -93,11 +93,12 @@ function ballTile(c,tier=3,s=stage){
    const px=cellOf(ballArt);
    // Filter once per stage/color rather than resampling a 256px sphere into
    // a ~25px tiny sprite on every paint. Ready/countdown warms these chains.
-   const row=ballArt===ballLit&&ballRows.get(s);
-   const mips=[];mips[3]=row?cutTile(row,c*px,0,px,px):cutTile(ballArt,c*px,s*px,px,px);
+   // V6-tweak1: Mercury/Venus stages borrow the Earth row closest to their light.
+   const lit=stages[s].ballRow??s,row=ballArt===ballLit&&ballRows.get(lit);
+   const mips=[];mips[3]=row?cutTile(row,c*px,0,px,px):cutTile(ballArt,c*px,lit*px,px,px);
    for(let k=2;k>=0;k--){const n=32<<k,t=surface(n,n),g=t.getContext('2d');
      g.imageSmoothingQuality='high';g.drawImage(mips[k+1],0,0,n,n);mips[k]=t;}
-   if(tileBlank(mips[0])){ballRetryAt=performance.now()+400;if(row)ballRows.delete(s);return null;}
+   if(tileBlank(mips[0])){ballRetryAt=performance.now()+400;if(row)ballRows.delete(lit);return null;}
    set[c]=mips;if(s===stage&&colors.every((_,i)=>set[i]))ballReady=true;
  }return set[c]&&set[c][tier];
 }

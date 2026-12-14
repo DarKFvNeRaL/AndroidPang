@@ -23,7 +23,7 @@ const deckUnit=85,glassUnit=21.25,mapFull=536;
 const mapScale=()=>Math.min(1,W/mapFull);
 const mapX=([f,px])=>f*W+px*mapScale();
 const ladderSides={L:[-1],R:[1],LR:[-1,1]};
-const stageMaps=(()=>{const C=px=>[.5,px],Lw=px=>[0,px],Rw=px=>[1,px];return [
+const earthStageMaps=(()=>{const C=px=>[.5,px],Lw=px=>[0,px],Rw=px=>[1,px];return [
  // 1 Sunrise Harbor - the pier. One deck with a ladder at each end and glass
  //   railings either side. Big and medium balls bounce off its underside.
  {decks:[{l:C(-42.5),r:C(42.5),y:240,ladder:'LR'}],
@@ -74,6 +74,8 @@ const stageMaps=(()=>{const C=px=>[.5,px],Lw=px=>[0,px],Rw=px=>[1,px];return [
   glass:[{r:C(-157.75),n:5,y:200},{r:C(-157.75),n:4,y:206},{r:C(-157.75),n:4,y:212},{r:C(-157.75),n:3,y:218},{l:C(97.25),n:4,y:200},
          {l:C(100),n:6,y:242}]}
 ];})();
+// V6-tweak1: the current world's maps (worlds.js setWorld); Earth by default.
+let stageMaps=earthStageMaps;
 const brickHalf=2.55;
 const ladderHalf=8,transferRise=29,transferTime=.6;
 // Rung heights above the quay, from one rule shared by the ladder art and the
@@ -96,7 +98,7 @@ function buildBricks(rand=Math.random){
  bricks=[];rubble=[];const map=stageMaps[Math.min(stageMaps.length-1,stage)];
  for(const d of map.decks)for(const part of splitDeck(d))bricks.push({spec:part,y:part.y,large:true,wantLadder:!!part.ladder,
    railSides:ladderSides[part.ladder],columns:1,wood:Math.floor(rand()*woodShades.length)});
- for(const g of map.glass)for(let cell=0;cell<g.n;cell++)bricks.push({spec:g,cell,y:g.y,large:false,gold:!!g.gold,
+ for(const g of map.glass)for(let cell=0;cell<g.n;cell++)bricks.push({spec:g,cell,y:g.y,large:false,gold:!!g.gold||world<2&&g.spot&&stage===worldGold[world],
    columns:1,wood:Math.floor(rand()*woodShades.length)});
  planStairs();
 }
@@ -398,7 +400,7 @@ function ladderMaterial(h,side){
    for(let x=a+2;x<b-1;x+=2.5){g.fillStyle='#506475';g.fillRect(x-dx*.52,yy+1.35,1,.52);}
    g.fillStyle='#f3fbff';g.fillRect(a-dx,lipY,b-a,.48);
  }
- ladderTiles.set(key,tile);return tile;
+ worldLadderTint(tile);ladderTiles.set(key,tile);return tile;
 }
 function drawStairs(g=ctx){for(let $i24=0,$a24=stairDecks,p;$i24<$a24.length&&((p=$a24[$i24]),true);$i24++){if(!p.railTop)continue;const h=ground-p.y;for(let $i25=0,$a25=p.railSides,side;$i25<$a25.length&&((side=$a25[$i25]),true);$i25++){const tile=ladderMaterial(h,side);g.drawImage(tile,edgeOf(p,side)-18,p.y-1,tile.width/3,tile.height/3);}}}
 // Static geometry projects onto a narrow strip of quay. Rebuild only when
@@ -499,7 +501,7 @@ const woodShades=[['#f4ca8d','#c38e52','#815133'],['#edb474','#c07d3d','#7c4829'
 // Small material swatches are cached, not evaluated in the gameplay loop.
 const glassTiles=new Map();
 function glassFace(k,sky,sun){
- const key=k+sky+sun;if(glassTiles.has(key))return glassTiles.get(key);
+ const key=k+sky+sun+'/'+world;if(glassTiles.has(key))return glassTiles.get(key);
  const c=surface(128,36),g=c.getContext('2d'),im=g.createImageData(128,36),light=channels(sky);
  for(let j=0;j<36;j++)for(let i=0;i<128;i++){
    const u=(i+.5)/128,v=(j+.5)/36,edge=(d,b)=>Math.max(0,1-d/b)**1.5;
@@ -512,9 +514,9 @@ function glassFace(k,sky,sun){
    const dye=[38-19*h,164-68*h,227-47*h];
    for(let ch=0;ch<3;ch++)im.data[o+ch]=dye[ch]*(1-glint)+(.55*light[ch]+.45*255)*glint;
    im.data[o+3]=255;
- }g.putImageData(im,0,0);glassTiles.set(key,c);return c;
+ }g.putImageData(im,0,0);worldGlassTint(c);glassTiles.set(key,c);return c;
 }
-const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
+const earthMasonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
  if(!large)return null;
  light=['#514033','#49392c','#463427','#50392a','#443228','#403027'][k];mid='#2a201b';dark='#180f0d';
  const c=surface(large?300:75,24),g=c.getContext('2d'),w=c.width;
@@ -525,6 +527,7 @@ const masonry=woodShades.map(([light,mid,dark],k)=>[false,true].map(large=>{
  if(large)for(const x of [5,w/2,w-11]){g.fillStyle='#394752';g.fillRect(x,1,7,21);g.fillStyle='#d1c9b8';g.fillRect(x+2,4,2,2);g.fillRect(x+2,15,2,2);}
  return c;
 }));
+let masonry=earthMasonry; // V6-tweak1: worlds.js swaps in the Mercury/Venus decks
 // Orthographic material shader: the front, top and end grain have distinct
 // normals. Bake once per material/width/segment; hatch pieces rotate with
 // their own top and end faces instead of opening a hole in the collision box.

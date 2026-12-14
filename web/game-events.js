@@ -71,7 +71,7 @@ function requestPlayArt(){
 const stageArtCache=new Map();
 function prefetchStageArt(index){
  if(stageArtCache.has(index))return;stageArtCache.set(index,null);
- const selector=`.scenery[data-clock="${index+1}"] .coastal-art`;
+ const selector=world===2?`.scenery[data-clock="${index+1}"] .coastal-art`:`.scenery[data-world="${worldKey()}"][data-clock="${index+1}"] .coastal-art`;
  try{for(const sheet of document.styleSheets)for(const rule of sheet.cssRules||[])
    if(rule.selectorText===selector){const m=/url\(["']?([^"')]+)["']?\)/.exec(rule.style.backgroundImage);
      if(m){const im=new Image();im.src=m[1];if(typeof im.decode==='function')im.decode().catch(()=>{});stageArtCache.set(index,im);}return;}}catch{}
@@ -84,7 +84,7 @@ function warmBriefing(){
  if(briefWarm===7&&warmHeroDraw())briefWarm++;
  else if(briefWarm===8&&warmHeroShadows(8))briefWarm++;
 }
-function beginStage(){try{requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
+function beginStage(){try{if(stage===0)unlockWorld(world);requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
@@ -100,13 +100,15 @@ function advanceCheer(dt,now=performance.now()){
  // auto-start a level, and do not let a paused submenu cover the prompt.
  if(clearUnlocked||now<clearDeadline)return;clearUnlocked=true;
  if(pausedClear){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();}
- if(stage===stages.length-1)setMode('won');else if(pausedClear)setMode('clear');else $('next-stage').hidden=false;
+ if(stage===stages.length-1&&world===2)setMode('won');else if(pausedClear)setMode('clear');else $('next-stage').hidden=false;
 }
 // Input requests the earliest safe boundary, never skips a gesture or leaks a
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
-function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&stage<stages.length-1;}
-function requestAdvance(){if(canEnterNextStage()){stage++;last=performance.now();beginStage();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
+function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&(stage<stages.length-1||world<2);}
+// V6-tweak1: after stage 10 of Mercury or Venus, the next world's briefing.
+function nextWorld(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}
+function requestAdvance(){if(canEnterNextStage()){last=performance.now();if(stage<stages.length-1){stage++;beginStage();}else nextWorld();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');
 let swallowClearClick=false,pressedDuringClearPause=false;

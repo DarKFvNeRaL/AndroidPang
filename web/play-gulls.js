@@ -23,7 +23,7 @@ function advanceGulls(dt){
    }
    g.steer-=dt;if(g.steer<=0){const dive=Math.random()<.32;
      if(g.age>.4&&g.age<5.5&&Math.random()<.38)g.dx*=-1;
-     g.dx=Math.sign(g.dx)*(76+stage*4.25+Math.random()*(24+stage*1.7))*lateStageEase(stage);g.swell=4+Math.random()*15;g.frequency=1+Math.random()*3;
+     g.dx=Math.sign(g.dx)*(76+stage*4.25+Math.random()*(24+stage*1.7))*lateStageEase(stage)*worldPace;g.swell=4+Math.random()*15;g.frequency=1+Math.random()*3;
      g.target=Math.min(floor,dive?floor:H*(.15+Math.random()*.59));g.steer=dive?2.4+Math.random():.9+Math.random()*1.6;}
    g.phase+=dt*(g.vy>24?5:11);g.vy+=(clamp((g.target-g.y)*1.4,-88,115)+g.swell*Math.cos(g.age*g.frequency+g.phase*.2)-g.vy)*Math.min(1,dt*2.4);
    g.age+=dt;g.y+=g.vy*dt;
@@ -42,7 +42,7 @@ function advanceGulls(dt){
  if(gulls.length<before)deferGull();
  if(gullTime>=nextGull&&gulls.length<limit){
    const dir=Math.random()<.5?-1:1,base=Math.min(floor,H*(.13+Math.random()*.60));
-   gulls.push({age:0,dropWait:.45+Math.random()*1.4,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*4.25+Math.random()*(24+stage*1.7))*lateStageEase(stage),vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
+   gulls.push({age:0,dropWait:.45+Math.random()*1.4,x:dir>0?0:W,y:base,base,dx:dir*(76+stage*4.25+Math.random()*(24+stage*1.7))*lateStageEase(stage)*worldPace,vy:0,target:base,steer:0,phase:Math.random()*6.28,contacts:new Set()});
    nextGull=gullTime+(2+Math.random()*3)/Math.sqrt(limit);
  }
 }

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), canvas=$('game'), ctx=canvas.getContext('2d'), field=$('field');
 // [horizontal fraction, starting height, size tier, direction].
 // One additional starter per stage; smaller tiers increase pressure without exceeding five large starters.
-const stages=[
+const earthStages=[
  {name:'Sunrise Harbor',sky:'#ffe5b3',light:[.32,.22],pace:0.56,balls:[[.23,140,3,1]]},
  {name:'Coral Steps',sky:'#ffe6c9',light:[.39,.15],pace:0.611,balls:[[.77,115,3,-1],[0.27,80,1,1]]},
  {name:'Rosewater Bay',sky:'#ffd3dc',light:[.47,.10],pace:0.64188,balls:[[.22,85,3,1],[.80,86,1,-1],[0.52,203,1,-1]]},
@@ -14,13 +14,16 @@ const stages=[
  {name:'Moonrise Inlet',sky:'#d7ddff',light:[.72,.20],pace:0.7895,balls:[[.10,90,3,1],[.30,160,2,1],[.51,69,3,-1],[.71,160,2,1],[.90,88,3,-1],[0.19,226,1,1],[0.42,123,2,-1],[0.61,180,1,-1],[0.81,41,2,1]]},
  {name:'Midnight Marina',sky:'#bfcfff',light:[.64,.115],pace:0.81163,balls:[[.10,94,3,1],[.30,105,3,-1],[.50,70,3,1],[.70,105,3,1],[.90,85,3,-1],[0.18,232,1,1],[0.38,46,2,-1],[0.58,180,1,-1],[0.8,44,2,1],[0.95,230,1,-1]]}
 ];
+// V6-tweak1: the current world's table (worlds.js setWorld); Earth by default.
+let stages=earthStages;
 // Uniform time scaling preserves the stage ramp, child ratios and rebound heights.
 const recoveryPaceScale=.85, campaignDifficultyScale=.85;
 // tweak2 (user, round 7): from stage 3 on, every stage is eased a little more:
 // stage 3 runs 2% slower, each later stage 1% more, stage 10 9% slower. Gulls
 // (play-gulls.js) take the same factor.
 function lateStageEase(i){return i>=2?1-.01*i:1;}
-stages.forEach((config,i)=>config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale*lateStageEase(i));
+// V6-tweak1: Mercury and Venus get the same scaling on top of their world factor (worlds.js).
+for(const list of [earthStages,worldStageTables.mercury,worldStageTables.venus])list.forEach((config,i)=>config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale*lateStageEase(i));
 const largestRadius=43.7*.95*.90;
 const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#fcd82e','#72c7ff','#ff438f','#ff8a27','#31ded4'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -152,7 +155,7 @@ const shownHUD={};
 function updateHUD(all=false){const n=Math.max(0,Math.ceil(time));if(n!==shownTime){$('timer-digits').textContent=n;$('timer').classList.toggle('urgent',n<=15);shownTime=n;}if(!all)return;
   for(const [id,value] of [['score',score],['best',best]])if(shownHUD[id]!==value){$(id==='score'?'score-digits':id).textContent=num(value);shownHUD[id]=value;}
   if(shownHUD.stage!==stage){$('stage-digits').textContent=two(stage+1);
-    $('location').textContent=harborHours[stage];shownHUD.stage=stage;}
+    $('location').textContent=(world===2?harborHours:worldHours[worldKey()])[stage];shownHUD.stage=stage;}
   if(shownHUD.continues!==continuesLeft){$('continues-digits').textContent=continuesLeft;shownHUD.continues=continuesLeft;}
   if(shownHUD.lives!==lives){$('lives').innerHTML=Array.from({length:maxLives},(_,i)=>`<svg aria-hidden="true" class="${i>=lives?'lost':''}"><use href="#i-heart${i>=lives?'-empty':''}"/></svg>`).join('');$('lives').setAttribute('aria-label',lives+' lives');shownHUD.lives=lives;}
 }
@@ -311,16 +314,16 @@ function recoverStage(error){
 
 function canPause(){return mode==='playing'||mode==='countdown'||mode==='clear';}
 function setMode(next){if(next==='paused'&&canPause())pausedFrom=mode;mode=next;signSweep=null;$('next-stage').hidden=!(next==='clear'&&canEnterNextStage());syncAudio();resetFPS();field.dataset.mode=next;document.body.dataset.mode=next;releaseAll();$('overlay').hidden=next==='playing'||next==='knockout'||next==='world';$('pause').setAttribute('aria-label',next==='paused'?'Resume game':'Pause game');$('pause-icon').setAttribute('href',next==='paused'?'#i-play':'#i-pause');if(next==='playing'||next==='knockout'||next==='world')return;
- const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
+ const copy={ready:['','POP <em>ATTACK</em>','','START GAME'],paused:['','GAME <em>PAUSED</em>','','RESUME GAME'],countdown:[`STAGE ${two(stage+1)} · ${stages[stage].name}`,'3','',''],clear:['STAGE COMPLETE','STAGE <em>CLEAR!</em>',stage<stages.length-1?`Up next: ${stages[stage+1].name}`:world<2?`Up next: World ${world+2} · ${worldNames[world+1][0]+worldNames[world+1].slice(1).toLowerCase()}`:'All ten stages complete','NEXT STAGE'],over:['','GAME <em>OVER</em>',`${finalMessage} Score: ${num(score)}. ${continuesLeft?`Continues left: ${continuesLeft}.`:'No continues left.'}`,continuesLeft?'Continue?':'Play again'],won:['ALL TEN STAGES CLEAR','Congratulations, you cleared this world',`Current score: ${num(score)}`,'PLAY AGAIN']}[next];
  if(next==='clear'||next==='won')$('life-progress-text').textContent=lifeProgress();
  $('eyebrow').innerHTML=`<i></i> ${copy[0]} <i></i>`;$('headline').innerHTML=copy[1];signSweep=null;if(next!=='countdown'&&next!=='ready'&&next!=='paused'){signSweep=document.createElement('span');signSweep.className='sign-sweep';signSweep.ariaHidden='true';$('headline').append(signSweep);paintShimmer(performance.now(),true);}$('message').textContent=copy[2];$('action').textContent=copy[3];$('main-menu').textContent=next==='paused'?'Quit to main menu':'Main menu';
 }
 function activity(){
- if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+ if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)return;
  if(mode==='paused'){resumeGame();return;}
  const continuing=mode==='over'&&continuesLeft>0;
  if(continuing)continuesLeft--;
- else if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;}
+ else if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;worldGold={};setWorld(startWorld());}
  else return;
  // A fresh run or continue also renews the roll for the starting stage.
  kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
@@ -330,17 +333,22 @@ function activity(){
 // animated How to play first -- always, skippable -- and the tutorial calls
 // activity() itself when it ends. Continues, resume and the other modes go
 // straight to activity() exactly as before. tutorial.js owns #help-modal.
+// V6-tweak1: a fresh run first opens the world picker (worlds.js), then the
+// tutorial as before.
 function startOrTutorial(){const fresh=mode==='ready'||mode==='won'||(mode==='over'&&!continuesLeft);
- if(fresh&&window.PopTutorial&&PopTutorial.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)){PopTutorial.open('start',activity);return;}
+ if(fresh&&WorldPicker.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)){WorldPicker.open(startAfterPick);return;}
+ startAfterPick();}
+function startAfterPick(){const fresh=mode==='ready'||mode==='won'||(mode==='over'&&!continuesLeft);
+ if(fresh&&window.PopTutorial&&PopTutorial.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)){PopTutorial.open('start',activity);return;}
  activity();}
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
-function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
-function returnToTitle(){continuesLeft=maxContinues;stage=0;score=0;lives=3;loadStage();setMode('ready');$('primary').focus();}
+function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
+function returnToTitle(){continuesLeft=maxContinues;stage=0;score=0;lives=3;setWorld(2);loadStage();setMode('ready');$('primary').focus();}
 $('main-menu').onclick=()=>{if(mode==='paused')returnModal.showModal();else if(mode==='over')returnToTitle();};
 $('cancel-return').onclick=()=>returnModal.close();
 $('confirm-return').onclick=()=>{if(mode==='paused'&&returnModal.open){returnModal.close();returnToTitle();}};
 $('primary').onclick=startOrTutorial;$('pause').onclick=togglePause;
-$('help').onclick=()=>{if($('options-modal').open)$('options-modal').close();if(canPause())setMode('paused');if(window.PopTutorial)PopTutorial.open('manual')};
+$('help').onclick=()=>{if($('options-modal').open||$('world-modal').open)$('options-modal').close();if(canPause())setMode('paused');if(window.PopTutorial)PopTutorial.open('manual')};
 // Android supplies native immersive sticky mode. Browsers only grant real
 // fullscreen after a gesture; otherwise the cabinet fills their viewport.
 function enterFullscreen(){if(!androidGame&&!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{});}
@@ -350,7 +358,7 @@ $('primary').addEventListener('click',enterFullscreen);
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'fire',KeyW:'fire',ArrowUp:'climb',KeyE:'climb',ArrowDown:'descend',KeyS:'descend'};
 const pressed=(axis,id)=>{held[axis].add(id);if(axis==='fire')fire();else if(axis==='climb'&&!resumeHold)useStairs()};
 const unpress=(axis,id)=>{held[axis].delete(id);};
-window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open)return;
+window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)return;
  if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();startOrTutorial()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
  const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
 window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});
@@ -618,7 +626,7 @@ function clearStage(){
  shield=speedBoots=lifeGrace=false;greenLeft=breakLeft=invul=0;
  points(Math.ceil(time)*10);clearDeadline=performance.now()+clearLock*1000;clearUnlocked=false;cheerTime=0;shots=[];reels=[];setMode('clear');}
 function draw(){if(mode==='world')return;if(mode!=='ready')requestPlayArt();if(mode==='countdown')warmMaterials();else if(mode==='clear')warmNextStage();ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
- updateEnergyParallax();drawHarborLife();
+ updateEnergyParallax();if(world===2)drawHarborLife();else drawWorldLife();
  if(mode==='ready')return;
  if(!lowGraphics){drawStructureShadows();for(let $i8=0,$a8=balls,b;$i8<$a8.length&&((b=$a8[$i8]),true);$i8++)drawBallShadow(b);drawPlayerShadow();drawDogShadow();}
  if(!lowGraphics){drawGullShadows();for(let $i9=0,$a9=pickups,p;$i9<$a9.length&&((p=$a9[$i9]),true);$i9++)drawItemShadow(p,pickupRadius,deckFloorUnder(p.x,p.y+pickupRadius));for(let $i10=0,$a10=snacks,p;$i10<$a10.length&&((p=$a10[$i10]),true);$i10++)drawItemShadow(p,snackRadius);}
@@ -656,7 +664,7 @@ const tideBase=Object.assign(document.createElement('canvas'),{width:backdrop.wi
 let tideDrawn=null;
 function paintTide(now){
  if(tideDrawn===null)return; // band not captured yet (backdrop still loading)
- const on=!lowGraphics&&stage<7&&tideSheet.complete&&tideSheet.naturalWidth>0;
+ const on=!lowGraphics&&world===2&&stage<7&&tideSheet.complete&&tideSheet.naturalWidth>0;
  const step=parallaxLast||0,frame=Math.floor(now/40)%48,shift=-step*.32,key=on?frame+48*Math.round(step*1e3):-1e9;
  if(key===tideDrawn)return;tideDrawn=key;
  const c=backdropCtx,w=backdrop.width,h=backdrop.height;
