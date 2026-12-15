@@ -333,10 +333,10 @@ function activity(){
 // animated How to play first -- always, skippable -- and the tutorial calls
 // activity() itself when it ends. Continues, resume and the other modes go
 // straight to activity() exactly as before. tutorial.js owns #help-modal.
-// V6-tweak1: a fresh run first opens the world picker (worlds.js), then the
-// tutorial as before.
+// V6-tweak1: a fresh run first opens the pixel travel map (worlds.js), then
+// the tutorial as before.
 function startOrTutorial(){const fresh=mode==='ready'||mode==='won'||(mode==='over'&&!continuesLeft);
- if(fresh&&WorldPicker.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)){WorldPicker.open(startAfterPick);return;}
+ if(fresh&&WorldMap.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)){WorldMap.open({done:startAfterPick});return;}
  startAfterPick();}
 function startAfterPick(){const fresh=mode==='ready'||mode==='won'||(mode==='over'&&!continuesLeft);
  if(fresh&&window.PopTutorial&&PopTutorial.wanted()&&!(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)){PopTutorial.open('start',activity);return;}

@@ -106,8 +106,9 @@ function advanceCheer(dt,now=performance.now()){
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
 function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&(stage<stages.length-1||world<2);}
-// V6-tweak1: after stage 10 of Mercury or Venus, the next world's briefing.
-function nextWorld(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}
+// V6-tweak1: after stage 10 of a world the travel map opens and the ship
+// auto-flies to the newly unlocked planet (agreed 2026-12-06), then its briefing.
+function nextWorld(){WorldMap.open({to:world+1,done(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}});}
 function requestAdvance(){if(canEnterNextStage()){last=performance.now();if(stage<stages.length-1){stage++;beginStage();}else nextWorld();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');
