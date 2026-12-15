@@ -1,14 +1,75 @@
 # POP ATTACK — development handover
 
-> The latest entry (V6) and the previous one (V5) are kept here. **Before any
-> work, read the V6 sections "Bugs found and fixed", "Errors to avoid" and
-> "Do not do".** The full log
+> The latest entry (V6-tweak1, on branch `worlds`) and the previous one (V6) are
+> kept here. **Before any work, read the V6 sections "Bugs found and fixed",
+> "Errors to avoid" and "Do not do".** The full log
 > before them (117 entries, 2026-11-20 → 2026-12-08, ending with V4) is
 > [`docs/history/HANDOVER-full.md`](docs/history/HANDOVER-full.md).
 > The release binaries are GitHub Release assets (see README.md); the V2 shell
 > is downloaded into `build/shell/` for builds.
 
-## 2026-12-12 — VERSION 6 `PopAttackV6` (= V5 + PopAttackV5-tweak1) (latest)
+## 2026-12-06 — V6-TWEAK1 · PHASES 2 + 2c: five worlds, heliocentric travel map (latest)
+
+**Branch `worlds` (built on V6 `7ece2bd`; plan §9/§10 in the local
+`PopAttackV6-tweak1/PLAN-mercury-venus.md`).** Request (user): fold the
+five-world campaign into the game — Mercury ×0.90 → Venus ×0.95 → Earth ×1.00 →
+Mars ×1.00 → Moon ×1.05 (final; win after Moon 10) — with a pixel travel map
+("old-arcade pixel art, SML2 style") replacing the card picker; then, on seeing
+it: heliocentric layout ("the 4 planets circling the sun, pixel art as well"),
+"sun way too small… the difference must be noticeable", "make the pixel art a
+little bit better, more modern", and "this will be a product for a phone, there
+is no enter nor esc key". Standing directives: "harbour/harbor" never
+player-visible (only "Sunrise Harbor"); the Moon stays hidden until the other
+four worlds are cleared; tapping/entering the docked planet starts that world;
+after clearing a world the map auto-flies to the newly unlocked one before the
+briefing.
+
+| Commit | What changed |
+| --- | --- |
+| `c1cd134` | Phase 2: Mercury + Venus playable (20 stages: pace ×0.90/×0.95, Earth ball rows, baked sky/light keys from `tools/world_clock.py`, 20 clock backdrops, UFO sheets, world deck/glass/ladder skins, briefing, `worldGold` one gold spot per world) |
+| `f2e4b70` | "harbour" wording purge (boot label → `LOADING…`) |
+| `d081e75` | Phase 2c: `WorldMap` pixel travel map (localStorage unlocks, dock, flight, toasts) |
+| `cce09d6` | docked world: Enter or tap enters it (was a dead end) |
+| `3d84ed3` | heliocentric layout: planets orbit the sun, the Moon orbits Earth, pseudo-3D passes behind the sun, flight bézier bows away from the sun; floating labels removed (collisions) — info moved to the bottom bar |
+| `dc149fe` | art pass 1: dominant layered sun, planets shaded by sun direction, Earth clouds |
+| `79c3958` | art pass 2 — HD + touch: 640×360 canvas, spaced orbits (Mercury clears the corona), dithered sun bands and night-side terminators, rim-lit planets, on-screen close button, "TAP …" wording, doubled tap radii |
+
+**Key facts for the next session:**
+
+- `web/worlds.js`: `worldKeys`/`worldNames`/`worldPaceScale`;
+  `worldStageTables` (pace = Earth raw × scale, same ball rows);
+  `worldStageKeys` (baked light keys); `worldMaps` (20 maps from
+  `tools/world_maps.py`); `setWorld` busts every per-stage cache;
+  `swapFlyerSheets` swaps gull→UFO sheets; unlocks in
+  `localStorage['pop-attack-worlds']` (a profile with best>0 defaults to
+  `mercury,earth`), last world in `pop-attack-world-last`.
+- `WorldMap`: canvas `#map-canvas` is **640×360** (2× pixel, `image-rendering:
+  pixelated`; the `style.css` overrides `position:relative;inset:auto` are
+  load-bearing against the generic `canvas` rule). Nodes carry
+  `{rx,ry,a0,spd,r,paint}`; the Moon has `moonOrbit`+`hidden`. `drawSun` = 104 px
+  dithered disc + rays + breathing halo. `drawNode` = outline, dithered
+  terminator on the anti-sun side, rim light, padlock/flag/selection ring.
+  Flight re-aims a quadratic bézier at the live target each frame. The on-screen
+  close button runs the same path Esc always did (fresh run → title, after a
+  clear → briefing). `_debug()` → `{dock,sel,flight,autoKey,close,pos}` is the
+  test hook. `game-events.js` opens it with `{to:world+1}` (auto-flight 1400 ms
+  after open; dock anchors at `worldKeys[to-1]`); `?map`/`?picker` needed in
+  automation, `?world=` deep link bypasses.
+- Map click tests must divide by the canvas size:
+  `c.x + n.x * c.width / 640` (was `/320` before the HD pass) — keep in sync
+  with `index.html` if it changes again.
+
+**Checks run:** `mapflow` (7 steps), `dockenter` (A Enter-at-dock, B flight,
+C tap-dock), `esctest`, `regress` — 0 page errors at `79c3958`;
+`opt-replay` parity vs `replay-v6.json` STATES MATCH (re-run after each art
+pass). No APK/zip built; the local `PopAttackV6-tweak1/web` mirror is
+sha256-synced to HEAD.
+
+**Next (awaiting user ok):** Phase 3 (UFO green goo, snacks, sounds) and the
+Mars/Moon playable build-out (40 stages + per-planet art, plan §10). Builds on
+request only, named `PopAttackV6-tweak1`.
+
+## 2026-12-12 — VERSION 6 `PopAttackV6` (= V5 + PopAttackV5-tweak1) (previous)
 
 **Request (user):** "save all changes, update everything to git, maintain V5 but
 delete all older versions (that we don't need), build the PopAttackV6 APK and zip
