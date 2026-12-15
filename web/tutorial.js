@@ -347,7 +347,7 @@ const DETAILS=`
 <li>Shoot a gull for 150 points. A gull can turn a bubble back once; no other gull can turn that bubble again for 10 seconds.</li>
 <li>A low-flying gull halves your running speed for 2 seconds, once per bird; after that, other gulls can’t slow you for 10 seconds.</li>
 <li>Each flying gull has a 5% chance to drop fruit (+75, caught or shot) and a separate 5% chance to drop poop. Poop on your head jams your shots for 2 seconds; shoot it in the air for +1000. Drops last 5 seconds.</li></ul>
-<h3>Kika</h3><ul><li>Kika the harbor dog comes running in any stage once 30 seconds or less are left (overtime included), or when 12 or more tiny bubbles are on screen. From stage 6 she can also visit at random: every 4–12 seconds there is a 42% chance, as long as tiny bubbles are around.</li>
+<h3>Kika</h3><ul><li>Kika the dog comes running in any stage once 30 seconds or less are left (overtime included), or when 12 or more tiny bubbles are on screen. From stage 6 she can also visit at random: every 4–12 seconds there is a 42% chance, as long as tiny bubbles are around.</li>
 <li>She eats tiny bubbles only, on the ground or with a leap, for 150 points each (a beam pop pays 80). Her bites don’t drop boxes, though very rarely (0.05% per stage) one leaves a heart. Bigger bubbles are left for you.</li>
 <li>Once per visit she barks at a flock of 5 or more gulls and scares the two nearest away.</li>
 <li>She has no collision: she can’t hurt you, block you or pick up items. With nothing to eat she trails behind you, and she stays until the stage is clear.</li></ul>
