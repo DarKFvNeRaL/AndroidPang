@@ -169,13 +169,14 @@ function startWorld(){
 // ---------------------------------------------------------------- travel map
 // Pixel solar system in Super Mario Land 2 style, replacing the card picker
 // (user, 2026-12-06; layout re-done same day: the four planets circle the sun).
-// Everything — font included — is drawn in code on a 320x180 canvas scaled
-// with image-rendering:pixelated, so no new assets. Planets drift along dotted
+// Everything — font included — is drawn in code on a 640x360 HD-pixel canvas
+// (2x the original 320x180; user wants modern, still-pixel art) scaled with
+// image-rendering:pixelated, so no new assets. Planets drift along dotted
 // elliptical orbits and pass behind the sun on the far side; the ship flies to
 // a planet's live position. The Moon node circles the Earth and stays hidden
 // until the other four worlds are cleared (user directive same day).
 const WorldMap=(()=>{
- const MW=320,MH=180,CX=160,CY=88,TAU=Math.PI*2;
+ const MW=640,MH=360,CX=320,CY=180,TAU=Math.PI*2;
  const cv=()=>document.getElementById('map-canvas');
  const FONT={A:[2,5,7,5,5],B:[6,5,6,5,6],C:[3,4,4,4,3],D:[6,5,5,5,6],E:[7,4,6,4,7],F:[7,4,6,4,4],G:[3,4,5,5,3],
  H:[5,5,7,5,5],I:[7,2,2,2,7],J:[1,1,1,5,2],K:[5,5,6,5,5],L:[4,4,4,4,7],M:[5,7,7,5,5],N:[6,5,5,5,5],O:[2,5,5,5,2],
@@ -188,42 +189,52 @@ const WorldMap=(()=>{
   for(const ch of str){const gl=FONT[ch];if(gl)for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(gl[r]>>(2-c)&1)g.fillRect(cx+c*s,y+r*s,s,s);cx+=4*s;}return w;}
  function pixCircle(g,cx,cy,r,col){g.fillStyle=col;for(let dy=-r;dy<=r;dy++){const dx=Math.floor(Math.sqrt(r*r-dy*dy));g.fillRect(cx-dx,cy+dy,dx*2+1,1);}}
  function pixRing(g,cx,cy,r,col){g.fillStyle=col;const n=Math.max(10,Math.round(r*4));for(let i=0;i<n;i++){const a=i/n*6.283;g.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),1,1);}}
- function paintMercury(g,x,y,r){pixCircle(g,x,y,r,'#b3adc0');pixCircle(g,x-Math.round(r*.35),y-Math.round(r*.4),Math.round(r*.55),'#d9d5e4');
-  for(const[a,b,cr]of[[.3,-.2,.28],[-.45,.3,.22],[.15,.5,.18],[-.15,-.55,.16]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#6f687f');
+ function paintMercury(g,x,y,r){pixCircle(g,x,y,r,'#a49ec2');pixCircle(g,x-Math.round(r*.3),y-Math.round(r*.35),Math.round(r*.62),'#c8c3dd');
+  for(const[a,b,cr]of[[.32,-.18,.30],[-.42,.28,.24],[.12,.5,.19],[-.2,-.55,.17],[.55,.3,.13]]){
+   const cx2=x+Math.round(a*r),cy2=y+Math.round(b*r),cr2=Math.max(2,Math.round(cr*r));
+   pixCircle(g,cx2,cy2,cr2,'#6f687f');pixCircle(g,cx2,cy2-Math.max(1,cr2>>2),Math.max(1,cr2-2),'#8d87a6');}
 }
- function paintVenus(g,x,y,r){pixCircle(g,x,y,r,'#e3b06a');
-  for(let i=0;i<4;i++){const dy=-r+2+i*7;g.fillStyle=i%2?'#f5d99c':'#b97f3a';const dx=Math.floor(Math.sqrt(r*r-dy*dy));
-   g.fillRect(x-dx,y+dy,dx*2+1,1);g.fillRect(x-dx+((i*5)%6),y+dy+1,Math.max(2,dx-((i*5)%6)),1);}
+ function paintVenus(g,x,y,r){pixCircle(g,x,y,r,'#dca765');
+  for(let i=0;i<6;i++){const dy=Math.round(-r+(i+.5)*r/3);g.fillStyle=i%2?'#f2d494':'#b87c38';
+   const dx=Math.floor(Math.sqrt(Math.max(0,r*r-dy*dy)));if(dx<=0)continue;
+   g.fillRect(x-dx,y+dy,dx*2+1,1);g.fillRect(x-dx+((i*7)%9),y+dy+1,Math.max(2,dx-((i*7)%9)-2),1);}
+  pixCircle(g,x-Math.round(r*.28),y-Math.round(r*.3),Math.round(r*.34),'#f7dfa8');
 }
  function paintEarth(g,x,y,r){pixCircle(g,x,y,r,'#3f7dd0');
-  for(const[a,b,cr]of[[-.4,-.3,.4],[.35,.15,.35],[-.1,.5,.28],[.5,-.45,.22]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#57a14b');
-  for(const[a,b]of[[-.2,-.5],[.3,-.1],[-.5,.25]]){g.fillStyle='#eef6ff';g.fillRect(x+Math.round(a*r),y+Math.round(b*r),2,1);}
-  g.globalAlpha=1;}
- function paintMars(g,x,y,r){pixCircle(g,x,y,r,'#c95a38');pixCircle(g,x-Math.round(r*.35),y-Math.round(r*.4),Math.round(r*.5),'#e88a5e');
-  for(const[a,b,cr]of[[.2,-.1,.3],[-.4,.35,.24],[.45,.4,.2]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#7a2a18');
-  g.fillStyle='#eee6da';g.fillRect(x-2,y-r+1,5,2);
+  for(const[a,b,cr]of[[-.42,-.28,.42],[.38,.12,.34],[-.12,.5,.30],[.52,-.44,.24],[.05,-.62,.18]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#57a14b');
+  pixCircle(g,x,y-Math.round(r*.8),Math.max(2,Math.round(r*.2)),'#eaf2ff');
+  for(const[a,b,w]of[[-.25,-.45,3],[.32,-.05,4],[-.5,.28,3],[.15,.45,2]]){g.fillStyle='#f2f8ff';
+   g.fillRect(x+Math.round(a*r),y+Math.round(b*r),w*2,2);g.fillRect(x+Math.round(a*r)+1,y+Math.round(b*r)-1,w*2-2,1);}
 }
- function paintMoon(g,x,y,r){pixCircle(g,x,y,r,'#c9c9d4');
-  for(const[a,b,cr]of[[-.3,-.25,.3],[.35,.3,.25],[-.1,.55,.18]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#84849a');
+ function paintMars(g,x,y,r){pixCircle(g,x,y,r,'#c25a36');pixCircle(g,x-Math.round(r*.3),y-Math.round(r*.35),Math.round(r*.55),'#e08a5a');
+  for(const[a,b,cr]of[[.25,-.08,.28],[-.4,.32,.22],[.45,.4,.18]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#7a2a18');
+  g.fillStyle='#8a341f';g.fillRect(x-Math.round(r*.1),y+Math.round(r*.05),Math.round(r*.75),1);
+  g.fillStyle='#efe7db';g.fillRect(x-Math.round(r*.28),y-Math.round(r*.82),Math.round(r*.56),Math.max(1,Math.round(r*.14)));
 }
- function padlock(g,x,y){g.fillStyle='#c3cad8';g.fillRect(x-2,y-3,5,1);g.fillRect(x-3,y-2,1,2);g.fillRect(x+3,y-2,1,2);
-  g.fillRect(x-3,y,7,6);g.fillStyle='#3a4052';g.fillRect(x,y+2,1,2);}
- function flag(g,x,y){g.fillStyle='#e8e4da';g.fillRect(x,y-7,1,7);g.fillStyle='#e94f24';g.fillRect(x+1,y-7,4,2);g.fillRect(x+1,y-5,3,1);}
+ function paintMoon(g,x,y,r){pixCircle(g,x,y,r,'#c9c9d4');pixCircle(g,x-Math.round(r*.3),y-Math.round(r*.35),Math.round(r*.55),'#e4e4ee');
+  for(const[a,b,cr]of[[-.3,-.25,.28],[.35,.3,.22],[-.1,.55,.16]]){const cx2=x+Math.round(a*r),cy2=y+Math.round(b*r),cr2=Math.max(2,Math.round(cr*r));
+   pixCircle(g,cx2,cy2,cr2,'#84849a');pixCircle(g,cx2,cy2-Math.max(1,cr2>>2),Math.max(1,cr2-1),'#a5a5b8');}
+}
+ function padlock(g,x,y){g.fillStyle='#c3cad8';g.fillRect(x-5,y-6,10,2);g.fillRect(x-5,y-4,2,4);g.fillRect(x+3,y-4,2,4);
+  g.fillRect(x-7,y,14,12);g.fillStyle='#3a4052';g.fillRect(x-1,y+4,2,4);}
+ function flag(g,x,y){g.fillStyle='#e8e4da';g.fillRect(x,y-14,2,14);g.fillStyle='#e94f24';g.fillRect(x+2,y-14,8,4);g.fillRect(x+2,y-10,6,2);}
  // Ship sprite (15x7): w hull, r red, y stripe, d window, s skin, h hair.
  const SHIP=['.....wwwwww....','..r.wwwwwwwrr..','.rr.ywddwwrrrr.','rrrywshdwwrrrrr','.rr.ywddwwrrrr.','..r.wwwwwwwrr..','.....wwwwww....'];
  const SHIPCOL={w:'#f4f6fb',r:'#e94f24',y:'#ffd21a',d:'#101832',s:'#ffd9a8',h:'#5b3b2a'};
- function drawShip(g,x,y,dir,flame,t){for(let r=0;r<SHIP.length;r++)for(let c=0;c<15;c++){const ch=SHIP[r][dir<0?14-c:c];if(SHIPCOL[ch]){g.fillStyle=SHIPCOL[ch];g.fillRect(x-7+c,y-3+r,1,1);}}
-  if(flame){const f=(t*11|0)%2;g.fillStyle='#ffd21a';g.fillRect(x-9-f,y-1,2,1);g.fillRect(x-9-f,y,2,1);
-   g.fillStyle='#ff8a1e';g.fillRect(x-10-f,y,1,1);if(f)g.fillRect(x-11,y,1,1);}}
+ function drawShip(g,x,y,dir,flame,t){for(let r=0;r<SHIP.length;r++)for(let c=0;c<15;c++){const ch=SHIP[r][dir<0?14-c:c];if(SHIPCOL[ch]){g.fillStyle=SHIPCOL[ch];g.fillRect(x-15+c*2,y-7+r*2,2,2);}}
+  if(flame){const f=(t*11|0)%2;g.fillStyle='#ffd21a';g.fillRect(x-19-f*2,y-2,4,2);g.fillRect(x-19-f*2,y,4,2);
+   g.fillStyle='#ff8a1e';g.fillRect(x-21-f*2,y,2,2);if(f)g.fillRect(x-23,y,2,2);}}
  // Nodes: planets ride elliptical orbits around the sun (slow, period in
  // seconds). Mars and Moon have no stages yet (content:false) so they always
  // read LOCKED; the Moon circles the Earth and stays hidden until revealed.
+ // HD layout: rings differ by 10-12px at their closest points and Mercury
+ // clears the corona by a real gap of space (user: more room between planets).
  const nodes=[
-  {key:'mercury',w:'WORLD 1',rx:40, ry:18,a0:-0.55,spd:TAU/34,r:7, paint:paintMercury},
-  {key:'venus',  w:'WORLD 2',rx:76, ry:30,a0:2.2,  spd:TAU/58,r:10,paint:paintVenus},
-  {key:'earth',  w:'WORLD 3',rx:108,ry:40,a0:0.35, spd:TAU/88,r:11,paint:paintEarth},
-  {key:'mars',   w:'WORLD 4',rx:138,ry:48,a0:3.55, spd:TAU/126,r:9, paint:paintMars,content:false},
-  {key:'moon',   w:'WORLD 5',moonOrbit:true,rx:19,ry:7,a0:1.1,spd:TAU/40,r:6, paint:paintMoon,content:false,final:true,hidden:true},
+  {key:'mercury',w:'WORLD 1',rx:120,ry:94, a0:-0.55,spd:TAU/34, r:14,paint:paintMercury},
+  {key:'venus',  w:'WORLD 2',rx:180,ry:102,a0:2.2,  spd:TAU/58, r:20,paint:paintVenus},
+  {key:'earth',  w:'WORLD 3',rx:236,ry:112,a0:0.35, spd:TAU/88, r:22,paint:paintEarth},
+  {key:'mars',   w:'WORLD 4',rx:288,ry:122,a0:3.55, spd:TAU/126,r:18,paint:paintMars,content:false},
+  {key:'moon',   w:'WORLD 5',moonOrbit:true,rx:38,ry:14,a0:1.1,spd:TAU/40,r:12,paint:paintMoon,content:false,final:true,hidden:true},
  ];
  const nodeOf=key=>nodes.find(n=>n.key===key);
  const cleared=i=>i+1<worldKeys.length&&unlockedWorlds().has(worldKeys[i+1]);
@@ -233,47 +244,59 @@ const WorldMap=(()=>{
    return{x:e.x+Math.cos(n.a0+lt*n.spd)*n.rx,y:e.y+Math.sin(n.a0+lt*n.spd)*n.ry};}
   return{x:CX+Math.cos(n.a0+lt*n.spd)*n.rx,y:CY+Math.sin(n.a0+lt*n.spd)*n.ry};}
  // ---- mutable scene state (one map open at a time) ----
- let dock='mercury',sel='mercury',flight=null,shake=null,flash=null,toast=null,puffs=[],stars=[],s=9;
+ let dock='mercury',sel='mercury',flight=null,shake=null,flash=null,toast=null,puffs=[],stars=[],s=9,cancelGoOn=false;
  const rnd=()=>((s=Math.imul(s,48271)%2147483647)>>>0)/2147483647;
- for(let i=0;i<70;i++)stars.push({x:rnd()*MW|0,y:rnd()*MH|0,ph:rnd()*6.28,sp:.5+rnd()*1.4,b:rnd()<.3});
+ for(let i=0;i<150;i++)stars.push({x:rnd()*MW|0,y:rnd()*MH|0,ph:rnd()*6.28,sp:.5+rnd()*1.4,b:rnd()<.3,a:rnd()<.08,g:rnd()<.12});
  const T=()=>performance.now()/1000,easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
  let raf=0,dlg=null,doneCb=null,autoKey=null,clickH=null;
- const C={bg0:'#0a0d26',bg1:'#111638',star:'#e8eeff',star2:'#9aa6ff',path:'#333c6e',lit:'#ffd21a'};
+ const C={bg0:'#0a0d26',bg1:'#111638',star:'#e8eeff',star2:'#9aa6ff',starA:'#ffd9a0',path:'#333c6e',lit:'#ffd21a'};
+ const CLOSE={x:MW-40,y:4,w:36,h:36};
  function bez(sx,sy,cx2,cy2,ex,ey,u){const i=1-u;return{x:i*i*sx+2*i*u*cx2+u*u*ex,y:i*i*sy+2*i*u*cy2+u*u*ey};}
  function flightCurve(lt){const A=posOf(nodeOf(dock),lt),B=posOf(nodeOf(flight.toKey),lt);
   let px=-(B.y-A.y),py=B.x-A.x;const l=Math.hypot(px,py)||1;px/=l;py/=l;
   const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
   if(px*(mx-CX)+py*(my-CY)<0){px=-px;py=-py;} // bow the route away from the sun
-  return{A,B,cx:mx+px*22,cy:my+py*22};}
- const HALO=[...Array(84)].map((_,i)=>i/84*TAU);
+  return{A,B,cx:mx+px*44,cy:my+py*44};}
+ const HALO=[...Array(120)].map((_,i)=>i/120*TAU);
+ function ditherRing(g,cx,cy,r,col){g.fillStyle=col;const n=Math.round(r*7);
+  for(let i=0;i<n;i+=2){const a=i/n*TAU;g.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),1,1);}}
  function drawSun(g,t){const pul=.5+.5*Math.sin(t*1.7);
-  g.fillStyle=`rgba(255,140,28,${(.09+.07*pul).toFixed(3)})`;
-  for(let i=0;i<HALO.length;i++){const a=HALO[i],rr=29+(i*7)%6+pul*1.5;
+  g.fillStyle=`rgba(255,150,40,${(.08+.06*pul).toFixed(3)})`;
+  for(let i=0;i<HALO.length;i++){const a=HALO[i],rr=58+(i*7)%8+pul*2.5;
    g.fillRect(Math.round(CX+Math.cos(a)*rr),Math.round(CY+Math.sin(a)*rr),1,1);}
-  for(let i=0;i<12;i++){const a=t*.06+i*TAU/12,len=(i%2?9:6)+Math.sin(t*2+i)*1.5;
-   for(let d=29;d<29+len;d++){g.fillStyle=d<31?'#ff9a1e':'#ffb524';
-    g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),1,1);}}
-  for(let i=0;i<4;i++){const a=-t*.03+i*TAU/4+.4;
-   for(let d=29;d<42;d++){g.fillStyle='rgba(255,181,36,.65)';
-    g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),1,1);}}
-  pixCircle(g,CX,CY,26,'#ff6a12');pixCircle(g,CX,CY,22,'#ff8a1e');pixCircle(g,CX,CY,17,'#ffb524');
-  pixCircle(g,CX,CY,12,'#ffd21a');pixCircle(g,CX,CY,7,'#fff3b0');
-  for(let i=0;i<3;i++){const a=t*.4+i*2.1,rr=3+i*2.2;
-   g.fillStyle='#fff7c8';g.fillRect(Math.round(CX+Math.cos(a)*rr),Math.round(CY+Math.sin(a)*rr),2,1);}}
+  for(let i=0;i<16;i++){const a=t*.05+i*TAU/16,len=(i%2?12:7)+Math.sin(t*2+i)*2;
+   for(let d=58;d<58+len;d++){g.fillStyle=d<63?'#ff9a1e':'#ffb524';
+    g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),2,1);}}
+  for(let i=0;i<5;i++){const a=-t*.03+i*TAU/5+.4;
+   for(let d=58;d<72;d++){g.fillStyle='rgba(255,181,36,.5)';
+    g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),2,1);}}
+  pixCircle(g,CX,CY,52,'#ff6a12');pixCircle(g,CX,CY,46,'#ff8a1e');pixCircle(g,CX,CY,39,'#ffb524');
+  pixCircle(g,CX,CY,30,'#ffd21a');pixCircle(g,CX,CY,20,'#ffe97a');pixCircle(g,CX,CY,11,'#fff3b0');pixCircle(g,CX,CY,5,'#fffbe0');
+  ditherRing(g,CX,CY,45,'#ff6a12');ditherRing(g,CX,CY,38,'#ff8a1e');ditherRing(g,CX,CY,29,'#ffb524');
+  ditherRing(g,CX,CY,19,'#ffd21a');ditherRing(g,CX,CY,10,'#ffe97a');
+  for(let i=0;i<7;i++){const a=t*.25+i*2.4,rr=(i*11)%34+4;
+   g.fillStyle=i%2?'#fff7c8':'#ffe97a';g.fillRect(Math.round(CX+Math.cos(a)*rr),Math.round(CY+Math.sin(a)*rr),3,2);}}
  function drawNode(g,p,lt,t){if(p.hidden)return;
   const pos=posOf(p,lt),px=Math.round(pos.x),py=Math.round(pos.y);
   const unl=unlockedWorlds().has(p.key)||p.key===autoKey;
-  const shX=shake&&shake.key===p.key?Math.round(Math.sin((t-shake.t0)*40)*4*Math.max(0,1-(t-shake.t0)/.45)):0;
+  const shX=shake&&shake.key===p.key?Math.round(Math.sin((t-shake.t0)*40)*7*Math.max(0,1-(t-shake.t0)/.45)):0;
   const x=px+shX;
+  g.globalAlpha=.7;pixCircle(g,x,py,p.r+1,'#0d1026');g.globalAlpha=1; // soft outline
   p.paint(g,x,py,p.r);
-  // Shadow falls on the side away from the sun.
-  {const sdx=x-CX,sdy=py-CY,sl=Math.hypot(sdx,sdy)||1;
-   g.globalAlpha=.36;pixCircle(g,x+Math.round(sdx/sl*p.r*.42),py+Math.round(sdy/sl*p.r*.42),p.r,'#10142a');g.globalAlpha=1;}
-  if(!unl){g.globalAlpha=.55;pixCircle(g,x,py,p.r+1,'#0d1026');g.globalAlpha=1;padlock(g,x-1,py-3);}
+  // Terminator dithers across the side away from the sun; rim light on the lit edge.
+  {const sdx=x-CX,sdy=py-CY,sl=Math.hypot(sdx,sdy)||1,ox=Math.round(sdx/sl*p.r*.42),oy=Math.round(sdy/sl*p.r*.42);
+   g.globalAlpha=.28;pixCircle(g,x+ox,py+oy,p.r,'#10142a');
+   g.globalAlpha=.28;g.fillStyle='#10142a';
+   for(let dy=-p.r;dy<=p.r;dy++){const dx=Math.floor(Math.sqrt(p.r*p.r-dy*dy));
+    for(let gx=x+ox-dx;gx<=x+ox+dx;gx++)if((gx+py+dy)&1)g.fillRect(gx,py+dy,1,1);}
+   g.globalAlpha=1;
+   const sa=Math.atan2(py-CY,x-CX);g.fillStyle='rgba(255,244,214,.5)';
+   for(let a=-1;a<=1.01;a+=.125)g.fillRect(x+Math.round(Math.cos(sa+a)*(p.r-1)),py+Math.round(Math.sin(sa+a)*(p.r-1)),1,1);}
+  if(!unl){g.globalAlpha=.55;pixCircle(g,x,py,p.r+1,'#0d1026');g.globalAlpha=1;padlock(g,x-2,py-6);}
   const ci=worldKeys.indexOf(p.key);
-  if(ci>=0&&cleared(ci))flag(g,x+p.r+1,py-p.r+1);
-  if(p.key===sel){const blink=Math.sin(t*6)>0;pixRing(g,x,py,p.r+3,blink?C.lit:'#7a6410');}
-  if(flash&&flash.key===p.key){const a=(t-flash.t0)/.8;if(a<1)pixRing(g,x,py,p.r+3+a*14,`rgba(255,210,26,${1-a})`);}
+  if(ci>=0&&cleared(ci))flag(g,x+p.r+2,py-p.r+2);
+  if(p.key===sel){const blink=Math.sin(t*6)>0;pixRing(g,x,py,p.r+4,blink?C.lit:'#7a6410');}
+  if(flash&&flash.key===p.key){const a=(t-flash.t0)/.8;if(a<1)pixRing(g,x,py,p.r+5+a*24,`rgba(255,210,26,${1-a})`);}
   return{x,y:py};}
  function drawDockedShip(g,lt,t,front){const p=nodeOf(dock);if(p.hidden)return;
   const far=Math.sin(p.moonOrbit?p.a0+lt*p.spd:p.a0+lt*p.spd)<-.05;
@@ -281,21 +304,21 @@ const WorldMap=(()=>{
   const pos=posOf(p,lt);
   drawShip(g,Math.round(pos.x+p.r*.9+Math.sin(t*2)*2),Math.round(pos.y-p.r*.9+Math.sin(t*1.4)*2),1,!!flight,t);}
  function draw(){const c=cv();if(!c)return;const g=c.getContext('2d');const t=T(),lt=t-openT;
-  g.fillStyle=C.bg0;g.fillRect(0,0,MW,MH);g.fillStyle=C.bg1;g.fillRect(0,0,MW,92);
-  g.fillStyle=C.bg0;for(let x=0;x<MW;x+=2)g.fillRect(x+(x%4?0:1),92,1,1);g.fillStyle=C.bg1;for(let x=1;x<MW;x+=4)g.fillRect(x,93,1,1);
-  for(const st of stars){const tw=Math.sin(t*st.sp+st.ph)>.2?1:.45;g.fillStyle=st.b?C.star:C.star2;g.globalAlpha=tw;g.fillRect(st.x,st.y,1,1);}g.globalAlpha=1;
-  const cc=((t*1.2)%14);if(cc<3.2){const u=cc/3.2,cx=-20+u*(MW+40),cy=46-u*8;g.fillStyle='#ffffff';g.fillRect(cx|0,cy|0,1,1);g.fillStyle=C.lit;for(let i=1;i<6;i++){g.globalAlpha=1-i/6;g.fillRect(cx-i*2|0,cy+i|0,1,1);}g.globalAlpha=1;}
+  g.fillStyle=C.bg0;g.fillRect(0,0,MW,MH);g.fillStyle=C.bg1;g.fillRect(0,0,MW,184);
+  g.fillStyle=C.bg0;for(let x=0;x<MW;x+=2)g.fillRect(x+(x%4?0:1),184,1,1);g.fillStyle=C.bg1;for(let x=1;x<MW;x+=4)g.fillRect(x,185,1,1);
+  for(const st of stars){const tw=Math.sin(t*st.sp+st.ph)>.2?1:.4;g.fillStyle=st.a?C.starA:st.b?C.star:C.star2;g.globalAlpha=tw;g.fillRect(st.x,st.y,st.g?2:1,st.g?2:1);}g.globalAlpha=1;
+  const cc=((t*1.2)%14);if(cc<3.2){const u=cc/3.2,cx=-20+u*(MW+40),cy=92-u*16;g.fillStyle='#ffffff';g.fillRect(cx|0,cy|0,2,2);g.fillStyle=C.lit;for(let i=1;i<8;i++){g.globalAlpha=1-i/8;g.fillRect(cx-i*4|0,cy+i*2|0,2,2);}g.globalAlpha=1;}
   g.strokeStyle='#232a55';g.strokeRect(1.5,1.5,MW-3,MH-3);
   const unlocked=unlockedWorlds();
   // dotted orbit rings (the Moon's own ring appears around the Earth with it)
   for(const p of nodes){if(p.hidden)continue;
-   const ring=(a,rx,ry,ox,oy)=>{const n=Math.max(26,Math.round(rx*1.1));g.fillStyle=C.path;
+   const ring=(a,rx,ry,ox,oy)=>{const n=Math.max(40,Math.round(rx*.9));g.fillStyle=C.path;
     for(let i=0;i<n;i++){const an=i/n*TAU;g.fillRect(Math.round(ox+Math.cos(an)*rx),Math.round(oy+Math.sin(an)*ry),1,1);}};
    if(p.moonOrbit){const e=posOf(nodeOf('earth'),lt);ring(0,p.rx,p.ry,e.x,e.y);}
    else ring(0,p.rx,p.ry,CX,CY);}
   // flight route: live curve dock -> target, dots light up one by one
   if(flight){const F=flightCurve(lt),u=easeIO(Math.min(1,(t-flight.t0)/flight.dur));
-   for(let i=0;i<=24;i++){const uu=i/24,q=bez(F.A.x,F.A.y,F.cx,F.cy,F.B.x,F.B.y,uu);
+   for(let i=0;i<=36;i++){const uu=i/36,q=bez(F.A.x,F.A.y,F.cx,F.cy,F.B.x,F.B.y,uu);
     g.fillStyle=uu<=u?C.lit:'#3a4470';g.fillRect(Math.round(q.x),Math.round(q.y),1,1);}}
   // planets: far side behind the sun, near side in front
   const far=[],near=[];
@@ -306,25 +329,30 @@ const WorldMap=(()=>{
   drawDockedShip(g,lt,t,false);
   // engine puffs + the flying ship above everything
   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=.05;if(p.life<=0){puffs.splice(i,1);continue;}
-   g.fillStyle=`rgba(200,210,240,${p.life*.5})`;g.fillRect(p.x,p.y,p.life>.5?2:1,p.life>.5?2:1);}
+   g.fillStyle=`rgba(200,210,240,${p.life*.5})`;g.fillRect(p.x,p.y,p.life>.5?3:2,p.life>.5?3:2);}
   if(flight){const F=flightCurve(lt),raw=Math.min(1,(t-flight.t0)/flight.dur),u=easeIO(raw);
    const q0=bez(F.A.x,F.A.y,F.cx,F.cy,F.B.x,F.B.y,Math.max(0,u-.02)),q=bez(F.A.x,F.A.y,F.cx,F.cy,F.B.x,F.B.y,u);
-   if(Math.random()<.45)puffs.push({x:Math.round(q.x)-(q.x>=q0.x?9:-9),y:Math.round(q.y)+1,life:1});
+   if(Math.random()<.45)puffs.push({x:Math.round(q.x)-(q.x>=q0.x?18:-18),y:Math.round(q.y)+2,life:1});
    drawShip(g,Math.round(q.x),Math.round(q.y+Math.sin(t*9)),q.x>=q0.x?1:-1,true,t);
    if(raw>=1){const tgt=nodeOf(flight.toKey);dock=tgt.key;sel=tgt.key;flash={key:tgt.key,t0:T()};flight=null;puffs.length=0;
     sfx('bark');setToast(`DOCKED AT ${tgt.w} - ${tgt.key.toUpperCase()}`,1.4);
     const idx=nodes.indexOf(tgt);if(idx>=0&&idx<worldKeys.length){pickedWorld=idx;save('pop-attack-world-last',idx);}
     setTimeout(()=>{const d=doneCb;doneCb=null;close();d&&d();},900);}}
   else drawDockedShip(g,lt,t,true);
-  text(g,'S O L  S Y S T E M',MW/2,8,1,C.lit,true);
-  text(g,'CHOOSE YOUR ROUTE',MW/2,17,2,'#ffffff',true);
+  text(g,'SOL SYSTEM',12,6,1,C.lit);
+  text(g,'CHOOSE YOUR ROUTE',12,13,2,'#ffffff');
+  // Touch-first: phones have no Esc key — a pixel close button top right.
+  g.fillStyle='rgba(11,16,48,.85)';g.fillRect(MW-36,8,28,28);
+  g.strokeStyle='#3a4470';g.strokeRect(MW-35.5,8.5,27,27);
+  g.fillStyle='#c9d2ea';for(let i=0;i<4;i++){g.fillRect(MW-28+i*3,14+i*3,2,2);g.fillRect(MW-28+i*3,23-i*3,2,2);}
   const ht=toast&&T()-toast.t0<toast.d;
   const sp=nodeOf(sel)||nodeOf(dock),sunl=unlockedWorlds().has(sp.key)||sp.key===autoKey,sci=worldKeys.indexOf(sp.key);
   const state=sunl?(cleared(sci)?'CLEARED':'STAGES 01-10'):(sp.final?'FINAL - LOCKED':'LOCKED');
-  const msg=ht?toast.m:flight?'EN ROUTE...':`${sp.w} - ${sp.key.toUpperCase()} - ${state}   |   ENTER LAUNCH - ESC TITLE`;
-  if(msg){const mw=msg.length*4+9;g.fillStyle=ht?'#0b1030ee':'#0b1030a8';g.fillRect(MW/2-mw/2|0,MH-13,mw,11);
-   g.strokeStyle=ht?C.lit:'#232a55';g.strokeRect(MW/2-mw/2+.5|0,MH-12.5,mw-1,10);
-   text(g,msg,MW/2,MH-10,1,ht?C.lit:'#c9d2ea',true);}}
+  const hint=sel===dock?'TAP TO ENTER':'TAP A PLANET TO FLY';
+  const msg=ht?toast.m:flight?'EN ROUTE...':`${sp.w} - ${sp.key.toUpperCase()} - ${state}   |   ${hint}`;
+  if(msg){const mw=msg.length*8+16;g.fillStyle=ht?'#0b1030ee':'#0b1030a8';g.fillRect(MW/2-mw/2|0,MH-27,mw,23);
+   g.strokeStyle=ht?C.lit:'#232a55';g.strokeRect(MW/2-mw/2+.5|0,MH-26.5,mw-1,22);
+   text(g,msg,MW/2,MH-21,2,ht?C.lit:'#c9d2ea',true);}}
  function setToast(m,d){toast={m,t0:T(),d}}
  function enter(){const idx=nodes.findIndex(n=>n.key===dock);
   if(idx<0||idx>=worldKeys.length){setToast('COMING SOON',1.5);return;}
@@ -334,22 +362,27 @@ const WorldMap=(()=>{
   if(node.key===dock){enter();return;}
   const unlocked=unlockedWorlds();
   if(!(unlocked.has(node.key)||node.key===autoKey)){shake={key:node.key,t0:T()};setToast(node.key==='mars'?'MARS IS LOCKED - REACH IT TO UNLOCK':`${node.key.toUpperCase()} IS LOCKED - REACH IT TO UNLOCK`,2.2);return;}
-  sfx('bark');flight={toKey:node.key,t0:T(),dur:1.3+.25*Math.hypot(node.rx||0,node.ry||0)/60};sel=node.key;}
+  sfx('bark');flight={toKey:node.key,t0:T(),dur:1.3+.25*Math.hypot(node.rx||0,node.ry||0)/120};sel=node.key;}
  function loop(){if(!dlg||!dlg.open)return;draw();raf=requestAnimationFrame(loop);}
+ // Esc on a fresh run returns to the title; after a world clear the map was
+ // reached from the clear screen, so it must go on to the briefing. The
+ // on-screen close button runs the same path (phones have no Esc).
+ function doCancel(){const d=doneCb,goOn=cancelGoOn;doneCb=null;close();if(goOn)d&&d();}
  function canvasClick(e){const c=cv();if(!c)return;const r=c.getBoundingClientRect();
   const x=(e.clientX-r.left)*MW/r.width,y=(e.clientY-r.top)*MH/r.height,lt=T()-openT;
-  const n=nodes.find(n=>{if(n.hidden)return false;const q=posOf(n,lt);return Math.hypot(x-q.x,y-q.y)<n.r+9;});
+  if(x>=CLOSE.x&&x<CLOSE.x+CLOSE.w&&y>=CLOSE.y&&y<CLOSE.y+CLOSE.h){doCancel();return;}
+  const n=nodes.find(n=>{if(n.hidden)return false;const q=posOf(n,lt);return Math.hypot(x-q.x,y-q.y)<n.r+16;});
   if(!n)return;sel=n.key;launch(n);}
  function close(){cancelAnimationFrame(raf);raf=0;
   if(clickH){const c=cv();c&&c.removeEventListener('click',clickH);clickH=null;}
   if(dlg){dlg.onkeydown=null;dlg.oncancel=null;dlg.onclose=null;if(dlg.open)dlg.close();}
   dlg=null;flight=null;shake=null;flash=null;toast=null;puffs.length=0;autoKey=null;}
  return{
-  _debug(){const lt=T()-openT;return {dock,sel,flight:!!flight,autoKey,pos:nodes.map(n=>{const q=n.hidden?null:posOf(n,lt);return{key:n.key,x:q&&q.x,y:q&&q.y};})};},
+  _debug(){const lt=T()-openT;return {dock,sel,flight:!!flight,autoKey,close:[CLOSE.x+CLOSE.w/2,CLOSE.y+CLOSE.h/2],pos:nodes.map(n=>{const q=n.hidden?null:posOf(n,lt);return{key:n.key,x:q&&q.x,y:q&&q.y};})};},
   wanted(){return !worldQuery.has('world')&&(!navigator.webdriver||worldQuery.has('map')||worldQuery.has('picker'));},
   open(opts={}){
    const c=cv();if(!c){opts.done&&opts.done();return;}
-   doneCb=opts.done||null;openT=T();
+   doneCb=opts.done||null;cancelGoOn=opts.to!=null;openT=T();
    const unlocked=unlockedWorlds();
    // Dock at the last world played; fall back to Mercury. autoKey marks the
    // world the campaign is flying to next (its stage 1 unlocks it on arrival).
@@ -362,10 +395,7 @@ const WorldMap=(()=>{
      const un=nodes.filter(n=>!n.hidden&&(unlocked.has(n.key)||n.key===autoKey));
      let k=un.findIndex(n=>n.key===sel);if(k<0)k=0;k=(k+(e.key==='ArrowRight'?1:-1)+un.length)%un.length;sel=un[k].key;}
     else if(e.key==='Enter'){e.preventDefault();launch(nodeOf(sel));}};
-   dlg.oncancel=e=>{e.preventDefault();
-     // Esc on a fresh run returns to the title; after a world clear the map
-     // was reached from the clear screen, so it must go on to the briefing.
-     const d=doneCb,goOn=opts.to!=null;doneCb=null;close();if(goOn)d&&d();};
+   dlg.oncancel=e=>{e.preventDefault();doCancel();};
    dlg.onclose=()=>{document.getElementById('primary')?.focus();};
    clickH=canvasClick;c.addEventListener('click',clickH);
    dlg.showModal();c.focus();
