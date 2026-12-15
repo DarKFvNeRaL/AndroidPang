@@ -284,7 +284,12 @@ const WorldMap=(()=>{
    g.strokeStyle=ht?C.lit:'#232a55';g.strokeRect(MW/2-mw/2+.5|0,MH-12.5,mw-1,10);
    text(g,msg,MW/2,MH-10,1,ht?C.lit:'#c9d2ea',true);}}
  function setToast(m,d){toast={m,t0:T(),d}}
- function launch(node){if(!node||node.hidden||node.key===dock)return;
+ function enter(){const idx=nodes.findIndex(n=>n.key===dock);
+  if(idx<0||idx>=worldKeys.length){setToast('COMING SOON',1.5);return;}
+  pickedWorld=idx;save('pop-attack-world-last',idx);sfx('bark');
+  const d=doneCb;doneCb=null;close();d&&d();}
+ function launch(node){if(!node||node.hidden||flight)return;
+  if(node.key===dock){enter();return;}
   const unlocked=unlockedWorlds();
   if(!(unlocked.has(node.key)||node.key===autoKey)){shake={key:node.key,t0:T()};setToast(node.key==='mars'?'MARS IS LOCKED - REACH IT TO UNLOCK':`${node.key.toUpperCase()} IS LOCKED - REACH IT TO UNLOCK`,2.2);return;}
   const from=nodes.findIndex(n=>n.key===dock),to=nodes.findIndex(n=>n.key===node.key);
@@ -293,7 +298,7 @@ const WorldMap=(()=>{
  function canvasClick(e){const c=cv();if(!c)return;const r=c.getBoundingClientRect();
   const x=(e.clientX-r.left)*MW/r.width,y=(e.clientY-r.top)*MH/r.height;
   const n=nodes.find(n=>!n.hidden&&Math.hypot(x-n.x,y-n.y)<n.r+9);
-  if(!n)return;sel=n.key;if(n.key!==dock)launch(n);else setToast('YOU ARE DOCKED HERE',1.4);}
+  if(!n)return;sel=n.key;launch(n);}
  function close(){cancelAnimationFrame(raf);raf=0;
   if(clickH){const c=cv();c&&c.removeEventListener('click',clickH);clickH=null;}
   if(dlg){dlg.onkeydown=null;dlg.oncancel=null;dlg.onclose=null;if(dlg.open)dlg.close();}
