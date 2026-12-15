@@ -190,21 +190,22 @@ const WorldMap=(()=>{
  function pixRing(g,cx,cy,r,col){g.fillStyle=col;const n=Math.max(10,Math.round(r*4));for(let i=0;i<n;i++){const a=i/n*6.283;g.fillRect(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r),1,1);}}
  function paintMercury(g,x,y,r){pixCircle(g,x,y,r,'#b3adc0');pixCircle(g,x-Math.round(r*.35),y-Math.round(r*.4),Math.round(r*.55),'#d9d5e4');
   for(const[a,b,cr]of[[.3,-.2,.28],[-.45,.3,.22],[.15,.5,.18],[-.15,-.55,.16]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#6f687f');
-  g.globalAlpha=.35;pixCircle(g,x+Math.round(r*.3),y+Math.round(r*.35),r,'#3a3352');g.globalAlpha=1;}
+}
  function paintVenus(g,x,y,r){pixCircle(g,x,y,r,'#e3b06a');
   for(let i=0;i<4;i++){const dy=-r+2+i*7;g.fillStyle=i%2?'#f5d99c':'#b97f3a';const dx=Math.floor(Math.sqrt(r*r-dy*dy));
    g.fillRect(x-dx,y+dy,dx*2+1,1);g.fillRect(x-dx+((i*5)%6),y+dy+1,Math.max(2,dx-((i*5)%6)),1);}
-  g.globalAlpha=.3;pixCircle(g,x+Math.round(r*.3),y+Math.round(r*.35),r,'#5c3413');g.globalAlpha=1;}
+}
  function paintEarth(g,x,y,r){pixCircle(g,x,y,r,'#3f7dd0');
   for(const[a,b,cr]of[[-.4,-.3,.4],[.35,.15,.35],[-.1,.5,.28],[.5,-.45,.22]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#57a14b');
-  g.globalAlpha=.35;pixCircle(g,x+Math.round(r*.3),y+Math.round(r*.35),r,'#122a5e');g.globalAlpha=1;}
+  for(const[a,b]of[[-.2,-.5],[.3,-.1],[-.5,.25]]){g.fillStyle='#eef6ff';g.fillRect(x+Math.round(a*r),y+Math.round(b*r),2,1);}
+  g.globalAlpha=1;}
  function paintMars(g,x,y,r){pixCircle(g,x,y,r,'#c95a38');pixCircle(g,x-Math.round(r*.35),y-Math.round(r*.4),Math.round(r*.5),'#e88a5e');
   for(const[a,b,cr]of[[.2,-.1,.3],[-.4,.35,.24],[.45,.4,.2]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#7a2a18');
   g.fillStyle='#eee6da';g.fillRect(x-2,y-r+1,5,2);
-  g.globalAlpha=.32;pixCircle(g,x+Math.round(r*.3),y+Math.round(r*.35),r,'#431408');g.globalAlpha=1;}
+}
  function paintMoon(g,x,y,r){pixCircle(g,x,y,r,'#c9c9d4');
   for(const[a,b,cr]of[[-.3,-.25,.3],[.35,.3,.25],[-.1,.55,.18]])pixCircle(g,x+Math.round(a*r),y+Math.round(b*r),Math.round(cr*r),'#84849a');
-  g.globalAlpha=.3;pixCircle(g,x+Math.round(r*.3),y+Math.round(r*.35),r,'#3c3c50');g.globalAlpha=1;}
+}
  function padlock(g,x,y){g.fillStyle='#c3cad8';g.fillRect(x-2,y-3,5,1);g.fillRect(x-3,y-2,1,2);g.fillRect(x+3,y-2,1,2);
   g.fillRect(x-3,y,7,6);g.fillStyle='#3a4052';g.fillRect(x,y+2,1,2);}
  function flag(g,x,y){g.fillStyle='#e8e4da';g.fillRect(x,y-7,1,7);g.fillStyle='#e94f24';g.fillRect(x+1,y-7,4,2);g.fillRect(x+1,y-5,3,1);}
@@ -218,10 +219,10 @@ const WorldMap=(()=>{
  // seconds). Mars and Moon have no stages yet (content:false) so they always
  // read LOCKED; the Moon circles the Earth and stays hidden until revealed.
  const nodes=[
-  {key:'mercury',w:'WORLD 1',rx:24, ry:13,a0:-0.55,spd:TAU/34,r:7, paint:paintMercury},
-  {key:'venus',  w:'WORLD 2',rx:52, ry:27,a0:2.2,  spd:TAU/58,r:10,paint:paintVenus},
-  {key:'earth',  w:'WORLD 3',rx:80, ry:40,a0:0.35, spd:TAU/88,r:11,paint:paintEarth},
-  {key:'mars',   w:'WORLD 4',rx:104,ry:52,a0:3.55, spd:TAU/126,r:9, paint:paintMars,content:false},
+  {key:'mercury',w:'WORLD 1',rx:40, ry:18,a0:-0.55,spd:TAU/34,r:7, paint:paintMercury},
+  {key:'venus',  w:'WORLD 2',rx:76, ry:30,a0:2.2,  spd:TAU/58,r:10,paint:paintVenus},
+  {key:'earth',  w:'WORLD 3',rx:108,ry:40,a0:0.35, spd:TAU/88,r:11,paint:paintEarth},
+  {key:'mars',   w:'WORLD 4',rx:138,ry:48,a0:3.55, spd:TAU/126,r:9, paint:paintMars,content:false},
   {key:'moon',   w:'WORLD 5',moonOrbit:true,rx:19,ry:7,a0:1.1,spd:TAU/40,r:6, paint:paintMoon,content:false,final:true,hidden:true},
  ];
  const nodeOf=key=>nodes.find(n=>n.key===key);
@@ -244,16 +245,30 @@ const WorldMap=(()=>{
   const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
   if(px*(mx-CX)+py*(my-CY)<0){px=-px;py=-py;} // bow the route away from the sun
   return{A,B,cx:mx+px*22,cy:my+py*22};}
- function drawSun(g,t){const fl=Math.sin(t*2.6)>0?1:0;
-  for(let i=0;i<8;i++){const a=t*.15+i*TAU/8;for(const[rr,len]of[[12,3],[14,fl?4:3]]){const d=rr+len*.6;
-    g.fillStyle=fl&&rr>12?'#ff9a1e':'#ffb524';g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),1,1);}}
-  pixCircle(g,CX,CY,10,'#ff9a1e');pixCircle(g,CX,CY,8,'#ffd21a');pixCircle(g,CX-2,CY-2,4,'#fff3b0');}
+ const HALO=[...Array(84)].map((_,i)=>i/84*TAU);
+ function drawSun(g,t){const pul=.5+.5*Math.sin(t*1.7);
+  g.fillStyle=`rgba(255,140,28,${(.09+.07*pul).toFixed(3)})`;
+  for(let i=0;i<HALO.length;i++){const a=HALO[i],rr=29+(i*7)%6+pul*1.5;
+   g.fillRect(Math.round(CX+Math.cos(a)*rr),Math.round(CY+Math.sin(a)*rr),1,1);}
+  for(let i=0;i<12;i++){const a=t*.06+i*TAU/12,len=(i%2?9:6)+Math.sin(t*2+i)*1.5;
+   for(let d=29;d<29+len;d++){g.fillStyle=d<31?'#ff9a1e':'#ffb524';
+    g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),1,1);}}
+  for(let i=0;i<4;i++){const a=-t*.03+i*TAU/4+.4;
+   for(let d=29;d<42;d++){g.fillStyle='rgba(255,181,36,.65)';
+    g.fillRect(Math.round(CX+Math.cos(a)*d),Math.round(CY+Math.sin(a)*d),1,1);}}
+  pixCircle(g,CX,CY,26,'#ff6a12');pixCircle(g,CX,CY,22,'#ff8a1e');pixCircle(g,CX,CY,17,'#ffb524');
+  pixCircle(g,CX,CY,12,'#ffd21a');pixCircle(g,CX,CY,7,'#fff3b0');
+  for(let i=0;i<3;i++){const a=t*.4+i*2.1,rr=3+i*2.2;
+   g.fillStyle='#fff7c8';g.fillRect(Math.round(CX+Math.cos(a)*rr),Math.round(CY+Math.sin(a)*rr),2,1);}}
  function drawNode(g,p,lt,t){if(p.hidden)return;
   const pos=posOf(p,lt),px=Math.round(pos.x),py=Math.round(pos.y);
   const unl=unlockedWorlds().has(p.key)||p.key===autoKey;
   const shX=shake&&shake.key===p.key?Math.round(Math.sin((t-shake.t0)*40)*4*Math.max(0,1-(t-shake.t0)/.45)):0;
   const x=px+shX;
   p.paint(g,x,py,p.r);
+  // Shadow falls on the side away from the sun.
+  {const sdx=x-CX,sdy=py-CY,sl=Math.hypot(sdx,sdy)||1;
+   g.globalAlpha=.36;pixCircle(g,x+Math.round(sdx/sl*p.r*.42),py+Math.round(sdy/sl*p.r*.42),p.r,'#10142a');g.globalAlpha=1;}
   if(!unl){g.globalAlpha=.55;pixCircle(g,x,py,p.r+1,'#0d1026');g.globalAlpha=1;padlock(g,x-1,py-3);}
   const ci=worldKeys.indexOf(p.key);
   if(ci>=0&&cleared(ci))flag(g,x+p.r+1,py-p.r+1);
