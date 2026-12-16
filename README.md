@@ -2,11 +2,20 @@
 
 ## Current state — read this first
 
+**Development prototype (2026-12-16):** the current working source includes
+five worlds, including playable Mars and Moon drafts, and the updated local
+background effects. `DEV_UNLOCK_ALL_WORLDS` is intentionally enabled for
+verification and must be disabled for a production build. Mars/Moon still use
+1376×768 placeholder backdrops and need gameplay, visual and physical-device
+validation; no new APK or release was built. See the latest [handover](HANDOVER.md)
+and [development notes](design/README-mars-moon.md). The V6 official release
+below remains protected, but the current source is now ahead of that release.
+
 **Official release: version 6 — `PopAttackV6` (2026-12-12)**: V5 plus the
 PopAttackV5-tweak1 work (cosmic title screen, Marcos's medallion bag, no 2 s
 immunity after a green aura ending, an animated 9-step "How to play" with Kika,
-and the World 3 / Earth intro in the logo colours). The source on `main` matches
-it, and it is the base for all further work (name new builds
+and the World 3 / Earth intro in the logo colours). Its released source is the
+base of the current development prototype (name new builds
 `PopAttackV6-tweakN`). Full list: [CHANGELOG-V6.md](CHANGELOG-V6.md). V6 is not
 phone-tested yet.
 

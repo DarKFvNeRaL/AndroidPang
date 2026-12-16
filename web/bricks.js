@@ -113,7 +113,7 @@ function splitDeck(d){
  // is pulled in by that much: the drawn beams butt exactly.
  const pull=([f,px],dx)=>[f,px+dx];
  return Array.from({length:n},(_,i)=>{
-   const ladder=n===1?d.ladder:i===0&&d.ladder.includes('L')?'L':i===n-1&&d.ladder.includes('R')?'R':'';
+   const ladder=n===1?d.ladder:i===0&&(d.ladder||'').includes('L')?'L':i===n-1&&(d.ladder||'').includes('R')?'R':'';
    let l=at(i/n),r=at((i+1)/n);
    if(n>1&&ladder&&i===0)r=pull(r,-ladderHalf);if(n>1&&ladder&&i===n-1)l=pull(l,ladderHalf);
    return {l,r,y:d.y,ladder};});

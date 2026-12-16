@@ -65,9 +65,17 @@ function auraHalves(icon,sx,sy,sw,sh,dx,dy,dw,dh,alpha,t){
  const hw=sw/2,ov=dw*.035;
  const g1=1+.055*Math.sin(t*6.1),g2=1+.055*Math.sin(t*6.1+2.4);
  const wx=1.2*Math.sin(t*4.3),wxb=1.2*Math.sin(t*4.3+1.7);
+ // Align each painted half to the feet, not the bottom of its transparent
+ // source rectangle. Breathing still changes only height; size is unchanged.
+ const sourceY=Math.floor(sy),sourceH=Math.ceil(sy+sh)-sourceY;
+ const alphaBase=x=>{
+  const edge=sourceY+groundAlphaBottom(icon,x,sourceY,hw,sourceH)*sourceH;
+  return Math.max(0,Math.min(1,(edge-sy)/sh));
+ };
+ const bottom1=alphaBase(sx),bottom2=alphaBase(sx+hw);
  ctx.globalAlpha=alpha;
- ctx.drawImage(icon,sx,sy,hw,sh,dx+wx,dy+dh*(1-g1),dw/2+ov,dh*g1);
- ctx.drawImage(icon,sx+hw,sy,hw,sh,dx+dw/2-ov+wxb,dy+dh*(1-g2),dw/2+ov,dh*g2);
+ ctx.drawImage(icon,sx,sy,hw,sh,dx+wx,-dh*g1*bottom1,dw/2+ov,dh*g1);
+ ctx.drawImage(icon,sx+hw,sy,hw,sh,dx+dw/2-ov+wxb,-dh*g2*bottom2,dw/2+ov,dh*g2);
 }
 function drawShieldLayer(actor,front,aura,opacity){
  const icon=aura===4?goldIcon:aura===3?greenIcon:aura===2?orangeAuraIcon:auraIcon;
@@ -79,7 +87,7 @@ function drawShieldLayer(actor,front,aura,opacity){
  // hero hitbox; only the gold flame's ball contact follows this drawn outline
  // (game.js goldAuraBoxes, round 9), so keep the two in step.
  const fit=aura===4?1.2:1.2*.85;
- ctx.save();ctx.translate(actor.x,actor.feet+1);ctx.scale(fit,fit);
+ ctx.save();ctx.translate(actor.x,actor.feet+3);ctx.scale(fit,fit);
  ctx.globalAlpha=opacity;
  if(!front){
    ctx.globalAlpha=.60*opacity;
@@ -195,6 +203,19 @@ function crateTile(kind){
  }
  return c;
 }
+// Measure the painted lower edge (not the transparent image rectangle) once
+// per sprite/source region. Grounded art can then meet the physics contact
+// line without changing collision, timing, pickup sizes, or the scene plane.
+const groundAlphaCache=new WeakMap();
+function groundAlphaBottom(image,sx=0,sy=0,sw=image.width||image.naturalWidth,sh=image.height||image.naturalHeight){
+ let cached=groundAlphaCache.get(image);const source=image.currentSrc||image.src||'';
+ if(!cached||cached.source!==source){cached={source,regions:new Map()};groundAlphaCache.set(image,cached);}
+ const key=[sx,sy,sw,sh].join(':');if(cached.regions.has(key))return cached.regions.get(key);
+ let bottom=1;
+ try{const c=surface(sw,sh),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,sx,sy,sw,sh,0,0,sw,sh);
+  const data=g.getImageData(0,0,sw,sh).data;outer:for(let y=sh-1;y>=0;y--)for(let x=0;x<sw;x++)if(data[(y*sw+x)*4+3]>16){bottom=(y+1)/sh;break outer;}
+ }catch{}cached.regions.set(key,bottom);return bottom;
+}
 function drawCrate(p){const c=crates.get(p.kind)||crateTile(p.kind);
- if(c){const d=pickupRadius*.95*1.15*.85*.60*1.30;ctx.save();ctx.imageSmoothingQuality='high';ctx.drawImage(c,p.x-d*.98,p.y-d*.99,d*1.96,d*2);ctx.restore();}
+ if(c){const d=pickupRadius*.95*1.15*.85*.60*1.30,h=d*2,top=p.y+pickupRadius-h*groundAlphaBottom(c);ctx.save();ctx.imageSmoothingQuality='high';ctx.drawImage(c,p.x-d*.98,top,d*1.96,h);ctx.restore();}
 }

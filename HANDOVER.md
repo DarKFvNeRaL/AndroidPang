@@ -8,7 +8,60 @@
 > The release binaries are GitHub Release assets (see README.md); the V2 shell
 > is downloaded into `build/shell/` for builds.
 
-## 2026-12-06 — V6-TWEAK1 · PHASES 2 + 2c: five worlds, heliocentric travel map (latest)
+## 2026-12-16 — local five-world development prototype (latest)
+
+**User request:** build on the `worlds` branch locally; add Mars and the Moon,
+20 unique draft stages, background motion, ground-alignment work, and finally
+commit and push. No APK, browser ZIP, signing or release was requested. Remote
+release assets are untouched. This is development work, not a release.
+
+**Campaign:** local `main` was fast-forwarded to the former `worlds` tip
+`38432e0`. Mercury, Venus and Earth remain; Mars and Moon each have 10 named
+stages, playable from the selector, and progression now continues through Moon
+10. The 20 maps are draft designs in `design/mars-moon-stages.json`; run
+`python3 tools/generate_next_worlds.py` after editing and use `--check` to
+verify `web/next-world-drafts.js`. Difficulty speeds rise within Mars/Moon,
+but ball patterns reuse existing mechanics and balancing/playability has not
+been verified by a full playthrough. The exact-geometry audit of 50 maps is not
+a guarantee of conceptual uniqueness or reachability.
+
+**Dev unlock is ON:** `DEV_UNLOCK_ALL_WORLDS=true` in `web/worlds.js`. The
+selector shows all five and the Moon for local development; this must be
+turned off and progression re-tested before a production build. It does not
+write fake unlocks to saved progress.
+
+**Visuals:** Mars/Moon use the locally generated stage and briefing images;
+source images are 1376×768, **not native Full HD**, and each planet currently
+reuses its one stage backdrop across all 10 stages. Mars has three small,
+independently timed distant dust devils (the near one was removed per user),
+red-brown changing colour, progressive reveal and soft ghosting. Both worlds
+have five distinct painted scenery rocks plus a small travelling rock. Their
+rolls, pauses and motion ranges vary, with less movement for larger rocks;
+shadows use each rock's alpha silhouette. Moon has impact ejecta. Background
+art remains on its own plane; these effects are hidden in Low graphics mode.
+The current visual treatment is for user review and has not been checked on a
+physical phone. The dev conversation's original PNG concept/mockups are in the
+workspace outside the repository, not part of the committed game assets.
+
+**Gameplay drawing:** visible crate and gull/UFO drop bottoms were anchored to
+their collision contact line without changing physics. Aura artwork is anchored
+using painted-alpha bounds; after user review it is intentionally translated to
+`actor.feet + 3` game units. The golden aura ball-contact hitbox was not shifted;
+its visual-to-hitbox parity deserves targeted play-testing. A pre-existing
+Venus stage 6 exception in `splitDeck` was fixed for ladderless split decks.
+Existing Earth/Venus/Mercury stage layouts were not redesigned: the exact-layout
+audit found no exact duplicates; it does not prove other stages feel distinct.
+
+**Checks:** `python3 tools/generate_next_worlds.py --check`,
+`node tests/stage-layout-audit.mjs`, `node tests/new-world-smoke.mjs`,
+`node tests/environment-animation.mjs`, `node tests/ground-contact.mjs`, and
+`python3 -m unittest discover -s tests -p 'test_preview_game_server.py'`.
+Browser tests use a running preview on port 3004 and `CHROME_BIN` set to the
+local Chromium executable. They exercise stage loading, not a complete win of
+all 50 stages. No phone FPS, timing, atlas sharpness, final animation quality,
+all-screen-size reachability or release signing has been established.
+
+## 2026-12-06 — V6-TWEAK1 · PHASES 2 + 2c: five worlds, heliocentric travel map (previous)
 
 **Branch `worlds` (built on V6 `7ece2bd`; plan §9/§10 in the local
 `PopAttackV6-tweak1/PLAN-mercury-venus.md`).** Request (user): fold the

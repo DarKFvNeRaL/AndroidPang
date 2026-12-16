@@ -24,7 +24,7 @@ function resolveSnack(i,shot){
  sfx(shot?'balloon':poop?'fart':'crunch');
 }
 function collectSnacks(){for(let i=snacks.length-1;i>=0;i--){const p=snacks[i];if(Math.abs(p.x-player.x)<=9+snackRadius&&p.y+snackRadius>=player.feet-heroHeight&&p.y-snackRadius<=player.feet)resolveSnack(i,false);}}
-function drawSnacks(){if(!snackArt.naturalWidth)return;for(let $i57=0,$a57=snacks,p;$i57<$a57.length&&((p=$a57[$i57]),true);$i57++){ctx.save();ctx.translate(p.x,p.y);if(p.y<ground-snackRadius)ctx.rotate(.16*Math.sin(p.age*6));ctx.drawImage(snackArt,p.kind*128,0,128,128,-9,-9,18,18);ctx.restore();}}
+function drawSnacks(){if(!snackArt.naturalWidth)return;for(let $i57=0,$a57=snacks,p;$i57<$a57.length&&((p=$a57[$i57]),true);$i57++){const top=snackRadius-18*groundAlphaBottom(snackArt,p.kind*128,0,128,128);ctx.save();ctx.translate(p.x,p.y);if(p.y<ground-snackRadius)ctx.rotate(.16*Math.sin(p.age*6));ctx.drawImage(snackArt,p.kind*128,0,128,128,-9,top,18,18);ctx.restore();}}
 
 // Material-specific cut surfaces: citrus pulp/rind, a pale berry core,
 // crescent peel and sticky brown clumps. Draw the detail once, not per hit.

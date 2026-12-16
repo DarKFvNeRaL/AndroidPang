@@ -100,15 +100,15 @@ function advanceCheer(dt,now=performance.now()){
  // auto-start a level, and do not let a paused submenu cover the prompt.
  if(clearUnlocked||now<clearDeadline)return;clearUnlocked=true;
  if(pausedClear){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();}
- if(stage===stages.length-1&&world===2)setMode('won');else if(pausedClear)setMode('clear');else $('next-stage').hidden=false;
+ if(stage===stages.length-1&&world===worldKeys.length-1)setMode('won');else if(pausedClear)setMode('clear');else $('next-stage').hidden=false;
 }
 // Input requests the earliest safe boundary, never skips a gesture or leaks a
 // shot/click into the countdown, following stage or victory menu.
 const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
-function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&(stage<stages.length-1||world<2);}
+function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&(stage<stages.length-1||world<worldKeys.length-1);}
 // V6-tweak1: after stage 10 of a world the travel map opens and the ship
 // auto-flies to the newly unlocked planet (agreed 2026-12-06), then its briefing.
-function nextWorld(){WorldMap.open({to:world+1,done(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}});}
+function nextWorld(){if(world===3)save('pop-attack-mars-cleared','1');WorldMap.open({to:world+1,done(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}});}
 function requestAdvance(){if(canEnterNextStage()){last=performance.now();if(stage<stages.length-1){stage++;beginStage();}else nextWorld();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');

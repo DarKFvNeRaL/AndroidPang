@@ -5,10 +5,10 @@
 // (tide, lantern, gull limits, drop rates, timers) is unchanged; `world` picks
 // the stage table, maps, backdrops and life. Earth (world 2) is the default,
 // so the title screen and every existing test see exactly V6.
-const worldKeys=['mercury','venus','earth'],worldNames=['MERCURY','VENUS','EARTH'];
+const worldKeys=['mercury','venus','earth','mars','moon'],worldNames=['MERCURY','VENUS','EARTH','MARS','MOON'];
 // Mercury 10% gentler, Venus 5% (user decision 3). Balls take it through the
 // stage pace below; gulls/UFOs read worldPace in play-gulls.js.
-const worldPaceScale=[.90,.95,1];
+const worldPaceScale=[.90,.95,1,1.03,1.08];
 let world=2,worldPace=1;
 let worldGold={}; // per run: world index -> stage whose 'spot' glass is gold (one extra life per world)
 // Earth's raw stage paces (game.js) before the shared campaign scaling.
@@ -38,9 +38,16 @@ const worldStageTables={};
 for(const [w,key] of [[0,'mercury'],[1,'venus']])
  worldStageTables[key]=worldStageKeys[key].map(([name,sky,light,ballRow],i)=>({name,sky,light,ballRow,
    pace:earthRawPace[i]*worldPaceScale[w],balls:earthBallSets[i].map(b=>b.slice())}));
+// Development integration: new stages use the authored draft maps, the
+// established ball mechanics, and steadily increasing raw pace. Subject to playtesting.
+for(const key of ['mars','moon']){
+ worldStageTables[key]=nextWorldDrafts[key].map((s,i)=>({name:s.name,sky:key==='mars'?'#ffd2af':'#d7e3ff',light:key==='mars'?[.76,.25]:[.72,.18],ballRow:key==='mars'?6:8,
+  pace:s.proposed_ball_pace/(i>=2?1-.01*i:1),balls:earthBallSets[i].map(b=>b.slice())}));
+}
 const worldHours={
  mercury:['DAWN RIM','SUNRISE','MORNING GLARE','HIGH SUN','NOON BLAZE','AFTERNOON','LONG SHADOWS','SUNSET RIM','TERMINATOR','NIGHT SIDE'],
- venus:['PALE HAZE','MORNING VEIL','SULFUR GLOW','HIGH HAZE','AMBER','COPPER','EMBER DUSK','RED TWILIGHT','ASH NIGHT','LAVA NIGHT']};
+ venus:['PALE HAZE','MORNING VEIL','SULFUR GLOW','HIGH HAZE','AMBER','COPPER','EMBER DUSK','RED TWILIGHT','ASH NIGHT','LAVA NIGHT'],
+ mars:nextWorldDrafts.mars.map(s=>s.name.toUpperCase()),moon:nextWorldDrafts.moon.map(s=>s.name.toUpperCase())};
 // The 20 maps: generated from tools/world_maps.py (static checks at 5 widths).
 // spot:true marks each stage's gold spot (lit gold on one random stage per
 // world in a run; ordinary glass otherwise).
@@ -111,6 +118,9 @@ venus:[
 ]
 };})();
 
+// New layouts are kept separately from the existing world data.
+worldMaps.mars=nextWorldDrafts.mars;worldMaps.moon=nextWorldDrafts.moon;
+
 // ---------------------------------------------------------------- switching
 const worldKey=()=>worldKeys[world];
 // Gull (Earth) or UFO (Mercury, Venus) sheets. The UFO sheets sit in hidden
@@ -123,7 +133,7 @@ function swapFlyerSheets(){
    if(im.dataset.src!==want){im.dataset.src=want;if(im.getAttribute('src'))im.src=want;}}
 }
 function setWorld(w){
- w=Math.max(0,Math.min(2,w|0));const changed=w!==world;world=w;worldPace=worldPaceScale[w];
+ w=Math.max(0,Math.min(worldKeys.length-1,w|0));const changed=w!==world;world=w;worldPace=worldPaceScale[w];
  const key=worldKeys[w];
  stages=w===2?earthStages:worldStageTables[key];
  stageMaps=w===2?earthStageMaps:worldMaps[key];
@@ -137,6 +147,7 @@ function setWorld(w){
    stageArtCache.clear();preBackdrop=null;nextBricks=null;nextWarm=null;
  }
  swapFlyerSheets();paintBriefing();
+ if(w>=3){const prefix=w===3?'mars':'moon';for(const id of [prefix+'-rock-art',...[2,3,4,5].map(i=>prefix+'-rock-art-'+i),...(w===3?['mars-dust-devil-art']:[])]){const im=document.getElementById(id);if(im&&!im.getAttribute('src')){im.src=im.dataset.src;if(im.decode)im.decode().catch(()=>{});}}}
 }
 // ---------------------------------------------------------------- briefing
 function paintBriefing(){
@@ -150,12 +161,16 @@ function paintBriefing(){
 // Reaching a world's stage 01 unlocks it (saved). A phone that already has a
 // V5/V6 high score has played Earth, so Earth starts unlocked there.
 const worldSaveKey='pop-attack-worlds';
-function unlockedWorlds(){
+// Local development override: turn off before a production build.
+// It only exposes implemented worlds and does not alter saved progress.
+const DEV_UNLOCK_ALL_WORLDS=true;
+function savedUnlockedWorlds(){
  let v=saved(worldSaveKey,null);
  if(v==null){v=best>0?'mercury,earth':'mercury';save(worldSaveKey,v);}
  const set=new Set(String(v).split(',').filter(k=>worldKeys.includes(k)));set.add('mercury');return set;
 }
-function unlockWorld(w){const set=unlockedWorlds();if(!set.has(worldKeys[w])){set.add(worldKeys[w]);save(worldSaveKey,[...set].join(','));}}
+function unlockedWorlds(){return DEV_UNLOCK_ALL_WORLDS?new Set(worldKeys):savedUnlockedWorlds();}
+function unlockWorld(w){const set=savedUnlockedWorlds();if(!set.has(worldKeys[w])){set.add(worldKeys[w]);save(worldSaveKey,[...set].join(','));}}
 // Start world: the picker's choice; ?world=mercury|venus|earth for testing.
 // Automated browsers skip the picker and start on Earth, as V6 did, unless
 // the URL asks for ?picker or ?world.
@@ -225,19 +240,19 @@ const WorldMap=(()=>{
   if(flame){const f=(t*11|0)%2;g.fillStyle='#ffd21a';g.fillRect(x-19-f*2,y-2,4,2);g.fillRect(x-19-f*2,y,4,2);
    g.fillStyle='#ff8a1e';g.fillRect(x-21-f*2,y,2,2);if(f)g.fillRect(x-23,y,2,2);}}
  // Nodes: planets ride elliptical orbits around the sun (slow, period in
- // seconds). Mars and Moon have no stages yet (content:false) so they always
- // read LOCKED; the Moon circles the Earth and stays hidden until revealed.
+ // seconds). The Moon circles Earth and stays hidden until revealed, except
+ // when the local development unlock override is enabled.
  // HD layout: rings differ by 10-12px at their closest points and Mercury
  // clears the corona by a real gap of space (user: more room between planets).
  const nodes=[
   {key:'mercury',w:'WORLD 1',rx:120,ry:94, a0:-0.55,spd:TAU/34, r:14,paint:paintMercury},
   {key:'venus',  w:'WORLD 2',rx:180,ry:102,a0:2.2,  spd:TAU/58, r:20,paint:paintVenus},
   {key:'earth',  w:'WORLD 3',rx:236,ry:112,a0:0.35, spd:TAU/88, r:22,paint:paintEarth},
-  {key:'mars',   w:'WORLD 4',rx:288,ry:122,a0:3.55, spd:TAU/126,r:18,paint:paintMars,content:false},
-  {key:'moon',   w:'WORLD 5',moonOrbit:true,rx:38,ry:14,a0:1.1,spd:TAU/40,r:12,paint:paintMoon,content:false,final:true,hidden:true},
+  {key:'mars',   w:'WORLD 4',rx:288,ry:122,a0:3.55, spd:TAU/126,r:18,paint:paintMars},
+  {key:'moon',   w:'WORLD 5',moonOrbit:true,rx:38,ry:14,a0:1.1,spd:TAU/40,r:12,paint:paintMoon,final:true,hidden:true},
  ];
  const nodeOf=key=>nodes.find(n=>n.key===key);
- const cleared=i=>i+1<worldKeys.length&&unlockedWorlds().has(worldKeys[i+1]);
+ const cleared=i=>i+1<worldKeys.length&&savedUnlockedWorlds().has(worldKeys[i+1]);
  let openT=0;
  function posOf(n,lt){
   if(n.moonOrbit){const e=posOf(nodeOf('earth'),lt);
@@ -383,6 +398,7 @@ const WorldMap=(()=>{
   open(opts={}){
    const c=cv();if(!c){opts.done&&opts.done();return;}
    doneCb=opts.done||null;cancelGoOn=opts.to!=null;openT=T();
+   nodeOf('moon').hidden=!(DEV_UNLOCK_ALL_WORLDS||saved('pop-attack-mars-cleared','0')==='1'||opts.to===4);
    const unlocked=unlockedWorlds();
    // Dock at the last world played; fall back to Mercury. autoKey marks the
    // world the campaign is flying to next (its stage 1 unlocks it on arrival).
@@ -505,7 +521,190 @@ function venusLife(t){
 }
 function drawWorldLife(){
  const t=bayTime;ctx.save();
- if(!lowGraphics){if(world===0)mercuryLife(t);else venusLife(t);}
- drawProbe(t,world===1);
+ if(world>=3){if(!lowGraphics)drawNewWorldLife(t,world===3);}
+ else{if(!lowGraphics){if(world===0)mercuryLife(t);else venusLife(t);}
+ drawProbe(t,world===1);}
+ ctx.restore();
+}
+
+const rockShadowCache=new WeakMap();
+function rockShadow(im){
+ let shadow=rockShadowCache.get(im);if(shadow)return shadow;
+ shadow=surface(im.naturalWidth,im.naturalHeight);const g=shadow.getContext('2d');
+ g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#282131';g.fillRect(0,0,shadow.width,shadow.height);
+ rockShadowCache.set(im,shadow);return shadow;
+}
+// Three independent small dust devils stay near the horizon. Their distinct
+// periods and start times keep them from appearing or moving in sync.
+const DISTANT_DUST_ROUTES=[
+ {duration:23,delay:0,left:.18,right:.34,y:.55,baseScale:.30,growth:.10},
+ {duration:31,delay:8,left:.43,right:.57,y:.575,baseScale:.30,growth:.10},
+ {duration:37,delay:4,left:.63,right:.77,y:.55,baseScale:.23,growth:.08}
+];
+function distantDustDevilMotion(t,index){
+ const cfg=DISTANT_DUST_ROUTES[index],elapsed=t-cfg.delay;if(elapsed<0)return null;
+ const cycle=Math.floor(elapsed/cfg.duration),p=(elapsed-cycle*cfg.duration)/cfg.duration;
+ const x=cycle%2===0?cfg.left+(cfg.right-cfg.left)*p:cfg.right-(cfg.right-cfg.left)*p;
+ const depth=Math.sin(Math.PI*p),reveal=depth*depth,y=cfg.y+.025*depth;
+ return {offset:x-.69+.0015*Math.sin(elapsed*1.8+index),y,scale:cfg.baseScale+cfg.growth*depth,opacity:.26+.10*depth,reveal,cycle};
+}
+
+let dustRevealCanvas=null,dustRevealSource=null;
+function dustDevilMasked(im,reveal,at=0){
+ if(!dustRevealCanvas||dustRevealSource!==im){dustRevealCanvas=surface(im.naturalWidth,im.naturalHeight);dustRevealSource=im;}
+ const c=dustRevealCanvas,g=c.getContext('2d'),w=c.width,h=c.height;
+ g.clearRect(0,0,w,h);g.globalCompositeOperation='source-over';g.drawImage(im,0,0);
+ // Soft moving colour bands crossfade between red dust and earthy brown.
+ // source-atop retains the painted funnel's texture and exact alpha silhouette.
+ const colours=g.createLinearGradient(0,0,w*.45,h);
+ for(let i=0;i<=18;i++){
+  const red=.5+.22*Math.sin(at*.85-i*1.18),r=Math.round(120+100*red),green=Math.round(66-24*red),blue=Math.round(44-12*red);
+  colours.addColorStop(i/18,`rgba(${r},${green},${blue},.48)`);
+ }
+ g.globalCompositeOperation='source-atop';g.fillStyle=colours;g.fillRect(0,0,w,h);
+ if(reveal>=.999){g.globalCompositeOperation='source-over';return c;}
+ // White alpha gradually uncovers bottom to top; reversing reveal hides the
+ // top first. The feathered transition avoids a visible hard horizontal line.
+ const cut=1.12-1.24*reveal,lo=Math.max(0,Math.min(1,cut-.12)),hi=Math.max(0,Math.min(1,cut+.12));
+ const grad=g.createLinearGradient(0,0,0,h);
+ if(lo>=hi){const v=cut>=1?0:1;grad.addColorStop(0,`rgba(255,255,255,${v})`);grad.addColorStop(1,`rgba(255,255,255,${v})`);}
+ else{grad.addColorStop(0,'rgba(255,255,255,0)');grad.addColorStop(lo,'rgba(255,255,255,0)');grad.addColorStop(hi,'rgba(255,255,255,1)');grad.addColorStop(1,'rgba(255,255,255,1)');}
+ g.globalCompositeOperation='destination-in';g.fillStyle=grad;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';return c;
+}
+// Each world has its own reproducible random sequence, kept separate from the
+// game's random number stream. Smoothstep rolls start/stop at zero speed and
+// the angle is derived from distance; idle intervals keep both x and angle fixed.
+const rollingRockTracks=new Map();
+function rollingBackgroundRock(t,width,r,key){
+ let track=rollingRockTracks.get(key);
+ if(!track){
+  let seed=key==='mars'?0x59a23d:key==='moon'?0x7e84c1:2166136261;
+  if(key!=='mars'&&key!=='moon')for(const char of key)seed=Math.imul(seed^char.charCodeAt(0),16777619)>>>0;
+  track={seed,events:[],x:0,direction:1,time:0};rollingRockTracks.set(key,track);
+ }
+ const rand=()=>{track.seed=(Math.imul(track.seed,1664525)+1013904223)>>>0;return track.seed/4294967296;};
+ while(!track.events.length||track.time<=t){
+  if(rand()<.25)track.direction*=-1;
+  if(track.x<.001)track.direction=1;else if(track.x>.999)track.direction=-1;
+  const from=track.x,to=Math.max(0,Math.min(1,from+track.direction*(.08+rand()*.30)));
+  const duration=1.8+Math.abs(to-from)*18+rand()*2.3,pause=.8+rand()*3.5;
+  track.events.push({start:track.time,end:track.time+duration,holdEnd:track.time+duration+pause,from,to});
+  track.time+=duration+pause;track.x=to;
+ }
+ let event=track.events[track.events.length-1];
+ for(const candidate of track.events){if(t<candidate.holdEnd){event=candidate;break;}}
+ const u=Math.max(0,Math.min(1,(t-event.start)/(event.end-event.start))),ease=u*u*(3-2*u);
+ const normalized=event.from+(event.to-event.from)*ease,travel=Math.max(0,width-2*r),x=r+travel*normalized;
+ return {x,angle:(x-r)/r,moving:u<1};
+}
+// Cache alpha-silhouette support at multiple rotations, so a rolling rock's
+// lowest painted edge stays near its background ground plane as it turns.
+const rockRollSupportCache=new WeakMap();
+function rockRollBottom(im,angle){
+ let data=rockRollSupportCache.get(im);
+ if(!data){
+  const n=48,steps=128,c=surface(n,n),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,n,n);
+  const rgba=g.getImageData(0,0,n,n).data,points=[],aspect=im.naturalHeight/im.naturalWidth;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(rgba[(y*n+x)*4+3]>32)points.push([(x+.5-n/2)*2/n,(y+.5-n/2)*2/n*aspect]);
+  const support=new Float32Array(steps);
+  for(let i=0;i<steps;i++){let a=i*Math.PI*2/steps,si=Math.sin(a),co=Math.cos(a),bottom=0;for(const [x,y] of points)bottom=Math.max(bottom,x*si+y*co);support[i]=bottom;}
+  data={support,steps};rockRollSupportCache.set(im,data);
+ }
+ const cycle=((angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2),f=cycle/(Math.PI*2)*data.steps,i=Math.floor(f),u=f-i;
+ return data.support[i]*(1-u)+data.support[(i+1)%data.steps]*u;
+}
+// Environmental animation uses full-resolution artwork and vector gradients.
+// Motion is scenery only; it does not affect the collision system.
+function drawNewWorldLife(t,isMars){
+ ctx.save();
+ const groundY=H*.79;
+ if(isMars){
+  // Warm layered red/brown dust puffs fade in and out at loop boundaries.
+  for(let i=0;i<10;i++){
+   const u=(t/8+i/10)%1, a=Math.sin(Math.PI*u)**2*.30;
+   const x=artX(.61+i*.006)+Math.sin(u*Math.PI*2+i)*W*.012;
+   const y=groundY-u*H*.13, r=H*(.018+.035*u);
+   const g=ctx.createRadialGradient(x-r*.18,y-r*.2,0,x,y,r);
+   g.addColorStop(0,`rgba(207,117,87,${a})`);g.addColorStop(.48,`rgba(157,79,62,${a*.72})`);g.addColorStop(1,'rgba(119,64,53,0)');
+   ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  // One continuous painted image avoids horizontal seams. It sways gently
+  // around its base while remaining on the same distant scenery plane.
+  const vortex=document.getElementById('mars-dust-devil-art');
+  if(vortex&&vortex.complete&&vortex.naturalWidth){
+   // Soft, low-opacity motion echoes give the funnel a little smear without
+   // changing its path or revealing it during the hidden route reset.
+   function paintDustLayer(at,strength,blur,motion){
+    if(!motion||motion.reveal<=0)return;
+    const x=artX(.69)+motion.offset*W,base=H*motion.y,h=H*.24*motion.scale,w=h*vortex.naturalWidth/vortex.naturalHeight;
+    ctx.save();ctx.globalAlpha=motion.opacity*strength;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.filter=`blur(${blur}px)`;
+    ctx.translate(x,base);ctx.transform(1,0,Math.sin(at*.75)*.05+Math.sin(at*8.7)*.012,1,0,0);
+    ctx.drawImage(dustDevilMasked(vortex,motion.reveal,at),-w/2,-h,w,h);ctx.restore();
+   }
+   for(let i=0;i<DISTANT_DUST_ROUTES.length;i++){
+    const distant=distantDustDevilMotion(t,i);if(!distant)continue;
+    // Retain soft ghosting without carrying a trail across a hidden reset.
+    for(const [delay,strength] of [[.55,.07],[.23,.15]]){
+     const prior=distantDustDevilMotion(t-delay,i);
+     if(prior&&prior.cycle===distant.cycle)paintDustLayer(t-delay,strength,3,prior);
+    }
+    paintDustLayer(t,1,2,distant);
+   }
+  }
+ }else{
+  // Small, visible meteor impacts on the distant lunar plain. Ejecta follow
+  // low-gravity arcs and settle; there is no wind-driven smoke or tornado.
+  for(let hit=0;hit<2;hit++){
+   const u=(t/9+hit*.5)%1, x=artX(hit?.72:.34), y=H*(hit?.69:.72);
+   if(u<.10){
+    const q=u/.10, alpha=Math.sin(Math.PI*q)*.78;
+    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle='#f4f0db';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x+35*(1-q),y-55*(1-q));ctx.lineTo(x+35*(1-q)+10,y-55*(1-q)-15);ctx.stroke();ctx.restore();
+   }else if(u<.58){
+    const q=(u-.10)/.48, fade=Math.sin(Math.PI*q)**1.25;
+    for(let i=0;i<10;i++){
+     const spread=(i-4.5), px=x+spread*H*.012*q,py=y-H*(.035+.004*(i%3))*4*q*(1-q),r=H*(.008+.015*q);
+     const g=ctx.createRadialGradient(px,py,0,px,py,r);
+     g.addColorStop(0,`rgba(226,230,237,${.42*fade})`);g.addColorStop(.5,`rgba(168,178,194,${.22*fade})`);g.addColorStop(1,'rgba(150,160,178,0)');
+     ctx.fillStyle=g;ctx.fillRect(px-r,py-r,r*2,r*2);
+    }
+   }
+  }
+ }
+ // Five unique painted silhouettes per world. Large stones barely shift;
+ // smaller ones move more. Their positions remain in the background plane.
+ const prefix=isMars?'mars':'moon';
+ const specs=[
+  {x:.21,y:.79,r:.034,move:.004},
+  {x:.78,y:.758,r:.030,move:.005},
+  {x:.34,y:.735,r:.015,move:.018},
+  {x:.57,y:.765,r:.021,move:.010},
+  {x:.91,y:.728,r:.012,move:.022}
+ ];
+ for(let i=0;i<specs.length;i++){
+  const spec=specs[i],im=document.getElementById(prefix+'-rock-art'+(i?'-'+(i+1):''));
+  if(!im||!im.complete||!im.naturalWidth)continue;
+  const r=H*spec.r,span=W*spec.move*2;
+  const roll=rollingBackgroundRock(t,span+2*r,r,prefix+'-scenery-'+i);
+  const x=artX(spec.x)-span/2+(roll.x-r),y=H*spec.y;
+  const h=2*r*im.naturalHeight/im.naturalWidth,shadow=rockShadow(im),support=rockRollBottom(im,roll.angle),center=-r*support;
+  // Both the art and its silhouette-derived shadow use the same rotation.
+  ctx.save();ctx.translate(x,y);ctx.globalAlpha=.34;ctx.transform(1,0,isMars?.64:-.55,.19,0,0);
+  ctx.translate(0,center);ctx.rotate(roll.angle);ctx.drawImage(shadow,-r,-h/2,2*r,h);ctx.restore();
+  ctx.save();ctx.translate(x,y+center);ctx.rotate(roll.angle);ctx.globalAlpha=.96;
+  ctx.drawImage(im,-r,-h/2,2*r,h);ctx.restore();
+ }
+ // One additional tiny round rock makes a full left/right trip. This is
+ // background scenery only; it never enters the collision system.
+ const rolling=document.getElementById(prefix+'-rock-art-3');
+ if(rolling&&rolling.complete&&rolling.naturalWidth){
+  const r=H*.0116,h=2*r*rolling.naturalHeight/rolling.naturalWidth;
+  const travel=rollingBackgroundRock(t,W,r,prefix),floor=H*.79,shadow=rockShadow(rolling);
+  ctx.save();ctx.translate(travel.x,floor);ctx.globalAlpha=.28;ctx.transform(1,0,isMars?.64:-.55,.19,0,0);
+  ctx.translate(0,-r);ctx.rotate(travel.angle);ctx.drawImage(shadow,-r,-h/2,2*r,h);ctx.restore();
+  ctx.save();ctx.translate(travel.x,floor-r);ctx.rotate(travel.angle);ctx.globalAlpha=.96;
+  ctx.drawImage(rolling,-r,-h/2,2*r,h);ctx.restore();
+ }
+
  ctx.restore();
 }

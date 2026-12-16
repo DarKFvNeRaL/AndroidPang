@@ -389,3 +389,28 @@ body:is([data-world="mercury"],[data-world="venus"]) :is(.harbor-view #water-lig
 #world-modal{width:min(92vw,148dvh);max-width:none;max-height:calc(100dvh - 8px);padding:0;overflow:visible;background:transparent;border:0;box-shadow:none;color:#fff2c4}
 #world-modal::backdrop{background:#05070fe8}
 #map-canvas{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/9;display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0d26;border:1px solid #232a55;border-radius:4px;outline:none}
+
+/* Mars and Moon development art; source is 1376x768, not native FHD. */
+.scenery[data-world="mars"][data-clock="1"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="2"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="3"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="4"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="5"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="6"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="7"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="8"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="9"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+.scenery[data-world="mars"][data-clock="10"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
+body[data-world="mars"] .world-sky{background-image:url(assets/mars-presentation.webp)}
+.scenery[data-world="moon"][data-clock="1"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="2"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="3"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="4"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="5"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="6"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="7"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="8"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="9"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+.scenery[data-world="moon"][data-clock="10"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
+body[data-world="moon"] .world-sky{background-image:url(assets/moon-presentation.webp)}
+body:is([data-world="mars"],[data-world="moon"]) :is(.harbor-view #water-light,#tide-sheet,.sea-flag){display:none}
