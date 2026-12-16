@@ -40,8 +40,9 @@ rolls, pauses and motion ranges vary, with less movement for larger rocks;
 shadows use each rock's alpha silhouette. Moon has impact ejecta. Background
 art remains on its own plane; these effects are hidden in Low graphics mode.
 The current visual treatment is for user review and has not been checked on a
-physical phone. The dev conversation's original PNG concept/mockups are in the
-workspace outside the repository, not part of the committed game assets.
+physical phone. Original Mars/Moon PNG concepts, the approved mockups and the recreated
+tornado source are preserved in `art/mars-moon/`; the WebP runtime assets
+remain separately under `web/assets/`.
 
 **Gameplay drawing:** visible crate and gull/UFO drop bottoms were anchored to
 their collision contact line without changing physics. Aura artwork is anchored
