@@ -128,6 +128,7 @@ function visibleBallColor(b){return greenLeft>0?auraBallColor:!b.k||bombIn>0?0:b
 // Two synchronized soft flashes; balls stay visible and green throughout.
 function auraWarning(left){return left>0&&left<=1?Math.sin(2*Math.PI*left)**2:0;}
 function drawBall(b,warning) {
+  if(world===0){drawMercuryStone(b,warning);return;}
   const color=visibleBallColor(b);
   // Lighting and reflection were baked at the higher 256px sampling size.
   ctx.globalAlpha=ballOpacity;
@@ -212,6 +213,7 @@ function drawGroundShade(x,height,rx,ry,opacity,floor=ground){if(lowGraphics)ret
  ctx.save();shadowLevels(f,(i,weight)=>{ctx.globalAlpha=opacity*weight;ctx.drawImage(shadeMips[i],cx-rx,cy-ry,2*rx,2*ry);});ctx.restore();
 }
 function drawBallShadow(b){
+ if(world===0){const bottom=Math.max(...hexVertices(b).map(v=>v[1])),h=Math.max(0,ground-bottom),f=shadowFraction(h);drawGroundShade(b.x,h,b.r*(.9+.65*f),b.r*(.14+.13*f),.68-.41*f);return;}
  // A shadow is a lie when nothing is drawn above it. If this ball has no
  // drawable tile yet (a split one frame before its colour is rebuilt), skip the
  // shadow too and let drawBall paint the flat fallback sphere instead.

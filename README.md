@@ -157,6 +157,8 @@ key is held by the owner outside the repository. Never commit keys.
 
 ## Game mechanics
 
+**Mercury development prototype:** The four hazard sizes are spinning chrome hexagonal stones. They move without gravity along straight paths and ricochet off solid surfaces; stones pass through each other. Splits still produce two smaller hazards, leaving on mirrored paths, and power-ups use the existing rules. Collision uses the rotating hexagonal outline; movement is sub-stepped for rotation. This is a prototype requiring human playthrough and Android performance testing. Other worlds retain ball physics.
+
 A ten-stage, Super Pang–style harbor arcade game.
 
 **V6 changes (take precedence over everything below).** Detailed in

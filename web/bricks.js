@@ -737,7 +737,7 @@ function arrowContact(s){
  // above or below the ray (extended by the largest `extra`, 8). Such a box
  // can never be entered, so beamBoxDistance would return null anyway.
  const reachY=path.y+path.dy*(path.length+8),rayMinY=Math.min(path.y,reachY)-1e-6,rayMaxY=Math.max(path.y,reachY)+1e-6;
- for(let i=0;i<balls.length;i++){const b=balls[i];check('ball',i,beamEllipseDistance(path,b.x,b.y,b.r+2,b.r+2));}
+ for(let i=0;i<balls.length;i++){const b=balls[i];check('ball',i,world===0?hexBeamDistance(path,b):beamEllipseDistance(path,b.x,b.y,b.r+2,b.r+2));}
  for(let i=0;i<gulls.length;i++){const g=gulls[i];check('gull',i,beamEllipseDistance(path,g.x,g.y,12,4.5));}
  for(let i=0;i<snacks.length;i++){const p=snacks[i];
    if(p.y<ground-snackRadius)check('snack',i,beamBoxDistance(path,p.x-snackRadius-1,p.y-snackRadius,

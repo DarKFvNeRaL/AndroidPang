@@ -192,7 +192,7 @@ function points(n){const before=score;score+=n;for(const mark of lifeMilestones)
 const HERO_HAZARD=.95;
 const HERO_SCALE=1.265*.95, HERO_HIT_SCALE=1.21*.95, heroHeight=57.2*HERO_HIT_SCALE, heroHitHalfWidth=11.88*HERO_HIT_SCALE, heroHitHeadInset=5.5*HERO_HIT_SCALE, heroHitFootInset=2.2*HERO_HIT_SCALE;
 const auraBallColor=2,normalBallColors=[0,1,3,4,5,6,7],arrowSpeed=289.26;   // tweak2: 10% slower than 321.4 (itself 7% under the original 345.6)
-function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){return{x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]}}
+function newBall(x,y,k,dir,c,vy=-10,rate=1,stride=138+20*(3-k)){const b={x,y,k,rate,stride,dx:dir*stride,dy:vy,c:k===0?0:(c!=null&&c!==auraBallColor?c:normalBallColors[Math.floor(Math.random()*normalBallColors.length)]),r:sizes[k]};if(world===0){b.dx=dir*stride*.8;b.dy=-stride*.6;b.hexAngle=0;b.hexSpin=dir*HEX_OMEGA;}return b;}
 // Horizontal world units per second. Boots set a cap, not a stacking multiplier.
 // Walking: V2 was 20% slower than V1 (123.2 / 154 -> 98.56 / 123.2); tweak1 is
 // another 15% slower. The walk animation follows the distance walked.
@@ -544,7 +544,7 @@ player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clam
  advanceBomb(dt);updatePickup(dt);
  gullSlow=Math.max(0,gullSlow-dt);advanceGulls(dt);moveSnacks(dt);const heldTime=Math.min(ballStartHold,dt),movingTime=dt-heldTime;
  ballStartHold-=heldTime;const slowed=Math.min(movingTime,Math.max(0,clockLeft-heldTime));const ticks=Math.ceil(clockLeft);clockLeft=Math.max(0,clockLeft-dt);if(clockLeft>0&&Math.ceil(clockLeft)<ticks)sfx('clock');
- if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed);for(let $i7=0,$a7=balls,b;$i7<$a7.length&&((b=$a7[$i7]),true);$i7++){moveBall(b,ballDt);bounceOnBricks(b);}deflectBalls();}
+ if(movingTime>0){const ballDt=stages[stage].pace*(movingTime-.5*slowed),solids=world===0?mercurySolids():null;for(let $i7=0,$a7=balls,b;$i7<$a7.length&&((b=$a7[$i7]),true);$i7++){if(world===0)moveMercuryStone(b,ballDt,solids);else{moveBall(b,ballDt);bounceOnBricks(b);}}deflectBalls();}
  for (const r of reels) r.age+=dt;
  if(reels.length)retain(reels,r=>r.age<reelTime);
  for(let j=shots.length-1;j>=0;j--){const s=shots[j];s.age+=dt;
@@ -585,6 +585,7 @@ player.moving=!!n||!!player.climb;if(n)player.face=Math.sign(n);const nextX=clam
 // HERO_HAZARD like the standing box.
 const ladderHitBoxes=[[36,heroHitFootInset,9.5],[61,36,12.5]];
 function touchesBox(b,half,top,bottom){
+ if(world===0)return hexBoxOverlap(b,{left:player.x-half,right:player.x+half,top,bottom});
  const x=clamp(b.x,player.x-half,player.x+half),y=clamp(b.y,top,bottom);
  return (b.x-x)**2+(b.y-y)**2<(b.r-1)**2;
 }

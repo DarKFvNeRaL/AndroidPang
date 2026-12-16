@@ -8,7 +8,25 @@
 > The release binaries are GitHub Release assets (see README.md); the V2 shell
 > is downloaded into `build/shell/` for builds.
 
-## 2026-12-16 — local five-world development prototype (latest)
+## Mercury spinning hex stones — local prototype (latest)
+
+Mercury uses spinning chrome hexagonal stones, constant straight-line motion
+and surface ricochets, with no stone-to-stone collisions. Four sizes and the
+existing split tree remain. Other worlds keep the original ball behaviour.
+The selected original PNG is `art/mercury/mercury-stone-concept.png`; the clipped
+runtime art is `web/assets/mercury-hex-stone.webp`. The rotating polygon is
+used for hero/aura, beam and solid contacts; UFOs use a small contact box.
+Swept translation uses SAT and rotation is sub-stepped, so rotational motion
+is numerically approximated, not mathematically continuous. See
+`web/mercury-stone.js` and `tests/mercury-stones.mjs`. The ten-stage automated
+long probe tests 20 seconds per stage, not full playthroughs. Phone performance,
+smallest-tier readability, balance, reachability and continuous corner cases
+still require real-device and human playtesting. The user requested a Git push
+but no APK or release. The ignored standalone browser export was rebuilt locally;
+it is generated output, not part of the commit. Game and documentation changes
+are development work, not a release.
+
+## 2026-12-16 — local five-world development prototype
 
 **User request:** build on the `worlds` branch locally; add Mars and the Moon,
 20 unique draft stages, background motion, ground-alignment work, and finally

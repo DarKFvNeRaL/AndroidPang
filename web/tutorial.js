@@ -224,7 +224,7 @@ const STATUS=[
  ['SLOWED','#7cc4ff',2,'<b>Slowed</b>: a low-flying gull brushed you, so you run at half speed for 2 seconds.']];
 const SEG6=2,SEG7=2.4;
 const SCENES=[
- {title:'Pop them <em>all!</em>',text:'Clear every bubble to finish the stage. Each hit splits a bubble in two, down to the tiny red ones, which pop for good.',dur:13.5,still:2.3,
+ {title:'Pop them <em>all!</em>',text:'Clear every bubble to finish the stage. Each hit splits it in two, down to the tiny ones. On Mercury, spinning stones ricochet in straight lines instead.',dur:13.5,still:2.3,
   setup(w){w.m.x=104;w.balls.push(ball(2,'blue',40,30,22));},
   tick(w){if(w.t<.5||w.m.cheer)return;if(!hunt(w,w.balls)&&!w.balls.length){w.m.cheer=true;w.m.target=null;w.banner={txt:'STAGE CLEAR!',t:0};}}},
  {title:'Get <em>moving</em>',text:'Drag anywhere on the <b><span class="move-side">left</span> half</b> of the screen to run left and right. Lift your finger to stop.',keys:'Keyboard: ← → or A D',dur:6,still:1.2,
@@ -317,7 +317,8 @@ const SCENES=[
 // ---------------------------------------------------------------- UI
 const DETAILS=`
 <h3>Goal</h3><ul><li>Clear all ten stages by popping every bubble.</li>
-<li>One hit splits a big bubble into two medium ones, a medium into two small ones, and a small into two tiny ones. Children keep the parent’s colour until the tiny tier, which is always red. Each tiny bubble pops in one hit.</li>
+<li>One hit splits a big bubble into two medium ones, a medium into two small ones, and a small into two tiny ones. Outside Mercury, children keep the parent’s colour until the tiny red tier. Each tiny bubble or stone pops in one hit.</li>
+<li>On Mercury, spinning hexagonal stones move in straight lines and ricochet off solid surfaces; stones pass through one another. Their four sizes split in the same way as bubbles.</li>
 <li>Each split slows that family of bubbles by 3%.</li><li>Big, medium, small and tiny bubbles score 250, 170, 120 and 80 points.</li></ul>
 <h3>Move</h3><ul><li>Drag on the <span class="move-side">left</span> half of the screen (including the black strip) to steer. The stick is a full 360° control and reaches full speed past its 25% dead zone. Lift to stop.</li><li>Keyboard: ← → or A D.</li></ul>
 <h3>Fire</h3><ul><li>Press the <span class="fire-side">right</span> half of the screen, or Space, to fire once. Lift and press again for another shot. You can keep your fire finger down while steering with the other.</li>

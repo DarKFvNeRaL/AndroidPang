@@ -51,7 +51,7 @@ function deflectBalls(){
    if(g.scared)continue;
    for(let $i41=0,$a41=balls,b;$i41<$a41.length&&((b=$a41[$i41]),true);$i41++){
      if(g.contacts.has(b)||gullTime<(b.nextGullTouch||0))continue;
-     const x=b.x-g.x,y=b.y-g.y,r=b.r+9;if(x*x+y*y>r*r)continue;
+     const x=b.x-g.x,y=b.y-g.y,r=b.r+9;if(world===0?!hexBoxOverlap(b,{left:g.x-9,right:g.x+9,top:g.y-9,bottom:g.y+9}):x*x+y*y>r*r)continue;
      g.contacts.add(b);b.nextGullTouch=gullTime+10;
      b.dx=-b.dx; // Lifetime limit per pair; shared cooldown uses active stage time.
    }
