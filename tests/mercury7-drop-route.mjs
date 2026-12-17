@@ -1,0 +1,6 @@
+import {chromium} from 'playwright-core';import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/opt/playwright/browsers/chromium-1247/chrome-linux64/chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+try{const p=await browser.newPage();await p.goto(process.env.GAME_URL||'http://127.0.0.1:3005/?map');for(const width of [185,300,536,850]){const r=await p.evaluate(width=>{
+ setWorld(0);W=width;stage=6;loadStage();mode='playing';const upper=bricks.find(x=>x.large&&x.wantLadder),lower=bricks.find(x=>x.large&&!x.wantLadder);
+ player.x=edgeOf(upper,-1);held.climb.add('test');for(let i=0;i<600&&player.deck!==upper;i++)moveOnStairs(1/60,1/60);held.climb.delete('test');const climbed=player.deck===upper;
+ held.right.add('test');for(let i=0;i<500&&player.deck!==lower;i++){if(!player.falling)player.x=clamp(player.x+playerBaseSpeed/60,15,W-15);else held.right.delete('test');moveOnStairs(1/60,1/60);}held.right.delete('test');return {climbed,landed:player.deck===lower,x:player.x,y:player.feet};},width);assert(r.climbed&&r.landed,JSON.stringify({width,r}));}console.log('PASS Mercury 7: climb west tower and controlled drop to lower terrace at four widths without hazards.');}finally{await browser.close();}

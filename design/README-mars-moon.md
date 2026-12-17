@@ -35,3 +35,5 @@ Ground alignment: `tests/ground-contact.mjs` checks alpha-visible bottoms of
 crates, drops and the four ball tiers, plus the aura anchor (intentionally at hero feet + 3 game units), in all five worlds.
 This does not prove every animation frame or mobile viewport. Scenery remains
 on its existing background plane.
+
+**Puzzle revision:** All 20 Mars/Moon layout drafts have new tactical intentions, with Moon 02 gold-route and Moon 03 containment tests. Mercury 07 was revised; the other 29 earlier layouts are provisionally retained based on source-level review. See `design/campaign-puzzle-audit/review.md`. Actual playability, balance and progressive difficulty need a full playthrough.

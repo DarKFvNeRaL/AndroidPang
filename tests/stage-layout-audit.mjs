@@ -27,8 +27,8 @@ for(const [name,stages] of Object.entries(groups)){
    assert(s.proposed_ball_pace>priorPace, 'proposed pace must increase across Mars and Moon');
    priorPace=s.proposed_ball_pace;
    assert(s.decks.length&&s.glass.length);
-   for(const d of s.decks){assert(d.ladder==='L'||d.ladder==='R'||d.ladder==='LR');assert(d.l[1]<d.r[1]);assert(d.y>=110&&d.y<=300);assert(d.l[1]>=-260&&d.r[1]<=260);}
-   for(const g of s.glass){assert(g.n>0&&g.n<=10);assert(g.y>=90&&g.y<=300);assert(Math.abs(g.c[1])+g.n*21.25/2<=260);}
+   for(const d of s.decks){assert(!d.ladder||d.ladder==='L'||d.ladder==='R'||d.ladder==='LR');assert(d.l[1]<d.r[1]);assert(d.y>=110&&d.y<=300);assert(d.l[1]>=-260&&d.r[1]<=260);}
+   for(const g of s.glass){assert(g.n>0&&g.n<=10);assert(g.y>=90&&g.y<=350);assert(g.c && g.c[0]>=0 && g.c[0]<=1);if(g.c[0]===.5)assert(Math.abs(g.c[1])+g.n*21.25/2<=260);}
   }
  }
 }

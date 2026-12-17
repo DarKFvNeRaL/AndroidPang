@@ -8,7 +8,156 @@
 > The release binaries are GitHub Release assets (see README.md); the V2 shell
 > is downloaded into `build/shell/` for builds.
 
-## Mercury spinning hex stones — local prototype (latest)
+## Glass-to-deck gap correction (latest)
+
+The user identified visible gaps in Mercury 2 and asked for the same fix
+across all stages. `planStairs()` now snaps same-height glass runs to adjacent
+solid decks when the gap is at most 20 game units, including ladder ends. A
+row between two decks can be slightly stretched to close both seams; its
+collision widths follow the adjusted artwork. Larger separations remain as
+layout features. Breaking glass still leaves gaps rather than rejoining the
+remaining panes. Previewed Mercury 2's two joins in the running game. Across
+50 stages and four widths, `tests/campaign-glass-row-alignment.mjs` checks
+for these small gaps, split rows and solid overlaps; campaign ladder, physics,
+trap, gold routes and ground-contact checks passed. This is not a complete
+human playthrough; changes to some row spans may affect gameplay and need
+playtesting. Standalone rebuilt; no APK or push requested.
+
+## Glass rows joining decks
+
+The user identified a lifted first pane and gap in Moon 4 and requested a
+campaign-wide correction. `planStairs()` in `web/bricks.js` now reflows an
+affected whole authored glass row to the nearest clear span, keeping panes at
+one height and avoiding newly introduced ladder or glass-row obstructions. If
+there is insufficient room on narrow screens, the intact row moves to a clear
+course. The full authored row is considered even after panes are broken. This
+changes positions and, in some narrow layouts, heights of affected rows; the
+campaign remains a draft needing visual/playthrough validation.
+`tests/campaign-glass-row-alignment.mjs` checks all 732 row instances at four
+widths for split-height rows and deck overlap and checks Moon 4's flush join.
+Campaign ladder routes, physics probe, split trees, gold routes, Moon 3 trap,
+Mercury 7, ground contacts and all 50 loads passed; these are not a full
+playthrough. Standalone rebuilt locally; no APK or push requested.
+
+## Random brick life limit
+
+At the user's request, ordinary brick life drops retain their 1% chance but
+are capped at one **drop** per world per run. Gold brick lives are explicitly
+extra; gull, ball and score lives are unchanged. The allowance is consumed
+when the random life drops, even if not collected, and survives stage changes,
+continues and returning to the same world. Fresh runs and dev-stage jumps reset
+it. Implementation is in `web/boosts.js`, with fresh-run resets in
+`web/game.js` and `web/dev-stage-selector.js`. The original random intervals
+for other rewards remain unchanged. `tests/brick-life-world-limit.mjs` covers
+per-world accounting, the gold/gull paths and reset. Standalone rebuilt locally;
+no APK or push requested.
+
+## Mars/Moon deck panel alignment
+
+The user rejected changes to other worlds and approved a Mars/Moon-only fix
+for partial panel fragments at deck ends. `worldMasonry` in `web/worlds.js`
+now aligns the 50px panel pattern to the boundaries of the 300px source swatch
+for Mars and Moon; Mercury keeps its prior varied offset, and Venus/Earth are
+unchanged. Deck dimensions, physics and ladder logic are unchanged. Preview:
+`/home/user/mars-moon-panel-alignment-preview.png` (workspace image; the
+approved mockup shows whole free-standing segments). `tests/mars-moon-deck-
+panels.mjs` checks source and full/trimmed prism variants;
+`tests/mars-moon-deck-hatches.mjs` renders ladder hatch transfers at 4 widths.
+Automated hatch rendering is not visual approval of every join; review on
+actual devices remains useful. No APK or push requested; standalone rebuilt.
+
+## Temporary in-game stage selector
+
+The **STAGES DEV** button appears on the title screen and during gameplay or
+pause while `DEV_UNLOCK_ALL_WORLDS` is enabled. It opens five world tabs and
+ten named stage buttons per world. Selecting a stage replaces the current run,
+resets score/lives and starts that stage directly. Cancelling restores the
+previously playing state. A selector test run does not save best scores or
+world unlocks, and continues across worlds without writing unlock progression;
+returning to the main menu or starting a normal fresh run clears test mode.
+The control is hidden when the dev-unlock flag is off. `web/dev-stage-selector.js`
+contains the temporary UI, with support in `web/game.js` and
+`web/game-events.js`; `tests/dev-stage-selector.mjs` checks 50 entries, jumps,
+cancel/resume and saved-score/unlock isolation on desktop and mobile viewports.
+Remove the selector and its test-mode hooks, or keep the dev flag off, before a
+production release. No APK or push was requested; standalone was rebuilt locally.
+
+## Campaign puzzle revision — development draft
+
+The user asked for a 50-stage review, purposeful puzzle logic and progressive
+difficulty without batch-review pauses. `design/campaign-puzzle-audit/review.md`
+records all 50 design intentions and provisional retain/change decisions; the
+first 30 draw on source layouts/comments, not 30 human playthroughs. Mercury 7
+was changed to add a ladderless drop terrace; its ladder/drop route has an
+isolated test. The 20 Mars/Moon maps were revised in
+`tools/revise_draft_puzzles.py` and `design/mars-moon-stages.json`; regenerate
+`web/next-world-drafts.js` via `python3 tools/generate_next_worlds.py`. The
+script and JSON contain proposed stage-specific tactical intentions, NOT proven
+solutions or playability for all stages. Moon 3 has a small ball confined by a
+breakable glass wall: its real movement simulation passes closed/open tests at
+four widths. Mars 5 and Moon 2 have fixed optional gold life routes: real beam
+shots, ladder/climb/drop, life landing/collection and sampled ground bypass
+checks pass at widths 185, 300, 536 and 850, with hazards removed. Mercury/Venus keep their
+random gold spots; Earth retains stage 5 gold. Mars 5/Moon 2 currently give a
+fixed gold life each run; this is a balancing choice that still needs review.
+
+Actual ball/stone pace now rises over all 50 stages, including world
+transitions; early Venus and Earth are notably faster than the prior baseline.
+This addresses speed progression but does not prove actual progressive
+challenge: starting ball counts still reset, and no full human playthrough or
+balance review was done. `tests/campaign-ladder-routes.mjs` climbs every ladder
+at widths 185/300/536/850 without hazards (Earth 10 portrait requires shooting one glass pane first); `tests/campaign-physics-probe.mjs`
+checks spawns and 10 seconds of finite bounded movement at those widths;
+`tests/campaign-split-tree.mjs` exhausts the split tree with scripted hits.
+These tests do not prove stage completion, puzzle logic or fun. Per-stage route
+and interaction tests are `tests/{moon3-ball-trap,moon2-puzzle-pilot,
+mars5-gold-route,puzzle-ladder-climb,mercury7-drop-route}.mjs`.
+
+Remaining: manually play all 50 stages, measure fairness and actual difficulty,
+verify claimed puzzle mechanics and every alternate destruction order, test
+touch and Android on physical devices, tune pace and rewards. Moon 3's wall
+is breakable but its tests sample only four release times and four widths; a
+release can take up to about 10 trajectory-seconds in those samples. Uncommitted
+selector/gull changes must be preserved. No APK, push, or release requested.
+
+## Moon helmeted gulls — local prototype
+
+The Moon uses the existing Earth gull flight, shadow and drop sheets instead
+of UFO sheets; Mercury, Venus and Mars still use UFOs and Earth retains its
+ordinary gulls. A translucent glass bubble is drawn over the head in the same
+local transform as the gull, so it mirrors and banks with all 24 flight frames.
+The helmet was reduced 17% after user feedback. The existing Moon scenery, balls, items, flyer movement and interactions remain.
+The shadow uses the original gull silhouette (helmet not included). User-selected
+concept: `art/moon/gull-helmet-concept.png`. See `web/worlds.js`,
+`web/play-gulls.js` and `tests/moon-gulls.mjs`. That test checks sheet switching
+and the helmet draw path for all frames in both directions; it does not prove
+perfect visual alignment or gameplay on a device. Visual review, manual Moon
+playthrough and Android device testing remain. No APK, push or release requested.
+Standalone browser export rebuilt locally.
+
+## Modern world selector — local prototype
+
+The user approved a smooth, hand-painted-inspired solar-system selector with
+central sun, orbiting worlds and ship. The selected 1280×720 concept is
+`art/world-selector/approved-concept.png`; the independently moving planet
+art is cropped from that concept in `web/assets/selector-*.webp`. The selector
+uses a 1280×720 canvas with 640×360 logical coordinates, smooth font and
+vector-drawn sun, background and orbit paths. After rejecting the oval ship
+and a toy-like rocket, the user requested a Ragnarok-inspired ship. The new
+sleek crimson swept-wing sprite is `web/assets/selector-ship.webp`, sourced
+from `art/world-selector/ship-concept.png`, enlarged 50% after user feedback,
+and awaits visual review. `web/worlds.js` retains
+world positions, flight, selector and unlock rules; Moon still follows Earth
+and the dev unlock still applies. Hit selection prefers the closest overlapping
+planet. `tests/world-selector-modern.mjs` checks assets, backing resolution,
+keyboard, close and three viewport sizes; `tests/new-world-smoke.mjs` checks
+world loading and picker. Standalone browser export rebuilt locally. Art and
+layout are awaiting user review; planet labels can overlap during movement,
+rendering and typography vary by device, and Android device performance and
+complete progression/flight playthrough have not been verified. No APK, push,
+or release was requested for this work.
+
+## Mercury spinning hex stones — local prototype
 
 Mercury uses spinning chrome hexagonal stones, constant straight-line motion
 and surface ricochets, with no stone-to-stone collisions. Four sizes and the

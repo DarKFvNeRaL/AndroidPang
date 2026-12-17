@@ -84,7 +84,7 @@ function warmBriefing(){
  if(briefWarm===7&&warmHeroDraw())briefWarm++;
  else if(briefWarm===8&&warmHeroShadows(8))briefWarm++;
 }
-function beginStage(){try{if(stage===0)unlockWorld(world);requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
+function beginStage(){try{if(stage===0&&!devStageTesting)unlockWorld(world);requestPlayArt();warmEnergyAssets();entryScore=score;entryLives=lives;const fromWorld=mode==='world',fromTitle=mode==='ready'||fromWorld;setMode('countdown');if(fromTitle)resize();loadStage();countTime=0;countEnd=3;$('headline').textContent='3';if(!fromWorld)sfx('bark');}catch(error){recoverStage(error);}}
 function advanceCountdown(dt){
  if(mode!=='countdown'||document.hidden)return;
  countTime+=dt;const left=countEnd-countTime;
@@ -108,7 +108,7 @@ const transitionMode=()=>mode==='clear'||mode==='countdown'||mode==='world';
 function canEnterNextStage(){return mode==='clear'&&clearUnlocked&&(stage<stages.length-1||world<worldKeys.length-1);}
 // V6-tweak1: after stage 10 of a world the travel map opens and the ship
 // auto-flies to the newly unlocked planet (agreed 2026-12-06), then its briefing.
-function nextWorld(){if(world===3)save('pop-attack-mars-cleared','1');WorldMap.open({to:world+1,done(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}});}
+function nextWorld(){if(devStageTesting){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');return;}if(world===3)save('pop-attack-mars-cleared','1');WorldMap.open({to:world+1,done(){setWorld(world+1);stage=0;worldTime=0;briefWarm=0;setMode('world');sfx('bark');}});}
 function requestAdvance(){if(canEnterNextStage()){last=performance.now();if(stage<stages.length-1){stage++;beginStage();}else nextWorld();}else if(mode==='countdown'){countEnd=Math.min(countEnd,countTime+1);advanceCountdown(0);}}
 // Countdown consumes play gestures, not a deliberate press on the HUD pause control.
 const transitionPauseTarget=e=>transitionMode()&&e.target.closest?.('#pause');

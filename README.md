@@ -157,6 +157,8 @@ key is held by the owner outside the repository. Never commit keys.
 
 ## Game mechanics
 
+**Campaign puzzle revision (development):** The 50 layouts have an intent inventory; Mars and Moon layouts have been revised, and Mercury 7 has a new climb/drop route. Moon 3 includes a breakable-pane ball chamber; Mars 5 and Moon 2 have fixed, optional gold lives accessible from a lower terrace. Ball/stone pace now rises across world transitions as well as within each world. These are still development designs: a 50-stage human playthrough and difficulty balancing remain outstanding. See `design/campaign-puzzle-audit/review.md` for stage intentions and test limits.
+
 **Mercury development prototype:** The four hazard sizes are spinning chrome hexagonal stones. They move without gravity along straight paths and ricochet off solid surfaces; stones pass through each other. Splits still produce two smaller hazards, leaving on mirrored paths, and power-ups use the existing rules. Collision uses the rotating hexagonal outline; movement is sub-stepped for rotation. This is a prototype requiring human playthrough and Android performance testing. Other worlds retain ball physics.
 
 A ten-stage, Super Pang–style harbor arcade game.

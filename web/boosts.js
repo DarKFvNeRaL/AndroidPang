@@ -2,6 +2,9 @@
 // Integer weights out of 900 represent every intermediate stage exactly:
 // e.g. 11% -> 25% adds 14 units per level, without rounding percentages.
 const lootKinds=['arrows','shield','speed','clock','bomb','green','life'];
+// One random brick life drop per world per run; gold bricks bypass this.
+let randomBrickLifeWorlds=new Set();
+function resetRandomBrickLives(){randomBrickLifeWorlds.clear();}
 const lootCurves={ball:[11,25,5,11],gull:[8,15,5,8],brick:[5,15,5,15]};
 function lootWeight(source,kind,level){
  if(kind==='life')return 9;
@@ -29,6 +32,10 @@ function dropSourceLoot(source,x,y,random=Math.random){
  for(let $i55=0,$a55=lootKinds,kind;$i55<$a55.length&&((kind=$a55[$i55]),true);$i55++){
    if(overtime&&kind!=='life')continue;
    end+=lootWeight(source,kind,stage);if(roll<end/900){
+     if(source==='brick'&&kind==='life'){
+       if(randomBrickLifeWorlds.has(world))return;
+       randomBrickLifeWorlds.add(world);
+     }
      dropBoost(kind,x,y,source==='brick'?1:kind==='life'?.5:.325);return;
    }
  }

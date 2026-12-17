@@ -23,7 +23,14 @@ const recoveryPaceScale=.85, campaignDifficultyScale=.85;
 // (play-gulls.js) take the same factor.
 function lateStageEase(i){return i>=2?1-.01*i:1;}
 // V6-tweak1: Mercury and Venus get the same scaling on top of their world factor (worlds.js).
-for(const list of [earthStages,worldStageTables.mercury,worldStageTables.venus,worldStageTables.mars,worldStageTables.moon])list.forEach((config,i)=>config.pace=config.pace*recoveryPaceScale*campaignDifficultyScale*lateStageEase(i));
+// Keep the established individual pace where possible, but do not drop it at
+// a world transition. A small per-stage floor gives a smooth upward baseline;
+// actual difficulty also depends on layout, hazard count and playtesting.
+let priorCampaignPace=0;
+for(const list of [worldStageTables.mercury,worldStageTables.venus,earthStages,worldStageTables.mars,worldStageTables.moon])list.forEach((config,i)=>{
+ const established=config.pace*recoveryPaceScale*campaignDifficultyScale*lateStageEase(i);
+ config.pace=Math.max(established,priorCampaignPace+.002);priorCampaignPace=config.pace;
+});
 const largestRadius=43.7*.95*.90;
 const sizes=[largestRadius/8,largestRadius/4,largestRadius/2,largestRadius], colors=['#ff2800','#bf73ff','#62ff85','#fcd82e','#72c7ff','#ff438f','#ff8a27','#31ded4'];
 // Floor-to-apex travel of each ball's bottom edge, in game-space units.
@@ -33,6 +40,7 @@ const ground=368, H=402;
 const maxContinues=3;let continuesLeft=maxContinues;
 const kikaHeartChance=.0005; // 0.05% per eligible stage
 let kikaHeartDropped=false,kikaHeartRollStage=-1;
+let devStageTesting=false; // Temporary stage-selector runs never save scores/unlocks.
 let W=1000, oldW=W, dpr=1, mode='ready', stage=0, score=0, lives=3, time=90, shownTime=-1, player, balls=[], shots=[], reels=[], pops=[], labels=[], tick=0, invul=0, finalMessage='';
 let clearDeadline=0,clearUnlocked=false,cheerTime=0;
 const harborHours=['EARLY MORNING','LATE MORNING','HIGH SUN','MIDDAY','AFTERNOON','GOLDEN HOUR','SUNSET','TWILIGHT','MOONRISE','MIDNIGHT'];
@@ -179,7 +187,7 @@ function grantHeroGrace(){invul=Math.max(invul,heroGraceSeconds);}
 // A clock that lands while a slow-motion is already running does not stack and
 // must not be wasted: it refills the countdown instead.
 const clockSeconds=3;
-function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(score>best){best=score;queueBestSave()}updateHUD(true);}
+function points(n){const before=score;score+=n;for(const mark of lifeMilestones)if(before<mark&&score>=mark)gainLife();if(!devStageTesting&&score>best){best=score;queueBestSave()}updateHUD(true);}
 // Preserve the existing player collision bounds and projectile/pickup anchors.
 // The 2D artwork is visual only and does not change these gameplay dimensions.
 // PopAttackV2NewModels-tweak1: the drawing is 15% bigger (1.1 -> 1.265) and the
@@ -323,7 +331,7 @@ function activity(){
  if(mode==='paused'){resumeGame();return;}
  const continuing=mode==='over'&&continuesLeft>0;
  if(continuing)continuesLeft--;
- else if(mode==='ready'||mode==='won'||mode==='over'){continuesLeft=maxContinues;score=0;stage=0;worldGold={};setWorld(startWorld());}
+ else if(mode==='ready'||mode==='won'||mode==='over'){devStageTesting=false;continuesLeft=maxContinues;score=0;stage=0;worldGold={};resetRandomBrickLives();setWorld(startWorld());}
  else return;
  // A fresh run or continue also renews the roll for the starting stage.
  kikaHeartDropped=false;kikaHeartRollStage=-1;lives=3;
@@ -343,7 +351,7 @@ function startAfterPick(){const fresh=mode==='ready'||mode==='won'||(mode==='ove
  activity();}
 function resumeGame(){if(stageFault){canvas.width=canvas.width;score=entryScore;lives=entryLives;beginStage();return;}if(pausedFrom==='countdown'||pausedFrom==='clear'){last=performance.now();setMode(pausedFrom);if(mode==='countdown')advanceCountdown(0);return;}resumeHold=1;setMode('playing');}
 function togglePause(){if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)return;if(canPause())setMode('paused');else if(mode==='paused')resumeGame();}
-function returnToTitle(){continuesLeft=maxContinues;stage=0;score=0;lives=3;setWorld(2);loadStage();setMode('ready');$('primary').focus();}
+function returnToTitle(){devStageTesting=false;continuesLeft=maxContinues;stage=0;score=0;lives=3;setWorld(2);loadStage();setMode('ready');$('primary').focus();}
 $('main-menu').onclick=()=>{if(mode==='paused')returnModal.showModal();else if(mode==='over')returnToTitle();};
 $('cancel-return').onclick=()=>returnModal.close();
 $('confirm-return').onclick=()=>{if(mode==='paused'&&returnModal.open){returnModal.close();returnToTitle();}};
@@ -358,7 +366,7 @@ $('primary').addEventListener('click',enterFullscreen);
 const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'fire',KeyW:'fire',ArrowUp:'climb',KeyE:'climb',ArrowDown:'descend',KeyS:'descend'};
 const pressed=(axis,id)=>{held[axis].add(id);if(axis==='fire')fire();else if(axis==='climb'&&!resumeHold)useStairs()};
 const unpress=(axis,id)=>{held[axis].delete(id);};
-window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open)return;
+window.addEventListener('keydown',e=>{if(returnModal.open||$('quit-modal').open||$('help-modal').open||$('options-modal').open||$('world-modal').open||$('dev-stage-dialog').open)return;
  if(['Enter','KeyP','Escape'].includes(e.code)&&!e.repeat){if(e.code==='Enter'){if(e.target.tagName==='BUTTON')return;if(mode!=='playing'){e.preventDefault();startOrTutorial()}}else if(mode==='paused'||canPause()){e.preventDefault();togglePause()}return;}
  const axis=keys[e.code];if(!axis)return;if(e.code==='Space'&&mode!=='playing'&&e.target.tagName==='BUTTON')return;e.preventDefault();if(!e.repeat&&mode==='playing')pressed(axis,e.code);});
 window.addEventListener('keyup',e=>{const axis=keys[e.code];if(axis)unpress(axis,e.code)});

@@ -1,0 +1,5929 @@
+[
+  {
+    "world": "mercury",
+    "stage": 1,
+    "name": "Dawn Crater",
+    "pace": 0.36414,
+    "starters": [
+      {
+        "x": 0.23,
+        "y": 140,
+        "tier": 3,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0,
+          8
+        ],
+        "r": [
+          0,
+          178
+        ],
+        "y": 250,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          1,
+          -178
+        ],
+        "r": [
+          1,
+          -8
+        ],
+        "y": 250,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 6,
+        "y": 195,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0,
+          70
+        ],
+        "n": 1,
+        "y": 179,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 2,
+    "name": "Caloris Steps",
+    "pace": 0.39730275000000004,
+    "starters": [
+      {
+        "x": 0.77,
+        "y": 115,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.27,
+        "y": 80,
+        "tier": 1,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          120
+        ],
+        "r": [
+          0.5,
+          205
+        ],
+        "y": 140,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -45
+        ],
+        "r": [
+          0.5,
+          125
+        ],
+        "y": 210,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -215
+        ],
+        "r": [
+          0.5,
+          -30
+        ],
+        "y": 280,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          221
+        ],
+        "r": null,
+        "c": null,
+        "n": 2,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -223
+        ],
+        "c": null,
+        "n": 2,
+        "y": 280,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -90
+        ],
+        "n": 3,
+        "y": 170,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -170
+        ],
+        "n": 1,
+        "y": 209,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 3,
+    "name": "Twin Craters",
+    "pace": 0.40903482059999996,
+    "starters": [
+      {
+        "x": 0.22,
+        "y": 85,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.8,
+        "y": 86,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.52,
+        "y": 203,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -234
+        ],
+        "r": [
+          0.5,
+          -64
+        ],
+        "y": 240,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          64
+        ],
+        "r": [
+          0.5,
+          234
+        ],
+        "y": 240,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 5,
+        "y": 240,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -170
+        ],
+        "n": 3,
+        "y": 170,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          170
+        ],
+        "n": 3,
+        "y": 170,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -95
+        ],
+        "n": 1,
+        "y": 169,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 4,
+    "name": "Scarp Wall",
+    "pace": 0.42263531954999994,
+    "starters": [
+      {
+        "x": 0.19,
+        "y": 115,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.79,
+        "y": 205,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.42,
+        "y": 65,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.62,
+        "y": 207,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -85
+        ],
+        "y": 130,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -40
+        ],
+        "r": [
+          0.5,
+          130
+        ],
+        "y": 240,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -69
+        ],
+        "r": null,
+        "c": null,
+        "n": 6,
+        "y": 130,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          255
+        ],
+        "c": null,
+        "n": 4,
+        "y": 180,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          88
+        ],
+        "n": 1,
+        "y": 169,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 5,
+    "name": "Sunshade",
+    "pace": 0.43712406,
+    "starters": [
+      {
+        "x": 0.16,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.54,
+        "y": 76,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.84,
+        "y": 178,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.36,
+        "y": 185,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 47,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -260
+        ],
+        "r": [
+          0.5,
+          -176
+        ],
+        "y": 200,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          176
+        ],
+        "r": [
+          0.5,
+          260
+        ],
+        "y": 200,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 15,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 6,
+        "y": 130,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -218
+        ],
+        "n": 1,
+        "y": 129,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 6,
+    "name": "Ice Pocket",
+    "pace": 0.446352408,
+    "starters": [
+      {
+        "x": 0.17,
+        "y": 94,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.46,
+        "y": 120,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.82,
+        "y": 110,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.3,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.66,
+        "y": 54,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.92,
+        "y": 196,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -250
+        ],
+        "r": [
+          0.5,
+          -165
+        ],
+        "y": 160,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -64
+        ],
+        "r": [
+          0.5,
+          106
+        ],
+        "y": 160,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          165
+        ],
+        "r": [
+          0.5,
+          250
+        ],
+        "y": 275,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -157
+        ],
+        "r": null,
+        "c": null,
+        "n": 4,
+        "y": 160,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          149
+        ],
+        "c": null,
+        "n": 3,
+        "y": 275,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          20
+        ],
+        "n": 1,
+        "y": 89,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 7,
+    "name": "Meteor Lanes",
+    "pace": 0.45529672679999994,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 104,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.64,
+        "y": 71,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.87,
+        "y": 125,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.23,
+        "y": 240,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.5,
+        "y": 122,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.76,
+        "y": 52,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -243
+        ],
+        "r": [
+          0.5,
+          -158
+        ],
+        "y": 170,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -113
+        ],
+        "r": [
+          0.5,
+          -28
+        ],
+        "y": 250,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          28
+        ],
+        "r": [
+          0.5,
+          113
+        ],
+        "y": 170,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          158
+        ],
+        "r": [
+          0.5,
+          243
+        ],
+        "y": 250,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -70
+        ],
+        "n": 4,
+        "y": 180,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          200
+        ],
+        "n": 4,
+        "y": 180,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          70
+        ],
+        "n": 1,
+        "y": 99,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 8,
+    "name": "Hollows",
+    "pace": 0.463944726675,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 96,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 77,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.65,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.88,
+        "y": 99,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.24,
+        "y": 221,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.49,
+        "y": 114,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.77,
+        "y": 45,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.95,
+        "y": 212,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -170
+        ],
+        "y": 285,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -34.5
+        ],
+        "r": [
+          0.5,
+          34.5
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          170
+        ],
+        "r": [
+          0.5,
+          255
+        ],
+        "y": 285,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -162
+        ],
+        "r": null,
+        "c": null,
+        "n": 6,
+        "y": 285,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          162
+        ],
+        "c": null,
+        "n": 6,
+        "y": 285,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -110
+        ],
+        "n": 4,
+        "y": 170,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          110
+        ],
+        "n": 4,
+        "y": 170,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 1,
+        "y": 214,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 9,
+    "name": "Terminator Line",
+    "pace": 0.472302585,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 90,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.51,
+        "y": 69,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.71,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 88,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.19,
+        "y": 226,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.42,
+        "y": 123,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.61,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.81,
+        "y": 41,
+        "tier": 2,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -170
+        ],
+        "y": 135,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -15
+        ],
+        "r": [
+          0.5,
+          105
+        ],
+        "y": 200,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          85
+        ],
+        "r": [
+          0.5,
+          255
+        ],
+        "y": 280,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -162
+        ],
+        "r": null,
+        "c": null,
+        "n": 8,
+        "y": 135,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -120
+        ],
+        "n": 4,
+        "y": 250,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          200
+        ],
+        "n": 1,
+        "y": 209,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mercury",
+    "stage": 10,
+    "name": "Solar Fortress",
+    "pace": 0.48026379082500004,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 94,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 105,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.5,
+        "y": 70,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.18,
+        "y": 232,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.38,
+        "y": 46,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.58,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.8,
+        "y": 44,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.95,
+        "y": 230,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -85
+        ],
+        "r": [
+          0.5,
+          110
+        ],
+        "y": 135,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -235
+        ],
+        "r": [
+          0.5,
+          -65
+        ],
+        "y": 215,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          135
+        ],
+        "r": [
+          0.5,
+          255
+        ],
+        "y": 245,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -85
+        ],
+        "r": [
+          0.5,
+          85
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 4,
+        "y": 193,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 4,
+        "y": 199,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 4,
+        "y": 205,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 1,
+        "y": 214,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 1,
+    "name": "Ash Plain",
+    "pace": 0.38437,
+    "starters": [
+      {
+        "x": 0.23,
+        "y": 140,
+        "tier": 3,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -200
+        ],
+        "r": [
+          0.5,
+          -115
+        ],
+        "y": 160,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -107
+        ],
+        "r": null,
+        "c": null,
+        "n": 8,
+        "y": 160,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -224
+        ],
+        "c": null,
+        "n": 2,
+        "y": 160,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -160
+        ],
+        "n": 1,
+        "y": 89,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 2,
+    "name": "Lava Bridge",
+    "pace": 0.4193751249999999,
+    "starters": [
+      {
+        "x": 0.77,
+        "y": 115,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.27,
+        "y": 80,
+        "tier": 1,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -170
+        ],
+        "r": [
+          0.5,
+          170
+        ],
+        "y": 160,
+        "ladder": "LR",
+        "split": true
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -90
+        ],
+        "n": 3,
+        "y": 280,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          90
+        ],
+        "n": 3,
+        "y": 280,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          120
+        ],
+        "n": 1,
+        "y": 89,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 3,
+    "name": "Pancake Domes",
+    "pace": 0.4317589772999999,
+    "starters": [
+      {
+        "x": 0.22,
+        "y": 85,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.8,
+        "y": 86,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.52,
+        "y": 203,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -42.5
+        ],
+        "r": [
+          0.5,
+          42.5
+        ],
+        "y": 140,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -42.5
+        ],
+        "r": [
+          0.5,
+          42.5
+        ],
+        "y": 215,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -42.5
+        ],
+        "r": [
+          0.5,
+          42.5
+        ],
+        "y": 290,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -150
+        ],
+        "n": 4,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          150
+        ],
+        "n": 4,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -10
+        ],
+        "n": 1,
+        "y": 69,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 4,
+    "name": "Maat Mons",
+    "pace": 0.44611505952499997,
+    "starters": [
+      {
+        "x": 0.19,
+        "y": 115,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.79,
+        "y": 205,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.42,
+        "y": 65,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.62,
+        "y": 207,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -170
+        ],
+        "y": 130,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -42.5
+        ],
+        "r": [
+          0.5,
+          42.5
+        ],
+        "y": 200,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -150
+        ],
+        "r": [
+          0.5,
+          -60
+        ],
+        "y": 265,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          60
+        ],
+        "r": [
+          0.5,
+          150
+        ],
+        "y": 265,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -162
+        ],
+        "r": null,
+        "c": null,
+        "n": 7,
+        "y": 130,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          255
+        ],
+        "c": null,
+        "n": 4,
+        "y": 130,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          22
+        ],
+        "n": 1,
+        "y": 129,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 5,
+    "name": "Sulfur Clouds",
+    "pace": 0.46140873000000004,
+    "starters": [
+      {
+        "x": 0.16,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.54,
+        "y": 76,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.84,
+        "y": 178,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.36,
+        "y": 185,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 47,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0,
+          8
+        ],
+        "r": [
+          0,
+          93
+        ],
+        "y": 170,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          1,
+          -93
+        ],
+        "r": [
+          1,
+          -8
+        ],
+        "y": 230,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -90
+        ],
+        "n": 5,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          40
+        ],
+        "n": 4,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          120
+        ],
+        "n": 3,
+        "y": 150,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -30
+        ],
+        "n": 3,
+        "y": 270,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0,
+          40
+        ],
+        "n": 1,
+        "y": 99,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 6,
+    "name": "Caldera",
+    "pace": 0.47114976399999997,
+    "starters": [
+      {
+        "x": 0.17,
+        "y": 94,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.46,
+        "y": 120,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.82,
+        "y": 110,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.3,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.66,
+        "y": 54,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.92,
+        "y": 196,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -140
+        ],
+        "y": 150,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          140
+        ],
+        "r": [
+          0.5,
+          255
+        ],
+        "y": 150,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -155
+        ],
+        "r": [
+          0.5,
+          155
+        ],
+        "y": 265,
+        "ladder": null,
+        "split": true
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 8,
+        "y": 150,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -60
+        ],
+        "n": 1,
+        "y": 194,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 7,
+    "name": "Lightning Rods",
+    "pace": 0.48059098939999984,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 104,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.64,
+        "y": 71,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.87,
+        "y": 125,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.23,
+        "y": 240,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.5,
+        "y": 122,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.76,
+        "y": 52,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -230
+        ],
+        "r": [
+          0.5,
+          -145
+        ],
+        "y": 170,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -42.5
+        ],
+        "r": [
+          0.5,
+          42.5
+        ],
+        "y": 215,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          145
+        ],
+        "r": [
+          0.5,
+          230
+        ],
+        "y": 170,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -187.5
+        ],
+        "n": 2,
+        "y": 99,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          187.5
+        ],
+        "n": 2,
+        "y": 99,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -10.625
+        ],
+        "c": null,
+        "n": 2,
+        "y": 144,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          10.625
+        ],
+        "r": null,
+        "c": null,
+        "n": 2,
+        "y": 144,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 1,
+        "y": 144,
+        "spot": true,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -100
+        ],
+        "n": 2,
+        "y": 290,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          100
+        ],
+        "n": 2,
+        "y": 290,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 8,
+    "name": "Acid Shelters",
+    "pace": 0.48971943371250004,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 96,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 77,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.65,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.88,
+        "y": 99,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.24,
+        "y": 221,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.49,
+        "y": 114,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.77,
+        "y": 45,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.95,
+        "y": 212,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -170
+        ],
+        "y": 190,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -185
+        ],
+        "r": [
+          0.5,
+          -130
+        ],
+        "y": 270,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -87.5
+        ],
+        "r": [
+          0.5,
+          -60
+        ],
+        "y": 270,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -75
+        ],
+        "r": [
+          0.5,
+          40
+        ],
+        "y": 190,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          60
+        ],
+        "r": [
+          0.5,
+          185
+        ],
+        "y": 270,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          170
+        ],
+        "r": [
+          0.5,
+          255
+        ],
+        "y": 190,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -130
+        ],
+        "r": null,
+        "c": null,
+        "n": 2,
+        "y": 270,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          100
+        ],
+        "n": 1,
+        "y": 199,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 9,
+    "name": "Ishtar Terra",
+    "pace": 0.4985416174999999,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 90,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.51,
+        "y": 69,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.71,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 88,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.19,
+        "y": 226,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.42,
+        "y": 123,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.61,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.81,
+        "y": 41,
+        "tier": 2,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -85
+        ],
+        "r": [
+          0.5,
+          170
+        ],
+        "y": 140,
+        "ladder": "R",
+        "split": true
+      },
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -165
+        ],
+        "y": 220,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -175
+        ],
+        "r": [
+          0.5,
+          -20
+        ],
+        "y": 290,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          186
+        ],
+        "r": null,
+        "c": null,
+        "n": 3,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -93
+        ],
+        "c": null,
+        "n": 4,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          80
+        ],
+        "n": 4,
+        "y": 265,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -60
+        ],
+        "n": 1,
+        "y": 219,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "venus",
+    "stage": 10,
+    "name": "Venus Citadel",
+    "pace": 0.5069451125375,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 94,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 105,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.5,
+        "y": 70,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.18,
+        "y": 232,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.38,
+        "y": 46,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.58,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.8,
+        "y": 44,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.95,
+        "y": 230,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -85
+        ],
+        "r": [
+          0.5,
+          85
+        ],
+        "y": 165,
+        "ladder": "LR",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          -170
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          170
+        ],
+        "r": [
+          0.5,
+          255
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -101
+        ],
+        "c": null,
+        "n": 4,
+        "y": 165,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -101
+        ],
+        "c": null,
+        "n": 4,
+        "y": 171,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          101
+        ],
+        "r": null,
+        "c": null,
+        "n": 4,
+        "y": 165,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          101
+        ],
+        "r": null,
+        "c": null,
+        "n": 4,
+        "y": 171,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 4,
+        "y": 94,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 6,
+        "y": 280,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -225
+        ],
+        "n": 1,
+        "y": 214,
+        "spot": true,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 1,
+    "name": "Sunrise Harbor",
+    "pace": 0.4046,
+    "starters": [
+      {
+        "x": 0.23,
+        "y": 140,
+        "tier": 3,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -42.5
+        ],
+        "r": [
+          0.5,
+          42.5
+        ],
+        "y": 240,
+        "ladder": "LR",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -58.5
+        ],
+        "c": null,
+        "n": 4,
+        "y": 240,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          58.5
+        ],
+        "r": null,
+        "c": null,
+        "n": 4,
+        "y": 240,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 2,
+    "name": "Coral Steps",
+    "pace": 0.4414475,
+    "starters": [
+      {
+        "x": 0.77,
+        "y": 115,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.27,
+        "y": 80,
+        "tier": 1,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -40
+        ],
+        "r": [
+          0.5,
+          215
+        ],
+        "y": 160,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -48
+        ],
+        "c": null,
+        "n": 5,
+        "y": 160,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -154.25
+        ],
+        "c": null,
+        "n": 5,
+        "y": 210,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          87.5
+        ],
+        "n": 5,
+        "y": 290,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 3,
+    "name": "Rosewater Bay",
+    "pace": 0.454483134,
+    "starters": [
+      {
+        "x": 0.22,
+        "y": 85,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.8,
+        "y": 86,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.52,
+        "y": 203,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0,
+          8
+        ],
+        "r": [
+          0,
+          263
+        ],
+        "y": 135,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0,
+          8
+        ],
+        "r": [
+          0,
+          263
+        ],
+        "y": 225,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          1,
+          -220.5
+        ],
+        "r": [
+          1,
+          -135.5
+        ],
+        "y": 215,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          1,
+          0
+        ],
+        "c": null,
+        "n": 6,
+        "y": 215,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          22.375
+        ],
+        "r": null,
+        "c": null,
+        "n": 8,
+        "y": 115,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 4,
+    "name": "Violet Quay",
+    "pace": 0.4695947995,
+    "starters": [
+      {
+        "x": 0.19,
+        "y": 115,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.79,
+        "y": 205,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.42,
+        "y": 65,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.62,
+        "y": 207,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -20
+        ],
+        "r": [
+          0.5,
+          150
+        ],
+        "y": 175,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          0
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0,
+          0
+        ],
+        "r": null,
+        "c": null,
+        "n": 7,
+        "y": 175,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          1,
+          0
+        ],
+        "c": null,
+        "n": 4,
+        "y": 175,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          1,
+          0
+        ],
+        "c": null,
+        "n": 4,
+        "y": 285,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 5,
+    "name": "Jade Coast",
+    "pace": 0.48569339999999994,
+    "starters": [
+      {
+        "x": 0.16,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.54,
+        "y": 76,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.84,
+        "y": 178,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.36,
+        "y": 185,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 47,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          40
+        ],
+        "r": [
+          0.5,
+          210
+        ],
+        "y": 150,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -30
+        ],
+        "r": [
+          0.5,
+          55
+        ],
+        "y": 220,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -255
+        ],
+        "r": [
+          0.5,
+          0
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          32
+        ],
+        "c": null,
+        "n": 4,
+        "y": 150,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          1,
+          0
+        ],
+        "c": null,
+        "n": 2,
+        "y": 150,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          55
+        ],
+        "r": null,
+        "c": null,
+        "n": 6,
+        "y": 220,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          50
+        ],
+        "r": null,
+        "c": null,
+        "n": 7,
+        "y": 290,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -127.5
+        ],
+        "n": 1,
+        "y": 214,
+        "spot": false,
+        "gold": true
+      }
+    ],
+    "actualGoldCandidates": 1,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 6,
+    "name": "Glasswater Cove",
+    "pace": 0.49594711999999985,
+    "starters": [
+      {
+        "x": 0.17,
+        "y": 94,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.46,
+        "y": 120,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.82,
+        "y": 110,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.3,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.66,
+        "y": 54,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.92,
+        "y": 196,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -220
+        ],
+        "r": [
+          0.5,
+          -135
+        ],
+        "y": 175,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          135
+        ],
+        "r": [
+          0.5,
+          220
+        ],
+        "y": 175,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -127.5
+        ],
+        "r": [
+          0.5,
+          127.5
+        ],
+        "y": 285,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -127
+        ],
+        "r": null,
+        "c": null,
+        "n": 5,
+        "y": 175,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          127
+        ],
+        "c": null,
+        "n": 5,
+        "y": 175,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          -127
+        ],
+        "r": null,
+        "c": null,
+        "n": 4,
+        "y": 181,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          127
+        ],
+        "c": null,
+        "n": 3,
+        "y": 181,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          -127
+        ],
+        "r": null,
+        "c": null,
+        "n": 3,
+        "y": 187,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          127
+        ],
+        "c": null,
+        "n": 3,
+        "y": 187,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 7,
+    "name": "Ember Pier",
+    "pace": 0.505885252,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 104,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.64,
+        "y": 71,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.87,
+        "y": 125,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.23,
+        "y": 240,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.5,
+        "y": 122,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.76,
+        "y": 52,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -237
+        ],
+        "r": [
+          0.5,
+          -152
+        ],
+        "y": 175,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -80.25
+        ],
+        "r": [
+          0.5,
+          174.75
+        ],
+        "y": 175,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          150
+        ],
+        "r": [
+          0.5,
+          235
+        ],
+        "y": 275,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": [
+          0.5,
+          -144
+        ],
+        "r": null,
+        "c": null,
+        "n": 3,
+        "y": 175,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          142
+        ],
+        "c": null,
+        "n": 12,
+        "y": 275,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 8,
+    "name": "Amber Strait",
+    "pace": 0.51549414075,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 96,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 77,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.65,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.88,
+        "y": 99,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.24,
+        "y": 221,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.49,
+        "y": 114,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.77,
+        "y": 45,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.95,
+        "y": 212,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          150
+        ],
+        "r": [
+          0.5,
+          235
+        ],
+        "y": 140,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -245
+        ],
+        "r": [
+          0.5,
+          10
+        ],
+        "y": 250,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          142
+        ],
+        "c": null,
+        "n": 10,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          15
+        ],
+        "r": null,
+        "c": null,
+        "n": 9,
+        "y": 290,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 9,
+    "name": "Moonrise Inlet",
+    "pace": 0.52478065,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 90,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.51,
+        "y": 69,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.71,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 88,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.19,
+        "y": 226,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.42,
+        "y": 123,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.61,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.81,
+        "y": 41,
+        "tier": 2,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -26.25
+        ],
+        "r": [
+          0.5,
+          228.75
+        ],
+        "y": 205,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -218
+        ],
+        "r": [
+          0.5,
+          37
+        ],
+        "y": 290,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -34.25
+        ],
+        "c": null,
+        "n": 11,
+        "y": 205,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -34.25
+        ],
+        "c": null,
+        "n": 10,
+        "y": 211,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          1,
+          0
+        ],
+        "c": null,
+        "n": 1,
+        "y": 205,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "earth",
+    "stage": 10,
+    "name": "Midnight Marina",
+    "pace": 0.5336264342499999,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 94,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 105,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.5,
+        "y": 70,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.18,
+        "y": 232,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.38,
+        "y": 46,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.58,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.8,
+        "y": 44,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.95,
+        "y": 230,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          190.25
+        ],
+        "r": [
+          0.5,
+          238
+        ],
+        "y": 200,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -157.75
+        ],
+        "r": [
+          0.5,
+          97.25
+        ],
+        "y": 200,
+        "ladder": null,
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -209.5
+        ],
+        "r": [
+          0.5,
+          45.5
+        ],
+        "y": 290,
+        "ladder": null,
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -157.75
+        ],
+        "c": null,
+        "n": 5,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -157.75
+        ],
+        "c": null,
+        "n": 4,
+        "y": 206,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -157.75
+        ],
+        "c": null,
+        "n": 4,
+        "y": 212,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": [
+          0.5,
+          -157.75
+        ],
+        "c": null,
+        "n": 3,
+        "y": 218,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          97.25
+        ],
+        "r": null,
+        "c": null,
+        "n": 4,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": [
+          0.5,
+          100
+        ],
+        "r": null,
+        "c": null,
+        "n": 6,
+        "y": 242,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 1,
+    "name": "Red Landing",
+    "pace": 0.5202,
+    "starters": [
+      {
+        "x": 0.23,
+        "y": 140,
+        "tier": 3,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -210
+        ],
+        "r": [
+          0.5,
+          -125
+        ],
+        "y": 225,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          70
+        ],
+        "n": 4,
+        "y": 185,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 2,
+    "name": "Dust Devil Pass",
+    "pace": 0.5310375,
+    "starters": [
+      {
+        "x": 0.77,
+        "y": 115,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.27,
+        "y": 80,
+        "tier": 1,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          105
+        ],
+        "r": [
+          0.5,
+          190
+        ],
+        "y": 175,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -110
+        ],
+        "n": 5,
+        "y": 245,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          15
+        ],
+        "n": 3,
+        "y": 130,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 3,
+    "name": "Twin Ridges",
+    "pace": 0.541875,
+    "starters": [
+      {
+        "x": 0.22,
+        "y": 85,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.8,
+        "y": 86,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.52,
+        "y": 203,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -225
+        ],
+        "r": [
+          0.5,
+          -140
+        ],
+        "y": 215,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          125
+        ],
+        "r": [
+          0.5,
+          210
+        ],
+        "y": 260,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 5,
+        "y": 175,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 4,
+    "name": "Rust Staircase",
+    "pace": 0.5527125,
+    "starters": [
+      {
+        "x": 0.19,
+        "y": 115,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.79,
+        "y": 205,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.42,
+        "y": 65,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.62,
+        "y": 207,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -210
+        ],
+        "r": [
+          0.5,
+          -125
+        ],
+        "y": 270,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -60
+        ],
+        "r": [
+          0.5,
+          25
+        ],
+        "y": 205,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          135
+        ],
+        "n": 4,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -95
+        ],
+        "n": 3,
+        "y": 115,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 5,
+    "name": "Crater Gate",
+    "pace": 0.56355,
+    "starters": [
+      {
+        "x": 0.16,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.54,
+        "y": 76,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.84,
+        "y": 178,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.36,
+        "y": 185,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 47,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -200
+        ],
+        "r": [
+          0.5,
+          -115
+        ],
+        "y": 150,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          110
+        ],
+        "r": [
+          0.5,
+          195
+        ],
+        "y": 230,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 7,
+        "y": 245,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          25
+        ],
+        "n": 3,
+        "y": 110,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 6,
+    "name": "Canyon Crossing",
+    "pace": 0.5743875,
+    "starters": [
+      {
+        "x": 0.17,
+        "y": 94,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.46,
+        "y": 120,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.82,
+        "y": 110,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.3,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.66,
+        "y": 54,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.92,
+        "y": 196,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -220
+        ],
+        "r": [
+          0.5,
+          -135
+        ],
+        "y": 140,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          100
+        ],
+        "r": [
+          0.5,
+          185
+        ],
+        "y": 145,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 6,
+        "y": 200,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -50
+        ],
+        "n": 3,
+        "y": 275,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 7,
+    "name": "Volcano Shelves",
+    "pace": 0.585225,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 104,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.64,
+        "y": 71,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.87,
+        "y": 125,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.23,
+        "y": 240,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.5,
+        "y": 122,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.76,
+        "y": 52,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -220
+        ],
+        "r": [
+          0.5,
+          -135
+        ],
+        "y": 245,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -45
+        ],
+        "r": [
+          0.5,
+          40
+        ],
+        "y": 165,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          145
+        ],
+        "r": [
+          0.5,
+          230
+        ],
+        "y": 260,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          90
+        ],
+        "n": 4,
+        "y": 120,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -100
+        ],
+        "n": 3,
+        "y": 115,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 8,
+    "name": "Oxbow Gully",
+    "pace": 0.5960624999999999,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 96,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 77,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.65,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.88,
+        "y": 99,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.24,
+        "y": 221,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.49,
+        "y": 114,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.77,
+        "y": 45,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.95,
+        "y": 212,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -225
+        ],
+        "r": [
+          0.5,
+          -140
+        ],
+        "y": 155,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -70
+        ],
+        "r": [
+          0.5,
+          15
+        ],
+        "y": 260,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          135
+        ],
+        "r": [
+          0.5,
+          220
+        ],
+        "y": 190,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          45
+        ],
+        "n": 5,
+        "y": 140,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -150
+        ],
+        "n": 3,
+        "y": 95,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          35
+        ],
+        "n": 4,
+        "y": 290,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 9,
+    "name": "Olympus Approach",
+    "pace": 0.6069,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 90,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.51,
+        "y": 69,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.71,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 88,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.19,
+        "y": 226,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.42,
+        "y": 123,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.61,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.81,
+        "y": 41,
+        "tier": 2,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -215
+        ],
+        "r": [
+          0.5,
+          -130
+        ],
+        "y": 275,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -105
+        ],
+        "r": [
+          0.5,
+          -20
+        ],
+        "y": 200,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          35
+        ],
+        "r": [
+          0.5,
+          120
+        ],
+        "y": 145,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          150
+        ],
+        "r": [
+          0.5,
+          235
+        ],
+        "y": 230,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          5
+        ],
+        "n": 4,
+        "y": 95,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -100
+        ],
+        "n": 4,
+        "y": 125,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "mars",
+    "stage": 10,
+    "name": "Summit Stronghold",
+    "pace": 0.6177374999999999,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 94,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 105,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.5,
+        "y": 70,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.18,
+        "y": 232,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.38,
+        "y": 46,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.58,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.8,
+        "y": 44,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.95,
+        "y": 230,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -230
+        ],
+        "r": [
+          0.5,
+          -145
+        ],
+        "y": 210,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -90
+        ],
+        "r": [
+          0.5,
+          -5
+        ],
+        "y": 140,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          25
+        ],
+        "r": [
+          0.5,
+          110
+        ],
+        "y": 250,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          145
+        ],
+        "r": [
+          0.5,
+          230
+        ],
+        "y": 165,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          20
+        ],
+        "n": 5,
+        "y": 105,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 5,
+        "y": 295,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -160
+        ],
+        "n": 3,
+        "y": 150,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 1,
+    "name": "Mare Landing",
+    "pace": 0.6285749999999999,
+    "starters": [
+      {
+        "x": 0.23,
+        "y": 140,
+        "tier": 3,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          120
+        ],
+        "r": [
+          0.5,
+          205
+        ],
+        "y": 235,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -75
+        ],
+        "n": 3,
+        "y": 180,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 2,
+    "name": "Silver Rim",
+    "pace": 0.6394124999999999,
+    "starters": [
+      {
+        "x": 0.77,
+        "y": 115,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.27,
+        "y": 80,
+        "tier": 1,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -195
+        ],
+        "r": [
+          0.5,
+          -110
+        ],
+        "y": 195,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          75
+        ],
+        "n": 6,
+        "y": 260,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -20
+        ],
+        "n": 3,
+        "y": 135,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 3,
+    "name": "Quiet Basin",
+    "pace": 0.65025,
+    "starters": [
+      {
+        "x": 0.22,
+        "y": 85,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.8,
+        "y": 86,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.52,
+        "y": 203,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -220
+        ],
+        "r": [
+          0.5,
+          -135
+        ],
+        "y": 260,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          110
+        ],
+        "r": [
+          0.5,
+          195
+        ],
+        "y": 175,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 4,
+        "y": 225,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          25
+        ],
+        "n": 3,
+        "y": 120,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 4,
+    "name": "Rille Steps",
+    "pace": 0.6610874999999999,
+    "starters": [
+      {
+        "x": 0.19,
+        "y": 115,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.79,
+        "y": 205,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.42,
+        "y": 65,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.62,
+        "y": 207,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -200
+        ],
+        "r": [
+          0.5,
+          -115
+        ],
+        "y": 165,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          65
+        ],
+        "r": [
+          0.5,
+          150
+        ],
+        "y": 275,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -25
+        ],
+        "n": 5,
+        "y": 225,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          145
+        ],
+        "n": 3,
+        "y": 115,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 5,
+    "name": "Crater Bridge",
+    "pace": 0.671925,
+    "starters": [
+      {
+        "x": 0.16,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.54,
+        "y": 76,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.84,
+        "y": 178,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.36,
+        "y": 185,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 47,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -225
+        ],
+        "r": [
+          0.5,
+          -140
+        ],
+        "y": 230,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          135
+        ],
+        "r": [
+          0.5,
+          220
+        ],
+        "y": 235,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 8,
+        "y": 150,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 3,
+        "y": 285,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 6,
+    "name": "Lunar Terraces",
+    "pace": 0.6827624999999999,
+    "starters": [
+      {
+        "x": 0.17,
+        "y": 94,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.46,
+        "y": 120,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.82,
+        "y": 110,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.3,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.66,
+        "y": 54,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.92,
+        "y": 196,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -230
+        ],
+        "r": [
+          0.5,
+          -145
+        ],
+        "y": 270,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -75
+        ],
+        "r": [
+          0.5,
+          10
+        ],
+        "y": 190,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          110
+        ],
+        "r": [
+          0.5,
+          195
+        ],
+        "y": 150,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          15
+        ],
+        "n": 4,
+        "y": 110,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          110
+        ],
+        "n": 3,
+        "y": 255,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 7,
+    "name": "Shadow Channel",
+    "pace": 0.6935999999999999,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 104,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 215,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.64,
+        "y": 71,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.87,
+        "y": 125,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.23,
+        "y": 240,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.5,
+        "y": 122,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.76,
+        "y": 52,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -200
+        ],
+        "r": [
+          0.5,
+          -115
+        ],
+        "y": 140,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          25
+        ],
+        "r": [
+          0.5,
+          110
+        ],
+        "y": 220,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          145
+        ],
+        "r": [
+          0.5,
+          230
+        ],
+        "y": 275,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -65
+        ],
+        "n": 5,
+        "y": 260,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          125
+        ],
+        "n": 3,
+        "y": 105,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 8,
+    "name": "Regolith Maze",
+    "pace": 0.7044374999999999,
+    "starters": [
+      {
+        "x": 0.12,
+        "y": 96,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.36,
+        "y": 77,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.65,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.88,
+        "y": 99,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.24,
+        "y": 221,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.49,
+        "y": 114,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.77,
+        "y": 45,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.95,
+        "y": 212,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -230
+        ],
+        "r": [
+          0.5,
+          -145
+        ],
+        "y": 185,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -90
+        ],
+        "r": [
+          0.5,
+          -5
+        ],
+        "y": 270,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          35
+        ],
+        "r": [
+          0.5,
+          120
+        ],
+        "y": 150,
+        "ladder": "L",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          160
+        ],
+        "n": 5,
+        "y": 210,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -60
+        ],
+        "n": 4,
+        "y": 105,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          40
+        ],
+        "n": 3,
+        "y": 295,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 9,
+    "name": "Far Side Descent",
+    "pace": 0.7152749999999999,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 90,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.51,
+        "y": 69,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.71,
+        "y": 160,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 88,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.19,
+        "y": 226,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.42,
+        "y": 123,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.61,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.81,
+        "y": 41,
+        "tier": 2,
+        "dir": 1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -225
+        ],
+        "r": [
+          0.5,
+          -140
+        ],
+        "y": 145,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -100
+        ],
+        "r": [
+          0.5,
+          -15
+        ],
+        "y": 235,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          30
+        ],
+        "r": [
+          0.5,
+          115
+        ],
+        "y": 275,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          145
+        ],
+        "r": [
+          0.5,
+          230
+        ],
+        "y": 190,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 5,
+        "y": 130,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          130
+        ],
+        "n": 3,
+        "y": 105,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -85
+        ],
+        "n": 4,
+        "y": 300,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  },
+  {
+    "world": "moon",
+    "stage": 10,
+    "name": "Lunar Citadel",
+    "pace": 0.7261124999999999,
+    "starters": [
+      {
+        "x": 0.1,
+        "y": 94,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.3,
+        "y": 105,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.5,
+        "y": 70,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.7,
+        "y": 105,
+        "tier": 3,
+        "dir": 1
+      },
+      {
+        "x": 0.9,
+        "y": 85,
+        "tier": 3,
+        "dir": -1
+      },
+      {
+        "x": 0.18,
+        "y": 232,
+        "tier": 1,
+        "dir": 1
+      },
+      {
+        "x": 0.38,
+        "y": 46,
+        "tier": 2,
+        "dir": -1
+      },
+      {
+        "x": 0.58,
+        "y": 180,
+        "tier": 1,
+        "dir": -1
+      },
+      {
+        "x": 0.8,
+        "y": 44,
+        "tier": 2,
+        "dir": 1
+      },
+      {
+        "x": 0.95,
+        "y": 230,
+        "tier": 1,
+        "dir": -1
+      }
+    ],
+    "decks": [
+      {
+        "l": [
+          0.5,
+          -225
+        ],
+        "r": [
+          0.5,
+          -140
+        ],
+        "y": 255,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          -100
+        ],
+        "r": [
+          0.5,
+          -15
+        ],
+        "y": 175,
+        "ladder": "R",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          30
+        ],
+        "r": [
+          0.5,
+          115
+        ],
+        "y": 225,
+        "ladder": "L",
+        "split": false
+      },
+      {
+        "l": [
+          0.5,
+          145
+        ],
+        "r": [
+          0.5,
+          230
+        ],
+        "y": 140,
+        "ladder": "R",
+        "split": false
+      }
+    ],
+    "glass": [
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          -145
+        ],
+        "n": 4,
+        "y": 105,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          15
+        ],
+        "n": 5,
+        "y": 115,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          0
+        ],
+        "n": 6,
+        "y": 295,
+        "spot": false,
+        "gold": false
+      },
+      {
+        "l": null,
+        "r": null,
+        "c": [
+          0.5,
+          160
+        ],
+        "n": 3,
+        "y": 190,
+        "spot": false,
+        "gold": false
+      }
+    ],
+    "actualGoldCandidates": 0,
+    "notes": [],
+    "verdict": "unreviewed",
+    "rationale": "Requires human gameplay and route testing; counts alone do not rate quality."
+  }
+]

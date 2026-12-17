@@ -81,4 +81,17 @@ function drawGulls(){for(let $i44=0,$a44=feathers,f;$i44<$a44.length&&((f=$a44[$
  ctx.fillStyle='#f7f4df';ctx.strokeStyle='#677c90';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-4,0);ctx.quadraticCurveTo(0,-4,5,0);ctx.quadraticCurveTo(0,3,-4,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-6,1);ctx.lineTo(3,0);ctx.stroke();ctx.restore();}
  for(let $i45=0,$a45=gulls,g;$i45<$a45.length&&((g=$a45[$i45]),true);$i45++){ctx.save();ctx.translate(g.x,g.y);if(g.scared&&g.panic<.65){ctx.font='bold 10px sans-serif';ctx.fillStyle='#ffe984';ctx.strokeStyle='#482f35';ctx.lineWidth=2;ctx.strokeText('!',4,-8);ctx.fillText('!',4,-8);}
  ctx.scale(Math.sign(g.dx),1);ctx.rotate(Math.atan2(g.vy,Math.abs(g.dx))*.38);const f=gullFrame(g);
- if(gullAtlas.naturalWidth){const n=gullAtlas.naturalWidth/6;ctx.drawImage(gullAtlas,(f%6)*n,Math.floor(f/6)*n,n,n,-18,-18,36,36);}ctx.restore();}}
+ if(gullAtlas.naturalWidth){const n=gullAtlas.naturalWidth/6;ctx.drawImage(gullAtlas,(f%6)*n,Math.floor(f/6)*n,n,n,-18,-18,36,36);if(world===4)drawMoonGullHelmet(ctx);}ctx.restore();}}
+
+// Helmet sits on the head of the existing 24-frame gull atlas. The entire
+// bird, including helmet, shares the same bank and horizontal mirror.
+function drawMoonGullHelmet(g){
+ g.save();const x=6.2,y=-1.7,rx=7.4*.83,ry=6.7*.83;
+ // Restrained transparent blue glass leaves the eyes and beak readable.
+ const glass=g.createLinearGradient(x-rx,y-ry,x+rx,y+ry);
+ glass.addColorStop(0,'rgba(223,246,255,.17)');glass.addColorStop(.48,'rgba(230,247,255,.025)');glass.addColorStop(1,'rgba(111,194,231,.12)');
+ g.fillStyle=glass;g.strokeStyle='rgba(210,239,255,.83)';g.lineWidth=.48;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();g.stroke();
+ g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=.7;g.lineCap='round';g.beginPath();g.ellipse(x,y,rx-1,ry-1,0,3.75,4.38);g.stroke();
+ g.strokeStyle='rgba(133,177,198,.85)';g.lineWidth=.7;g.beginPath();g.arc(x-3.2,y+ry-.8,1.08,.1,1.95);g.stroke();
+ g.restore();
+}

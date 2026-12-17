@@ -388,7 +388,7 @@ body:is([data-world="mercury"],[data-world="venus"]) :is(.harbor-view #water-lig
 /* Travel map: pixel overworld on one canvas (SML2 style), scaled crisp. */
 #world-modal{width:min(92vw,148dvh);max-width:none;max-height:calc(100dvh - 8px);padding:0;overflow:visible;background:transparent;border:0;box-shadow:none;color:#fff2c4}
 #world-modal::backdrop{background:#05070fe8}
-#map-canvas{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/9;display:block;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0d26;border:1px solid #232a55;border-radius:4px;outline:none}
+#map-canvas{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/9;display:block;image-rendering:auto;background:#0a0d26;border:1px solid #232a55;border-radius:4px;outline:none}
 
 /* Mars and Moon development art; source is 1376x768, not native FHD. */
 .scenery[data-world="mars"][data-clock="1"] .coastal-art{background-image:url(assets/mars-backdrop.webp)}
@@ -414,3 +414,25 @@ body[data-world="mars"] .world-sky{background-image:url(assets/mars-presentation
 .scenery[data-world="moon"][data-clock="10"] .coastal-art{background-image:url(assets/moon-backdrop.webp)}
 body[data-world="moon"] .world-sky{background-image:url(assets/moon-presentation.webp)}
 body:is([data-world="mars"],[data-world="moon"]) :is(.harbor-view #water-light,#tide-sheet,.sea-flag){display:none}
+/* Temporary stage-navigation tool; enabled only while dev world unlock is on. */
+#dev-stage-open[hidden]{display:none}
+#dev-stage-open{position:absolute;z-index:20;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:5px 9px;border:1px solid #f9cd72;border-radius:6px;background:#111a30eF;color:#fff1c1;font:800 11px system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
+#dev-stage-open span{font-size:9px;color:#ffc971;margin-left:3px}
+body:not([data-mode="ready"]):not([data-mode="playing"]):not([data-mode="paused"]):not([data-mode="over"]) #dev-stage-open{display:none}
+#dev-stage-dialog{box-sizing:border-box;width:min(640px,94vw);max-width:94vw;max-height:min(90dvh,700px);padding:0;border:1px solid #d0a95e;border-radius:12px;color:#f5f3ea;background:#101c32;box-shadow:0 18px 70px #000b;overflow:auto;touch-action:pan-y}
+#dev-stage-dialog::backdrop{background:#030815c9}
+.dev-stage-inner{padding:clamp(12px,3vw,22px)}
+.dev-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dev-stage-heading small{font:700 10px system-ui;color:#f3c573;letter-spacing:.12em}
+.dev-stage-heading h2{margin:3px 0;color:#fff;font:800 clamp(20px,4vw,28px) system-ui}
+#dev-stage-close{border:1px solid #52627c;border-radius:7px;background:#223049;color:#fff;font-size:24px;line-height:1;width:38px;height:38px;cursor:pointer}
+.dev-stage-inner p{font:13px/1.35 system-ui;color:#d0dbed;margin:7px 0 12px}
+#dev-stage-worlds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#dev-stage-worlds button{flex:1 1 auto;min-height:34px;border:1px solid #51627e;border-radius:6px;background:#22314b;color:#e5ecfa;font:700 12px system-ui;cursor:pointer}
+#dev-stage-worlds button[aria-pressed="true"]{background:#e8b854;color:#182035;border-color:#ffd989}
+#dev-stage-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#dev-stage-list button{min-width:0;min-height:39px;text-align:left;padding:7px 10px;border:1px solid #415472;border-radius:6px;background:#1c2b43;color:#f4f6fb;font:600 12px system-ui;cursor:pointer}
+#dev-stage-list button b{display:inline-block;color:#ffd27c;margin-right:8px}
+#dev-stage-list button:hover,#dev-stage-list button:focus-visible{background:#344963;outline:2px solid #ffd27c;outline-offset:1px}
+.dev-stage-inner p.dev-stage-foot{font-size:11px;color:#aabbd3;margin-bottom:0}
+@media(max-height:440px){.dev-stage-inner{padding:10px 14px}.dev-stage-inner p{margin:4px 0 7px}.dev-stage-heading h2{font-size:20px}#dev-stage-list button{min-height:32px;padding:4px 8px}}

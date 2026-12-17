@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';import {chromium} from 'playwright-core';
+const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/opt/playwright/browsers/chromium-1247/chrome-linux64/chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+try{const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.GAME_URL||'http://127.0.0.1:3005/?map');
+ const results=await page.evaluate(()=>{let checks=[];for(const width of [185,300,536,850])for(const w of [3,4]){setWorld(w);W=width;for(let i=0;i<10;i++){stage=i;loadStage();mode='playing';for(const deck of bricks.filter(p=>p.large&&p.railTop))for(const side of deck.railSides){const before={width:brickWidth(deck),x:deck.u*W,y:deck.y};for(const t of [0,.18,.35,.65,.85,1]){player.climb={deck,side,off:0,transfer:{t,down:false,deckX:edgeOf(deck,side),rise:transferRise}};draw();}checks.push(before.width===brickWidth(deck)&&before.x===deck.u*W&&before.y===deck.y);player.climb=null;}}}return checks;});
+ assert(results.length>0&&results.every(Boolean));assert.deepEqual(errors,[]);console.log(`PASS ${results.length} Mars/Moon hatch routes rendered at four widths; collision geometry unchanged (visual inspection still needed).`);
+}finally{await browser.close();}

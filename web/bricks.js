@@ -91,7 +91,7 @@ function coreWidth(b){const k=mapScale();return b.large?(b.coreW??deckUnit*k):gl
 // Extend only ladder decks, keeping the climb lines at the old beam ends.
 // Landings and ball bounces retain their original extents; shot collision on a
 // lower deck uses the same shaft-side trim as its visible timber.
-function brickWidth(b){return coreWidth(b)+(b.hasLadders?2*ladderHalf:0);}
+function brickWidth(b){return (b.large?coreWidth(b):(b.rowWidth??coreWidth(b)))+(b.hasLadders?2*ladderHalf:0);}
 // rand: the wood-shade roll. Play uses Math.random; the stage-clear pre-build
 // of the next stage (stage-warm.js) passes its own generator.
 function buildBricks(rand=Math.random){
@@ -129,7 +129,7 @@ function placeFromMap(p){
 // Ladders come from the stage map; nothing here is rolled.
 function planStairs(){
  // Reflow from the map coordinates on resize, not from a previous correction.
- for(let $i17=0,$a17=bricks,p;$i17<$a17.length&&((p=$a17[$i17]),true);$i17++){p.mapY??=p.y;p.y=p.mapY;if(p.spec)placeFromMap(p);}
+ for(let $i17=0,$a17=bricks,p;$i17<$a17.length&&((p=$a17[$i17]),true);$i17++){p.mapY??=p.y;p.y=p.mapY;delete p.rowWidth;if(p.spec)placeFromMap(p);}
  // Align stacked decks to one continuous shaft. Only the top has a latch,
  // draws rails and casts their shadow.
  const columns=new Map();for(let $i18=0,$a18=bricks,p;$i18<$a18.length&&((p=$a18[$i18]),true);$i18++)if(p.large){const key=p.center??p.u;if(!columns.has(key))columns.set(key,[]);columns.get(key).push(p);}
@@ -144,16 +144,69 @@ function planStairs(){
    for(const p of decks){p.railSides=sides;p.hasLadders=active;p.railTop=active&&p===top;p.ladderFlare=active&&p===top;p.shaftY=top.y;}
  }
  stairDecks=bricks.filter(p=>p.hasLadders);
- // Keep the clay and its loot. Lift any coincident face one course above
- // the solid beam (including its rail caps), clear of other clay courses.
- // Clay must not overlap a deck or another course, but shoving a neighbour up
- // by 10px opened a slit an arrow could fly through, which is exactly what the
- // flush rows were built to avoid. Nudge only what actually overlaps a solid.
- const solids=bricks.filter(b=>b.large);
- for(let $i19=0,$a19=bricks,b;$i19<$a19.length&&((b=$a19[$i19]),true);$i19++)if(!b.large){
-   let guard=0;
-   while(solids.some(p=>Math.abs(p.y-b.y)<8&&Math.abs(p.u-b.u)*W<(brickWidth(b)+brickWidth(p))/2-1)&&guard++<8)b.y-=10;
+ // Keep each authored glass row together. If a deck overlaps an end pane,
+ // slide the entire row to the nearest free span at the same height rather
+ // than lifting individual panes and leaving a broken-looking step. Reflow
+ // derives from the full authored row, even if some panes have been broken.
+ const solids=bricks.filter(b=>b.large),groups=new Map();
+ for(const b of bricks)if(!b.large&&b.spec){if(!groups.has(b.spec))groups.set(b.spec,[]);groups.get(b.spec).push(b);}
+ for(const [spec,row] of groups){
+   const bw=glassUnit*mapScale(),length=spec.n*bw;
+   const left=spec.l?mapX(spec.l):spec.r?mapX(spec.r)-length:mapX(spec.c)-length/2;
+   // Inspect the complete authored row, including any panes already broken,
+   // so resizing cannot make the surviving panes jump back into a deck.
+   const overlaps=Array.from({length:spec.n},(_,i)=>clamp(left+(i+.5)*bw,bw/2,W-bw/2))
+     .some(x=>solids.some(p=>Math.abs(p.y-spec.y)<8&&Math.abs(p.u*W-x)<(bw+brickWidth(p))/2-1));
+   if(!overlaps)continue;
+   const intended=Math.max(0,Math.min(W-length,left));
+   function freeAt(y){
+     const blocked=solids.filter(p=>Math.abs(p.y-y)<8).map(p=>[Math.max(0,p.u*W-brickWidth(p)/2),Math.min(W,p.u*W+brickWidth(p)/2)]);
+     // Do not create a new obstruction across a previously clear ladder.
+     for(const deck of stairDecks)if(deck.railTop&&y>deck.y+8)for(const side of deck.railSides){
+       const shaft=edgeOf(deck,side),pad=12;
+       if(!(intended<shaft+pad&&intended+length>shaft-pad))blocked.push([Math.max(0,shaft-pad),Math.min(W,shaft+pad)]);
+     }
+     // Avoid relocating a row on top of a separate glass row.
+     for(const other of bricks)if(!other.large&&other.spec!==spec&&Math.abs(other.y-y)<5){
+       const l=other.u*W-brickWidth(other)/2,r=other.u*W+brickWidth(other)/2;
+       if(!(intended<r-1&&intended+length>l+1))blocked.push([Math.max(0,l),Math.min(W,r)]);
+     }
+     blocked.sort((a,b)=>a[0]-b[0]);
+     let spaces=[],edge=0;
+     for(const [l,r] of blocked){if(l>edge)spaces.push([edge,l]);edge=Math.max(edge,r);}if(edge<W)spaces.push([edge,W]);
+     return spaces.filter(([l,r])=>r-l>=length-1e-6).map(([l,r])=>Math.max(l,Math.min(r-length,intended)));
+   }
+   let y=spec.y,choices=freeAt(y);
+   // If a narrow screen cannot fit the complete row between beams, keep the
+   // row intact on the nearest clear course rather than scattering panes.
+   for(let i=0;!choices.length&&i<20;i++){y-=10;choices=freeAt(y);}
+   const x=choices.length?choices.reduce((a,b)=>Math.abs(a-intended)<=Math.abs(b-intended)?a:b):intended;
+   for(const b of row){b.u=(x+(b.cell+.5)*bw)/W;b.y=y;}
  }
+ // Close small same-height seams between an intact authored glass run and
+ // a deck, including seams caused by ladder flare. Position the full run,
+ // not just the surviving panes, so breaking glass cannot close a hole.
+ for(const [spec,row] of groups){
+   const bw=glassUnit*mapScale(),first=row[0],l=first.u*W-(first.cell+.5)*bw,r=l+spec.n*bw,y=first.y;
+   let left=null,right=null;
+   for(const d of solids)if(Math.abs(d.y-y)<.01){
+     const dl=d.u*W-brickWidth(d)/2,dr=d.u*W+brickWidth(d)/2;
+     if(dr<=l+.01&&l-dr<=20.01&&(!left||dr>left.edge))left={edge:dr,gap:l-dr};
+     if(dl>=r-.01&&dl-r<=20.01&&(!right||dl<right.edge))right={edge:dl,gap:dl-r};
+   }
+   if(!left&&!right)continue;
+   let nl=left?left.edge:l,nr=right?right.edge:r;
+   if(!left)nl=nr-(r-l);if(!right)nr=nl+(r-l);
+   // A row between two decks may stretch slightly so both joins stay flush.
+   const unit=(nr-nl)/spec.n;
+   if(unit<=0||nl<-.01||nr>W+.01)continue;
+   const conflicts=bricks.some(o=>!o.large&&o.spec!==spec&&Math.abs(o.y-y)<5&&
+     o.u*W+brickWidth(o)/2>nl+1&&o.u*W-brickWidth(o)/2<nr-1&&
+     !(o.u*W+brickWidth(o)/2>l+1&&o.u*W-brickWidth(o)/2<r-1));
+   if(conflicts)continue;
+   for(const b of row){b.rowWidth=unit;b.u=(nl+(b.cell+.5)*unit)/W;}
+ }
+
 
 }
 function edgeOf(p,side){return clamp(p.u*W+side*coreWidth(p)/2,15,W-15);}
