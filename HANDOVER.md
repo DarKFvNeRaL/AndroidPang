@@ -8,7 +8,73 @@
 > The release binaries are GitHub Release assets (see README.md); the V2 shell
 > is downloaded into `build/shell/` for builds.
 
-## Glass-to-deck gap correction (latest)
+## Earth gum and Mars smoking balls (latest)
+
+The user approved Earth bubble-gum and Mars smoking-ball concepts, explicitly
+requiring the existing colors. Earth and Mars now have 8-color atlas variants
+using the existing 4 physical radii and visible-ball color cues; tiny/bomb red
+and aura green are unchanged. Mars additionally draws a subtle animated
+red-brown smoke plume without collision. Art uses original ball movement,
+bounce, split, scores and drop logic. Both atlases lazy-load by world and use
+cached mip chains; smoke is simplified in low graphics. Approved concepts are
+`art/earth/bubblegum-ball-concept.png` and `art/mars/smoking-ball-concept.png`;
+`tools/build_earth_mars_ball_art.py` generates the runtime atlases. Preview
+screenshots `/home/user/earth-gum-balls-preview.png` and
+`/home/user/mars-smoke-balls-preview.png` show the earlier smoke shape; see the
+live game for the latest narrower plume. `tests/earth-mars-ball-art.mjs`
+checks colors, sizes, trajectory parity, visual-only smoke and 20 stage starts.
+All-stage physics, split, ladder, Moon trap, Mercury/Moon art, ground contact
+and tutorial checks passed. Smoke costs extra drawing per ball; performance on
+Android hardware has not been tested. Standalone rebuilt locally; no APK or
+push requested.
+
+## Venus and Moon ball artwork
+
+The user explicitly chose 95% opacity (rather than 95% transparency) for both
+Venus toxic balls and the newly implemented Moon rocks. Moon uses an irregular
+rock silhouette with baked cool lighting and the game's moving sun reflection,
+and eight palette variants preserve normal colors, tiny/bomb red and aura
+green. The rock fits the original circular collision radius; silhouette and
+hitbox may not align exactly. No motion, sizes, bounces, split, scoring or drop
+rules changed. Assets load only when visiting their worlds. The Moon concept is
+`art/moon/moon-rock-ball-concept.png`, runtime atlas
+`web/assets/moon-rock-balls.webp`. `tests/moon-rock-balls.mjs` checks palette,
+lighting rendering, original radii, trajectories and 95% draw opacity for
+both worlds. Campaign physics, split trees, Moon 3 trap, ladder, ground contact,
+50-stage smoke, Mercury and Moon gull tests pass. Pixel ground-contact test
+passed for all four Moon sizes after aligning the painted bottom. Android device
+performance and a full playthrough remain unverified. Standalone rebuilt
+locally; no APK or push requested.
+
+## Venus toxic ball artwork
+
+The user approved the acid-holed rotten concept and required unchanged ball
+sizes, behavior and existing colour cues. Venus only now paints an eight-colour
+atlas of the approved orb (`web/assets/venus-toxic-balls.webp`), using the
+existing 4 radii and `visibleBallColor` selection: red tiny/bomb, green aura,
+and the existing palette for normal colours. Original physics, collisions,
+splits, scoring, drops and pop effects are unchanged. The atlas is lazy-loaded
+on entering Venus and uses cached per-colour mipmaps, with a normal sphere
+fallback while loading. The source concept is `art/venus/toxic-ball-concept.png`.
+`tests/venus-toxic-balls.mjs` covers colors, radii, visual selection, equal
+Venus/Earth trajectories and ten Venus starts; campaign physics/split tests,
+Mercury and all-stage smoke pass. Artwork was visually checked in the browser;
+Android device performance and a full playthrough have not been verified.
+Standalone rebuilt locally; no APK or push requested.
+
+## Tutorial space visitors
+
+Merged the visitor and overtime tutorial pages into a single animated page:
+a pixel-art lineup of Earth gull, helmeted Moon gull, UFO, Mercury satellite
+probe and Venus balloon probe is followed by the original flyer and overtime
+demonstration. The main page no longer assigns visitors to worlds, and the details distinguish
+gameplay flyers from harmless probes without specifying worlds. The tutorial has
+nine pages.
+Gameplay assets and rules are unchanged. `tests/tutorial-space-visitors.mjs` checks animation,
+copy, navigation and desktop/portrait/landscape sizing; stage smoke and Moon
+gull tests also pass. Standalone rebuilt locally. No push or APK requested.
+
+## Glass-to-deck gap correction
 
 The user identified visible gaps in Mercury 2 and asked for the same fix
 across all stages. `planStairs()` now snaps same-height glass runs to adjacent

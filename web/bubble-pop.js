@@ -5,7 +5,7 @@ const popArt=document.getElementById('pop-art');
 // straight from it. Copying each full-width row into its own canvas cost ~20 MB of
 // backing store and the first pop that touched it stalled for ~100 ms.
 // Spend at most one small upload per intro frame, not on a split during play.
-function warmMaterials(){warmBallArt();warmBeamSprites();
+function warmMaterials(){warmBallArt();warmBeamSprites();warmVenusToxic();warmMoonRock();warmEarthMars();
  // Use the existing unlocked bus, never play a silent cue or allocate a
  // second mixer. Ball loot is planned, but a brick or gull can still drop any
  // kind, so prime all seven crate tiles one per countdown frame after the

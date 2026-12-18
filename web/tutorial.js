@@ -34,6 +34,14 @@ function pixmap(key,rows,pal){if(sprites[key])return sprites[key];const h=rows.l
 const GULL_PAL={W:'#f4f6fb',G:'#9aa3b8',D:'#5d6680',O:'#f2a33a',E:'#1e1726'};
 const GULL=[['D...........D','GD.........DG','.GGW.....WGG.','..WWWWWWWEWOO','...WWWWWWW...'],
  ['.............','..WWWWWWWEWOO','.GWWWWWWWW...','GD.......DG..','D.........D..']];
+// Tutorial-only pixel interpretations of the gameplay UFO and the two
+// background probes. They do not reuse or alter the real gameplay sprites.
+const UFO_PAL={D:'#33465e',L:'#b7e3ea',G:'#6fc78b',S:'#9baebe',Y:'#f3d966',R:'#f27764'};
+const UFO=['......GGG......','.....GLLLG.....','....GLLLLLG....','...DDDDDDDDD...','.SSSSSSSSSSSSS.','SSYSSRSSYSSRSSS','.DDDDDDDDDDDDD.','...D.......D...'];
+const PROBE_PAL={B:'#537ec2',L:'#a9c6ed',W:'#eee7d6',Y:'#d1a74d',R:'#f46b5a'};
+const PROBE=['.........R.........','.........W.........','.........W.........','.......YYYYY.......','BBBBBB.WWWWW.BBBBBB','BLLLLB.WWWWW.BLLLLB','BBBBBB.WWWWW.BBBBBB','.......WWWWW.......'];
+const BALLOON_PAL={W:'#fff3d7',Y:'#e5b18c',D:'#6a4d45',L:'#f2d3ad'};
+const BALLOON=['...LLLL...','..LWWWYL..','.LWWWWWYY.','LWWWWWWYYY','LWWWWWWYYY','.LWWWWWYY.','..LYYYYD..','...D..D...','...DDDD...','...DYYD...'];
 const FRUIT=['..g.','.oo.','oooo','.oo.'],POOP=['..b..','.bbb.','bbbbb'];
 const DROP_PAL={g:'#5fbf4a',o:'#ff8a2a',b:'#6b4a2a'};
 
@@ -177,8 +185,23 @@ function render(w,sc){q.imageSmoothingEnabled=false;q.drawImage(background(),0,0
  for(const b of w.balls){const r=R[b.k];q.drawImage(ballSprite(b.k,b.col),Math.round(b.x-r),Math.round(b.y-r));}
  for(const d of w.drops)if(!d.landed&&!d.dead)q.drawImage(pixmap(d.kind,d.kind==='poop'?POOP:FRUIT,DROP_PAL),Math.round(d.x-3),Math.round(d.y-3));
  for(const gl of w.gulls){const f=pixmap('gull'+(Math.floor(w.t*7)%2),GULL[Math.floor(w.t*7)%2],GULL_PAL);q.save();q.translate(Math.round(gl.x),Math.round(gl.y));if(gl.vx<0)q.scale(-1,1);if(gl.dead)q.rotate(.6);q.drawImage(f,-7,-4);q.restore();}
+ if(w.visitorShowcase)drawVisitorShowcase(w);
  for(const p of w.parts)px(p.x,p.y,1,1,p.col);
- g.imageSmoothingEnabled=false;g.drawImage(low,0,0,W*S,H*S);overlay(w,sc);}
+ g.imageSmoothingEnabled=false;g.drawImage(low,0,0,W*S,H*S);overlay(w,sc);
+ if(w.visitorShowcase){for(const [x,txt] of [[16,'GULL'],[47,'HELMET GULL'],[79,'UFO'],[111,'PROBE'],[143,'BALLOON']])label(txt,x*S,48*S,10,'#fff2b0');}}
+// A small lineup makes the different visitors clear without suggesting that
+// the decorative probes can be hit. Their gentle motion loops in the demo.
+function drawVisitorShowcase(w){
+ const bob=(phase)=>Math.round(Math.sin(w.t*2+phase));
+ const gull=pixmap('gull'+(Math.floor(w.t*7)%2),GULL[Math.floor(w.t*7)%2],GULL_PAL);
+ q.drawImage(gull,9,25+bob(0));
+ // Moon gull helmet: a transparent-looking pixel rim around its head.
+ q.drawImage(gull,40,25+bob(1));
+ const hy=25+bob(1);px(48,hy-2,4,1,'#c9f5ff');px(47,hy-1,1,4,'#b3e9ff');px(52,hy-1,1,4,'#b3e9ff');px(48,hy+3,4,1,'#c9f5ff');
+ q.drawImage(pixmap('visitor-ufo',UFO,UFO_PAL),71,24+bob(2));
+ q.drawImage(pixmap('visitor-probe',PROBE,PROBE_PAL),101,24+bob(3));
+ q.drawImage(pixmap('visitor-balloon',BALLOON,BALLOON_PAL),137,23+bob(4));
+}
 function rrect(x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);}
 function crateImg(kind){try{if(kind==='gold')return $('gold-icon');return typeof crateTile==='function'?crateTile(kind):null;}catch(e){return null;}}
 function drawCrateHi(kind,x,y,size){const img=crateImg(kind);
@@ -248,7 +271,7 @@ const SCENES=[
   setup(w){w.m.x=60;w.hearts=3;w.balls.push(ball(2,'blue',150,30,-26));},
   tick(w){const m=w.m;if(!w.flags.dodge&&m.moving){w.flags.dodge=w.t;w.tag={txt:'DODGE!',x:m.x,y:12,t:0};}
    if(w.flags.dodge&&!m.moving&&w.t>w.flags.dodge+1.2&&!w.flags.phew){w.flags.phew=1;m.cheer=true;}}},
- {title:'Grab the <em>boxes</em>',text:'Popped bubbles, broken bricks and shot gulls can drop a box. Grab it within <b>5 seconds</b> of landing. One you already have pays +500.',dur:ITEMS.length*SEG6,still:SEG6*2+1.6,
+ {title:'Grab the <em>boxes</em>',text:'Popped bubbles, broken bricks and shot gulls or UFOs can drop a box. Grab it within <b>5 seconds</b> of landing. One you already have pays +500.',dur:ITEMS.length*SEG6,still:SEG6*2+1.6,
   setup(w){w.m.x=60;},
   tick(w,dt){const m=w.m,i=Math.min(ITEMS.length-1,Math.floor(w.t/SEG6));
    if(i!==w.seg){w.seg=i;w.segT0=w.t;w.strip=i;w.balls=[];w.beams=[];w.crates=[];w.flags={};w.badge=null;w.hearts=0;w.ballScale=1;
@@ -284,18 +307,18 @@ const SCENES=[
    if(i===2){if(lt>.9&&!w.flags.a){w.flags.a=1;fire(w,'up');}if(lt>1.5&&!w.flags.b){w.flags.b=1;fire(w,'up');}}
    if(i===3){const gl=w.gulls[0];if(gl&&!w.flags.slow&&Math.abs(gl.x-m.x)<5){w.flags.slow=1;m.slow=2;burst(w,m.x,m.feet-30,'#f4f6fb',6);w.badge={label:'SLOWED',col:'#7cc4ff',left:2,max:2,keep:true};m.target=130;}}
    if(i!==2)w.tap=null;}},
- {title:'Gulls &amp; <em>overtime</em>',text:'Gulls fly in after 10 seconds: shoot one for +150. Catch fruit for +75. Dodge poop, or shoot it in the air for +1000! At 0 seconds you play on in <b>overtime</b>: quarter speed, one beam, no boosts.',dur:10,still:3.2,
-  setup(w){w.m.x=44;w.gulls.push({x:-8,y:20,base:20,vx:26});},
-  ev:[[.85,w=>{const gl=w.gulls[0];if(gl)dropItem(w,'fruit',gl.x,gl.y+4);}],[1.75,w=>w.m.target=60],[2.6,w=>{const gl=w.gulls[0];if(gl&&!gl.dead)dropItem(w,'poop',gl.x,gl.y+4);}],
-   [6.6,w=>{w.overtime=true;w.banner={txt:'OVERTIME',t:0};w.badge={label:'TIME  0',col:'#ff6a5a'};w.balls.push(ball(1,'purple',16,24,26));w.m.target=152;}],[8.4,w=>w.banner=null]],
-  tick(w){const m=w.m;if(w.t<1.7){const f=w.drops.find(d=>d.kind==='fruit'&&!d.dead);if(f)m.target=f.x;return;}
+ {title:'Flyers &amp; <em>overtime</em>',text:'Shoot gulls and UFOs for <b>+150</b>, catch fruit for <b>+75</b>, and dodge poop or shoot it for <b>+1000</b>. At zero time, <b>overtime</b> means quarter speed, one beam and no boosts.',dur:15,still:2,
+  setup(w){w.m.x=80;w.visitorShowcase=true;},
+  ev:[[5,w=>{w.visitorShowcase=false;w.m.x=44;w.gulls.push({x:-8,y:20,base:20,vx:26});}],
+   [5.85,w=>{const gl=w.gulls[0];if(gl)dropItem(w,'fruit',gl.x,gl.y+4);}],[6.75,w=>w.m.target=60],[7.6,w=>{const gl=w.gulls[0];if(gl&&!gl.dead)dropItem(w,'poop',gl.x,gl.y+4);}],
+   [11.6,w=>{w.overtime=true;w.banner={txt:'OVERTIME',t:0};w.badge={label:'TIME  0',col:'#ff6a5a'};w.balls.push(ball(1,'purple',16,24,26));w.m.target=152;}],[13.4,w=>w.banner=null]],
+  tick(w){if(w.t<5)return;const m=w.m,t=w.t-5;if(t<1.7){const f=w.drops.find(d=>d.kind==='fruit'&&!d.dead);if(f)m.target=f.x;return;}
    const poop=w.drops.find(d=>d.kind==='poop'&&!d.dead&&!d.landed);
-   if(poop&&w.t>2.6){hunt(w,[poop],FLOOR-40);return;}
-   const gl=w.gulls.find(gl=>!gl.dead);if(!gl||w.t<3.3||w.t>6.5)return;
-   // Get ahead of the gull, wait, and fire as it flies over.
+   if(poop&&t>2.6){hunt(w,[poop],FLOOR-40);return;}
+   const gl=w.gulls.find(gl=>!gl.dead);if(!gl||t<3.3||t>6.5)return;
    if(!w.flags.ahead){w.flags.ahead=1;m.target=128;}
    const lx=gl.x+gl.vx*(m.feet-gl.y)/280;if(m.target==null&&!w.beams.length&&Math.abs(lx-m.x)<2)fire(w,'up');}},
- {title:'Meet <em>Kika</em>',text:'Kika, the best dog in the world, comes to help! She <b>eats tiny red bubbles</b> for <b>+150</b> each, even in mid-air, and barks gulls away. She can’t hurt you.',dur:10,still:4,
+ {title:'Meet <em>Kika</em>',text:'Kika, the best dog in the world, comes to help! She <b>eats tiny red bubbles</b> for <b>+150</b> each, even in mid-air, and barks gulls and UFOs away. She can’t hurt you.',dur:10,still:4,
   setup(w){w.m.x=56;w.m.dir=1;w.item='<b>When:</b> with <b>30 s or less</b> left, or <b>12+ tiny bubbles</b> on screen. From stage 6 she may also drop by at random. She stays until the stage is clear.';
    w.balls.push(ball(0,'red',112,40,22,{minX:90}),ball(0,'red',146,22,-26,{minX:90}),ball(0,'red',100,62,-18,{minX:90}));},
   ev:[[.5,w=>w.badge={label:'TIME  30',col:'#ff6a5a'}],
@@ -334,7 +357,7 @@ const DETAILS=`
 <li>After you lose a heart, after your blue shield breaks, and when time runs out while a shield or aura is on, you are safe from everything for <b>2 seconds</b> (the blinking ring).</li>
 <li>When a green or gold aura simply runs out, there is no extra safe time.</li>
 <li>Extra hearts at 20,000, 100,000 and 1,000,000 points, up to 5 hearts.</li></ul>
-<h3>Boxes</h3><ul><li>Bubbles, broken short bricks and shot gulls can drop boxes. Grab one within 5 seconds of landing. A box that lands somewhere you can’t reach is lost.</li>
+<h3>Boxes</h3><ul><li>Bubbles, broken short bricks and shot gulls or UFOs can drop boxes. Grab one within 5 seconds of landing. A box that lands somewhere you can’t reach is lost.</li>
 <li>Collecting a boost you already have pays 500 points. Tiny bubbles never drop boxes.</li>
 <li><b>Blue shield</b>: absorbs one bubble touch, saving your heart and your boots.</li>
 <li><b>Green aura</b>: 4 seconds of invincibility. No damage, no gull slows, no poop jams; it also clears a slow or jam you already have.</li>
@@ -343,14 +366,14 @@ const DETAILS=`
 <li><b>Twin beams</b>: two beams for the rest of the stage.</li>
 <li><b>Clock</b>: all bubbles move at half speed for 3 seconds. Another clock refills it.</li>
 <li><b>Bomb</b>: splits every non-tiny bubble at once, then once per second, and the PopATTACK sign flashes with each wave. Finish the tiny red ones yourself. If only tiny ones are left, it pops the one nearest you.</li>
-<li><b>Heart</b>: one more life. At 5 hearts it pays 10,000 points instead. Each shot gull has a 1% chance to drop one.</li></ul>
-<h3>Gulls, fruit &amp; poop</h3><ul><li>Gulls arrive after 10 seconds in every stage: at most two together in stages 1–4, four in 5–7 and five in 8–10, with at least 3 seconds between arrivals.</li>
-<li>Shoot a gull for 150 points. A gull can turn a bubble back once; no other gull can turn that bubble again for 10 seconds.</li>
-<li>A low-flying gull halves your running speed for 2 seconds, once per bird; after that, other gulls can’t slow you for 10 seconds.</li>
-<li>Each flying gull has a 5% chance to drop fruit (+75, caught or shot) and a separate 5% chance to drop poop. Poop on your head jams your shots for 2 seconds; shoot it in the air for +1000. Drops last 5 seconds.</li></ul>
+<li><b>Heart</b>: one more life. At 5 hearts it pays 10,000 points instead. Each shot gull or UFO has a 1% chance to drop one.</li></ul>
+<h3>Gulls, UFOs, fruit &amp; drops</h3><ul><li>Gulls and UFOs have the same gameplay rules. The probe and balloon are harmless background scenery and cannot be shot.</li><li>These flyers arrive after 10 seconds in every stage: at most two together in stages 1–4, four in 5–7 and five in 8–10, with at least 3 seconds between arrivals.</li>
+<li>Shoot a gull or UFO for 150 points. A flyer can turn a bubble back once; no other flyer can turn that bubble again for 10 seconds.</li>
+<li>A low-flying gull or UFO halves your running speed for 2 seconds, once per flyer; after that, other flyers can’t slow you for 10 seconds.</li>
+<li>Each flyer has a 5% chance to drop fruit (+75, caught or shot) and a separate 5% chance to drop poop. Poop on your head jams your shots for 2 seconds; shoot it in the air for +1000. Drops last 5 seconds.</li></ul>
 <h3>Kika</h3><ul><li>Kika the dog comes running in any stage once 30 seconds or less are left (overtime included), or when 12 or more tiny bubbles are on screen. From stage 6 she can also visit at random: every 4–12 seconds there is a 42% chance, as long as tiny bubbles are around.</li>
 <li>She eats tiny bubbles only, on the ground or with a leap, for 150 points each (a beam pop pays 80). Her bites don’t drop boxes, though very rarely (0.05% per stage) one leaves a heart. Bigger bubbles are left for you.</li>
-<li>Once per visit she barks at a flock of 5 or more gulls and scares the two nearest away.</li>
+<li>Once per visit she barks at a group of 5 or more gulls or UFOs and scares the two nearest away.</li>
 <li>She has no collision: she can’t hurt you, block you or pick up items. With nothing to eat she trails behind you, and she stays until the stage is clear.</li></ul>
 <h3>Bricks</h3><ul><li>Beams break short bricks for 50 points; each may drop one box.</li><li>Long reinforced bricks block shots from below: fire from the ground beside them.</li></ul>
 <h3>Overtime</h3><ul><li>At 0 seconds you keep playing, but at quarter speed, with one beam and no boosts until the next stage. Only the poop drop remains.</li></ul>

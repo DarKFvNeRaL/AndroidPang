@@ -61,6 +61,10 @@ function advanceWorld(dt){if(mode!=='world'||document.hidden)return;worldTime+=d
 const playArtIds=['kika-motions-y','ball-art','pop-art','gull-atlas','gull-shadow-art','gull-drop-art'];
 let playArtRequested=false;
 function requestPlayArt(){
+ // Load world-specific materials only when entering their respective world,
+ // including when a different world already requested the shared art.
+ const local=world===1?venusToxicArt:world===2?earthGumArt:world===3?marsSmokeArt:world===4?moonRockArt:null;
+ if(local&&!local.getAttribute('src')&&local.dataset.src){local.src=local.dataset.src;if(typeof local.decode==='function')local.decode().catch(()=>{});}
  if(playArtRequested)return;playArtRequested=true;
  for(const id of playArtIds){const im=document.getElementById(id);
    if(im&&!im.getAttribute('src')&&im.dataset.src){im.src=im.dataset.src;if(typeof im.decode==='function')im.decode().catch(()=>{});}}
